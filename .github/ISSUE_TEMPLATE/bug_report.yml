@@ -1,0 +1,41 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in this ISPConfig 3 fork
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear description of what happened vs. what you expected.
+    validations:
+      required: true
+  - type: input
+    id: os_version
+    attributes:
+      label: OS & Version
+      placeholder: "e.g. Debian 12 / Ubuntu 24.04"
+    validations:
+      required: true
+  - type: input
+    id: php_version
+    attributes:
+      label: PHP CLI & Panel Version
+      placeholder: "e.g. PHP 8.3"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Go to ...
+        2. Run ...
+        3. Observe error
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs / Stack Trace
+      render: shell

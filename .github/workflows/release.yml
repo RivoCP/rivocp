@@ -1,0 +1,79 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (e.g. 3.3.0-fork.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build & Publish GitHub Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Syntax check before release
+        run: bash ./.git-scripts/syntax.sh
+
+      - name: Determine release version
+        id: version
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.version }}" ]; then
+            VER="${{ inputs.version }}"
+          else
+            VER="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VER}" >> "$GITHUB_OUTPUT"
+
+      - name: Stamp version & build release archive
+        shell: bash
+        run: |
+          VER="${{ steps.version.outputs.version }}"
+          sed -i -r "s/3\.3dev/${VER}/g" install/tpl/config.inc.php.master install/sql/ispconfig3.sql
+          ARCHIVE="ISPConfig-${VER}.tar.gz"
+          tar -cpzf "${ARCHIVE}" \
+            --exclude "${ARCHIVE}" \
+            --exclude ".git" \
+            --exclude ".git*" \
+            --exclude ".github" \
+            --exclude ".phplint.yml" \
+            --exclude "CHANGELOG.md" \
+            --transform 's,^\./,ispconfig3_install/,' \
+            --mode='0775' \
+            ./*
+          sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256"
+          printf '%s' "${VER}" > ispconfig3_version.txt
+          ls -lh "${ARCHIVE}" "${ARCHIVE}.sha256" ispconfig3_version.txt
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER="${{ steps.version.outputs.version }}"
+          TAG="${{ steps.version.outputs.tag }}"
+          ARCHIVE="ISPConfig-${VER}.tar.gz"
+          gh release create "${TAG}" \
+            "${ARCHIVE}" \
+            "${ARCHIVE}.sha256" \
+            ispconfig3_version.txt \
+            --title "ISPConfig ${VER}" \
+            --generate-notes

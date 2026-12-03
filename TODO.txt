@@ -1,0 +1,3 @@
+Please see our GitHub Issues for feature requests, security hardening tasks, and bug reports:
+
+https://github.com/gOOvER/ispconfig3/issues
