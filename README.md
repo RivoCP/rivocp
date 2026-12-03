@@ -64,8 +64,8 @@ This fork continuously strips obsolete, unmaintained subsystems to keep the code
 | :---: | --- | ---: | ---: |
 | **1** | VM / OpenVZ, APS Installer & Crawler, HHVM, PHPIDS, SimplePie 1.2.1-dev, dead JS assets | 606 | −44,496 |
 | **2** | XMPP / Metronome, Mailman 2, Courier-IMAP & Maildrop, Bastille Firewall, Webalizer / AWffull | 260 | −13,371 |
-| **3** | Amavis / Amavisd-new (standardized on Rspamd) | 14 | −2,600+ |
-| **Total** | **13 legacy subsystems removed** | **880** | **~60,500+ lines saved** |
+| **3** | Amavis / Amavisd-new (standardized on Rspamd) | 14 | −3,008 |
+| **Total** | **13 legacy subsystems removed** | **880** | **−60,875 lines saved** |
 
 ---
 

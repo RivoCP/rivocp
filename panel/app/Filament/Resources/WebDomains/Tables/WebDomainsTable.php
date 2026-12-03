@@ -2,9 +2,10 @@
 
 namespace App\Filament\Resources\WebDomains\Tables;
 
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 class WebDomainsTable
@@ -13,18 +14,50 @@ class WebDomainsTable
     {
         return $table
             ->columns([
-                //
+                TextColumn::make('domain')
+                    ->label('Domain')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('type')
+                    ->badge()
+                    ->sortable(),
+                TextColumn::make('php')
+                    ->label('PHP Mode')
+                    ->badge()
+                    ->color('info'),
+                IconColumn::make('ssl')
+                    ->label('SSL')
+                    ->boolean()
+                    ->getStateUsing(fn ($record): bool => $record->ssl === 'y'),
+                IconColumn::make('ssl_letsencrypt')
+                    ->label("Let's Encrypt")
+                    ->boolean()
+                    ->getStateUsing(fn ($record): bool => $record->ssl_letsencrypt === 'y'),
+                IconColumn::make('active')
+                    ->label('Active')
+                    ->boolean()
+                    ->getStateUsing(fn ($record): bool => $record->active === 'y'),
+                TextColumn::make('hd_quota')
+                    ->label('Quota (MB)')
+                    ->sortable(),
             ])
             ->filters([
-                //
+                SelectFilter::make('type')
+                    ->options([
+                        'vhost' => 'Website (vhost)',
+                        'vhostsubdomain' => 'Vhost Subdomain',
+                        'vhostalias' => 'Vhost Alias',
+                        'alias' => 'Alias',
+                        'subdomain' => 'Subdomain',
+                    ]),
+                SelectFilter::make('active')
+                    ->options([
+                        'y' => 'Active',
+                        'n' => 'Inactive',
+                    ]),
             ])
             ->recordActions([
                 EditAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
             ]);
     }
 }
