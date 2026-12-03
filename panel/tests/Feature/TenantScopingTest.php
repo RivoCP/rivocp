@@ -60,6 +60,11 @@ class TenantScopingTest extends TestCase
             $table->integer('limit_client')->default(0);
         });
 
+        Schema::create('server', function (Blueprint $table) {
+            $table->increments('server_id');
+            $table->text('config')->nullable();
+        });
+
         Schema::create('web_domain', function (Blueprint $table) {
             $table->increments('domain_id');
             $table->integer('sys_userid')->default(1);
@@ -69,7 +74,25 @@ class TenantScopingTest extends TestCase
             $table->string('sys_perm_other', 5)->default('');
             $table->integer('server_id')->default(1);
             $table->string('domain', 255);
+            $table->string('type', 32)->default('vhost');
+            $table->string('vhost_type', 32)->default('name');
+            $table->string('ip_address', 39)->default('*');
+            $table->string('ipv6_address', 255)->default('');
+            $table->string('document_root', 255)->nullable();
+            $table->string('system_user', 255)->nullable();
+            $table->string('system_group', 255)->nullable();
+            $table->string('php', 32)->default('php-fpm');
+            $table->string('pm', 32)->default('ondemand');
+            $table->integer('pm_max_children')->default(10);
+            $table->integer('pm_process_idle_timeout')->default(10);
+            $table->integer('pm_max_requests')->default(0);
+            $table->integer('hd_quota')->default(-1);
+            $table->integer('traffic_quota')->default(-1);
+            $table->string('stats_type', 32)->default('goaccess');
+            $table->string('allow_override', 64)->default('All');
             $table->char('active', 1)->default('y');
+            $table->date('added_date')->nullable();
+            $table->string('added_by', 64)->nullable();
         });
     }
 
