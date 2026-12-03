@@ -36,13 +36,13 @@ class server_services_plugin {
 	var $plugin_name = 'server_services_plugin';
 	var $class_name = 'server_services_plugin';
 
-	var $services = array('mail_server', 'web_server', 'dns_server', 'db_server', 'vserver_server', 'xmpp_server');
+	var $services = array('mail_server', 'web_server', 'dns_server', 'db_server', 'xmpp_server');
 
 	var $mail_plugins = array('getmail_plugin', 'mail_plugin', 'mail_plugin_dkim', 'mailman_plugin', 'postfix_filter_plugin', 'postfix_server_plugin', 'rspamd_plugin');
 	var $courier_plugins = array('maildrop_plugin');
 	var $dovecot_plugins = array('maildeliver_plugin');
 
-	var $web_plugins = array('apps_vhost_plugin', 'aps_plugin', 'cron_plugin', 'cron_jailkit_plugin', 'ftpuser_base_plugin', 'pureftpd_sni_plugin', 'shelluser_base_plugin', 'shelluser_jailkit_plugin', 'webserver_plugin', 'z_php_fpm_incron_reload_plugin');
+	var $web_plugins = array('apps_vhost_plugin', 'cron_plugin', 'cron_jailkit_plugin', 'ftpuser_base_plugin', 'pureftpd_sni_plugin', 'shelluser_base_plugin', 'shelluser_jailkit_plugin', 'webserver_plugin', 'z_php_fpm_incron_reload_plugin');
 	var $apache_plugins = array('apache2_plugin');
 	var $nginx_plugins = array('nginx_plugin');
 
@@ -51,11 +51,9 @@ class server_services_plugin {
 
 	var $db_plugins = array('mysql_clientdb_plugin', 'postgresql_clientdb_plugin');
 
-	var $openvz_plugins = array('openvz_plugin');
-
 	var $xmpp_plugins = array('xmpp_plugin');
 
-	var $modules = array('mail_server' => 'mail_module', 'web_server' => 'web_module', 'dns_server' => 'dns_module', 'db_server' => 'database_module', 'vserver_server' => 'vm_module', 'xmpp_server' => 'xmpp_module');
+	var $modules = array('mail_server' => 'mail_module', 'web_server' => 'web_module', 'dns_server' => 'dns_module', 'db_server' => 'database_module', 'xmpp_server' => 'xmpp_module');
 
 	function onInstall() {
 
@@ -108,10 +106,6 @@ class server_services_plugin {
 				break;
 				case 'db_server':
 					$plugins = $this->db_plugins;
-				break;
-				case 'vserver_server':
-					//* The OpenVZ plugin is enabled only on an OpenVZ host
-					if($value == 0 || @file_exists('/proc/vz/version')) $plugins = $this->openvz_plugins;
 				break;
 				case 'xmpp_server':
 					$plugins = $this->xmpp_plugins;

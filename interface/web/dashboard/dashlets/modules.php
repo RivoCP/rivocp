@@ -43,8 +43,7 @@ class dashlet_modules {
 						}
 						
 						if($mt == 'vm'){
-							$vserver_servers = $app->db->queryOneRecord("SELECT COUNT(*) as cnt FROM server WHERE vserver_server = 1 AND active = 1");
-							if($vserver_servers['cnt'] == 0) continue;
+							continue;
 						}
 					
 						$module_title = $app->lng($module['title']);

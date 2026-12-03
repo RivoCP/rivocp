@@ -196,12 +196,6 @@ class apache2_plugin {
 				$qrystr .= " AND server_php_id = ?";
 				$param = $data['php_version'];
 			}
-		} elseif($data['mode'] == 'hhvm') {
-			$qrystr .= " AND php = 'hhvm'";
-			if(isset($data['php_version'])) {
-				$qrystr .= " AND server_php_id = ?";
-				$param = $data['php_version'];
-			}
 		} else {
 			$qrystr .= " AND php != 'mod' AND php != 'fast-cgi'";
 		}
@@ -1764,7 +1758,7 @@ class apache2_plugin {
 				}
 			}
 		} else {
-			if($data['old']['server_php_id'] != 0 && ($data['old']['php'] == 'php-fpm' || $data['old']['php'] == 'hhvm')){
+			if($data['old']['server_php_id'] != 0 && $data['old']['php'] == 'php-fpm'){
 				$tmp_php = $app->db->queryOneRecord('SELECT * FROM server_php WHERE server_php_id = ?', $data['old']['server_php_id']);
 				if($tmp_php) {
 					$default_php_fpm = false;
@@ -2123,7 +2117,6 @@ class apache2_plugin {
                 }
 
 		$this->php_fpm_pool_update($data, $web_config, $pool_dir, $pool_name, $socket_dir, $web_folder);
-		$this->hhvm_update($data, $web_config);
 
 		if($web_config['check_apache_config'] == 'y') {
 			//* Test if apache starts with the new configuration file
@@ -2492,8 +2485,6 @@ class apache2_plugin {
 				// remove PHP-FPM pool
 				if ($data['old']['php'] == 'php-fpm') {
 					$this->php_fpm_pool_delete($data, $web_config);
-				} elseif($data['old']['php'] == 'hhvm') {
-					$this->hhvm_update($data, $web_config);
 				}
 
 				//remove the php cgi starter script if available
@@ -3391,84 +3382,6 @@ class apache2_plugin {
                         $app->log('Removed Webalizer config file: '.$webalizer_conf, LOGLEVEL_DEBUG);
                 }
         }
-
-	private function hhvm_update($data, $web_config) {
-		global $app, $conf;
-
-		if(file_exists($conf['rootpath'] . '/conf-custom/hhvm_starter.master')) {
-			$content = file_get_contents($conf['rootpath'] . '/conf-custom/hhvm_starter.master');
-		} else {
-			$content = file_get_contents($conf['rootpath'] . '/conf/hhvm_starter.master');
-		}
-		if(file_exists($conf['rootpath'] . '/conf-custom/hhvm_monit.master')) {
-			$monit_content = file_get_contents($conf['rootpath'] . '/conf-custom/hhvm_monit.master');
-		} else {
-			$monit_content = file_get_contents($conf['rootpath'] . '/conf/hhvm_monit.master');
-		}
-
-		if($data['new']['php'] == 'hhvm' && $data['old']['php'] != 'hhvm' || ($data['new']['php'] == 'hhvm' && isset($data['old']['custom_php_ini']) && $data['new']['custom_php_ini'] != $data['old']['custom_php_ini'])) {
-
-			// Custom php.ini settings
-			$custom_php_ini_settings = trim($data['new']['custom_php_ini']);
-			if(intval($data['new']['directive_snippets_id']) > 0){
-				$snippet = $app->db->queryOneRecord("SELECT * FROM directive_snippets WHERE directive_snippets_id = ? AND type = 'apache' AND active = 'y' AND customer_viewable = 'y'", intval($data['new']['directive_snippets_id']));
-				if(isset($snippet['required_php_snippets']) && trim($snippet['required_php_snippets']) != ''){
-					$required_php_snippets = explode(',', trim($snippet['required_php_snippets']));
-					if(is_array($required_php_snippets) && !empty($required_php_snippets)){
-						foreach($required_php_snippets as $required_php_snippet){
-							$required_php_snippet = intval($required_php_snippet);
-							if($required_php_snippet > 0){
-								$php_snippet = $app->db->queryOneRecord("SELECT * FROM directive_snippets WHERE directive_snippets_id = ? AND type = 'php' AND active = 'y'", $required_php_snippet);
-								$php_snippet['snippet'] = trim($php_snippet['snippet']);
-								if($php_snippet['snippet'] != ''){
-									$custom_php_ini_settings .= "\n".$php_snippet['snippet'];
-								}
-							}
-						}
-					}
-				}
-			}
-			if($custom_php_ini_settings != ''){
-				// Make sure we only have Unix linebreaks
-				$custom_php_ini_settings = str_replace("\r\n", "\n", $custom_php_ini_settings);
-				$custom_php_ini_settings = str_replace("\r", "\n", $custom_php_ini_settings);
-				if(@is_dir('/etc/hhvm')) file_put_contents('/etc/hhvm/'.$data['new']['system_user'].'.ini', $custom_php_ini_settings);
-			} else {
-				if($data['old']['system_user'] != '' && is_file('/etc/hhvm/'.$data['old']['system_user'].'.ini')) unlink('/etc/hhvm/'.$data['old']['system_user'].'.ini');
-			}
-
-			$content = str_replace('{SYSTEM_USER}', $data['new']['system_user'], $content);
-			file_put_contents('/etc/init.d/hhvm_' . $data['new']['system_user'], $content);
-			$app->system->exec_safe('chmod +x ? >/dev/null 2>&1', '/etc/init.d/hhvm_' . $data['new']['system_user']);
-			$app->system->exec_safe('/usr/sbin/update-rc.d ? defaults >/dev/null 2>&1', 'hhvm_' . $data['new']['system_user']);
-			$app->system->exec_safe('? restart >/dev/null 2>&1', '/etc/init.d/hhvm_' . $data['new']['system_user']);
-
-			if(is_dir('/etc/monit/conf.d')){
-				$monit_content = str_replace('{SYSTEM_USER}', $data['new']['system_user'], $monit_content);
-				file_put_contents('/etc/monit/conf.d/00-hhvm_' . $data['new']['system_user'], $monit_content);
-				if(is_file('/etc/monit/conf.d/hhvm_' . $data['new']['system_user'])) unlink('/etc/monit/conf.d/hhvm_' . $data['new']['system_user']);
-				exec('/etc/init.d/monit restart >/dev/null 2>&1');
-			}
-
- 		} elseif($data['new']['php'] != 'hhvm' && $data['old']['php'] == 'hhvm') {
-			if($data['old']['system_user'] != ''){
-				$app->system->exec_safe('? stop >/dev/null 2>&1', '/etc/init.d/hhvm_' . $data['old']['system_user']);
-				$app->system->exec_safe('/usr/sbin/update-rc.d ? remove >/dev/null 2>&1', 'hhvm_' . $data['old']['system_user']);
-				unlink('/etc/init.d/hhvm_' . $data['old']['system_user']);
-				if(is_file('/etc/hhvm/'.$data['old']['system_user'].'.ini')) unlink('/etc/hhvm/'.$data['old']['system_user'].'.ini');
-			}
-
-			if(is_file('/etc/monit/conf.d/hhvm_' . $data['old']['system_user']) || is_file('/etc/monit/conf.d/00-hhvm_' . $data['old']['system_user'])){
-				if(is_file('/etc/monit/conf.d/hhvm_' . $data['old']['system_user'])){
-					unlink('/etc/monit/conf.d/hhvm_' . $data['old']['system_user']);
-				}
-				if(is_file('/etc/monit/conf.d/00-hhvm_' . $data['old']['system_user'])){
-					unlink('/etc/monit/conf.d/00-hhvm_' . $data['old']['system_user']);
-				}
-				exec('/etc/init.d/monit restart >/dev/null 2>&1');
-			}
-		}
-	}
 
 	//* Update the PHP-FPM pool configuration file
 	private function php_fpm_pool_update ($data, $web_config, $pool_dir, $pool_name, $socket_dir, $web_folder = null) {

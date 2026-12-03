@@ -28,7 +28,6 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-$app->uses('simplepie');
 $app->uses('auth');
 
 $app->tpl->newTemplate('dashboard/templates/custom_menu.htm');
@@ -53,28 +52,46 @@ default:
 
 $rows = array();
 
-if( $atom_url != '' ) {
+if( $atom_url != '' && preg_match('#^https?://#i', $atom_url) ) {
 	if(!isset($_SESSION['s']['rss_news'])) {
 
-		$app->simplepie->set_feed_url($atom_url);
-		$app->simplepie->enable_cache(false);
-		$app->simplepie->init();
-		$items = $app->simplepie->get_items();
-
 		$rows = array();
-		$n = 1;
+		$ctx = stream_context_create(array('http' => array('timeout' => 5, 'user_agent' => 'ISPConfig-Fork-Dashboard')));
+		$raw_xml = @file_get_contents($atom_url, false, $ctx);
+		if($raw_xml !== false && $raw_xml !== '' && function_exists('simplexml_load_string')) {
+			$prev_errors = libxml_use_internal_errors(true);
+			$xml = @simplexml_load_string($raw_xml, 'SimpleXMLElement', LIBXML_NONET | LIBXML_NOCDATA);
+			libxml_clear_errors();
+			libxml_use_internal_errors($prev_errors);
 
-		foreach ($items as $item)
-		{
-			//* We want to show only the first 10 news records
-			if($n <= 10) {
-				$rows[] = array('title' => $item->get_title(),
-					'link' => $item->get_link(),
-					'content' => $item->get_content(),
-					'date' => $item->get_date($app->lng('conf_format_dateshort'))
-				);
+			if($xml !== false) {
+				$date_fmt = $app->lng('conf_format_dateshort');
+				$n = 1;
+				// Atom (<entry>) or RSS (<channel><item>)
+				$entries = isset($xml->entry) ? $xml->entry : (isset($xml->channel->item) ? $xml->channel->item : array());
+				foreach($entries as $entry) {
+					if($n > 10) break;
+					$title = trim((string)($entry->title ?? ''));
+					$link = '';
+					if(isset($entry->link)) {
+						$href = (string)$entry->link['href'];
+						$link = ($href !== '') ? $href : trim((string)$entry->link);
+					}
+					if($link !== '' && !preg_match('#^https?://#i', $link)) {
+						$link = '';
+					}
+					$content = trim((string)($entry->summary ?? $entry->content ?? $entry->description ?? ''));
+					$raw_date = trim((string)($entry->updated ?? $entry->published ?? $entry->pubDate ?? ''));
+					$ts = ($raw_date !== '') ? strtotime($raw_date) : false;
+					$rows[] = array(
+						'title' => htmlspecialchars($title, ENT_QUOTES, 'UTF-8'),
+						'link' => htmlspecialchars($link, ENT_QUOTES, 'UTF-8'),
+						'content' => htmlspecialchars(strip_tags($content), ENT_QUOTES, 'UTF-8'),
+						'date' => ($ts !== false) ? date($date_fmt, $ts) : ''
+					);
+					$n++;
+				}
 			}
-			$n++;
 		}
 
 		$_SESSION['s']['rss_news'] = $rows;

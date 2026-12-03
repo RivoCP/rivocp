@@ -70,8 +70,7 @@ if(isset($_GET['nav']) && $_GET['nav'] == 'top') {
 						if($web_servers['cnt'] == 0) continue;
 					}
 					if($mt == 'vm'){
-						$vm_servers = $app->db->queryOneRecord("SELECT COUNT(*) AS cnt FROM server WHERE vserver_server = 1 AND active = 1");
-						if($vm_servers['cnt'] == 0) continue;
+						continue;
 					}
 
 					if(isset($module['icon'])) unset($module['icon']);

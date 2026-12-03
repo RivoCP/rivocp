@@ -56,19 +56,7 @@ class web_module {
 		'web_backup_delete',
 		'server_php_insert',
 		'server_php_update',
-		'server_php_delete',
-		'aps_instance_insert',
-		'aps_instance_update',
-		'aps_instance_delete',
-		'aps_instance_setting_insert',
-		'aps_instance_setting_update',
-		'aps_instance_setting_delete',
-		'aps_package_insert',
-		'aps_package_update',
-		'aps_package_delete',
-		'aps_setting_insert',
-		'aps_setting_update',
-		'aps_setting_delete'
+		'server_php_delete'
 	);
 
 	//* This function is called during ispconfig installation to determine
@@ -116,10 +104,6 @@ class web_module {
 		$app->modules->registerTableHook('web_folder_user', 'web_module', 'process');
 		$app->modules->registerTableHook('web_backup', 'web_module', 'process');
 		$app->modules->registerTableHook('server_php', 'web_module', 'process');
-		$app->modules->registerTableHook('aps_instances', 'web_module', 'process');
-		$app->modules->registerTableHook('aps_instances_settings', 'web_module', 'process');
-		$app->modules->registerTableHook('aps_packages', 'web_module', 'process');
-		$app->modules->registerTableHook('aps_settings', 'web_module', 'process');
 
 		// Register service
 		$app->services->registerService('httpd', 'web_module', 'restartHttpd');
@@ -176,26 +160,6 @@ class web_module {
 			if($action == 'i') $app->plugins->raiseEvent('server_php_insert', $data);
 			if($action == 'u') $app->plugins->raiseEvent('server_php_update', $data);
 			if($action == 'd') $app->plugins->raiseEvent('server_php_delete', $data);
-			break;
-		case 'aps_instances':
-			if($action == 'i') $app->plugins->raiseEvent('aps_instance_insert', $data);
-			if($action == 'u') $app->plugins->raiseEvent('aps_instance_update', $data);
-			if($action == 'd') $app->plugins->raiseEvent('aps_instance_delete', $data);
-			break;
-		case 'aps_instances_settings':
-			if($action == 'i') $app->plugins->raiseEvent('aps_instance_setting_insert', $data);
-			if($action == 'u') $app->plugins->raiseEvent('aps_instance_setting_update', $data);
-			if($action == 'd') $app->plugins->raiseEvent('aps_instance_setting_delete', $data);
-			break;
-		case 'aps_packages':
-			if($action == 'i') $app->plugins->raiseEvent('aps_package_insert', $data);
-			if($action == 'u') $app->plugins->raiseEvent('aps_package_update', $data);
-			if($action == 'd') $app->plugins->raiseEvent('aps_package_delete', $data);
-			break;
-		case 'aps_settings':
-			if($action == 'i') $app->plugins->raiseEvent('aps_setting_insert', $data);
-			if($action == 'u') $app->plugins->raiseEvent('aps_setting_update', $data);
-			if($action == 'd') $app->plugins->raiseEvent('aps_setting_delete', $data);
 			break;
 		} // end switch
 	} // end function

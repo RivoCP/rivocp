@@ -139,11 +139,6 @@ $items[] = array( 'title'  => "Monit",
 	'link' => 'monitor/show_monit.php',
 	'html_id' => 'monit');
 
-$items[] = array( 'title'  => "OpenVz VE BeanCounter",
-	'target'  => 'content',
-	'link' => 'monitor/show_data.php?type=openvz_beancounter',
-	'html_id' => 'openvz_beancounter');
-
 $items[] = array( 'title'  => "Munin",
 	'target'  => 'content',
 	'link' => 'monitor/show_munin.php',

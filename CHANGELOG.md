@@ -17,10 +17,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project branding assets (`.github/assets/logo.svg`, `.github/assets/logo.png`, `.github/assets/social-banner.png`), `CONTRIBUTORS.md`, and `CHANGELOG.md`.
 
 ### Changed
+- Replaced vendored EOL `SimplePie 1.2.1-dev` (13,817 lines) in `interface/web/dashboard/lib/custom_menu.inc.php` with a lightweight, hardened native PHP `SimpleXMLElement` Atom/RSS parser (`LIBXML_NONET`, HTTP(S)-only URL validation, HTML escaping).
 - Migrated repository infrastructure completely from GitLab to GitHub (`gOOvER/ispconfig3`).
 - Updated `server/scripts/update_runner.sh` to download updates from GitHub (configurable via `ISPCONFIG_REPO`, with optional `GITHUB_TOKEN` support for private repositories).
 - Updated `.git-scripts/syntax.sh` to use `GITHUB_SHA` instead of GitLab's `CI_COMMIT_SHA`.
 - Updated `README.md`, `CONTRIBUTING.md`, and `TODO.txt` for the GitHub workflow.
 
 ### Removed
+- Removed legacy VM / OpenVZ management subsystem (`interface/web/vm/`, `openvz_plugin`, `vm_module`, `openvz` remoting/examples/cron/helper scripts, and menu/dashboard search hooks).
+- Removed legacy APS (Application Packaging Standard) installer & crawler (`aps_installer`, `aps_plugin`, `aps_crawler`, `interface/web/sites/aps_*`, `aps` remoting/examples, and APS menu/hooks — eliminating Critical Root-LPE and High unauthenticated crawler DoS).
+- Removed legacy HHVM support from Apache2/NGINX plugins, form definitions, and templates (eliminating High unescaped shell interpolation in `nginx_plugin`).
+- Removed abandoned `PHPIDS` (`interface/lib/classes/IDS/`, `ids.inc.php`, `security/ids.*`, LGPLv3 dependency, and PHP 8.4 compile-time deprecations) while preserving active SQL/Apache/NGINX directive scanners.
+- Removed dead frontend assets (`jquery-2.1.0.min.js`, `jquery.tipsy.js`, `uni-form/jquery.js`) and duplicate `fonts.min.css` include in `main.tpl.htm`.
 - Removed GitLab configuration and templates (`.gitlab-ci.yml` and `.gitlab/`).

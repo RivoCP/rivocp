@@ -11,8 +11,6 @@ define('EXAMPLES_DIR', dirname(__DIR__, 2).'/remoting_client/examples');
 //* functions (or name prefixes) whose example can not run on the test server, with the reason
 function examples_skipped() {
 	$skipped = array(
-		'openvz_' => 'needs an OpenVZ server',
-		'sites_aps_' => 'needs APS packages',
 		'mail_user_backup' => 'needs a backup', 'sites_web_domain_backup' => 'needs a backup',
 		'client_template_additional_add' => 'needs an additional client template',
 		'client_template_additional_delete' => 'needs an additional client template'
