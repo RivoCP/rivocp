@@ -282,56 +282,60 @@ class db
 			return false;
 		}
 
-		$try = 0;
-		do {
-			$try++;
-			$ok = false;
-			if (is_object($this->_iConnId)) {
-				try {
-					$res = mysqli_query($this->_iConnId, 'SELECT 1');
-					if ($res !== false) {
-						mysqli_free_result($res);
-						$ok = true;
-					}
-				} catch (mysqli_sql_exception $e) {
-					$ok = false;
-				}
-			}
-
-			if(!$ok) {
-				if(!is_object($this->_iConnId)) {
-					$this->_iConnId = mysqli_init();
-				}
-				if(!mysqli_real_connect($this->_iConnId, $this->dbHost, $this->dbUser, $this->dbPass, $this->dbName, (int)$this->dbPort, NULL, $this->dbClientFlags)) {
-					if(mysqli_connect_errno() == '111') {
-						// server is not available
-						if($try > 9) {
-							if(isset($app) && is_object($app) && method_exists($app, 'forceErrorExit')) {
-								$app->forceErrorExit('Database connection failure!');
-							}
-							// if we reach this, the app object is missing or has no exit method, so we continue as normal
-						}
-						sleep(30); // additional seconds, please!
-					}
-
-					if($try > 9) {
-						$this->_sqlerror('db::_query -> reconnect', '', true);
-						return false;
-					} else {
-						sleep(($try > 7 ? 5 : 1));
-					}
-				} else {
-					$this->_setCharset();
-					$ok = true;
-				}
-			}
-		} while($ok == false);
-
 		$sQuery = call_user_func_array(array(&$this, '_build_query_string'), $aArgs);
 		if (!$this->securityScan($sQuery)) {
 			return false;
 		}
-		$this->_iQueryId = mysqli_query($this->_iConnId, $sQuery);
+
+		$try = 0;
+		do {
+			$try++;
+			$connected = is_object($this->_iConnId);
+
+			if (!$connected) {
+				$this->_iConnId = mysqli_init();
+				if (!mysqli_real_connect($this->_iConnId, $this->dbHost, $this->dbUser, $this->dbPass, $this->dbName, (int)$this->dbPort, NULL, $this->dbClientFlags)) {
+					if (mysqli_connect_errno() == '111') {
+						// server is not available
+						if ($try > 9) {
+							if (isset($app) && is_object($app) && method_exists($app, 'forceErrorExit')) {
+								$app->forceErrorExit('Database connection failure!');
+							}
+						}
+						sleep(30); // additional seconds, please!
+					}
+
+					if ($try > 9) {
+						$this->_sqlerror('db::_query -> reconnect', '', true);
+						return false;
+					} else {
+						sleep(($try > 7 ? 5 : 1));
+						continue;
+					}
+				} else {
+					$this->_setCharset();
+				}
+			}
+
+			try {
+				$this->_iQueryId = mysqli_query($this->_iConnId, $sQuery);
+				$errno = ($this->_iQueryId === false) ? mysqli_errno($this->_iConnId) : 0;
+			} catch (mysqli_sql_exception $e) {
+				$this->_iQueryId = false;
+				$errno = (int)$e->getCode();
+			}
+
+			// Reconnect and retry only on lost connection errors (2006 gone away, 2013 lost connection, 4031 disconnected)
+			if ($this->_iQueryId === false && in_array($errno, array(2006, 2013, 4031), true) && $try <= 9) {
+				@mysqli_close($this->_iConnId);
+				$this->_iConnId = false;
+				sleep(($try > 7 ? 5 : 1));
+				continue;
+			}
+
+			break;
+		} while ($try <= 10);
+
 		if (!$this->_iQueryId) {
 			$this->_sqlerror('Falsche Anfrage / Wrong Query', 'SQL-Query = ' . $sQuery);
 			return false;
@@ -484,14 +488,10 @@ class db
 	 * @return int id of last inserted row or 0 if none
 	 */
 	public function insert_id() {
-		$oResult = $this->query('SELECT LAST_INSERT_ID() as `newid`');
-		if(!$oResult) {
-			$this->_sqlerror('Unable to select last_insert_id()');
-			return false;
+		if (is_object($this->_iConnId)) {
+			return mysqli_insert_id($this->_iConnId);
 		}
-		$aReturn = $oResult->get();
-		$oResult->free();
-		return isset($aReturn['newid']) ? $aReturn['newid'] : 0;
+		return 0;
 	}
 
 

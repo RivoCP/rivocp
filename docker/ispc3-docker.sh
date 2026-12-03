@@ -247,11 +247,12 @@ src_tree() {
 }
 
 copy_src() {
-	local name="$1" src="$2" tree
+	local name="$1" src="$2" tree head_rev
 	tree="$(src_tree "$src")"
-	log "Copying $src (tree $tree, $(git -C "$src" rev-parse --short HEAD) plus local changes) to $name:/root/ispconfig3_src"
+	head_rev="$(cd "$src" && git rev-parse --short HEAD)"
+	log "Copying $src (tree $tree, $head_rev plus local changes) to $name:/root/ispconfig3_src"
 	docker exec "$name" sh -c 'rm -rf /root/ispconfig3_src && mkdir -p /root/ispconfig3_src'
-	git -C "$src" -c core.autocrlf=false -c core.eol=lf archive --format=tar "$tree" | docker exec -i "$name" tar -x -C /root/ispconfig3_src
+	(cd "$src" && git -c core.autocrlf=false -c core.eol=lf archive --format=tar "$tree") | docker exec -i "$name" tar -x -C /root/ispconfig3_src
 	docker exec "$name" test -f /root/ispconfig3_src/install/update.php || die "copy to $name failed"
 	echo "$tree" | docker exec -i "$name" sh -c 'cat > /root/ispconfig3_src/.ispc3-tree'
 }
@@ -286,8 +287,8 @@ sync_src() {
 	old="$(docker exec "$name" cat /root/.ispc3-installed-tree 2>/dev/null)" || die "$name: no installed tree, run update first"
 	new="$(src_tree "$src")"
 	if [ "$old" = "$new" ]; then log "$name: nothing to sync"; return 0; fi
-	git -C "$src" cat-file -e "$old^{tree}" 2>/dev/null || die "$name: tree $old of the last update is not in $src, run update"
-	changed="$(git -C "$src" diff-tree -r --no-renames --name-status "$old" "$new")"
+	(cd "$src" && git cat-file -e "$old^{tree}") 2>/dev/null || die "$name: tree $old of the last update is not in $src, run update"
+	changed="$(cd "$src" && git diff-tree -r --no-renames --name-status "$old" "$new")"
 	# tests/, docker/ and remoting_client/ are not installed into /usr/local/ispconfig
 	other="$(printf '%s\n' "$changed" | cut -f2 | grep -v -E '^(interface|server|tests|docker|autoinstaller|remoting_client|docs)/|\.md$|^compose\.yaml$|^\.dockerignore$' || true)"
 	other="$other$(printf '%s\n' "$changed" | cut -f2 | grep -x -E 'interface/lib/config\.inc\.php|server/scripts/run-getmail\.sh' || true)"
@@ -297,7 +298,7 @@ sync_src() {
 	docker exec "$name" sh -c 'rm -rf /root/ispc3-sync && mkdir -p /root/ispc3-sync'
 	mapfile -t files < <(printf '%s\n' "$changed" | grep -v -E $'^(D\t|$)' | cut -f2)
 	if [ "${#files[@]}" -gt 0 ]; then
-		git -C "$src" -c core.autocrlf=false -c core.eol=lf archive --format=tar "$new" -- "${files[@]}" | docker exec -i "$name" tar -x -C /root/ispc3-sync
+		(cd "$src" && git -c core.autocrlf=false -c core.eol=lf archive --format=tar "$new" -- "${files[@]}") | docker exec -i "$name" tar -x -C /root/ispc3-sync
 	fi
 	printf '%s\n' "$changed" | docker exec -i "$name" sh -c '
 		set -e

@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project branding assets (`.github/assets/logo.svg`, `.github/assets/logo.png`, `.github/assets/social-banner.png`), `CONTRIBUTORS.md`, and `CHANGELOG.md`.
 
 ### Changed
+- **Performance (Phase 2):** Removed redundant `SELECT 1` health-check query before every SQL statement in `db_mysql.inc.php` (reconnecting lazily on error `2006`/`2013`/`4031`), switched `insert_id()` to native `mysqli_insert_id()`, switched `interface/lib/classes/session.inc.php` to probabilistic GC (1%) and throttled unchanged `last_updated` writes (60s), added idempotent fork index migration `install/sql/fork/0001_add_performance_indexes.sql`, and switched `server/server.php` to atomic `flock()` locking with change-only rescue config writes.
 - Moved Docker test & container environment from `tests/docker/` to the best-practice `docker/` directory with a root `compose.yaml` (Compose V2) and `.dockerignore`, and switched `docker/ispc3-docker.sh` image builds to use the local monorepo `autoinstaller/` (`--channel=local`) instead of upstream `get.ispconfig.org`.
 - Replaced vendored EOL `SimplePie 1.2.1-dev` (13,817 lines) in `interface/web/dashboard/lib/custom_menu.inc.php` with a lightweight, hardened native PHP `SimpleXMLElement` Atom/RSS parser (`LIBXML_NONET`, HTTP(S)-only URL validation, HTML escaping).
 - Migrated repository infrastructure completely from GitLab to GitHub (`gOOvER/ispconfig3`).

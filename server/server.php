@@ -30,26 +30,28 @@
 define('SCRIPT_PATH', dirname($_SERVER["SCRIPT_FILENAME"]));
 require SCRIPT_PATH."/lib/config.inc.php";
 
-// Check whether another instance of this script is already running
-if (is_file($conf['temppath'] . $conf['fs_div'] . '.ispconfig_lock')) {
-	clearstatcache();
-	$pid = trim(file_get_contents($conf['temppath'] . $conf['fs_div'] . '.ispconfig_lock'));
-	if(preg_match('/^[0-9]+$/', $pid)) {
-		if(file_exists('/proc/' . $pid)) {
-			print @date('d.m.Y-H:i').' - WARNING - There is already an instance of server.php running with pid ' . $pid . '.' . "\n";
-			exit;
-		}
-	}
-	print @date('d.m.Y-H:i').' - WARNING - There is already a lockfile set, but no process running with this pid (' . $pid . '). Continuing.' . "\n";
+// Acquire atomic exclusive lock to prevent concurrent server.php instances
+$lock_file = $conf['temppath'] . $conf['fs_div'] . '.ispconfig_lock';
+$lock_fp = @fopen($lock_file, 'c+');
+if ($lock_fp === false) {
+	print @date('d.m.Y-H:i').' - WARNING - Unable to open lockfile ' . $lock_file . '.' . "\n";
+	exit;
 }
-
-// Set Lockfile
-@file_put_contents($conf['temppath'] . $conf['fs_div'] . '.ispconfig_lock', getmypid());
+if (!flock($lock_fp, LOCK_EX | LOCK_NB)) {
+	$pid = trim((string)@stream_get_contents($lock_fp));
+	print @date('d.m.Y-H:i').' - WARNING - There is already an instance of server.php running' . (preg_match('/^[0-9]+$/', $pid) ? ' with pid ' . $pid : '') . '.' . "\n";
+	fclose($lock_fp);
+	exit;
+}
+ftruncate($lock_fp, 0);
+rewind($lock_fp);
+fwrite($lock_fp, (string)getmypid());
+fflush($lock_fp);
 
 // Set debug log level if --debug argument is passed to the script
 if(isset($argv[1]) && $argv[1] == '--debug') $conf['log_priority'] = 0;
 
-if($conf['log_priority'] <= LOGLEVEL_DEBUG) print 'Set Lock: ' . $conf['temppath'] . $conf['fs_div'] . '.ispconfig_lock' . "\n";
+if($conf['log_priority'] <= LOGLEVEL_DEBUG) print 'Set Lock: ' . $lock_file . "\n";
 
 require SCRIPT_PATH."/lib/app.inc.php";
 
@@ -106,15 +108,21 @@ if (is_object($app->dbmaster) && $app->dbmaster->testConnection()) {
 	unset($sys_ini);
 
 	/*
-	 * Save the rescue-config, maybe we need it (because the database is down)
+	 * Save the rescue-config only when changed (avoids unnecessary disk writes every minute)
 	 */
 	$tmp['serverconfig']['server']['loglevel'] = $conf['log_priority'];
 	$tmp['serverconfig']['rescue'] = $conf['serverconfig']['rescue'];
-	file_put_contents(dirname(__FILE__) . "/temp/rescue_module_serverconfig.ser.txt", serialize($tmp));
-	unset($tmp);
-
-	// protect the file
-	chmod(dirname(__FILE__) . "/temp/rescue_module_serverconfig.ser.txt", 0600);
+	$rescue_file = dirname(__FILE__) . "/temp/rescue_module_serverconfig.ser.txt";
+	$rescue_payload = serialize($tmp);
+	$existing_rescue = is_file($rescue_file) ? @file_get_contents($rescue_file) : false;
+	if ($existing_rescue !== $rescue_payload) {
+		$rescue_tmp = $rescue_file . '.tmp.' . getmypid();
+		if (@file_put_contents($rescue_tmp, $rescue_payload, LOCK_EX) !== false) {
+			@chmod($rescue_tmp, 0600);
+			@rename($rescue_tmp, $rescue_file);
+		}
+	}
+	unset($tmp, $rescue_payload, $existing_rescue);
 
 } else {
 	/*
@@ -228,9 +236,13 @@ if ($needStartCore) {
 }
 
 
-// Remove lock
-@unlink($conf['temppath'] . $conf['fs_div'] . '.ispconfig_lock');
-$app->log('Remove Lock: ' . $conf['temppath'] . $conf['fs_div'] . '.ispconfig_lock', LOGLEVEL_DEBUG);
+// Release and remove lock
+if (isset($lock_fp) && is_resource($lock_fp)) {
+	@flock($lock_fp, LOCK_UN);
+	@fclose($lock_fp);
+}
+@unlink($lock_file);
+$app->log('Remove Lock: ' . $lock_file, LOGLEVEL_DEBUG);
 
 
 die("finished server.php.\n");

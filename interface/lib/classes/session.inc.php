@@ -97,8 +97,16 @@ class session {
 
 		$this->unlock();
 		if (!empty($this->session_array)) {
-			$result = $this->gc(ini_get('session.gc_maxlifetime'));
-			return $result;
+			// Run probabilistic GC (1% of requests) instead of executing two DELETEs on every single HTTP request
+			try {
+				$run_gc = (random_int(1, 100) === 1);
+			} catch (Exception $e) {
+				$run_gc = (mt_rand(1, 100) === 1);
+			}
+			if ($run_gc) {
+				return $this->gc(ini_get('session.gc_maxlifetime'));
+			}
+			return true;
 		}
 		return false;
 	}
@@ -128,7 +136,11 @@ class session {
 
 		// Dont write session_data to DB if session data has not been changed after reading it.
 		if(isset($this->session_array['session_data']) && $this->session_array['session_data'] != '' && $this->session_array['session_data'] == $session_data) {
-			$this->db->query("UPDATE sys_session SET last_updated = NOW() WHERE session_id = ?", $this->hash_id($session_id));
+			// Throttle last_updated timestamp writes to at most once every 60 seconds when unchanged
+			$last_ts = isset($this->session_array['last_updated']) ? strtotime($this->session_array['last_updated']) : 0;
+			if (!$last_ts || (time() - $last_ts) >= 60) {
+				$this->db->query("UPDATE sys_session SET last_updated = NOW() WHERE session_id = ?", $this->hash_id($session_id));
+			}
 			return true;
 		}
 
