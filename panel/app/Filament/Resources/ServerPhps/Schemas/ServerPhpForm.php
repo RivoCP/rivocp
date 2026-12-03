@@ -14,7 +14,7 @@ class ServerPhpForm
         return $schema->components([
             Select::make('server_id')
                 ->label('Server')
-                ->options(fn () => Server::query()->pluck('server_name', 'server_id'))
+                ->options(fn () => app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('web'))
                 ->required(),
             TextInput::make('name')->label('PHP Name (e.g. PHP 8.5)')->required(),
             TextInput::make('php_fpm_init_script')->label('FPM Init Script')->placeholder('/etc/init.d/php8.5-fpm'),

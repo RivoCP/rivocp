@@ -1,0 +1,13 @@
+# RivoCP Dovecot Full-Text Search (FTS) using dovecot-fts-flatcurve (Xapian, zero Java/Solr)
+# Place in /etc/dovecot/conf.d/90-fts-flatcurve.conf when dovecot-fts-flatcurve is installed.
+mail_plugins = $mail_plugins fts fts_flatcurve
+
+plugin {
+  fts = flatcurve
+  fts_languages = en de fr es
+  fts_tokenizers = generic email-address
+  fts_autoindex = yes
+  fts_enforced = yes
+  fts_filters = normalizer-icu snowball stopwords
+  fts_flatcurve_substring_search = yes
+}

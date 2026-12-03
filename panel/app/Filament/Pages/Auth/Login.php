@@ -3,15 +3,32 @@
 namespace App\Filament\Pages\Auth;
 
 use App\Models\IspconfigUser;
+use App\Services\TotpService;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
+use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 
 class Login extends BaseLogin
 {
+    public function form(Schema $schema): Schema
+    {
+        return $schema
+            ->components([
+                $this->getEmailFormComponent(),
+                $this->getPasswordFormComponent(),
+                TextInput::make('totp_code')
+                    ->label('2FA / Recovery Code (if enabled)')
+                    ->placeholder('123456')
+                    ->autocomplete('one-time-code')
+                    ->extraInputAttributes(['tabindex' => 3]),
+                $this->getRememberFormComponent(),
+            ]);
+    }
+
     public function authenticate(): ?LoginResponse
     {
         $response = parent::authenticate();
@@ -20,13 +37,18 @@ class Login extends BaseLogin
         if ($user instanceof IspconfigUser) {
             $otpType = strtolower(trim((string) ($user->otp_type ?? 'none')));
             if ($otpType !== '' && $otpType !== 'none') {
-                Auth::logout();
-                session()->invalidate();
-                session()->regenerateToken();
+                $code = (string) ($this->form->getState()['totp_code'] ?? '');
+                $valid = $otpType === 'totp' && $code !== '' && app(TotpService::class)->verifyForUser($user, $code);
 
-                throw ValidationException::withMessages([
-                    'data.username' => 'Two-factor authentication (2FA) is enabled on this account and is required before signing in.',
-                ]);
+                if (! $valid) {
+                    Auth::logout();
+                    session()->invalidate();
+                    session()->regenerateToken();
+
+                    throw ValidationException::withMessages([
+                        'data.totp_code' => 'A valid 6-digit 2FA or recovery code is required for this account.',
+                    ]);
+                }
             }
         }
 

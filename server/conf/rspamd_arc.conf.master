@@ -1,0 +1,16 @@
+# RivoCP Rspamd ARC (Authenticated Received Chain — RFC 8617) signing configuration
+# Preserves DKIM/SPF/DMARC authentication results across forwarded mail.
+allow_envfrom_empty = true;
+allow_hdrfrom_mismatch = false;
+allow_hdrfrom_multiple = false;
+allow_username_mismatch = false;
+auth_only = false;
+sign_authenticated = true;
+sign_inbound = true;
+sign_local = true;
+use_domain = "header";
+use_esld = true;
+path = "<tmpl_var name='dkim_path'>/$domain.$selector.key";
+selector = "<tmpl_var name='dkim_selector'>";
+symbol_sign = "ARC_SIGNED";
+symbol_allow = "ARC_ALLOW";

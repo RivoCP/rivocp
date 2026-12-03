@@ -73,12 +73,46 @@ else
 	INSTALL_DIR="$TMPDIR/src/autoinstaller"
 fi
 
+# Translate RivoCP multi-server --role=<role> shortcut into autoinstaller flags
+ROLE_ARGS=""
+FORWARD_ARGS=""
+for arg in "$@"; do
+	case "$arg" in
+		--role=master)
+			ROLE_ARGS="--no-mail --no-dns --no-local-dns --no-ftp --no-roundcube --no-quota"
+			;;
+		--role=web)
+			ROLE_ARGS="--no-mail --no-dns --no-local-dns --no-roundcube"
+			;;
+		--role=ftp)
+			ROLE_ARGS="--no-web --no-mail --no-dns --no-local-dns --no-roundcube --no-pma"
+			;;
+		--role=db)
+			ROLE_ARGS="--no-web --no-mail --no-dns --no-local-dns --no-ftp --no-roundcube --no-quota"
+			;;
+		--role=mail)
+			ROLE_ARGS="--no-web --no-dns --no-local-dns --no-ftp --no-pma --no-quota"
+			;;
+		--role=dns)
+			ROLE_ARGS="--no-web --no-mail --no-ftp --no-roundcube --no-pma --no-quota"
+			;;
+		--role=all)
+			ROLE_ARGS=""
+			;;
+		*)
+			FORWARD_ARGS="$FORWARD_ARGS $arg"
+			;;
+	esac
+done
+
 TTY=$(ps ax | grep "^[ ]*"$$ | head -n 1 | awk '{ print $2 }' 2>/dev/null)
 if [ -n "$TTY" ] && [ -e "/dev/${TTY}" ] ; then
-	"${PHP}" -q "$INSTALL_DIR/ispconfig.ai.php" "$@" < "/dev/${TTY}"
+	# shellcheck disable=SC2086
+	"${PHP}" -q "$INSTALL_DIR/ispconfig.ai.php" $ROLE_ARGS $FORWARD_ARGS < "/dev/${TTY}"
 else
 	echo "It seems you are not using a TTY. Please add --i-know-what-i-am-doing to the arguments."
-	"${PHP}" -q "$INSTALL_DIR/ispconfig.ai.php" "$@"
+	# shellcheck disable=SC2086
+	"${PHP}" -q "$INSTALL_DIR/ispconfig.ai.php" $ROLE_ARGS $FORWARD_ARGS
 fi
 
 cd "${CURDIR}" || true

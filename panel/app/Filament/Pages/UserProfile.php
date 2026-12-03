@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\Client;
 use App\Models\IspconfigUser;
+use App\Services\TotpService;
 use App\Support\RivoLang;
 use BackedEnum;
 use Filament\Forms\Components\Select;
@@ -40,6 +41,17 @@ class UserProfile extends Page implements HasForms
     protected string $view = 'filament.pages.user-profile';
 
     public ?array $data = [];
+
+    public bool $totpEnabled = false;
+
+    public string $pendingTotpSecret = '';
+
+    public string $pendingTotpUrl = '';
+
+    public string $totpConfirmCode = '';
+
+    /** @var array<int, string> */
+    public array $recoveryCodes = [];
 
     public static function availableLanguages(): array
     {
@@ -79,6 +91,7 @@ class UserProfile extends Page implements HasForms
     {
         /** @var IspconfigUser $user */
         $user = Auth::user();
+        $this->totpEnabled = strtolower((string) ($user->otp_type ?? 'none')) === 'totp';
 
         $this->form->fill([
             'username' => $user->username,
@@ -153,5 +166,62 @@ class UserProfile extends Page implements HasForms
             ->send();
 
         $this->redirect(static::getUrl());
+    }
+
+    public function startTotpSetup(): void
+    {
+        /** @var IspconfigUser $user */
+        $user = Auth::user();
+        $totp = app(TotpService::class);
+        $this->pendingTotpSecret = $totp->generateSecret();
+        $this->pendingTotpUrl = $totp->otpAuthUrl($user, $this->pendingTotpSecret);
+        $this->totpConfirmCode = '';
+        $this->recoveryCodes = [];
+    }
+
+    public function confirmTotpSetup(): void
+    {
+        /** @var IspconfigUser $user */
+        $user = Auth::user();
+        $totp = app(TotpService::class);
+
+        if ($this->pendingTotpSecret === '' || ! $totp->verifyCode($this->pendingTotpSecret, $this->totpConfirmCode)) {
+            Notification::make()
+                ->title('Invalid 6-digit code')
+                ->body('Please enter the current 6-digit code from your authenticator app.')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->recoveryCodes = $totp->enableForUser($user, $this->pendingTotpSecret);
+        $this->totpEnabled = true;
+        $this->pendingTotpSecret = '';
+        $this->pendingTotpUrl = '';
+        $this->totpConfirmCode = '';
+
+        Notification::make()
+            ->title('Two-Factor Authentication (TOTP) enabled')
+            ->body('Save your 8 single-use recovery codes in a safe place.')
+            ->success()
+            ->send();
+    }
+
+    public function disableTotp(): void
+    {
+        /** @var IspconfigUser $user */
+        $user = Auth::user();
+        app(TotpService::class)->disableForUser($user);
+
+        $this->totpEnabled = false;
+        $this->pendingTotpSecret = '';
+        $this->pendingTotpUrl = '';
+        $this->recoveryCodes = [];
+
+        Notification::make()
+            ->title('Two-Factor Authentication disabled')
+            ->warning()
+            ->send();
     }
 }

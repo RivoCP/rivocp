@@ -74,13 +74,15 @@ This fork continuously strips obsolete, unmaintained subsystems to keep the code
 
 ## 🚀 Installation & Fork Updates
 
-### Fresh Server Installation (Non-Docker, Debian 11–13 / Ubuntu 22.04–26.04)
-The AutoInstaller is integrated directly into [`autoinstaller/`](autoinstaller/README.md) and automatically installs from the local monorepo checkout (`--channel=local`):
+### Fresh Server Installation (Non-Docker, Debian 12–13 / Ubuntu 22.04–26.04)
+The AutoInstaller is integrated directly into [`autoinstaller/`](autoinstaller/README.md) with multi-server role support (`--role=master|web|ftp|db|mail|dns|all`) and automatic `--channel=local` support:
 
 ```bash
 git clone https://github.com/gOOvER/ispconfig3.git /opt/ispconfig3-src
 cd /opt/ispconfig3-src/autoinstaller
-./ispc3-ai.sh
+./ispc3-ai.sh --role=all --use-php=8.5
+# Or dedicated multi-server nodes:
+# ./ispc3-ai.sh --role=master | --role=web | --role=ftp | --role=db | --role=mail | --role=dns
 ```
 
 ### Local Docker Testing (`docker/` + `compose.yaml`)

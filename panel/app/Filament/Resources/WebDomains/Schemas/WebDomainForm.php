@@ -24,7 +24,7 @@ class WebDomainForm
                         ->schema([
                             Select::make('server_id')
                                 ->label('Server')
-                                ->options(fn () => Server::query()->where('web_server', 1)->pluck('server_name', 'server_id'))
+                                ->options(fn () => app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('web'))
                                 ->default(1)
                                 ->required(),
                             TextInput::make('domain')

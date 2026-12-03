@@ -14,7 +14,7 @@ class MailGetForm
         return $schema->components([
             Select::make('server_id')
                 ->label('Mail Server')
-                ->options(fn () => Server::query()->where('mail_server', 1)->pluck('server_name', 'server_id'))
+                ->options(fn () => app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('mail'))
                 ->default(1)
                 ->required(),
             Select::make('type')->label('Protocol')->options(['imap' => 'IMAP', 'imapssl' => 'IMAP SSL', 'pop3' => 'POP3', 'pop3ssl' => 'POP3 SSL'])->default('imapssl'),

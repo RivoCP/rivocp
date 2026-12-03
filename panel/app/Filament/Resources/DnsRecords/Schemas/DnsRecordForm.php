@@ -15,7 +15,7 @@ class DnsRecordForm
         return $schema->components([
             Select::make('server_id')
                 ->label('DNS Server')
-                ->options(fn () => Server::query()->where('dns_server', 1)->pluck('server_name', 'server_id'))
+                ->options(fn () => app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('dns'))
                 ->default(1)
                 ->required(),
             Select::make('zone')

@@ -14,7 +14,7 @@ class WebDatabaseUserForm
         return $schema->components([
             Select::make('server_id')
                 ->label('Database Server')
-                ->options(fn () => Server::query()->where('db_server', 1)->pluck('server_name', 'server_id'))
+                ->options(fn () => app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('database'))
                 ->default(1)
                 ->required(),
             TextInput::make('database_user')->label('Database User')->required()->maxLength(64),

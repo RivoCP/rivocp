@@ -15,7 +15,7 @@ class MailDomainForm
         return $schema->components([
             Select::make('server_id')
                 ->label('Mail Server')
-                ->options(fn () => Server::query()->where('mail_server', 1)->pluck('server_name', 'server_id'))
+                ->options(fn () => app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('mail'))
                 ->default(1)
                 ->required(),
             TextInput::make('domain')->label('Mail Domain')->required()->maxLength(255),
