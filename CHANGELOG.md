@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Collision-free fork database migration runner (`install/lib/fork_migrations.inc.php`, `install/sql/fork/`, `sys_fork_migrations` table) executed automatically during fresh installs and updates without colliding with upstream `upd_XXXX.sql`.
 - Configurable fork update settings (`$conf['fork_github_repo']`, `$conf['fork_version_url']`, `$conf['fork_github_token']`) in `install/tpl/config.inc.php.master` (overrideable via `config.inc.local.php`).
 - Mandatory SHA-256 checksum verification (`sha256sum -c`) for `stable` GitHub Release downloads in `server/scripts/update_runner.sh`.
-- GitHub Actions CI workflow (`.github/workflows/quality.yml`) running PHP syntax checks across PHP 8.1, 8.2, 8.3, and 8.4.
+- GitHub Actions CI workflow (`.github/workflows/quality.yml`) running PHP syntax checks across PHP 8.1, 8.2, 8.3, 8.4, and 8.5.
 - GitHub Actions Release workflow (`.github/workflows/release.yml`) creating signed/SHA-256-checksummed GitHub Releases (replacing plain FTP uploads).
 - GitHub Issue templates (`.github/ISSUE_TEMPLATE/`), Pull Request template (`.github/PULL_REQUEST_TEMPLATE.md`), and `.github/FUNDING.yml`.
 - Project branding assets (`.github/assets/logo.svg`, `.github/assets/logo.png`, `.github/assets/social-banner.png`), `CONTRIBUTORS.md`, and `CHANGELOG.md`.
@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated `README.md`, `CONTRIBUTING.md`, and `TODO.txt` for the GitHub workflow.
 
 ### Security
+- Restricted SMTP STARTTLS in `interface/lib/classes/ispcmail.inc.php` and `server/lib/classes/ispcmail.inc.php` to TLS 1.2 / TLS 1.3 (disabling legacy TLS 1.0/1.1 downgrade).
 - Fixed cross-tenant IDOR in `interface/web/sites/ajax_get_json.php` (`getcronplaceholders`), `interface/web/mail/mailinglist.php`, and `interface/web/mail/webmailer.php` by enforcing `$app->tform->getAuthSQL('r')`.
 - Hardened Remote API sessions (`interface/lib/classes/remoting.inc.php`): store SHA-256 hashes in `remote_session`, stop logging raw session tokens to `sys_log`, re-validate `remote_user` on session lookup, and trim whitespace in `remote_access_ips` (fixes upstream `#6797`).
 - Invalidated single-use 2FA recovery codes in `interface/web/login/otp.php` immediately upon use.
@@ -32,6 +33,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Replaced shell `openssl` + predictable temp file + manual JSON concatenation in `interface/web/mail/ajax_get_json.php` with native PHP `openssl_pkey_new()` and `json_encode()` (fixes upstream `#6689`).
 - Hardened server daemon & plugins: fixed `doveadm` shell loop, null `$web` access, path traversal & root `tar` flags in `backup_plugin.inc.php`; replaced shell `eval` in `letsencrypt.inc.php` with PHP `KEY=VALUE` parsing; removed hardcoded `--no-check-certificate` from URL cronjobs; escaped `postconf -e` in `postfix_server_plugin.inc.php`; made `system::file_put_contents()` atomic and hardened `mount_backup_dir()`/`umount_backup_dir()` & `system_safe()`.
 - Hardened integrated `autoinstaller/`: removed unverified GitLab `auto_update_phpmyadmin.sh` root cron download, upgraded Rspamd & Jailkit downloads from plaintext HTTP to HTTPS, replaced deprecated `apt-key` for GoAccess with `/etc/apt/keyrings/goaccess.gpg`, and secured temporary `autoinstall.ini` with `0600` permissions and randomized filename.
+
+### Fixed
+- Fixed PHP 8.4/8.5 deprecations & core bugs: replaced `utf8_encode()` with `mb_convert_encoding(..., 'UTF-8', 'ISO-8859-1')` and switched `_setCharset()` to `mysqli_set_charset()` in `db_mysql.inc.php` / `install/lib/mysql.lib.php`; fixed `method_exists($app, 'forceErrorExit')`; replaced deprecated `strftime()` with `date()` in `interface/lib/classes/tform.inc.php`; fixed undefined `$this->tableDef` property access in `interface/lib/classes/listform.inc.php`.
+- Fixed `interface/lib/app.inc.php` (`$_SERVER['HTTPS']` isset check and `set_timeout(365 * 24 * 60)` session timeout bug), hardened CSRF token type check (`is_string()`) in `interface/lib/classes/tform_base.inc.php`, and guarded `formatBytes()` against non-numeric / `<= 0` inputs in `interface/lib/classes/functions.inc.php` (fixes upstream `#6525`).
+- Fixed upstream bugs: missing `<tmpl_var name='custom_mailfilter'>` in `after` block of `server/conf/sieve_filter.master` (`#7032`), erroneous `IDNTOUTF8` filter on `database_name` in `database_quota_stats.list.php` (`#6767`), Borg backup scan failing on `_failed_` repos (`#6882`) and missing `backup/` dir creation in `downloadBackup()` (`#6407`), Postfix `mysql-virtual_sender-relayauth.cf.master` empty/NULL relay check (`#6517`), and NGINX `rewrite_subdir` / `proxy_directives` newline separation (`#6780`).
 
 ### Removed
 - Removed legacy VM / OpenVZ management subsystem (`interface/web/vm/`, `openvz_plugin`, `vm_module`, `openvz` remoting/examples/cron/helper scripts, and menu/dashboard search hooks).

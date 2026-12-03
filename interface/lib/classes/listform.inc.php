@@ -548,7 +548,8 @@ class listform {
 					if(!is_array($record[$key])) {
 						$record[$key] = $app->db->quote($record[$key]);
 					} else {
-						$record[$key] = implode($this->tableDef[$key]['separator'], $record[$key]);
+						$separator = isset($field['separator']) ? $field['separator'] : ',';
+						$record[$key] = implode($separator, $record[$key]);
 					}
 					break;
 

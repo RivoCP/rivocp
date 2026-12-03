@@ -71,4 +71,6 @@ vacation  :days 1
 </tmpl_if>
 </tmpl_if>
 
+<tmpl_var name='custom_mailfilter'>
+
 </tmpl_if>

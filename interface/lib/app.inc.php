@@ -100,7 +100,7 @@ class app extends stdClass {
 			$cookie_domain = $this->get_cookie_domain();
 			$this->log("cookie_domain is ".$cookie_domain,0);
 			$cookie_domain = '';
-			$cookie_secure = ($_SERVER["HTTPS"] == 'on')?true:false;
+			$cookie_secure = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] == 'on') ? true : false;
 			if($sess_timeout) {
 				/* check if user wants to stay logged in */
 				if(isset($_POST['s_mod']) && isset($_POST['s_pg']) && $_POST['s_mod'] == 'login' && $_POST['s_pg'] == 'index' && isset($_POST['stay']) && $_POST['stay'] == '1') {
@@ -114,7 +114,7 @@ class app extends stdClass {
 					} else {
 						// we are doing login here, so we need to set the session data
 						$this->session->set_permanent(true);
-						$this->session->set_timeout(365 * 24 * 3600,'/',$cookie_domain,$cookie_secure,true); // one year
+						$this->session->set_timeout(365 * 24 * 60); // one year in minutes
 						session_set_cookie_params(3600 * 24 * 365,'/',$cookie_domain,$cookie_secure,true); // cookie timeout is never updated, so it must not be short
 					}
 				} else {

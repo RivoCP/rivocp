@@ -211,8 +211,11 @@ class db
 	 * @access private
 	 */
 	private function _setCharset() {
-		$this->query('SET NAMES '.$this->dbCharset);
-		$this->query("SET character_set_results = '".$this->dbCharset."', character_set_client = '".$this->dbCharset."', character_set_connection = '".$this->dbCharset."', character_set_database = '".$this->dbCharset."', character_set_server = '".$this->dbCharset."'");
+		if (is_object($this->_iConnId) && function_exists('mysqli_set_charset')) {
+			mysqli_set_charset($this->_iConnId, $this->dbCharset);
+		} else {
+			$this->query('SET NAMES '.$this->dbCharset);
+		}
 	}
 
 	private function securityScan($string) {
@@ -303,7 +306,7 @@ class db
 					if(mysqli_connect_errno() == '111') {
 						// server is not available
 						if($try > 9) {
-							if(isset($app) && isset($app->forceErrorExit)) {
+							if(isset($app) && is_object($app) && method_exists($app, 'forceErrorExit')) {
 								$app->forceErrorExit('Database connection failure!');
 							}
 							// if we reach this, the app object is missing or has no exit method, so we continue as normal
@@ -563,7 +566,7 @@ class db
 				else $sString = mb_convert_encoding($sString, 'UTF-8');
 			}
 		} elseif(!$this->check_utf8($sString)) {
-			$sString = utf8_encode($sString);
+			$sString = mb_convert_encoding($sString, 'UTF-8', 'ISO-8859-1');
 		}
 
 		if($this->_iConnId) return mysqli_real_escape_string($this->_iConnId, $sString);

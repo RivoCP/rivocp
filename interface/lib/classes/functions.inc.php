@@ -290,14 +290,14 @@ class functions {
 	 * @return string - formated bytes
 	 */
 	public function formatBytes($size, $precision = 2) {
-		// 0 is a special as it would give NAN otehrwise.
-		if ($size == 0) {
-			return 0;
+		if (!is_numeric($size) || $size <= 0) {
+			return '0';
 		}
 
-		$base=log($size)/log(1024);
-		$suffixes=array('', ' kB', ' MB', ' GB', ' TB');
-		return round(pow(1024, $base-floor($base)), $precision).$suffixes[floor($base)];
+		$base = log((float)$size) / log(1024);
+		$suffixes = array('', ' kB', ' MB', ' GB', ' TB', ' PB');
+		$idx = min((int)floor($base), count($suffixes) - 1);
+		return round(pow(1024, $base - floor($base)), $precision) . $suffixes[$idx];
 	}
 
 	/**

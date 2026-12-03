@@ -1037,6 +1037,13 @@ class backup
         $success = false;
         $web_backup_dir = $domain['document_root'] . '/backup';
 
+        //* Ensure backup directory exists before securing and writing into it
+        if (!is_dir($web_backup_dir)) {
+            $app->system->web_folder_protection($domain['document_root'], false);
+            @mkdir($web_backup_dir, 0750, true);
+            $app->system->web_folder_protection($domain['document_root'], true);
+        }
+
         //* Security: Ensure backup directory has correct ownership (root:group, 750)
         //* This prevents web users from creating symlinks in the backup directory
         self::secureBackupDir($web_backup_dir, $domain['system_group']);
@@ -1741,10 +1748,13 @@ class backup
             switch ($backup_mode) {
                 case 'borg':
                     $repos_path = $backup_dir . '/' . $entry;
-                    if (is_dir($repos_path) && strncmp('borg_', $entry, 5) === 0) {
+                    if (is_dir($repos_path) && strncmp('borg_', $entry, 5) === 0 && strpos($entry, '_failed_') === false) {
                         $repos_archives = self::getReposArchives($backup_mode, $repos_path, $password, 'json');
                         if(is_array($repos_archives)) {
                             $archivesJson = json_decode(implode("", $repos_archives), TRUE);
+                            if (!is_array($archivesJson) || !isset($archivesJson['archives']) || !is_array($archivesJson['archives'])) {
+                                continue 2;
+                            }
                             foreach ($archivesJson['archives'] as $archive) {
                                 if (is_null($prefix_list)) { //fallback if no prefix_list
                                     $archives[] = [

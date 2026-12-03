@@ -308,14 +308,15 @@ class tform extends tform_base {
 
 			case 'month':
 				for ($i = 1; $i <= 12; $i++) {
-					$dt_options[] = array('name' => strftime('%b', mktime(0, 0, 0, $i, 1, 2000)),
-						'value' => strftime('%m', mktime(0, 0, 0, $i, 1, 2000)));
+					$ts = mktime(0, 0, 0, $i, 1, 2000);
+					$dt_options[] = array('name' => date('M', $ts),
+						'value' => date('m', $ts));
 				}
 				$selected_value = date('n', $_datetime);
 				break;
 
 			case 'year':
-				$start_year = strftime("%Y");
+				$start_year = date('Y');
 				$years = range((int)$start_year, (int)($start_year+3));
 
 				foreach ($years as $year) {

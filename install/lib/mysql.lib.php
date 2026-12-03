@@ -196,8 +196,11 @@ class db
      * @access private
      */
 	private function _setCharset() {
-		mysqli_query($this->_iConnId, 'SET NAMES '.$this->dbCharset);
-		mysqli_query($this->_iConnId, "SET character_set_results = '".$this->dbCharset."', character_set_client = '".$this->dbCharset."', character_set_connection = '".$this->dbCharset."', character_set_database = '".$this->dbCharset."', character_set_server = '".$this->dbCharset."'");
+		if (is_object($this->_iConnId) && function_exists('mysqli_set_charset')) {
+			mysqli_set_charset($this->_iConnId, $this->dbCharset);
+		} else {
+			mysqli_query($this->_iConnId, 'SET NAMES '.$this->dbCharset);
+		}
 	}
 
 	private function _query($sQuery = '') {
@@ -483,7 +486,7 @@ class db
 				else $sString = mb_convert_encoding($sString, 'UTF-8');
 			}
 		} elseif(!$this->check_utf8($sString)) {
-			$sString = utf8_encode($sString);
+			$sString = mb_convert_encoding($sString, 'UTF-8', 'ISO-8859-1');
 		}
 
 		if($this->_iConnId) return mysqli_real_escape_string($this->_iConnId, $sString);

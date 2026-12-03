@@ -613,11 +613,10 @@ class ispcmail {
 		if($this->smtp_crypt == 'tls') {
 			if(!$this->_smtp_cmd('STARTTLS', 220)) return false;
 			
-			$crypto_method = STREAM_CRYPTO_METHOD_TLS_CLIENT;
+			$crypto_method = STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
 
-			if (defined('STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT')) {
-				$crypto_method |= STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
-				$crypto_method |= STREAM_CRYPTO_METHOD_TLSv1_1_CLIENT;
+			if (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT')) {
+				$crypto_method |= STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT;
 			}
 			if (@stream_socket_enable_crypto($this->_smtp_conn, true, $crypto_method) != true) {
 				$this->_smtp_fail('TLS handshake failed', false);

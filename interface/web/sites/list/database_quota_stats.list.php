@@ -37,9 +37,6 @@ $liste["phpsort"] = array('server_name', 'client', 'used', 'quota', 'percentage'
 
 $liste["item"][] = array( 'field'  => "database_name",
 	'datatype' => "VARCHAR",
-	'filters'   => array( 0 => array( 'event' => 'SHOW',
-			'type' => 'IDNTOUTF8')
-	),
 	'formtype' => "TEXT",
 	'op'  => "like",
 	'prefix' => "%",

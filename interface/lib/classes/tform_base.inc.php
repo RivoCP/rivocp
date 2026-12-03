@@ -763,7 +763,7 @@ class tform_base {
 
 	/* Checks the CSRF token of the submitted form, the token stays valid for further submits of the form (tabs) */
 	function csrf_token_valid() {
-		if(!isset($_POST['_csrf_id']) || !isset($_POST['_csrf_key'])) return false;
+		if(!isset($_POST['_csrf_id']) || !isset($_POST['_csrf_key']) || !is_string($_POST['_csrf_id']) || !is_string($_POST['_csrf_key'])) return false;
 		$_csrf_id = trim($_POST['_csrf_id']);
 		$_csrf_key = trim($_POST['_csrf_key']);
 		if(!isset($_SESSION['_csrf'][$_csrf_id]) || !isset($_SESSION['_csrf_timeout'][$_csrf_id])) return false;
