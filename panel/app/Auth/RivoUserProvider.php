@@ -6,7 +6,7 @@ use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Contracts\Auth\Authenticatable as UserContract;
 use Illuminate\Support\Facades\Hash;
 
-class IspconfigUserProvider extends EloquentUserProvider
+class RivoUserProvider extends EloquentUserProvider
 {
     public function validateCredentials(UserContract $user, array $credentials): bool
     {
@@ -26,7 +26,7 @@ class IspconfigUserProvider extends EloquentUserProvider
             return Hash::check($plain, $stored);
         }
 
-        // Legacy ISPConfig crypt() hashes ($6$rounds=5000$..., $1$...)
+        // Legacy RivoCP crypt() hashes ($6$rounds=5000$..., $1$...)
         if (str_starts_with($stored, '$')) {
             $computed = crypt($plain, $stored);
 

@@ -3,7 +3,7 @@
 namespace RivoCP\CrowdSec\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use RivoCP\CrowdSec\Models\CrowdSecAllowlist;
@@ -15,7 +15,7 @@ class CrowdSecController extends Controller
 {
     private function requireAdmin(Request $request): void
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = $request->user();
         abort_unless($user->isAdmin(), 403);
     }

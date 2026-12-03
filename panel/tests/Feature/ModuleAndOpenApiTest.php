@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use App\Services\ModuleRegistry;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -68,7 +68,7 @@ class ModuleAndOpenApiTest extends TestCase
         $this->assertSame(['web1.rivocp.test', 'ftp1.rivocp.test', 'mail1.rivocp.test'], array_values($registry->serverOptionsForModule('certificates')));
 
         // Verify authenticated OpenAPI v1/modules endpoint
-        $admin = new IspconfigUser();
+        $admin = new RivoUser();
         $admin->forceFill(['username' => 'admin', 'typ' => 'admin', 'active' => 1])->save();
 
         $this->actingAs($admin, 'sanctum')

@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Auth\IspconfigUserProvider;
+use App\Auth\RivoUserProvider;
 use App\Http\Controllers\Controller;
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 class AuthController extends Controller
 {
     /**
-     * Issue a Sanctum OpenAPI Bearer token using ISPConfig sys_user credentials.
+     * Issue a Sanctum OpenAPI Bearer token using RivoCP sys_user credentials.
      *
      * @unauthenticated
      */
@@ -24,12 +24,12 @@ class AuthController extends Controller
             'token_name' => ['sometimes', 'string', 'max:128'],
         ]);
 
-        $user = IspconfigUser::query()
+        $user = RivoUser::query()
             ->where('username', $validated['username'])
             ->where('active', 1)
             ->first();
 
-        $provider = new IspconfigUserProvider(app('hash'), IspconfigUser::class);
+        $provider = new RivoUserProvider(app('hash'), RivoUser::class);
 
         if (! $user || ! $provider->validateCredentials($user, ['password' => $validated['password']])) {
             throw ValidationException::withMessages([
@@ -63,7 +63,7 @@ class AuthController extends Controller
      */
     public function me(Request $request): JsonResponse
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = $request->user();
 
         return response()->json([

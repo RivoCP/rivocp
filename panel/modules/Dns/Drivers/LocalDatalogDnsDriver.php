@@ -8,7 +8,7 @@ use RivoCP\Dns\Models\DnsProvider;
 use RivoCP\Dns\Models\DnsZoneBinding;
 
 /**
- * Native ISPConfig BIND9 / PowerDNS local driver (propagated via sys_datalog -> server.sh).
+ * Native RivoCP BIND9 / PowerDNS local driver (propagated via sys_datalog -> server.sh).
  */
 class LocalDatalogDnsDriver implements DnsDriver
 {

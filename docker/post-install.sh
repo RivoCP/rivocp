@@ -1,7 +1,7 @@
 #!/bin/bash
 # post-install.sh: run inside the container after the autoinstaller:
-#   docker exec -i -e PW=<MariaDB root password> -e APW=<ISPConfig admin password> -e MODE=ispc3|system <container> bash -s < post-install.sh
-# MODE=system: the autoinstaller ran without ISPConfig (ai-system-only.php)
+#   docker exec -i -e PW=<MariaDB root password> -e APW=<RivoCP admin password> -e MODE=ispc3|system <container> bash -s < post-install.sh
+# MODE=system: the autoinstaller ran without RivoCP (ai-system-only.php)
 set -e
 # --no-quota also skips the quota packages (the fstab change and remount do not work here)
 apt-get install -y -qq quota quotatool >/dev/null
@@ -21,7 +21,7 @@ fi
 mysql -e "ALTER USER 'root'@'localhost' IDENTIFIED VIA unix_socket OR mysql_native_password USING PASSWORD('$PW'); FLUSH PRIVILEGES;"
 sed -i "s/^password[[:space:]]*=.*/password = $PW/" /etc/mysql/debian.cnf
 if [ "$MODE" = ispc3 ]; then
-	# ISPConfig keeps the MariaDB root password for the client databases
+	# RivoCP keeps the MariaDB root password for the client databases
 	sed -i "s/^\(\$clientdb_password[[:space:]]*=[[:space:]]*\).*/\1'$PW';/" /usr/local/ispconfig/server/lib/mysql_clientdb.conf
 	hash="$(php -r 'echo crypt($argv[1], "\$6\$rounds=5000\$" . bin2hex(random_bytes(8)) . "\$");' "$APW")"
 	mysql dbispconfig -e "UPDATE sys_user SET passwort = '$hash' WHERE username = 'admin'"

@@ -10,7 +10,7 @@ require_once LIB_DIR . '/class.ISPConfig.inc.php';
 
 try {
 	ISPConfigLog::setLogPriority(ISPConfigLog::PRIO_INFO);
-	ISPConfig::run();
+	RivoCP::run();
 } catch(Exception $e) {
 	ISPConfigLog::error('Exception occurred: ' . get_class($e) . ' -> ' . $e->getMessage(), true);
 	//var_dump($e);

@@ -11,7 +11,7 @@ are permitted provided that the following conditions are met:
     * Redistributions in binary form must reproduce the above copyright notice,
       this list of conditions and the following disclaimer in the documentation
       and/or other materials provided with the distribution.
-    * Neither the name of ISPConfig nor the names of its contributors
+    * Neither the name of RivoCP nor the names of its contributors
       may be used to endorse or promote products derived from this software without
       specific prior written permission.
 
@@ -58,7 +58,7 @@ $svn_revision = '$Revision$';
 $revision = str_replace(array('Revision:','$',' '), '', $svn_revision);
 
 //** Application
-define('ISPC_APP_TITLE', 'ISPConfig');
+define('ISPC_APP_TITLE', 'RivoCP');
 define('ISPC_APP_VERSION', '3.3dev');
 define('DEVSYSTEM', false);
 
@@ -133,7 +133,7 @@ $conf['interface_modules_enabled'] = 'dashboard,mail,sites,dns,tools,help';
 //** Demo mode
 /* The demo mode is an option to restrict certain actions in the interface like
 *  changing the password of users with sys_userid < 3 etc. to be
-*  able to run the ISPConfig interface as online demo. It does not
+*  able to run the RivoCP interface as online demo. It does not
 *  affect the server part. The demo mode should be always set to false
 *  on every normal installation
 */
@@ -168,7 +168,7 @@ $conf['interface_logout_url'] = ''; // example: http://www.domain.tld/
 $conf['interface_base_url'] = ''; // example: http://www.domain.tld (no trailing slash)
 
 //** Remote API
-//* 2 = current version, 1 = behaviour of ISPConfig 3.3.2 and older for apps that depend on it (set it in config.inc.local.php)
+//* 2 = current version, 1 = behaviour of RivoCP.3.2 and older for apps that depend on it (set it in config.inc.local.php)
 //* Version 2: the values of select, radio and checkbox fields must be options of the field
 $conf['remote_api_version'] = 2;
 

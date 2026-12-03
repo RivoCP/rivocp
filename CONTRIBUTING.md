@@ -1,5 +1,5 @@
-# Contributing to ISPConfig 3 (gOOvER Fork)
-This repository is a modernized, security-hardened GitHub fork of ISPConfig 3.
+# Contributing to RivoCP (gOOvER Fork)
+This repository is a modernized, security-hardened GitHub fork of RivoCP.
 
 # Issues
 * Before opening a new issue on [GitHub Issues](https://github.com/gOOvER/ispconfig3/issues), check if a bug report or feature request already exists.
@@ -19,7 +19,7 @@ This repository is a modernized, security-hardened GitHub fork of ISPConfig 3.
 
 # Some guidelines for web development with php.
 -----------------------------------------------------
-* Don't use features that are not supported in PHP 5.4, for compatibility with LTS OS releases, ISPConfig must support PHP 5.4+
+* Don't use features that are not supported in PHP 5.4, for compatibility with LTS OS releases, RivoCP must support PHP 5.4+
 * Don't use shorttags. A Shorttag is `<?` and that is confusing with `<?xml` -> always use `<?php`
 * Don't use namespaces
 * Column names in database tables and database table names are in lowercase

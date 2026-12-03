@@ -4,12 +4,12 @@
  *
  * @author croydon
  */
-class ISPConfigUbuntuOS extends ISPConfigDebianOS {
+class RivoCPUbuntuOS extends RivoCPDebianOS {
 	protected function configureApt() {
 		// enable contrib and non-free
 		ISPConfigLog::info('Configuring apt repositories.', true);
 
-		$contents = '# created by ISPConfig auto installer
+		$contents = '# created by RivoCP auto installer
 deb http://de.archive.ubuntu.com/ubuntu/ bionic main restricted
 deb http://de.archive.ubuntu.com/ubuntu/ bionic-updates main restricted
 deb http://de.archive.ubuntu.com/ubuntu/ bionic universe
@@ -31,7 +31,7 @@ deb http://security.ubuntu.com/ubuntu bionic-security multiverse
 		$cmd = 'update-rc.d -f apparmor remove ; update-rc.d -f sendmail remove ; apt-get -y -qq remove apparmor apparmor-utils';
 		$result = $this->exec($cmd);
 		if($result === false) {
-			throw new ISPConfigOSException('Command ' . $cmd . ' failed.');
+			throw new RivoCPOSException('Command ' . $cmd . ' failed.');
 		}
 	}
 
@@ -41,7 +41,7 @@ deb http://security.ubuntu.com/ubuntu bionic-security multiverse
 			$cmd = 'freshclam';
 			$result = $this->exec($cmd, array(62));
 			if($result === false) {
-				//throw new ISPConfigOSException('Command ' . $cmd . ' failed.');
+				//throw new RivoCPOSException('Command ' . $cmd . ' failed.');
 			}
 
 			$this->startService('clamav-freshclam');
@@ -55,13 +55,13 @@ deb http://security.ubuntu.com/ubuntu bionic-security multiverse
 		$cmd = 'add-apt-repository -y ppa:ondrej/php';
 		$result = $this->exec($cmd);
 		if($result === false) {
-			throw new ISPConfigOSException('Command ' . $cmd . ' failed.');
+			throw new RivoCPOSException('Command ' . $cmd . ' failed.');
 		}
 	}
 
 	protected function getFail2BanJail() {
 		$jk_jail = '';
-		if(ISPConfig::shallInstall('ftp')) {
+		if(RivoCP::shallInstall('ftp')) {
 			$jk_jail .= '[pure-ftpd]
 enabled = true
 port = ftp

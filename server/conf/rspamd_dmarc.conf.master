@@ -1,12 +1,12 @@
-# This file is managed by ISPConfig.
+# This file is managed by RivoCP.
 #
 # Inbound DMARC policy enforcement for received mail. The behaviour is controlled
-# by the "Inbound DMARC enforcement" setting in the ISPConfig panel under
+# by the "Inbound DMARC enforcement" setting in the RivoCP panel under
 # System > Server Config > Mail.
 #
-# ISPConfig (re)writes this file when that setting is changed, but it does not
+# RivoCP (re)writes this file when that setting is changed, but it does not
 # overwrite or remove it during an update once it exists. If you want custom DMARC
-# settings that are never touched by ISPConfig, use /etc/rspamd/override.d/dmarc.conf
+# settings that are never touched by RivoCP, use /etc/rspamd/override.d/dmarc.conf
 # instead.
 
 enabled = true;

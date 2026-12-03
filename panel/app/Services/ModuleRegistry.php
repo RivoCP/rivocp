@@ -68,7 +68,7 @@ class ModuleRegistry
 
     /**
      * Returns active cluster servers that provide at least one of the given
-     * ISPConfig server role columns (e.g. ['mail_server'] or ['file_server', 'web_server']).
+     * RivoCP server role columns (e.g. ['mail_server'] or ['file_server', 'web_server']).
      *
      * @param  array<int, string>  $capabilities
      * @return Collection<int, Server>

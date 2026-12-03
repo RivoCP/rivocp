@@ -5,7 +5,7 @@ namespace RivoCP\Dns\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\DnsRecord;
 use App\Models\DnsZone;
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use RivoCP\Dns\Drivers\CloudflareDnsDriver;
@@ -107,7 +107,7 @@ class DnsController extends Controller
      */
     public function providers(Request $request): JsonResponse
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = $request->user();
         abort_unless($user->isAdmin(), 403);
 
@@ -121,7 +121,7 @@ class DnsController extends Controller
      */
     public function storeProvider(Request $request): JsonResponse
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = $request->user();
         abort_unless($user->isAdmin(), 403);
 
@@ -156,7 +156,7 @@ class DnsController extends Controller
      */
     public function verifyProvider(Request $request, int $id): JsonResponse
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = $request->user();
         abort_unless($user->isAdmin(), 403);
 
@@ -173,7 +173,7 @@ class DnsController extends Controller
      */
     public function remoteZones(Request $request, int $id, CloudflareDnsDriver $cf): JsonResponse
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = $request->user();
         abort_unless($user->isAdmin(), 403);
 
@@ -227,7 +227,7 @@ class DnsController extends Controller
      */
     public function importCloudflareZone(Request $request, int $providerId, CloudflareDnsDriver $cf): JsonResponse
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = $request->user();
         abort_unless($user->isAdmin(), 403);
 

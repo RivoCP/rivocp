@@ -1,11 +1,11 @@
 <?php
 
-// Auto-imported from legacy ISPConfig language files (ti)
+// Auto-imported from legacy RivoCP language files (ti)
 return array (
   'active_txt' => 'Active',
   'allow_unsigned_desc_txt' => 'also when the package has no valid signature of a trusted key',
   'allow_unsigned_txt' => 'Install anyway',
-  'available_extensions_list_desc_txt' => 'This page allows you to install ISPConfig extensions.',
+  'available_extensions_list_desc_txt' => 'This page allows you to install RivoCP extensions.',
   'available_extensions_list_head_txt' => 'Available Extensions',
   'btn_cancel_txt' => 'Cancel',
   'btn_install_txt' => 'Install',
@@ -19,11 +19,11 @@ return array (
   'enable_failed' => 'Failed to enable extension',
   'enable_success' => 'Extension enabled successfully',
   'extension_already_installed' => 'The extension is already installed on this server.',
-  'extension_desc_txt' => 'This page allows you to install and update ISPConfig extensions.',
-  'extension_edit_desc_txt' => 'This page allows you to edit ISPConfig extensions.',
+  'extension_desc_txt' => 'This page allows you to install and update RivoCP extensions.',
+  'extension_edit_desc_txt' => 'This page allows you to edit RivoCP extensions.',
   'extension_edit_heading_txt' => 'Extension',
   'extension_heading_txt' => 'Extension',
-  'extension_install_desc_txt' => 'This page allows you to install ISPConfig extensions.',
+  'extension_install_desc_txt' => 'This page allows you to install RivoCP extensions.',
   'extension_install_heading_txt' => 'Install Extension',
   'extension_not_found_txt' => 'Extension not found in repository',
   'extension_not_installed' => 'The extension is not installed on this server.',

@@ -7,7 +7,7 @@ require __DIR__ . '/class.ISPConfigDebian10OS.inc.php';
  *
  * @author croydon
  */
-class ISPConfigDebian11OS extends ISPConfigDebian10OS {
+class RivoCPDebian11OS extends RivoCPDebian10OS {
 	protected function addBusterBackportsRepo() {
 		// not in bullseye
 	}
@@ -29,7 +29,7 @@ class ISPConfigDebian11OS extends ISPConfigDebian10OS {
 			if($key !== false) {
 				unset($packages[$key]);
 			}
-			if(ISPConfig::shallInstall('jailkit')) {
+			if(RivoCP::shallInstall('jailkit')) {
 				$packages[] = 'jailkit';
 			}
 		}
@@ -60,7 +60,7 @@ class ISPConfigDebian11OS extends ISPConfigDebian10OS {
 	}
 
 	protected function installMailman($host_name) {
-		ISPConfigLog::info('ISPConfig does not yet support mailman3 and mailman2 is no longer available in Debian 11.', true);
+		ISPConfigLog::info('RivoCP does not yet support mailman3 and mailman2 is no longer available in Debian 11.', true);
 		return;
 	}
 

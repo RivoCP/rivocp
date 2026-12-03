@@ -2,7 +2,7 @@
 
 namespace RivoCP\Database\Models;
 
-use App\Models\Concerns\BelongsToIspconfigTenant;
+use App\Models\Concerns\BelongsToRivoTenant;
 use App\Models\Concerns\RecordsDatalog;
 use App\Models\Server;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +10,7 @@ use RivoCP\Certificates\Models\Certificate;
 
 class DatabaseInstance extends Model
 {
-    use BelongsToIspconfigTenant;
+    use BelongsToRivoTenant;
     use RecordsDatalog;
 
     protected $table = 'rivo_database_instances';

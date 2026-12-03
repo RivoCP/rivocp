@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use App\Services\TotpService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +37,7 @@ class TotpTest extends TestCase
 
     public function test_totp_enable_verify_and_single_use_recovery_code(): void
     {
-        $user = new IspconfigUser();
+        $user = new RivoUser();
         $user->forceFill(['username' => 'admin', 'typ' => 'admin', 'active' => 1])->save();
 
         $totp = app(TotpService::class);

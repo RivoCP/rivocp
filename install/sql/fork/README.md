@@ -3,7 +3,7 @@
 All database schema changes and index additions specific to this fork MUST be placed in this directory — **never** in `install/sql/incremental/upd_XXXX.sql`.
 
 ## Why?
-Upstream ISPConfig tracks incremental SQL patches strictly sequentially via `server.dbversion` (`upd_0001.sql` ... `upd_0108.sql`). Adding a fork migration as `upd_0109.sql` would collide with future upstream releases and corrupt `server.dbversion`.
+Upstream RivoCP tracks incremental SQL patches strictly sequentially via `server.dbversion` (`upd_0001.sql` ... `upd_0108.sql`). Adding a fork migration as `upd_0109.sql` would collide with future upstream releases and corrupt `server.dbversion`.
 
 ## Naming Convention
 - SQL files: `0001_short_description.sql`, `0002_next_change.sql`, ...

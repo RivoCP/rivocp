@@ -1,4 +1,4 @@
-# Do not change this file, as changes will be overwritten by any ISPConfig update.
+# Do not change this file, as changes will be overwritten by any RivoCP update.
 # Put your custom settings in /usr/local/ispconfig/server/conf-custom/install/dovecot_custom.conf.master.
 # To start using those changes, do a force upgrade and let it reconfigure your services. (ispconfig_update.sh --force)
 listen = *,[::]

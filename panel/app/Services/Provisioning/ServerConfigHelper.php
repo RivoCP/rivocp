@@ -5,7 +5,7 @@ namespace App\Services\Provisioning;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Parses ISPConfig server.config INI sections ([web], [mail], [dns], etc.)
+ * Parses RivoCP server.config INI sections ([web], [mail], [dns], etc.)
  * with safe modern Linux defaults.
  */
 class ServerConfigHelper

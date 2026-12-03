@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -81,7 +81,7 @@ class CrowdSecModuleTest extends TestCase
             ], 200),
         ]);
 
-        $admin = new IspconfigUser();
+        $admin = new RivoUser();
         $admin->forceFill(['username' => 'admin', 'typ' => 'admin', 'active' => 1])->save();
 
         // 1. Register CrowdSec LAPI Master (API key encrypted & hidden)

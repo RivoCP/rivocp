@@ -1,4 +1,4 @@
-# ISPConfig 3 Fork — AutoInstaller (Non-Docker / Bare-Metal & VM)
+# RivoCP Fork — AutoInstaller (Non-Docker / Bare-Metal & VM)
 
 This directory contains the integrated **AutoInstaller** for Debian (11 – 13) and Ubuntu (22.04 – 26.04) servers (`amd64` / `x86_64`).
 

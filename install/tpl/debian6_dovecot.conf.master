@@ -1,6 +1,6 @@
-## ISPConfig3 Template file.
-## This file was installed by ISPConfig3
-## It will be replaced if ISPConfig3 is updated.
+## RivoCP Template file.
+## This file was installed by RivoCP
+## It will be replaced if RivoCP is updated.
 
 ## Dovecot configuration file
 base_dir = /var/run/dovecot/
@@ -18,7 +18,7 @@ ssl_key_file = /etc/postfix/smtpd.key
 
 mail_privileged_group = mail
 
-login_greeting = ISPConfig3 IMAP server ready...
+login_greeting = RivoCP IMAP server ready...
 
 ## IMAP specific settings
 protocol imap {

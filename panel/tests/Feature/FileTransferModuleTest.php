@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -95,7 +95,7 @@ class FileTransferModuleTest extends TestCase
 
     public function test_ftps_and_sftp_only_chroot_accounts_and_config_generation(): void
     {
-        $admin = new IspconfigUser();
+        $admin = new RivoUser();
         $admin->forceFill(['username' => 'admin', 'typ' => 'admin', 'active' => 1])->save();
 
         DB::table('server')->insert([

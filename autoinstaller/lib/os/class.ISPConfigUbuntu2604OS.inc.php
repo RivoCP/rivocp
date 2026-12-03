@@ -4,14 +4,14 @@
  *
  * @author croydon
  */
-class ISPConfigUbuntu2604OS extends ISPConfigUbuntu2404OS {
+class RivoCPUbuntu2604OS extends RivoCPUbuntu2404OS {
 
 	protected function configureApt() {
 		// enable contrib and non-free
 		ISPConfigLog::info('Configuring apt repositories.', true);
 
 		if($this->getOSArchitecture() == 'arm64') {
-			$contents = '# updated by ISPConfig auto installer
+			$contents = '# updated by RivoCP auto installer
 Types: deb
 URIs: http://ports.ubuntu.com/ubuntu-ports/
 Suites: resolute resolute-updates resolute-backports
@@ -25,7 +25,7 @@ Components: main restricted universe multiverse
 Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
 ';
 		 } else {
-			$contents = '# updated by ISPConfig auto installer
+			$contents = '# updated by RivoCP auto installer
 Types: deb
 URIs: http://archive.ubuntu.com/ubuntu/
 Suites: resolute resolute-updates resolute-backports
@@ -42,7 +42,7 @@ Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
 		file_put_contents('/etc/apt/sources.list.d/ubuntu.sources', $contents);
 	}
 
-	// TODO: Remove this override once a stable ISPConfig release supports Ubuntu 26.04
+	// TODO: Remove this override once a stable RivoCP release supports Ubuntu 26.04
 	protected function isStableSupported() {
 		return false;
 	}
@@ -65,14 +65,14 @@ Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
 		$cmd = 'update-alternatives --set php /usr/bin/php' . $this->getSystemPHPVersion();
 		$result = $this->exec($cmd);
 		if($result === false) {
-			throw new ISPConfigOSException('Command ' . $cmd . ' failed.');
+			throw new RivoCPOSException('Command ' . $cmd . ' failed.');
 		}
 
-		if(ISPConfig::shallInstall('web')) {
+		if(RivoCP::shallInstall('web')) {
 			$cmd = 'update-alternatives --set php-cgi /usr/bin/php-cgi' . $this->getSystemPHPVersion() . ' ; update-alternatives --set php-cgi-bin /usr/lib/cgi-bin/php' . $this->getSystemPHPVersion();
 			$result = $this->exec($cmd);
 			if($result === false) {
-				throw new ISPConfigOSException('Command ' . $cmd . ' failed.');
+				throw new RivoCPOSException('Command ' . $cmd . ' failed.');
 			}
 			// php-fpm.sock alternative is only registered by sury multi-PHP packages.
 			// On Ubuntu 26.04, it may not exist if sury packages don't provide it yet.
@@ -91,7 +91,7 @@ Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
 			. ' && echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ $(lsb_release -sc) main" > /etc/apt/sources.list.d/php-sury.list';
 		$result = $this->exec($cmd);
 		if($result === false) {
-			throw new ISPConfigOSException('Command ' . $cmd . ' failed.');
+			throw new RivoCPOSException('Command ' . $cmd . ' failed.');
 		}
 	}
 

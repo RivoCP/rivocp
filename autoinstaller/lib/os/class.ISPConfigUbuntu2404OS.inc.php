@@ -4,14 +4,14 @@
  *
  * @author croydon
  */
-class ISPConfigUbuntu2404OS extends ISPConfigUbuntu2204OS {
+class RivoCPUbuntu2404OS extends RivoCPUbuntu2204OS {
 
 	protected function configureApt() {
 		// enable contrib and non-free
 		ISPConfigLog::info('Configuring apt repositories.', true);
 
 		if($this->getOSArchitecture() == 'arm64') {
-			$contents = '# updated by ISPConfig auto installer
+			$contents = '# updated by RivoCP auto installer
 Types: deb
 URIs: http://ports.ubuntu.com/ubuntu-ports/
 Suites: noble noble-updates noble-backports
@@ -25,7 +25,7 @@ Components: main restricted universe multiverse
 Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
 ';
 		 } else {
-			$contents = '# updated by ISPConfig auto installer
+			$contents = '# updated by RivoCP auto installer
 Types: deb
 URIs: http://archive.ubuntu.com/ubuntu/
 Suites: noble noble-updates noble-backports

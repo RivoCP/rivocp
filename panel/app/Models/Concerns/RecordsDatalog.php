@@ -6,7 +6,7 @@ use App\Services\DatalogService;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Automatically records Eloquent create/update/delete events into ISPConfig's
+ * Automatically records Eloquent create/update/delete events into RivoCP's
  * `sys_datalog` table so the `server/` daemon applies changes to system services.
  */
 trait RecordsDatalog

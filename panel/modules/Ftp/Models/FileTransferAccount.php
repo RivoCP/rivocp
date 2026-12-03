@@ -2,7 +2,7 @@
 
 namespace RivoCP\Ftp\Models;
 
-use App\Models\Concerns\BelongsToIspconfigTenant;
+use App\Models\Concerns\BelongsToRivoTenant;
 use App\Models\Concerns\RecordsDatalog;
 use App\Models\Server;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +10,7 @@ use RivoCP\Certificates\Models\Certificate;
 
 class FileTransferAccount extends Model
 {
-    use BelongsToIspconfigTenant;
+    use BelongsToRivoTenant;
     use RecordsDatalog;
 
     protected $table = 'rivo_file_transfer_accounts';

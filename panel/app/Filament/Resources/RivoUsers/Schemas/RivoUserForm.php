@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\IspconfigUsers\Schemas;
+namespace App\Filament\Resources\RivoUsers\Schemas;
 
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -8,7 +8,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Hash;
 
-class IspconfigUserForm
+class RivoUserForm
 {
     public static function configure(Schema $schema): Schema
     {

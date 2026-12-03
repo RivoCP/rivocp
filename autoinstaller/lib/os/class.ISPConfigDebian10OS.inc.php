@@ -4,7 +4,7 @@
  *
  * @author croydon
  */
-class ISPConfigDebian10OS extends ISPConfigDebianOS {
+class RivoCPDebian10OS extends RivoCPDebianOS {
 	protected function updateMySQLConfig($mysql_root_pw) {
 		ISPConfigLog::info('Writing MySQL config files.', true);
 		$this->replaceContents('/etc/mysql/debian.cnf', array('/^password\s*=.*$/m' => 'password = ' . $mysql_root_pw));
@@ -51,7 +51,7 @@ class ISPConfigDebian10OS extends ISPConfigDebianOS {
 	}
 
 	protected function shallCompileJailkit() {
-		return ISPConfig::shallInstall('jailkit');
+		return RivoCP::shallInstall('jailkit');
 	}
 
 	protected function getRoundcubePackages() {
@@ -68,7 +68,7 @@ class ISPConfigDebian10OS extends ISPConfigDebianOS {
 		$cmd = 'echo "deb http://deb.debian.org/debian buster-backports main" > /etc/apt/sources.list.d/buster-backports.list';
 		$result = $this->exec($cmd);
 		if($result === false) {
-			throw new ISPConfigOSException('Command ' . $cmd . ' failed.');
+			throw new RivoCPOSException('Command ' . $cmd . ' failed.');
 		}
 	}
 
@@ -86,7 +86,7 @@ class ISPConfigDebian10OS extends ISPConfigDebianOS {
 
 	protected function getFail2BanJail() {
 		$jk_jail = '';
-		if(ISPConfig::shallInstall('ftp')) {
+		if(RivoCP::shallInstall('ftp')) {
 			$jk_jail .= '[pure-ftpd]
 enabled = true
 port = ftp

@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 
 return [
 
@@ -63,8 +63,8 @@ return [
 
     'providers' => [
         'users' => [
-            'driver' => 'ispconfig',
-            'model' => env('AUTH_MODEL', IspconfigUser::class),
+            'driver' => 'rivocp',
+            'model' => env('AUTH_MODEL', RivoUser::class),
         ],
 
         // 'users' => [

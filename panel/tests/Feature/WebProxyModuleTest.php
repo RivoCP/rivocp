@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use App\Models\WebDomain;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -131,7 +131,7 @@ class WebProxyModuleTest extends TestCase
 
     public function test_nginx_apache_proxy_and_app_proxy_profiles_and_vhost_generation(): void
     {
-        $admin = new IspconfigUser();
+        $admin = new RivoUser();
         $admin->forceFill(['username' => 'admin', 'typ' => 'admin', 'active' => 1])->save();
 
         DB::table('sys_group')->insert(['groupid' => 1, 'name' => 'client1', 'client_id' => 1]);

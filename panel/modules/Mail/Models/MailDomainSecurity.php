@@ -2,7 +2,7 @@
 
 namespace RivoCP\Mail\Models;
 
-use App\Models\Concerns\BelongsToIspconfigTenant;
+use App\Models\Concerns\BelongsToRivoTenant;
 use App\Models\Concerns\RecordsDatalog;
 use App\Models\MailDomain;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +10,7 @@ use RivoCP\Certificates\Models\Certificate;
 
 class MailDomainSecurity extends Model
 {
-    use BelongsToIspconfigTenant;
+    use BelongsToRivoTenant;
     use RecordsDatalog;
 
     protected $table = 'rivo_mail_domain_security';

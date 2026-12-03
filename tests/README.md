@@ -1,6 +1,6 @@
-# ISPConfig 3 tests
+# RivoCP tests
 
-End-to-end tests of a running ISPConfig 3 server: they use the panel and the remote API like a user, run
+End-to-end tests of a running RivoCP server: they use the panel and the remote API like a user, run
 `server.sh` and check the result on the server (configuration files, services, logins).
 
 **Only run them on a disposable test server.** They run as root, create and delete clients, websites,
@@ -9,7 +9,7 @@ mailboxes and other records, and change the database directly.
 - `run.php`: the test runner
 - `lib/`: the framework (plain PHP, no dependencies; PHP 7.4 or newer with curl, mysqli, dom)
 - `functional/`: the tests, `*.test.php`, run in file name order
-- `docker/`: Docker containers with a complete ISPConfig server for the tests, see [docker/README.md](docker/README.md)
+- `docker/`: Docker containers with a complete RivoCP server for the tests, see [docker/README.md](docker/README.md)
 
 ## Running the tests
 
@@ -29,7 +29,7 @@ and puts them back afterwards, so `processDatalog()` does not wait for a cron ru
 `./ispc3-docker.sh sync ispc3-test ../..` installs only the changed files of `interface/` and `server/` (see
 [docker/README.md](docker/README.md)).
 
-On any other ISPConfig test server, as root:
+On any other RivoCP test server, as root:
 
 ```bash
 php tests/run.php [--filter=<regex>] [--keep] [<test file or directory>...]
@@ -72,7 +72,7 @@ test('a client can create a website', function (TestContext $t) {
 - `uid($prefix)`: a unique name part for this test, use it for all names (domains, users)
 - `cleanup($fn)`: runs after the test, also when it failed (last registered first)
 - `sh($cmd)` / `shOk($cmd)`: shell commands on the server
-- `sql($query, ...)`, `sqlRow()`, `sqlValue()`: queries on the ISPConfig database, `?` placeholders
+- `sql($query, ...)`, `sqlRow()`, `sqlValue()`: queries on the RivoCP database, `?` placeholders
 - `processDatalog()`: runs `server.sh` until all changes are applied, fails on datalog errors of the test
 - `panel($user, $password)`: a logged-in `PanelClient` (admin without arguments)
 - `api()`: a `RemoteApiClient` of a temporary remote user with all functions; `call($function, $params)`

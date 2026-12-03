@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Writes configuration changes into ISPConfig's `sys_datalog` table
+ * Writes configuration changes into RivoCP's `sys_datalog` table
  * so the existing `server/` daemon picks them up and applies them to
  * Apache/NGINX, Postfix, Dovecot, Rspamd, BIND9, Pure-FTPd, etc.
  */

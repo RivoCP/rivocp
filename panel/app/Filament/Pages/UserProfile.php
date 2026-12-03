@@ -3,7 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\Client;
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use App\Services\TotpService;
 use App\Support\RivoLang;
 use BackedEnum;
@@ -89,7 +89,7 @@ class UserProfile extends Page implements HasForms
 
     public function mount(): void
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = Auth::user();
         $this->totpEnabled = strtolower((string) ($user->otp_type ?? 'none')) === 'totp';
 
@@ -140,7 +140,7 @@ class UserProfile extends Page implements HasForms
     {
         $state = $this->form->getState();
 
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = Auth::user();
         $user->language = $state['language'] ?: 'en';
 
@@ -170,7 +170,7 @@ class UserProfile extends Page implements HasForms
 
     public function startTotpSetup(): void
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = Auth::user();
         $totp = app(TotpService::class);
         $this->pendingTotpSecret = $totp->generateSecret();
@@ -181,7 +181,7 @@ class UserProfile extends Page implements HasForms
 
     public function confirmTotpSetup(): void
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = Auth::user();
         $totp = app(TotpService::class);
 
@@ -210,7 +210,7 @@ class UserProfile extends Page implements HasForms
 
     public function disableTotp(): void
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = Auth::user();
         app(TotpService::class)->disableForUser($user);
 

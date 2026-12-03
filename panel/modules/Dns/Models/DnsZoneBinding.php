@@ -2,13 +2,13 @@
 
 namespace RivoCP\Dns\Models;
 
-use App\Models\Concerns\BelongsToIspconfigTenant;
+use App\Models\Concerns\BelongsToRivoTenant;
 use App\Models\DnsZone;
 use Illuminate\Database\Eloquent\Model;
 
 class DnsZoneBinding extends Model
 {
-    use BelongsToIspconfigTenant;
+    use BelongsToRivoTenant;
 
     protected $table = 'rivo_dns_zone_bindings';
 

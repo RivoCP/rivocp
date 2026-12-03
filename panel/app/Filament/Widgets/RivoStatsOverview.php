@@ -15,7 +15,7 @@ use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\DB;
 
-class IspconfigStatsOverview extends StatsOverviewWidget
+class RivoStatsOverview extends StatsOverviewWidget
 {
     protected static ?int $sort = 1;
 

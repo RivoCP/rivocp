@@ -34,7 +34,7 @@ interface RivoModule extends Plugin
     public function version(): string;
 
     /**
-     * ISPConfig `server` table capability column(s) that can host this service
+     * RivoCP `server` table capability column(s) that can host this service
      * (e.g. ['web_server'], ['file_server', 'web_server'], ['db_server'], ['mail_server'], ['dns_server']).
      *
      * @return array<int, string>

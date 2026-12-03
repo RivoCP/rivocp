@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use Illuminate\Support\Facades\Crypt;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -25,7 +25,7 @@ class TotpService
         return $this->google2fa->generateSecretKey(32);
     }
 
-    public function otpAuthUrl(IspconfigUser $user, string $secret): string
+    public function otpAuthUrl(RivoUser $user, string $secret): string
     {
         return $this->google2fa->getQRCodeUrl('RivoCP', (string) $user->username, $secret);
     }
@@ -45,7 +45,7 @@ class TotpService
      *
      * @return array<int, string>
      */
-    public function enableForUser(IspconfigUser $user, string $secret): array
+    public function enableForUser(RivoUser $user, string $secret): array
     {
         $plainCodes = [];
         $hashedCodes = [];
@@ -68,7 +68,7 @@ class TotpService
         return $plainCodes;
     }
 
-    public function disableForUser(IspconfigUser $user): void
+    public function disableForUser(RivoUser $user): void
     {
         $user->otp_type = 'none';
         $user->otp_data = '';
@@ -77,7 +77,7 @@ class TotpService
         $user->save();
     }
 
-    public function verifyForUser(IspconfigUser $user, string $code): bool
+    public function verifyForUser(RivoUser $user, string $code): bool
     {
         $data = json_decode((string) $user->otp_data, true);
         if (is_array($data) && ! empty($data['enc_secret'])) {

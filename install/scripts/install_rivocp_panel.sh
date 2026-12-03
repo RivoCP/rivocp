@@ -27,7 +27,7 @@ rsync -a --delete \
     --exclude='node_modules/' \
     "${SRC_DIR}/" "${DEST_DIR}/"
 
-# Generate .env from ISPConfig config.inc.php if missing
+# Generate .env from RivoCP config.inc.php if missing
 if [[ ! -f "${DEST_DIR}/.env" ]]; then
     echo "[RivoCP] Generating ${DEST_DIR}/.env from ${ISPC_CONF} ..."
     php -r '

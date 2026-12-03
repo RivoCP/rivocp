@@ -3,7 +3,7 @@
 namespace App\Observers;
 
 use App\Models\Client;
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use App\Services\Provisioning\PasswordHasher;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +14,7 @@ class ClientObserver
     {
         $user = Auth::user();
 
-        if ($user instanceof IspconfigUser && ! $user->isAdmin() && empty($client->parent_client_id)) {
+        if ($user instanceof RivoUser && ! $user->isAdmin() && empty($client->parent_client_id)) {
             $client->parent_client_id = (int) $user->client_id;
         }
 
@@ -34,7 +34,7 @@ class ClientObserver
             $client->added_date = date('Y-m-d');
         }
 
-        if (empty($client->added_by) && $user instanceof IspconfigUser) {
+        if (empty($client->added_by) && $user instanceof RivoUser) {
             $client->added_by = (string) $user->username;
         }
     }

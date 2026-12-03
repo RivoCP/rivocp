@@ -5,11 +5,11 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 
-class ImportIspconfigTranslations extends Command
+class ImportRivoTranslations extends Command
 {
     protected $signature = 'rivocp:import-translations {--source= : Path to legacy interface/ directory}';
 
-    protected $description = 'Import all existing ISPConfig *.lng translations into Laravel lang/<locale>/rivocp.php files';
+    protected $description = 'Import all existing RivoCP *.lng translations into Laravel lang/<locale>/rivocp.php files';
 
     public function handle(): int
     {
@@ -49,7 +49,7 @@ class ImportIspconfigTranslations extends Command
             $dir = lang_path($locale);
             File::ensureDirectoryExists($dir);
 
-            $export = "<?php\n\n// Auto-imported from legacy ISPConfig language files ({$locale})\nreturn ".var_export($translations, true).";\n";
+            $export = "<?php\n\n// Auto-imported from legacy RivoCP language files ({$locale})\nreturn ".var_export($translations, true).";\n";
             File::put($dir.'/rivocp.php', $export);
         }
 

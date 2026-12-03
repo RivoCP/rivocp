@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use App\Models\ServerPhp;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -177,7 +177,7 @@ class PhpVersionAutoConfigTest extends TestCase
 
     public function test_api_auto_configure_enforces_admin_rbac_and_switches_domain_php(): void
     {
-        $admin = IspconfigUser::forceCreate([
+        $admin = RivoUser::forceCreate([
             'username' => 'admin',
             'passwort' => 'x',
             'typ' => 'admin',
@@ -185,7 +185,7 @@ class PhpVersionAutoConfigTest extends TestCase
             'default_group' => 1,
             'groups' => '1',
         ]);
-        $client = IspconfigUser::forceCreate([
+        $client = RivoUser::forceCreate([
             'username' => 'client1',
             'passwort' => 'x',
             'typ' => 'user',

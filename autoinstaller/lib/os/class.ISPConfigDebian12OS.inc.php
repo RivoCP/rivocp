@@ -7,7 +7,7 @@ require __DIR__ . '/class.ISPConfigDebian11OS.inc.php';
  *
  * @author croydon
  */
-class ISPConfigDebian12OS extends ISPConfigDebian11OS {
+class RivoCPDebian12OS extends RivoCPDebian11OS {
 	protected function addBusterBackportsRepo() {
 		// not in bullseye
 	}
@@ -64,7 +64,7 @@ class ISPConfigDebian12OS extends ISPConfigDebian11OS {
 	}
 
 	protected function installMailman($host_name) {
-		ISPConfigLog::info('ISPConfig does not yet support mailman3 and mailman2 is no longer available in Debian 12.', true);
+		ISPConfigLog::info('RivoCP does not yet support mailman3 and mailman2 is no longer available in Debian 12.', true);
 		return;
 	}
 

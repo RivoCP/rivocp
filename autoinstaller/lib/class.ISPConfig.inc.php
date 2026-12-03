@@ -2,7 +2,7 @@
 
 
 if(function_exists('spl_autoload_register')) {
-	spl_autoload_register('ISPConfig::autoload');
+	spl_autoload_register('RivoCP::autoload');
 }
 
 define('ISPC_WEBSERVER_NONE', 0);
@@ -14,7 +14,7 @@ define('ISPC_WEBSERVER_NGINX', 2);
  *
  * @author croydon
  */
-class ISPConfig {
+class RivoCP {
 	private static $is_cli_run = false;
 	private static $cli_script = false;
 
@@ -82,11 +82,11 @@ class ISPConfig {
 
 	/**
 	 * @param string $class_name
-	 * @throws ISPConfigClassException
+	 * @throws RivoCPClassException
 	 */
 	public static function autoload($class_name) {
 		if(preg_match('/^\w+$/', $class_name) === false) {
-			throw new ISPConfigClassException($class_name . ' is not a valid class name.');
+			throw new RivoCPClassException($class_name . ' is not a valid class name.');
 		}
 
 		$class_dir = LIB_DIR;
@@ -107,10 +107,10 @@ class ISPConfig {
 			$use_file = $class_dir . '/class.' . $class_name . '.inc.php';
 		} elseif(file_exists($class_dir . '/class.' . strtolower($class_name) . '.inc.php')) {
 			$use_file = $class_dir . '/class.' . strtolower($class_name) . '.inc.php';
-		} elseif(preg_match('/^ISPConfig\w+Exception$/', $class_name)) {
+		} elseif(preg_match('/^RivoCP\w+Exception$/', $class_name)) {
 			$use_file = LIB_DIR . '/exceptions/class.ISPConfigException.inc.php';
 		} else {
-			throw new ISPConfigClassException('No class file for ' . $class_name . ' found.');
+			throw new RivoCPClassException('No class file for ' . $class_name . ' found.');
 		}
 
 		if($class_name != 'ISPConfigLog') {
@@ -118,12 +118,12 @@ class ISPConfig {
 		}
 
 		if(!file_exists($use_file)) {
-			throw new ISPConfigClassException('File ' . $use_file . ' not found for class ' . $class_name . '.');
+			throw new RivoCPClassException('File ' . $use_file . ' not found for class ' . $class_name . '.');
 		}
 
 		include_once $use_file;
 		if(!class_exists($class_name)) {
-			throw new ISPConfigClassException($class_name . ' not found in file ' . LIB_DIR . '/class.' . $class_name . '.inc.php.');
+			throw new RivoCPClassException($class_name . ' not found in file ' . LIB_DIR . '/class.' . $class_name . '.inc.php.');
 		}
 	}
 
@@ -295,7 +295,7 @@ class ISPConfig {
 		}
 	}
 
-	public static function getISPConfigChannel() {
+	public static function getRivoCPChannel() {
 		if(isset($_GET['channel']) && $_GET['channel']) {
 			return $_GET['channel'];
 		} elseif(is_file(dirname(APP_DIR) . '/install/install.php')) {
@@ -306,7 +306,7 @@ class ISPConfig {
 	}
 
 	// TODO: Remove this method once the stable channel auto-switch in runPerfectSetup() is reverted
-	public static function setISPConfigChannel($channel) {
+	public static function setRivoCPChannel($channel) {
 		$_GET['channel'] = $channel;
 	}
 
@@ -325,23 +325,23 @@ class ISPConfig {
 		$message = '
 
 {FW}*
-ISPConfig 3 Autoinstaller
+RivoCP Autoinstaller
 {FW}*
 
 
 Usage: ispc3-ai.sh [<argument>] [...]
 
-This script automatically installs all needed packages for an ISPConfig 3 setup using the guidelines from the "Perfect Server Setup" howtos on www.howtoforge.com.
+This script automatically installs all needed packages for an RivoCP setup using the guidelines from the "Perfect Server Setup" howtos on www.howtoforge.com.
 
 Possible arguments are:
 	--help			->Show this help page.
 	--debug			->Enable verbose logging (logs each command with the exit code).
-	--channel		->Choose the channel to use for ISPConfig: --channel=<local|stable|dev>
+	--channel		->Choose the channel to use for RivoCP: --channel=<local|stable|dev>
 					->"local" installs directly from this monorepo checkout (default when running from autoinstaller/)
 					->"stable" is the latest GitHub Release (with SHA-256 verification) from ISPCONFIG_REPO (default: gOOvER/ispconfig3)
 					->"dev" is the latest main branch from GitHub (ISPCONFIG_REPO)
-	--lang			->Use language for ISPConfig installation. Specify with --lang=en|de (only en (English) and de (German) supported currently).
-	--interactive	->Don\'t install ISPConfig in non-interactive mode.
+	--lang			->Use language for RivoCP installation. Specify with --lang=en|de (only en (English) and de (German) supported currently).
+	--interactive	->Don\'t install RivoCP in non-interactive mode.
 					->This is needed if you want to use expert mode, e.g. to install a slave server that shall be integrated into an existing multiserver setup.
 	--use-nginx		->Use NGINX webserver instead of Apache2.
 	--use-amavis	->Use Amavis instead of Rspamd for mail filtering.
@@ -351,13 +351,13 @@ Possible arguments are:
 	--use-ftp-ports ->This option sets the passive port range for pure-ftpd. You have to specify the port range separated by hyphen, e.g. --use-ftp-ports=40110-40210.
 					->If not provided the passive port range will not be configured.
 	--use-certbot	->Use Certbot instead of acme.sh for issuing Let\'s Encrypt certificates. Not advised unless you are migrating from an old server that uses Certbot.
-	--no-web		->Do not use ISPConfig on this server to manage webserver setting and don\'t install nginx/apache or pureftpd.
-					->This will also prevent installing an ISPConfig UI and implies --no-roundcube as well as --no-pma.
-	--no-mail		->Do not use ISPConfig on this server to manage mailserver settings.
-					->This will install Postfix for sending system mails, but not dovecot and not configure any settings for ISPConfig mail. It implies --no-mailman.
-	--no-dns		->Do not use ISPConfig on this server to manage DNS entries. Bind will be installed for local DNS caching / resolving only.
+	--no-web		->Do not use RivoCP on this server to manage webserver setting and don\'t install nginx/apache or pureftpd.
+					->This will also prevent installing an RivoCP UI and implies --no-roundcube as well as --no-pma.
+	--no-mail		->Do not use RivoCP on this server to manage mailserver settings.
+					->This will install Postfix for sending system mails, but not dovecot and not configure any settings for RivoCP mail. It implies --no-mailman.
+	--no-dns		->Do not use RivoCP on this server to manage DNS entries. Bind will be installed for local DNS caching / resolving only.
 	--no-local-dns	->Do not install local DNS caching / resolving via bind.
-	--no-firewall	->Do not install ufw and tell ISPConfig to not manage firewall settings on this server.
+	--no-firewall	->Do not install ufw and tell RivoCP to not manage firewall settings on this server.
 	--no-roundcube	->Do not install roundcube webmail.
 	--roundcube		->Install Roundcube even when --no-mail is used. Manual configuration of Roundcube config is needed.
 	--no-pma		->Do not install phpMyAdmin on this server.
@@ -386,7 +386,7 @@ Possible arguments are:
 	}
 
 	/**
-	 * @throws ISPConfigModuleException
+	 * @throws RivoCPModuleException
 	 */
 	public static function run() {
 		self::init();
@@ -431,7 +431,7 @@ Possible arguments are:
 		if(!isset($_GET['i-know-what-i-am-doing']) || !$_GET['i-know-what-i-am-doing']) {
 			print PXBashColor::getString('<lightred>WARNING!</lightred> This script will reconfigure your entire server!') . "\n";
 			print 'It should be run on a freshly installed server and all current configuration that you have done will most likely be lost!' . "\n";
-			$ok = ISPConfig::ask('Type \'yes\' if you really want to continue');
+			$ok = RivoCP::ask('Type \'yes\' if you really want to continue');
 			if($ok !== 'yes') {
 				print PXBashColor::getString('<lightred>ABORTED</lightred>') . "\n";
 				exit;

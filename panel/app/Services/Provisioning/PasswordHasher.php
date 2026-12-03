@@ -3,7 +3,7 @@
 namespace App\Services\Provisioning;
 
 /**
- * Generates ISPConfig & Dovecot compatible SHA512-CRYPT password hashes
+ * Generates RivoCP & Dovecot compatible SHA512-CRYPT password hashes
  * without double-hashing already encoded passwords.
  */
 class PasswordHasher

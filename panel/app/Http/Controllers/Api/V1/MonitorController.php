@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use App\Models\SysDatalog;
 use App\Models\SysLog;
 use Illuminate\Http\JsonResponse;
@@ -16,7 +16,7 @@ class MonitorController extends Controller
      */
     public function datalog(Request $request): JsonResponse
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = $request->user();
         abort_unless($user->isAdmin(), 403);
 
@@ -33,7 +33,7 @@ class MonitorController extends Controller
      */
     public function logs(Request $request): JsonResponse
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = $request->user();
         abort_unless($user->isAdmin(), 403);
 

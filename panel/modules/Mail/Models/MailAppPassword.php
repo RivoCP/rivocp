@@ -2,13 +2,13 @@
 
 namespace RivoCP\Mail\Models;
 
-use App\Models\Concerns\BelongsToIspconfigTenant;
+use App\Models\Concerns\BelongsToRivoTenant;
 use App\Models\MailUser;
 use Illuminate\Database\Eloquent\Model;
 
 class MailAppPassword extends Model
 {
-    use BelongsToIspconfigTenant;
+    use BelongsToRivoTenant;
 
     protected $table = 'rivo_mail_app_passwords';
 

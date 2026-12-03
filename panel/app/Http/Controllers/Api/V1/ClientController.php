@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Client;
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -15,7 +15,7 @@ class ClientController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = $request->user();
         abort_unless($user->isAdmin() || $user->isReseller(), 403);
 
@@ -34,7 +34,7 @@ class ClientController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = $request->user();
         abort_unless($user->isAdmin() || $user->isReseller(), 403);
 
@@ -58,7 +58,7 @@ class ClientController extends Controller
      */
     public function destroy(Request $request, int $id): JsonResponse
     {
-        /** @var IspconfigUser $user */
+        /** @var RivoUser $user */
         $user = $request->user();
         abort_unless($user->isAdmin() || $user->isReseller(), 403);
 

@@ -1,11 +1,11 @@
 <?php
 
-namespace App\Filament\Resources\IspconfigUsers\Pages;
+namespace App\Filament\Resources\RivoUsers\Pages;
 
-use App\Filament\Resources\IspconfigUsers\IspconfigUserResource;
+use App\Filament\Resources\RivoUsers\RivoUserResource;
 use Filament\Resources\Pages\CreateRecord;
 
-class CreateIspconfigUser extends CreateRecord
+class CreateRivoUser extends CreateRecord
 {
-    protected static string $resource = IspconfigUserResource::class;
+    protected static string $resource = RivoUserResource::class;
 }

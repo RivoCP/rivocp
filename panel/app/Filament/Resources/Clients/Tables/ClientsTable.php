@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Clients\Tables;
 
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
@@ -52,20 +52,20 @@ class ClientsTable
                     ->visible(function ($record): bool {
                         $user = Auth::user();
 
-                        return $user instanceof IspconfigUser
+                        return $user instanceof RivoUser
                             && ($user->isAdmin() || $user->isReseller())
                             && ! session()->has('rivocp_impersonator_id');
                     })
                     ->requiresConfirmation()
                     ->action(function ($record) {
-                        /** @var IspconfigUser $current */
+                        /** @var RivoUser $current */
                         $current = Auth::user();
 
                         if (! $current->isAdmin() && ! in_array((int) $record->client_id, $current->accessibleClientIds(), true)) {
                             abort(403);
                         }
 
-                        $target = IspconfigUser::where('client_id', (int) $record->client_id)
+                        $target = RivoUser::where('client_id', (int) $record->client_id)
                             ->where('typ', 'user')
                             ->where('active', 1)
                             ->first();

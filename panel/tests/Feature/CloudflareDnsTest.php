@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use App\Models\MailDomain;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -195,7 +195,7 @@ class CloudflareDnsTest extends TestCase
             ]),
         ]);
 
-        $admin = new IspconfigUser();
+        $admin = new RivoUser();
         $admin->forceFill(['username' => 'admin', 'typ' => 'admin', 'active' => 1])->save();
 
         // 1. Create Cloudflare provider (token encrypted & hidden from JSON)

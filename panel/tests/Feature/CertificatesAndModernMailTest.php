@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use App\Models\MailDomain;
 use App\Models\MailUser;
 use Illuminate\Database\Schema\Blueprint;
@@ -161,7 +161,7 @@ class CertificatesAndModernMailTest extends TestCase
 
     public function test_shared_ptr_certificate_modern_mail_dns_and_app_passwords(): void
     {
-        $admin = new IspconfigUser();
+        $admin = new RivoUser();
         $admin->forceFill(['username' => 'admin', 'typ' => 'admin', 'active' => 1])->save();
 
         // Central Mail Server with ONE PTR hostname (mx1.rivocp.com)

@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Filament\Resources\IspconfigUsers;
+namespace App\Filament\Resources\RivoUsers;
 
 use App\Support\RivoLang;
 
-use App\Filament\Resources\IspconfigUsers\Pages\CreateIspconfigUser;
-use App\Filament\Resources\IspconfigUsers\Pages\EditIspconfigUser;
-use App\Filament\Resources\IspconfigUsers\Pages\ListIspconfigUsers;
-use App\Filament\Resources\IspconfigUsers\Schemas\IspconfigUserForm;
-use App\Filament\Resources\IspconfigUsers\Tables\IspconfigUsersTable;
-use App\Models\IspconfigUser;
+use App\Filament\Resources\RivoUsers\Pages\CreateRivoUser;
+use App\Filament\Resources\RivoUsers\Pages\EditRivoUser;
+use App\Filament\Resources\RivoUsers\Pages\ListRivoUsers;
+use App\Filament\Resources\RivoUsers\Schemas\RivoUserForm;
+use App\Filament\Resources\RivoUsers\Tables\RivoUsersTable;
+use App\Models\RivoUser;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -17,9 +17,9 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 use UnitEnum;
 
-class IspconfigUserResource extends Resource
+class RivoUserResource extends Resource
 {
-    protected static ?string $model = IspconfigUser::class;
+    protected static ?string $model = RivoUser::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserCircle;
 
@@ -45,20 +45,20 @@ class IspconfigUserResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        return IspconfigUserForm::configure($schema);
+        return RivoUserForm::configure($schema);
     }
 
     public static function table(Table $table): Table
     {
-        return IspconfigUsersTable::configure($table);
+        return RivoUsersTable::configure($table);
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => ListIspconfigUsers::route('/'),
-            'create' => CreateIspconfigUser::route('/create'),
-            'edit' => EditIspconfigUser::route('/{record}/edit'),
+            'index' => ListRivoUsers::route('/'),
+            'create' => CreateRivoUser::route('/create'),
+            'edit' => EditRivoUser::route('/{record}/edit'),
         ];
     }
 }

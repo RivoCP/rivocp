@@ -5,7 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Pages\Auth\Login;
 use App\Filament\Resources\SysDatalogs\SysDatalogResource;
 use App\Filament\Resources\SysLogs\SysLogResource;
-use App\Filament\Widgets\IspconfigStatsOverview;
+use App\Filament\Widgets\RivoStatsOverview;
 use App\Http\Middleware\SetUserLocale;
 use App\Services\ModuleRegistry;
 use App\Support\RivoLang;

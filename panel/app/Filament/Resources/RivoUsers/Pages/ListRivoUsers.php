@@ -1,14 +1,14 @@
 <?php
 
-namespace App\Filament\Resources\IspconfigUsers\Pages;
+namespace App\Filament\Resources\RivoUsers\Pages;
 
-use App\Filament\Resources\IspconfigUsers\IspconfigUserResource;
+use App\Filament\Resources\RivoUsers\RivoUserResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
-class ListIspconfigUsers extends ListRecords
+class ListRivoUsers extends ListRecords
 {
-    protected static string $resource = IspconfigUserResource::class;
+    protected static string $resource = RivoUserResource::class;
 
     protected function getHeaderActions(): array
     {

@@ -2,9 +2,9 @@
 
 namespace App\Providers;
 
-use App\Auth\IspconfigUserProvider;
+use App\Auth\RivoUserProvider;
 use App\Models\Client;
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use App\Models\Reseller;
 use App\Observers\ClientObserver;
 use App\Services\ModuleRegistry;
@@ -36,8 +36,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Auth::provider('ispconfig', function ($app, array $config) {
-            return new IspconfigUserProvider($app['hash'], $config['model']);
+        Auth::provider('rivocp', function ($app, array $config) {
+            return new RivoUserProvider($app['hash'], $config['model']);
         });
 
         // Core observers
@@ -62,7 +62,7 @@ class AppServiceProvider extends ServiceProvider
         Health::checks($healthChecks);
 
         // OpenAPI 3.1 metadata, Bearer auth & least-privilege docs gate
-        Gate::define('viewApiDocs', function (?IspconfigUser $user = null): bool {
+        Gate::define('viewApiDocs', function (?RivoUser $user = null): bool {
             return app()->environment(['local', 'testing']) || (bool) $user?->isAdmin();
         });
 

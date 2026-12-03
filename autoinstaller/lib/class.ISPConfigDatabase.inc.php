@@ -9,7 +9,7 @@
  * @method _build_query_string
  *
  */
-class ISPConfigDatabase {
+class RivoCPDatabase {
 
 	/** #@+
 	 * @access private
@@ -37,7 +37,7 @@ class ISPConfigDatabase {
 	 * @param string  $sHost       if Host, user and password given this will be used
 	 * @param string  $sUser       if Host, user and password given this will be used
 	 * @param string  $sPassword   if Host, user and password given this will be used
-	 * @throws ISPConfigDatabaseException
+	 * @throws RivoCPDatabaseException
 	 *
 	 */
 	public function __construct($dbname = '', $sHost = '', $sUser = '', $sPassword = '', $iReconnects = 0, $sPort = 3306) {
@@ -48,10 +48,10 @@ class ISPConfigDatabase {
 		}
 		
 		if(!$sHost) {
-			throw new ISPConfigDatabaseException('Missing database host.');
+			throw new RivoCPDatabaseException('Missing database host.');
 		}
 		if(!$sUser) {
-			throw new ISPConfigDatabaseException('Missing database user.');
+			throw new RivoCPDatabaseException('Missing database user.');
 		}
 		
 		$this->sHost = $sHost;
@@ -65,7 +65,7 @@ class ISPConfigDatabase {
 		}
 		$this->_iReconnects = $iReconnects;
 		if(!$this->_connect()) {
-			throw new ISPConfigDatabaseException('Could not establish database connection to ' . $sHost . ':' . $this->sPort . ' (' . $dbname . ') with user ' . $sUser . ' and pw *****.');
+			throw new RivoCPDatabaseException('Could not establish database connection to ' . $sHost . ':' . $this->sPort . ' (' . $dbname . ') with user ' . $sUser . ' and pw *****.');
 		}
 	}
 
@@ -385,7 +385,7 @@ class ISPConfigDatabase {
 	 * @access public
 	 * @param string  $sQuery query string
 	 * @param mixed   ... one or more parameters
-	 * @return ISPConfigDatabaseResult|boolean the result object of the query
+	 * @return RivoCPDatabaseResult|boolean the result object of the query
 	 */
 	public function query($sQuery = '') {
 		$bUseRead = true;
@@ -509,7 +509,7 @@ class ISPConfigDatabase {
 		ISPConfigLog::debug('DB Query: ' . $sQuery);
 		ISPConfigLog::debug('DB Query duration: ' . $iDuration);
 
-		return is_bool($this->_iQueryId) ? $this->_iQueryId : new ISPConfigDatabaseResult($this->_iQueryId, $this->_iReadId);
+		return is_bool($this->_iQueryId) ? $this->_iQueryId : new RivoCPDatabaseResult($this->_iQueryId, $this->_iReadId);
 	}
 
 	/**
@@ -549,7 +549,7 @@ class ISPConfigDatabase {
 		ISPConfigLog::debug('DB Query: ' . $sQuery);
 		ISPConfigLog::debug('DB Query duration: ' . $iDuration);
 		
-		return is_bool($this->_iQueryId) ? $this->_iQueryId : new ISPConfigDatabaseResult($this->_iQueryId, $this->_iWriteId);
+		return is_bool($this->_iQueryId) ? $this->_iQueryId : new RivoCPDatabaseResult($this->_iQueryId, $this->_iWriteId);
 	}
 
 	/** #@- */
@@ -753,7 +753,7 @@ class ISPConfigDatabase {
  * @package pxFramework
  *
  */
-class ISPConfigDatabaseResult {
+class RivoCPDatabaseResult {
 
 	/**
 	 *

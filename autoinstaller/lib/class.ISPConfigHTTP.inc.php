@@ -8,7 +8,7 @@
 class ISPConfigHTTP {
 	private static $options = array(
 		'follow_redirects' => false,
-		'user_agent' => 'ISPConfig (ISPConfigHTTP/1.0)',
+		'user_agent' => 'RivoCP (ISPConfigHTTP/1.0)',
 		'force_ipv4' => false,
 		'use_tls_1_2' => true,
 		'legacy_http' => false,

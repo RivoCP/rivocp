@@ -2,7 +2,7 @@
 
 namespace App\Filament\Pages\Auth;
 
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use App\Services\TotpService;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
 use Filament\Auth\Pages\Login as BaseLogin;
@@ -34,7 +34,7 @@ class Login extends BaseLogin
         $response = parent::authenticate();
 
         $user = Auth::user();
-        if ($user instanceof IspconfigUser) {
+        if ($user instanceof RivoUser) {
             $otpType = strtolower(trim((string) ($user->otp_type ?? 'none')));
             if ($otpType !== '' && $otpType !== 'none') {
                 $code = (string) ($this->form->getState()['totp_code'] ?? '');

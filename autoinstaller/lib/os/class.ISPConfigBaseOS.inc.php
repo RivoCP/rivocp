@@ -11,7 +11,7 @@ class ISPConfigBaseOS {
 
 	/**
 	 * @return array
-	 * @throws ISPConfigOSException
+	 * @throws RivoCPOSException
 	 */
 	public static function getOSVersion() {
 		if(self::$os_data === null) {
@@ -21,35 +21,35 @@ class ISPConfigBaseOS {
 					$os['ID'] = strtolower(preg_replace('/^(\S*)\s*.*?$/', '$1', $os['NAME']));
 				}
 				if(!isset($os['ID']) || !$os['ID']) {
-					throw new ISPConfigOSException('Detection of OS failed.');
+					throw new RivoCPOSException('Detection of OS failed.');
 				}
 				if($os['ID'] !== 'debian' && $os['ID'] !== 'ubuntu') {
-					throw new ISPConfigOSException($os['ID'] . ' is not a supported distribution.');
+					throw new RivoCPOSException($os['ID'] . ' is not a supported distribution.');
 				}
 
 				if(!isset($os['VERSION_ID']) && isset($os['VERSION'])) {
 					$os['VERSION_ID'] = preg_replace('/^([0-9\.]+)(\s.*?)?$/', '$1', $os['VERSION']);
 				}
 				if(!isset($os['VERSION_ID']) || !$os['VERSION_ID']) {
-					throw new ISPConfigOSException('Could not detect version of distribution ' . $os['ID']);
+					throw new RivoCPOSException('Could not detect version of distribution ' . $os['ID']);
 				}
 				if($os['ID'] === 'debian') {
 					if(in_array($os['VERSION_ID'], array('9', '10'))) {
-						throw new ISPConfigOSException('Version ' . $os['VERSION_ID'] . ' is not supported anymore for ' . $os['ID']);
+						throw new RivoCPOSException('Version ' . $os['VERSION_ID'] . ' is not supported anymore for ' . $os['ID']);
 					}
 					if(!in_array($os['VERSION_ID'], array('11', '12', '13'))) {
-						throw new ISPConfigOSException('Version ' . $os['VERSION_ID'] . ' is not supported for ' . $os['ID']);
+						throw new RivoCPOSException('Version ' . $os['VERSION_ID'] . ' is not supported for ' . $os['ID']);
 					}
 				} elseif($os['ID'] === 'ubuntu') {
 					if(in_array($os['VERSION_ID'], array('18.04', '20.04'))) {
-						throw new ISPConfigOSException('Version ' . $os['VERSION_ID'] . ' is not supported anymore for ' . $os['ID']);
+						throw new RivoCPOSException('Version ' . $os['VERSION_ID'] . ' is not supported anymore for ' . $os['ID']);
 					}
 					if(!in_array($os['VERSION_ID'], array('22.04', '24.04', '26.04'))) {
-						throw new ISPConfigOSException('Version ' . $os['VERSION_ID'] . ' is not supported for ' . $os['ID']);
+						throw new RivoCPOSException('Version ' . $os['VERSION_ID'] . ' is not supported for ' . $os['ID']);
 					}
 				} else {
 					// cannot be reached, but just to be on the safe side ...
-					throw new ISPConfigOSException($os['ID'] . ' is not a supported distribution.');
+					throw new RivoCPOSException($os['ID'] . ' is not a supported distribution.');
 				}
 
 				self::$os_data = array(
@@ -58,7 +58,7 @@ class ISPConfigBaseOS {
 					'NAME' => (isset($os['PRETTY_NAME']) ? $os['PRETTY_NAME'] : ucfirst($os['ID']) . ' ' . (isset($os['VERSION']) ? $os['VERSION'] : $os['VERSION_ID']))
 				);
 			} else {
-				throw new ISPConfigOSException('Unknown or unsupported OS.');
+				throw new RivoCPOSException('Unknown or unsupported OS.');
 			}
 		}
 
@@ -75,7 +75,7 @@ class ISPConfigBaseOS {
 		exec('dpkg --print-architecture',$out);
 		$arch = $out[0];
 		if($arch != 'amd64' && $arch != 'arm64') {
-			throw new ISPConfigOSException('OS architecture '.$arch.' is not a supported.');
+			throw new RivoCPOSException('OS architecture '.$arch.' is not a supported.');
 		} else {
 			return $arch;
 		}
@@ -88,9 +88,9 @@ class ISPConfigBaseOS {
 	public static function getOSInstance() {
 		try {
 			$os = self::getOSVersion();
-			$class_name = 'ISPConfig' . ucfirst($os['ID']) . str_replace('.', '', $os['VERSION']) . 'OS';
+			$class_name = 'RivoCP' . ucfirst($os['ID']) . str_replace('.', '', $os['VERSION']) . 'OS';
 			if(!is_file(LIB_DIR . '/os/class.' . $class_name . '.inc.php')) {
-				$class_name = 'ISPConfig' . ucfirst($os['ID']) . 'OS';
+				$class_name = 'RivoCP' . ucfirst($os['ID']) . 'OS';
 			}
 
 			return new $class_name;
@@ -168,11 +168,11 @@ class ISPConfigBaseOS {
 
 	private function commentUncommentLines($file, $entries, $uncomment = false, $commenter = '#') {
 		if(!is_array($entries)) {
-			throw new ISPConfigOSException('Invalid entries array provided.');
+			throw new RivoCPOSException('Invalid entries array provided.');
 		}
 
 		if(!is_file($file)) {
-			throw new ISPConfigOSException('File ' . $file . ' does not exist.');
+			throw new RivoCPOSException('File ' . $file . ' does not exist.');
 		}
 
 		$content = file_get_contents($file);
@@ -217,7 +217,7 @@ class ISPConfigBaseOS {
 				for($i = 0; $i < count($entries); $i++) {
 					$entry = $entries[$i];
 					if(!isset($entry['first_line'])) {
-						throw new ISPConfigOSException('Invalid entry (no last or first line).');
+						throw new RivoCPOSException('Invalid entry (no last or first line).');
 					}
 					if(preg_match($entry['first_line'], $line)) {
 						if($uncomment === true) {
@@ -258,11 +258,11 @@ class ISPConfigBaseOS {
 	 * @param boolean $add_if_missing
 	 * @param string $add_to_section
 	 * @return boolean
-	 * @throws ISPConfigOSException
+	 * @throws RivoCPOSException
 	 */
 	protected function replaceContents($file, $replacements, $add_if_missing = false, $add_to_section = null) {
 		if(!is_array($replacements)) {
-			throw new ISPConfigOSException('Invalid replacement array provided.');
+			throw new RivoCPOSException('Invalid replacement array provided.');
 		}
 
 		$content = '';

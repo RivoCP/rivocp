@@ -1,6 +1,6 @@
 ######################################################
 # This virtual host contains the configuration
-# for the ISPConfig controlpanel
+# for the RivoCP controlpanel
 ######################################################
 
 <tmpl_var name="vhost_port_listen"> Listen <tmpl_var name="vhost_port">
@@ -104,7 +104,7 @@ NameVirtualHost *:<tmpl_var name="vhost_port">
   </tmpl_if>
 
   <IfModule mod_headers.c>
-    # ISPConfig 3.1 currently requires unsafe-line for both scripts and styles, as well as unsafe-eval
+    # RivoCP.1 currently requires unsafe-line for both scripts and styles, as well as unsafe-eval
     Header always set Content-Security-Policy "default-src 'self' 'unsafe-inline' 'unsafe-eval'; img-src 'self' data:; object-src 'none'; frame-ancestors 'self'"
     <tmpl_var name="ssl_comment">Header always set Content-Security-Policy "default-src 'self' 'unsafe-inline' 'unsafe-eval'; img-src 'self' data:; object-src 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
     Header always set X-Content-Type-Options: nosniff

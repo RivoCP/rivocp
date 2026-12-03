@@ -3,13 +3,13 @@
 namespace App\Services\Provisioning;
 
 use App\Models\Client;
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Enforces ISPConfig client & reseller resource quotas before creation.
+ * Enforces RivoCP client & reseller resource quotas before creation.
  * -1 = unlimited, 0 = disabled, >0 = maximum allowed count.
  */
 class QuotaService
@@ -18,7 +18,7 @@ class QuotaService
     {
         $user = Auth::user();
 
-        if (! $user instanceof IspconfigUser || $user->isAdmin()) {
+        if (! $user instanceof RivoUser || $user->isAdmin()) {
             return;
         }
 

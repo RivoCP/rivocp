@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# ispc3-docker.sh: ISPConfig 3 test containers with systemd as PID 1.
+# ispc3-docker.sh: RivoCP test containers with systemd as PID 1.
 #
 #   ./docker/ispc3-docker.sh image   <os>                       build ispc3-<os>:min (os: debian12 | debian13)
 #   ./docker/ispc3-docker.sh install <os> <apache|nginx> [opts] local monorepo autoinstaller -> image ispc3-<os>:<web>
-#   ./docker/ispc3-docker.sh system  <os> <apache|nginx> [opts] autoinstaller without ISPConfig -> ispc3-<os>:system-<web>
+#   ./docker/ispc3-docker.sh system  <os> <apache|nginx> [opts] autoinstaller without RivoCP -> ispc3-<os>:system-<web>
 #   ./docker/ispc3-docker.sh start   <name> <fqdn> <image> [docker run options...]
 #   ./docker/ispc3-docker.sh update  <name> [<git dir>]         install the working tree with update.php (default: repo root)
 #   ./docker/ispc3-docker.sh sync    <name> [<git dir>]         copy only changed interface/ and server/ files (default: repo root)
 #   ./docker/ispc3-docker.sh join    <slave> <master> [<git dir>]
-#                                                               install ISPConfig 3 on <slave> (started from a
+#                                                               install RivoCP on <slave> (started from a
 #                                                               system-* image) as a slave of <master>
 #   ./ispc3-docker.sh server  <name>                        run server.sh until the datalog is processed
 #   ./ispc3-docker.sh api-user <name> <user> <password>     remote API user with all functions
@@ -72,7 +72,7 @@ wait_boot() {
 	die "systemd in $1 did not finish the boot (state: $s)"
 }
 
-# rm_containers <name>...: containers plus their /var/www volume <name>-www (ISPConfig sets
+# rm_containers <name>...: containers plus their /var/www volume <name>-www (RivoCP sets
 # chattr +i on website dirs, Docker can not delete such files: clear the flag first)
 rm_containers() {
 	local n img
@@ -132,7 +132,7 @@ build() {
 		die "the autoinstaller failed, see $logf and $LOGDIR/$c-setup.log (container $c kept)"
 	fi
 	post_install "$c" "$mode"
-	[ "$mode" = system ] || log "ISPConfig $(docker exec "$c" sed -n "s/^define('ISPC_APP_VERSION', '\([^']*\)');.*/\1/p" /usr/local/ispconfig/server/lib/config.inc.php) installed"
+	[ "$mode" = system ] || log "RivoCP $(docker exec "$c" sed -n "s/^define('ISPC_APP_VERSION', '\([^']*\)');.*/\1/p" /usr/local/ispconfig/server/lib/config.inc.php) installed"
 	docker stop -t 120 "$c" >/dev/null
 	docker commit "$c" "$img" >/dev/null
 	rm_containers "$c"
@@ -190,7 +190,7 @@ ispconfig_pureftpd_ssl_symlink=y
 ssl_cert_country=DE
 ssl_cert_state=Test
 ssl_cert_locality=Test
-ssl_cert_organisation=ISPConfig test
+ssl_cert_organisation=RivoCP test
 ssl_cert_organisation_unit=IT
 ssl_cert_common_name=$fqdn
 ssl_cert_email=hostmaster@ispc3.test
@@ -275,7 +275,7 @@ update() {
 	# test system: log all PHP messages of panel and server (display_errors stays off); an own local config is kept
 	docker exec "$name" sh -c 'for d in interface server; do f=/usr/local/ispconfig/$d/lib/config.inc.local.php
 		[ -e "$f" ] || { printf "<?php\n\$conf[\"error_reporting\"] = E_ALL;\n" > "$f"; chmod 600 "$f"; [ $d = server ] || chown ispconfig:ispconfig "$f"; }; done'
-	log "ISPConfig $(docker exec "$name" sed -n "s/^define('ISPC_APP_VERSION', '\([^']*\)');.*/\1/p" /usr/local/ispconfig/server/lib/config.inc.php) updated from $src"
+	log "RivoCP $(docker exec "$name" sed -n "s/^define('ISPC_APP_VERSION', '\([^']*\)');.*/\1/p" /usr/local/ispconfig/server/lib/config.inc.php) updated from $src"
 }
 
 # sync <name> <git dir>: copies the files of interface/ and server/ that changed since the last update or sync
@@ -329,15 +329,15 @@ join() {
 		copy_src "$slave" "$src"
 	else
 		ver="$(docker exec "$master" sed -n "s/^define('ISPC_APP_VERSION', '\([^']*\)');.*/\1/p" /usr/local/ispconfig/server/lib/config.inc.php)"
-		log "Downloading ISPConfig $ver (the version of the master) into $slave"
-		docker exec "$slave" sh -c "rm -rf /root/ispconfig3_src && mkdir -p /root/ispconfig3_src && curl -fsSL https://www.ispconfig.org/downloads/ISPConfig-$ver.tar.gz | tar -xz -C /root/ispconfig3_src --strip-components=1" \
-			|| die "download of ISPConfig $ver failed"
+		log "Downloading RivoCP $ver (the version of the master) into $slave"
+		docker exec "$slave" sh -c "rm -rf /root/ispconfig3_src && mkdir -p /root/ispconfig3_src && curl -fsSL https://www.ispconfig.org/downloads/RivoCP-$ver.tar.gz | tar -xz -C /root/ispconfig3_src --strip-components=1" \
+			|| die "download of RivoCP $ver failed"
 	fi
 	write_ini "$slave" y "$mfqdn"
 	log "Running install.php (expert mode, join $mfqdn) in $slave, log: $logf"
 	docker exec "$slave" sh -c 'cd /root/ispconfig3_src/install && php -q install.php --autoinstall=/root/ispc3-auto.ini' </dev/null >"$logf" 2>&1 || true
 	grep -q '^Installation completed\.' "$logf" || { tail -n 30 "$logf"; die "install.php did not finish, see $logf"; }
-	# what the autoinstaller does after install.php: the PHP versions in ISPConfig (master database,
+	# what the autoinstaller does after install.php: the PHP versions in RivoCP (master database,
 	# then copied into the local one), the PHP-FPM drop-ins, Rspamd started
 	docker exec -i -e PW="$MYSQL_ROOT_PW" -e M="$mfqdn" "$slave" bash -s <<'EOS'
 set -e

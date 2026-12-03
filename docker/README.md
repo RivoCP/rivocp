@@ -1,23 +1,23 @@
-# ISPConfig 3 in Docker for testing
+# RivoCP in Docker for testing
 
-This directory contains the files to run real ISPConfig 3 servers (systemd, Apache or nginx, Postfix,
+This directory contains the files to run real RivoCP servers (systemd, Apache or nginx, Postfix,
 Dovecot, Rspamd, BIND, Pure-FTPd, MariaDB) in Docker containers, to reproduce bugs and to test
 changes of this repository on a complete system.
 
-All commands below assume that the current directory is `tests/docker/` of an ISPConfig 3 checkout,
+All commands below assume that the current directory is `tests/docker/` of an RivoCP checkout,
 so the git working tree is `../..`.
 
 ## Overview
 
 - A container is a full server: systemd runs as PID 1 (needs cgroup v2 and a few capabilities, no
   `--privileged`), the services run as on a VM.
-- The reference installation is what the production ISPConfig autoinstaller
-  (`https://get.ispconfig.org`, the HowtoForge "Perfect Server Automated ISPConfig 3 Installation")
+- The reference installation is what the production RivoCP autoinstaller
+  (`https://get.ispconfig.org`, the HowtoForge "Perfect Server Automated RivoCP Installation")
   creates. It installs the packages of the distribution and of third party repositories (Rspamd,
-  PHP 5.6 to 8.5 from deb.sury.org) and the latest stable ISPConfig 3. That takes 9 to 40 minutes,
+  PHP 5.6 to 8.5 from deb.sury.org) and the latest stable RivoCP. That takes 9 to 40 minutes,
   so the result is saved with `docker commit` and every test starts from that image in seconds.
 - A change is tested by copying the git working tree into the container (`git archive`, LF line
-  endings) and running ISPConfig's `update.php` with an answer file (non-interactive, about 40 to 60
+  endings) and running RivoCP's `update.php` with an answer file (non-interactive, about 40 to 60
   seconds).
 - `ispc3-docker.sh` wraps all of this; the sections below also show the plain commands.
 
@@ -25,18 +25,18 @@ Files in this directory:
 
 | File | Purpose |
 |---|---|
-| `Dockerfile` | Image `ispc3-<os>:min`: a fresh Debian with systemd as PID 1, nothing of ISPConfig |
+| `Dockerfile` | Image `ispc3-<os>:min`: a fresh Debian with systemd as PID 1, nothing of RivoCP |
 | `container-init` | Entrypoint of the image: makes the cgroup tree writable, then execs `/sbin/init` |
 | `post-install.sh` | Runs in the container after the autoinstaller: test passwords, container fixes and test tools (rar from Debian non-free) |
 | `ispc3-auto.ini` | Answer file for `update.php` and `install.php` (single server or master, Apache) |
-| `ai-system-only.php` | Runs the autoinstaller up to the ISPConfig installation and stops (for a slave) |
+| `ai-system-only.php` | Runs the autoinstaller up to the RivoCP installation and stops (for a slave) |
 | `api-demo.php` | Creates a client, website, database and mail domain with mailbox through the remote API |
 | `ispc3-docker.sh` | Helper for all steps (`./ispc3-docker.sh` without arguments prints the usage) |
 
 `ispc3-docker.sh` writes its logs to `./ispc3-logs/` (ignored by git). The examples below put their
 log files there as well.
 
-Tested with Docker 28 and 29 (cgroup v2), Debian 12, Apache, ISPConfig 3.3.2p1 as the base
+Tested with Docker 28 and 29 (cgroup v2), Debian 12, Apache, RivoCP.3.2p1 as the base
 installation.
 
 ## Quick start
@@ -131,19 +131,19 @@ docker run -d --name <name> --hostname <fqdn> \
   `SYS_ADMIN` and `seccomp=unconfined` also let systemd set up the mount namespaces of the units
   (`PrivateTmp=` and so on).
 - `NET_ADMIN`: UFW and iptables (the rules apply to the container's network namespace only).
-- `LINUX_IMMUTABLE`: ISPConfig runs `chattr +i` on website directories. overlayfs does not support
+- `LINUX_IMMUTABLE`: RivoCP runs `chattr +i` on website directories. overlayfs does not support
   that flag, so in test containers `/var/www` is a volume (the file system of the Docker host).
 - `DAC_READ_SEARCH`, `SYS_NICE`: Pure-FTPd does not start without them (`Unable to switch capabilities`).
 - `--tmpfs /run`, `/run/lock`, `/tmp`: what systemd expects; nothing in `/tmp` ends up in an image.
 - `--stop-signal SIGRTMIN+3` (also `STOPSIGNAL` in the image): `docker stop` shuts systemd down cleanly.
 - `--hostname` must be a FQDN with at least two dots (`hostname -f` = `server1.ispc3.test`). The
-  autoinstaller refuses short names, and ISPConfig writes the name into its database, its
+  autoinstaller refuses short names, and RivoCP writes the name into its database, its
   certificate and the Postfix configuration, so a container of a saved image must get the same
   host name as the container the image was built in.
 - `--privileged --cgroupns=private` works instead of the capability list, but gives the container
   the devices and kernel settings of the host.
 
-## 3. Installing ISPConfig 3
+## 3. Installing RivoCP
 
 ### 3a. The reference installation (production autoinstaller)
 
@@ -174,15 +174,15 @@ instead of Apache add `--use-nginx` to the options and commit as `ispc3-debian12
   of 5.6 to 8.5.
 - `--channel=dev` installs the `develop` branch of git.ispconfig.org instead of the stable release.
 - `ispconfig.ai.php` exits with 0 even after an error, so check the log text, not the exit code.
-- The autoinstaller prints random passwords at the end (`Your ISPConfig admin password is: ...`,
+- The autoinstaller prints random passwords at the end (`Your RivoCP admin password is: ...`,
   `Your MySQL root password is: ...`). [`post-install.sh`](post-install.sh) replaces them with known
-  test passwords (MariaDB root `ispc3root` in MariaDB, `/etc/mysql/debian.cnf` and ISPConfig's
+  test passwords (MariaDB root `ispc3root` in MariaDB, `/etc/mysql/debian.cnf` and RivoCP's
   `server/lib/mysql_clientdb.conf`; admin `ispc3admin` in `sys_user`), installs the quota tools that
   `--no-quota` skips and makes Postgrey listen on `127.0.0.1` (see [Pitfalls](#8-pitfalls)). Never
   use `admin` as the admin password. The helper takes other passwords from `MYSQL_ROOT_PW` and
   `ADMIN_PW`.
 
-Check the result (ISPConfig version, services):
+Check the result (RivoCP version, services):
 
 ```bash
 docker network create ispc3-net 2>/dev/null || true
@@ -271,7 +271,7 @@ docker exec ispc3-test grep ISPC_APP_VERSION /usr/local/ispconfig/server/lib/con
 ```
 
 For a clean state, remove the container and start a new one from the saved image (section 6); that
-takes seconds. Installing a working tree on a server without ISPConfig (`install.php` instead of
+takes seconds. Installing a working tree on a server without RivoCP (`install.php` instead of
 `update.php`) works with the same answer file
 (`php -q install.php --autoinstall=/root/ispc3-auto.ini`; `[install]`, `[ssl_cert]` and `[expert]`
 are used, the success line is `Installation completed.`); the slave of section 4 is installed that
@@ -279,13 +279,13 @@ way.
 
 ## 4. Multiserver (master and one slave)
 
-**Not yet verified**: the commands of this section have not been run end to end with ISPConfig 3 in
+**Not yet verified**: the commands of this section have not been run end to end with RivoCP in
 this setup. Check each step when you use it and report what differs.
 
 The production autoinstaller joins a slave only in interactive expert mode. The reproducible way:
-the slave is a container whose system was prepared by the autoinstaller **without** ISPConfig
+the slave is a container whose system was prepared by the autoinstaller **without** RivoCP
 ([`ai-system-only.php`](ai-system-only.php) stops the autoinstaller at the command that installs
-ISPConfig), then ISPConfig 3 is installed there with `install.php` in expert mode, joining the
+RivoCP), then RivoCP is installed there with `install.php` in expert mode, joining the
 master over MySQL with the root account of the master's MariaDB. Both containers are on one Docker
 network, and their FQDNs are network aliases, so they resolve each other through Docker's DNS.
 
@@ -302,8 +302,8 @@ What `join` does (see the function `join` in `ispc3-docker.sh`):
    `/etc/mysql/mariadb.conf.d/99-ispc3-test.cnf` makes it explicit) and `root@'%'` gets the test
    password with all privileges (the autoinstaller deletes all root accounts except localhost).
 2. Slave: checks `mysql -h server1.ispc3.test -u root -pispc3root -e 'SELECT 1'`.
-3. Slave: the ISPConfig 3 source in `/root/ispconfig3_src` (the release of the master from
-   `https://www.ispconfig.org/downloads/ISPConfig-<version>.tar.gz`, or a git working tree).
+3. Slave: the RivoCP source in `/root/ispconfig3_src` (the release of the master from
+   `https://www.ispconfig.org/downloads/RivoCP-<version>.tar.gz`, or a git working tree).
 4. Slave: `install.php --autoinstall=/root/ispc3-auto.ini` with `install_mode=expert`,
    `join_multiserver_setup=y`, `mysql_master_hostname=server1.ispc3.test`,
    `install_ispconfig_web_interface=n`. The installer registers the server in the master database
@@ -417,7 +417,7 @@ database with the slave's own account). Entries with `status = 'error'` and thei
 
 | What | Where (in the container) |
 |---|---|
-| ISPConfig server side (server.sh, plugins) | `/var/log/ispconfig/ispconfig.log`, table `sys_log` (panel: *Monitor > System log*) |
+| RivoCP server side (server.sh, plugins) | `/var/log/ispconfig/ispconfig.log`, table `sys_log` (panel: *Monitor > System log*) |
 | cron.sh / server.sh output from the crontab | `/var/log/ispconfig/cron.log` |
 | install.php / update.php | `/var/log/ispconfig/install.log`, `/var/log/ispconfig/update.log`, the console output (the helper: `ispc3-logs/<name>-update.log`, `ispc3-logs/<name>-install.log`) |
 | autoinstaller | `/root/ispconfig-install-log/setup-*.log` (the helper: `ispc3-logs/<build container>.log`) |
@@ -426,11 +426,11 @@ database with the slave's own account). Entries with `status = 'error'` and thei
 | mail | `/var/log/mail.log` (rsyslog), `journalctl -u postfix@-`, `journalctl -u dovecot`, Rspamd `/var/log/rspamd/rspamd.log` |
 | services | `journalctl -u <unit>`, `systemctl status <unit>`, `systemctl --failed` |
 
-**What changed.** Configuration written by ISPConfig: `/etc/apache2/sites-available/<domain>.vhost`
+**What changed.** Configuration written by RivoCP: `/etc/apache2/sites-available/<domain>.vhost`
 (nginx: `/etc/nginx/sites-available/`), PHP-FPM pools `/etc/php/<v>/fpm/pool.d/web<N>.conf`, Postfix
 `/etc/postfix/main.cf`, `master.cf`, `mysql-virtual_*.cf`, Dovecot `/etc/dovecot/dovecot.conf`, BIND
 `/etc/bind/named.conf.local` and `/etc/bind/pri.<zone>`, Pure-FTPd `/etc/pure-ftpd/`, Rspamd
-`/etc/rspamd/local.d/`, the crontab. ISPConfig keeps backups of overwritten files (`*~` or
+`/etc/rspamd/local.d/`, the crontab. RivoCP keeps backups of overwritten files (`*~` or
 `.../*.bak`; the update a copy in `/var/backup/` when `do_backup=yes`). To see all changes of a step,
 snapshot `/etc` before and diff after:
 
@@ -455,7 +455,7 @@ deleted since it was started, outside volumes and tmpfs).
 
 It copies `tests/` (without `tests/docker/`) to `/root/ispc3-tests/` in the container, each extra
 directory of the host to `/root/ispc3-tests/extra/<n>/`, and runs
-`php /root/ispc3-tests/tests/run.php` there as root. The tests run against the ISPConfig installed
+`php /root/ispc3-tests/tests/run.php` there as root. The tests run against the RivoCP installed
 in the container, so run `update` first to test a working tree. They create and delete records, so
 use them only on a disposable test container. See [`../README.md`](../README.md) for the tests
 themselves.
@@ -493,7 +493,7 @@ Reset = remove the container and its volume, start a new one:
 
 `start` waits for systemd, restarts services of timers that failed during the boot (a timer with
 `Persistent=true` whose last run is older than the image fires at boot, e.g. `roundcube-cleandb`
-before MariaDB is up) and writes the host name to `/etc/mailname`. The IP address in ISPConfig's
+before MariaDB is up) and writes the host name to `/etc/mailname`. The IP address in RivoCP's
 `server_ip` table stays the one of the build container; websites with IP `*` are not affected.
 
 ## 7. Cleanup
@@ -507,7 +507,7 @@ docker builder prune -f      # optional: the build cache
 rm -rf ispc3-logs            # optional: the logs (they contain the test passwords)
 ```
 
-ISPConfig sets the immutable flag on website directories. Docker can not delete such files, so
+RivoCP sets the immutable flag on website directories. Docker can not delete such files, so
 `docker rm -v` silently keeps a volume with websites and `docker volume rm` fails. The helper clears
 the flag first; by hand:
 
@@ -531,7 +531,7 @@ docker volume rm ispc3-test-www
 - **Admin password:** never use `admin`; the test password here is `ispc3admin`.
 - **MariaDB root:** the autoinstaller sets a random password and removes all root accounts except
   localhost; root keeps the socket login (`docker exec <c> mysql` works without password).
-  `post-install.sh` sets the known one in all three places; ISPConfig itself uses
+  `post-install.sh` sets the known one in all three places; RivoCP itself uses
   `server/lib/mysql_clientdb.conf`.
 - **Postgrey** listens on `localhost`, which includes `::1`; in containers without IPv6 the bind
   fails and the service does not start (Postfix then defers mail). `post-install.sh` sets
@@ -577,11 +577,11 @@ docker volume rm ispc3-test-www
 
 ## 9. Resources
 
-- ISPConfig autoinstaller: `https://get.ispconfig.org`, tarball
+- RivoCP autoinstaller: `https://get.ispconfig.org`, tarball
   `https://www.ispconfig.org/downloads/ispconfig-ai.tar.gz` (rebuilt regularly).
-- HowtoForge: "Perfect Server Automated ISPConfig 3 Installation" (the autoinstaller options used here).
+- HowtoForge: "Perfect Server Automated RivoCP Installation" (the autoinstaller options used here).
 - Answer file reference: [`docs/autoinstall_samples/`](../../docs/autoinstall_samples/) in this
   repository and the comments at the top of `install/update.php`.
 - Remote API examples: [`remoting_client/examples/`](../../remoting_client/examples/).
 - Security settings (`remote_api_allowed` and others): [`security/README.txt`](../../security/README.txt).
-- ISPConfig 3 repository and issue tracker: `https://git.ispconfig.org/ispconfig/ispconfig3`.
+- RivoCP repository and issue tracker: `https://git.ispconfig.org/ispconfig/ispconfig3`.

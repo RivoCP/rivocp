@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Client;
 use App\Models\DnsRecord;
 use App\Models\DnsZone;
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use App\Models\MailDomain;
 use App\Models\MailUser;
 use App\Models\WebDomain;
@@ -267,7 +267,7 @@ class MultiServerClusterTest extends TestCase
             ['server_id' => 7, 'server_name' => 'web2.rivocp.test', 'active' => 1, 'mirror_server_id' => 2, 'web_server' => 1, 'file_server' => 0, 'db_server' => 0, 'mail_server' => 0, 'dns_server' => 0, 'firewall_server' => 1],
         ]);
 
-        $admin = new IspconfigUser();
+        $admin = new RivoUser();
         $admin->forceFill(['username' => 'admin', 'typ' => 'admin', 'active' => 1, 'default_group' => 1, 'groups' => '1'])->save();
         Auth::login($admin);
 

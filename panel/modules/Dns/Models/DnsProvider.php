@@ -2,13 +2,13 @@
 
 namespace RivoCP\Dns\Models;
 
-use App\Models\Concerns\BelongsToIspconfigTenant;
+use App\Models\Concerns\BelongsToRivoTenant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Crypt;
 
 class DnsProvider extends Model
 {
-    use BelongsToIspconfigTenant;
+    use BelongsToRivoTenant;
 
     protected $table = 'rivo_dns_providers';
 

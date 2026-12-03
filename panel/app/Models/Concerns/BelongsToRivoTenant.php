@@ -2,23 +2,23 @@
 
 namespace App\Models\Concerns;
 
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Enforces ISPConfig multi-tenant isolation via sys_groupid on every Eloquent query
+ * Enforces RivoCP multi-tenant isolation via sys_groupid on every Eloquent query
  * and stamps default ownership columns (sys_userid, sys_groupid, sys_perm_*) on creation.
  */
-trait BelongsToIspconfigTenant
+trait BelongsToRivoTenant
 {
-    public static function bootBelongsToIspconfigTenant(): void
+    public static function bootBelongsToRivoTenant(): void
     {
-        static::addGlobalScope('ispconfig_tenant', function (Builder $builder): void {
+        static::addGlobalScope('rivo_tenant', function (Builder $builder): void {
             $user = Auth::user();
 
-            if (! $user instanceof IspconfigUser || $user->isAdmin()) {
+            if (! $user instanceof RivoUser || $user->isAdmin()) {
                 return;
             }
 
@@ -37,7 +37,7 @@ trait BelongsToIspconfigTenant
         static::creating(function (Model $model): void {
             $user = Auth::user();
 
-            if (! $user instanceof IspconfigUser) {
+            if (! $user instanceof RivoUser) {
                 return;
             }
 

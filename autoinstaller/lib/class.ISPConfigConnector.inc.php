@@ -5,7 +5,7 @@
  *
  * @author croydon
  */
-class ISPConfigConnector {
+class RivoCPConnector {
 	
 	private static $db_objects = array();
 	private static $ispc_config = null;
@@ -29,7 +29,7 @@ class ISPConfigConnector {
 	}
 	
 	/**
-	 * This function is far from being a php parser, it is optimized for parsing the config.inc.php of ISPConfig
+	 * This function is far from being a php parser, it is optimized for parsing the config.inc.php of RivoCP
 	 * 
 	 * @return array|boolean
 	 */
@@ -52,22 +52,22 @@ class ISPConfigConnector {
 	}
 	
 	/**
-	 * @return ISPConfigDatabase
-	 * @throws ISPConfigDatabaseException
+	 * @return RivoCPDatabase
+	 * @throws RivoCPDatabaseException
 	 */
 	public static function getDatabaseInstance() {
 		$conf = self::getLocalConfig();
 		
 		if(empty($conf)) {
-			throw new ISPConfigDatabaseException('Database config could not be read from local instance config.');
+			throw new RivoCPDatabaseException('Database config could not be read from local instance config.');
 		} elseif(!isset($conf['db_host']) || !$conf['db_host']) {
-			throw new ISPConfigDatabaseException('Database config is missing db_host setting.');
+			throw new RivoCPDatabaseException('Database config is missing db_host setting.');
 		} elseif(!isset($conf['db_database']) || !$conf['db_database']) {
-			throw new ISPConfigDatabaseException('Database config is missing db_database setting.');
+			throw new RivoCPDatabaseException('Database config is missing db_database setting.');
 		} elseif(!isset($conf['db_user']) || !$conf['db_user']) {
-			throw new ISPConfigDatabaseException('Database config is missing db_user setting.');
+			throw new RivoCPDatabaseException('Database config is missing db_user setting.');
 		} elseif(!isset($conf['db_password']) || !$conf['db_password']) {
-			throw new ISPConfigDatabaseException('Database config is missing db_password setting.');
+			throw new RivoCPDatabaseException('Database config is missing db_password setting.');
 		}
 		
 		if(!isset($conf['db_port']) || !$conf['db_port']) {
@@ -77,7 +77,7 @@ class ISPConfigConnector {
 		$ident = sha1(implode('::', array($conf['db_host'], $conf['db_database'], $conf['db_user'], $conf['db_password'], $conf['db_port'])));
 		
 		if(!isset(self::$db_objects[$ident]) || !is_object(self::$db_objects[$ident])) {
-			self::$db_objects[$ident] = new ISPConfigDatabase($conf['db_database'], $conf['db_host'], $conf['db_user'], $conf['db_password'], 0, $conf['db_port']);
+			self::$db_objects[$ident] = new RivoCPDatabase($conf['db_database'], $conf['db_host'], $conf['db_user'], $conf['db_password'], 0, $conf['db_port']);
 		}
 		
 		return self::$db_objects[$ident];
@@ -107,13 +107,13 @@ class ISPConfigConnector {
 		}
 		
 		if(!function_exists('openssl_pkey_get_private')) {
-			throw new ISPConfigException('OpenSSL extension missing. Cannot generate keys.');
+			throw new RivoCPException('OpenSSL extension missing. Cannot generate keys.');
 		}
 		
 		$program = explode("\n", shell_exec('which ssh-keygen'));
 		$program = reset($program);
 		if(!$program || !is_executable($program)) {
-			throw new ISPConfigException('Could not generate key pair. Missing ssh-keygen.');
+			throw new RivoCPException('Could not generate key pair. Missing ssh-keygen.');
 		}
 		
 		$trys = 0;
@@ -124,7 +124,7 @@ class ISPConfigConnector {
 				if($trys < 25) {
 					continue;
 				}
-				throw new ISPConfigException('Could not generate key pair unique file name.');
+				throw new RivoCPException('Could not generate key pair unique file name.');
 			}
 			break;
 		}
@@ -133,9 +133,9 @@ class ISPConfigConnector {
 		$retval = 0;
 		exec('echo | ' . $program . ' -b 4096 -t rsa -f ' . escapeshellarg($file_name) . ' -q -N "" >/dev/null 2>&1', $out, $retval);
 		if($retval != 0) {
-			throw new ISPConfigException('Could not generate key pair. ssh-keygen returned non-zero code: ' . $retval);
+			throw new RivoCPException('Could not generate key pair. ssh-keygen returned non-zero code: ' . $retval);
 		} elseif(!file_exists($file_name) || !file_exists($file_name . '.pub')) {
-			throw new ISPConfigException('Could not generate key pair. Key files missing.');
+			throw new RivoCPException('Could not generate key pair. Key files missing.');
 		}
 		
 		$fprint = trim(shell_exec($program . ' -E md5 -lf ' . escapeshellarg($file_name . '.pub') . ' | awk \'{print $2}\''));
@@ -149,18 +149,18 @@ class ISPConfigConnector {
 			'fingerprint' => $fprint
 		);
 		if(!$key['private']) {
-			throw new ISPConfigException('Could not read private key.');
+			throw new RivoCPException('Could not read private key.');
 		}
 		
 		$res = openssl_pkey_get_private($key['private']);
 		if(!$res) {
-			throw new ISPConfigException('Could not verify private key.');
+			throw new RivoCPException('Could not verify private key.');
 		}
 		
 		openssl_pkey_free($res);
 		
 		if(!$key['public']) {
-			throw new ISPConfigException('Could not read public key.');
+			throw new RivoCPException('Could not read public key.');
 		}
 		
 		unlink($file_name);

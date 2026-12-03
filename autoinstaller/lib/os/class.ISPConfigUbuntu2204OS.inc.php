@@ -4,14 +4,14 @@
  *
  * @author croydon
  */
-class ISPConfigUbuntu2204OS extends ISPConfigUbuntu2004OS {
+class RivoCPUbuntu2204OS extends RivoCPUbuntu2004OS {
 
 	protected function configureApt() {
 		// enable contrib and non-free
 		ISPConfigLog::info('Configuring apt repositories.', true);
 
 		if($this->getOSArchitecture() == 'arm64') {
-			$contents = '# created by ISPConfig auto installer
+			$contents = '# created by RivoCP auto installer
 deb http://ports.ubuntu.com/ubuntu-ports/ jammy main restricted
 deb http://ports.ubuntu.com/ubuntu-ports/ jammy-updates main restricted
 deb http://ports.ubuntu.com/ubuntu-ports/ jammy universe
@@ -24,7 +24,7 @@ deb http://ports.ubuntu.com/ubuntu-ports/ jammy-security universe
 deb http://ports.ubuntu.com/ubuntu-ports/ jammy-security multiverse
 ';
 		} else {
-			$contents = '# created by ISPConfig auto installer
+			$contents = '# created by RivoCP auto installer
 deb http://archive.ubuntu.com/ubuntu/ jammy main restricted
 deb http://archive.ubuntu.com/ubuntu/ jammy-updates main restricted
 deb http://archive.ubuntu.com/ubuntu/ jammy universe
@@ -69,7 +69,7 @@ deb http://security.ubuntu.com/ubuntu jammy-security multiverse
 	}
 
 	protected function installMailman($host_name) {
-		ISPConfigLog::info('ISPConfig does not yet support mailman3 and mailman2 is no longer available since Ubuntu 22.04.', true);
+		ISPConfigLog::info('RivoCP does not yet support mailman3 and mailman2 is no longer available since Ubuntu 22.04.', true);
 		return;
 	}
 

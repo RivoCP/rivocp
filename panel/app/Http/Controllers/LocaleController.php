@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Filament\Pages\UserProfile;
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,7 +22,7 @@ class LocaleController extends Controller
         $request->session()->put('rivocp_locale', $locale);
 
         $user = Auth::user();
-        if ($user instanceof IspconfigUser) {
+        if ($user instanceof RivoUser) {
             $user->language = $locale;
             $user->save();
         }

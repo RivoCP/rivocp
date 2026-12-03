@@ -1,4 +1,4 @@
-## ISPConfig 3.3.3 Released
+## RivoCP.3.3 Released
 
 This release fixes security issues and bugs discovered after the 3.3.2p1 release. We recommend that all users update.
 
@@ -24,18 +24,18 @@ Already on 3.3.3 or 3.3.3p1? The two sections below list what the patch releases
 - A client could change the spamfilter settings of another client in the email module, reported by kta1kri (#7070).
 - CSRF issue in the data log history viewer, reported by Alexei Khairov.
 
-We thank the reporters for disclosing these issues responsibly. In addition, an internal code review of ISPConfig 3 found and fixed further security issues and many bugs; they are part of the lists below.
+We thank the reporters for disclosing these issues responsibly. In addition, an internal code review of RivoCP found and fixed further security issues and many bugs; they are part of the lists below.
 
-## What's new in ISPConfig 3.3.3?
+## What's new in RivoCP.3.3?
 
 ### New Security Check Page
 
-The new admin page Tools > Security check lists websites, users and settings with a known risk that ISPConfig does not change automatically, because they are a choice of the administrator or left over from an older version:
+The new admin page Tools > Security check lists websites, users and settings with a known risk that RivoCP does not change automatically, because they are a choice of the administrator or left over from an older version:
 
 - Websites whose PHP-FPM pool listens on a TCP port instead of a socket
 - Resellers that can use the website options (free web server directives)
 - Remote users that can log in from any address
-- Panel and remote users with a password hash of an older ISPConfig version
+- Panel and remote users with a password hash of an older RivoCP version
 - Records of websites that no longer exist
 - Secondary DNS zones of clients with a private or loopback primary server
 
@@ -59,18 +59,18 @@ Each entry explains what to change. We recommend checking this page after the up
 - The remote API is now disabled on new installations (`remote_api_allowed=no` in /usr/local/ispconfig/security/security_settings.ini). The update also disables it on servers that have no remote user (System > Remote Users), servers with remote users keep their setting. To use the remote API, set `remote_api_allowed=yes` in that file on the server that runs the control panel. System > Remote Users shows a notice while the remote API is disabled.
 - The remote function `client_login_get` now also limits failed logins per user name (10 within 5 minutes).
 - The remote functions `sys_datalog_get` and `sys_datalog_get_by_tstamp` need the new remote permission "Datalog functions". The update grants it to remote users with the "Server functions"; other remote users that need these functions must get it in System > Remote Users. Their records leave out passwords and keys unless `remote_api_password_hashes=yes` is set.
-- The mail import from ISPConfig (Tools > Import > ISPConfig Mail) now checks the SSL certificate of the remote server. For a remote server with a self-signed certificate, tick "Accept a self-signed or invalid SSL certificate of the remote server". The password of the remote user is no longer shown on the import page.
+- The mail import from RivoCP (Tools > Import > RivoCP Mail) now checks the SSL certificate of the remote server. For a remote server with a self-signed certificate, tick "Accept a self-signed or invalid SSL certificate of the remote server". The password of the remote user is no longer shown on the import page.
 - The remote functions `server_config_set`, `system_config_set`, `server_ip_add`, `server_ip_update` and `server_ip_delete` follow the settings `admin_allow_server_config`, `admin_allow_system_config` and `admin_allow_server_ip` in /usr/local/ispconfig/security/security_settings.ini: with `no` they are refused. Nothing changes with the default `superadmin`.
 - The remote functions of a DNS record type (for example `dns_txt_get`, `dns_txt_add`, `dns_txt_update`, `dns_txt_delete`) only read, change and delete records of that type. To read all records of a zone use `dns_rr_get_all_by_zone`; to change the type of a record, delete it and add a new one.
 - WebDAV users created or changed through the remote API now get the same password digest as in the control panel, so they can log in. Apps that already send the digest must also send `_ispconfig_pw_crypted=1`. WebDAV users that were created through the remote API before need a new password.
 - The lost password page gives the same answer for every request. Password reset links that were sent before the update no longer work; users can request a new link.
-- Creating the firewall record of a server (System > Firewall) no longer resets UFW, and deleting it removes only the ports of the record before UFW is stopped. UFW rules that were added outside ISPConfig are kept.
+- Creating the firewall record of a server (System > Firewall) no longer resets UFW, and deleting it removes only the ports of the record before UFW is stopped. UFW rules that were added outside RivoCP are kept.
 - Generated passwords ("Generate password" buttons) are now 16 to 20 characters long and contain more special characters.
 - Clients and resellers can add mail transports only for their own domains and their subdomains. Administrators can add transports for any domain as before.
-- A website named like the host name of the server (the `hostname` in System > Server Config > Server) now shares its Let's Encrypt certificate with the server when acme.sh is used: the certificate is installed as the server certificate (/usr/local/ispconfig/interface/ssl/ispserver.crt and ispserver.key, used by the control panel, Postfix, Dovecot and Pure-FTPd) and the SSL files of the website link to it. The certificate then contains the domains of the website (e.g. the www subdomain and alias domains), and the renewal of the certificate runs the ISPConfig renew hook again, which reloads the services. Before, the website took over the certificate of the server and the server certificate was no longer renewed. Nothing changes with certbot, where the website and the server already used the same certificate.
+- A website named like the host name of the server (the `hostname` in System > Server Config > Server) now shares its Let's Encrypt certificate with the server when acme.sh is used: the certificate is installed as the server certificate (/usr/local/ispconfig/interface/ssl/ispserver.crt and ispserver.key, used by the control panel, Postfix, Dovecot and Pure-FTPd) and the SSL files of the website link to it. The certificate then contains the domains of the website (e.g. the www subdomain and alias domains), and the renewal of the certificate runs the RivoCP renew hook again, which reloads the services. Before, the website took over the certificate of the server and the server certificate was no longer renewed. Nothing changes with certbot, where the website and the server already used the same certificate.
   - Changed in 3.3.3p1: this is now a setting, System > Server Config > Web > "Certificate of a website named like the server host name" (#7093). "Off" (default) installs the certificate into the website as before 3.3.3 and leaves the server certificate files and links set up by the administrator as they are. "Server certificate" is the behaviour of 3.3.3. "Website certificate" installs the certificate into the website and links the server certificate files to it. The update selects "Server certificate" on servers where 3.3.3 already linked the website to the server certificate, and "Website certificate" where the server certificate files were links to the website, which 3.3.3 turned into a loop of links; the update repairs that loop with the certificate that acme.sh keeps for the website.
 - A new MySQL database record whose database already exists on the server is removed again by the server, with a warning in the log; the existing database is not changed and gets no grants. Add the database record first and import the data afterwards (as the Migration Toolkit does). Renaming a database to the name of an existing database is refused, the record keeps its old name.
-- A MySQL database user whose account already exists on the server with another password gets no grants and no password or name change, with a warning in the log; the existing account is not changed. Add the database user in ISPConfig instead of creating the account by hand. Renaming a database user to the name of an existing account is refused, the user keeps its old name.
+- A MySQL database user whose account already exists on the server with another password gets no grants and no password or name change, with a warning in the log; the existing account is not changed. Add the database user in RivoCP instead of creating the account by hand. Renaming a database user to the name of an existing account is refused, the user keeps its old name.
 - PostgreSQL databases: read-only users now get read access to the tables, views and sequences of their own database (also to those the owner creates later) instead of the role `pg_read_all_data`, and only the owner and the users of a database connect to it. The update changes the existing client databases and read-only users. Tables created by a role other than the database owner need a manual `GRANT SELECT` for the read-only user. The rules for existing databases and accounts above apply to PostgreSQL databases and roles as well, and `postgres`, `template0` and `template1` are not allowed as database names.
 - nginx: the nginx directives of a website and the nginx directive snippets are written into the vhost as text. Template tags such as `<tmpl_if>` or `<tmpl_var>` in them are no longer processed; nginx refuses a vhost that contains them and the previous vhost stays active, so remove such tags from the directives and snippets. The placeholders `{DOCROOT}`, `{DOCROOT_CLIENT}`, `{DOMAIN}`, `{FASTCGIPASS}` and the location markers `##merge##` and `##delete##` work as before.
 - nginx directives: the directives that set the paths of temporary files (`client_body_temp_path`, `proxy_temp_path`, `fastcgi_temp_path`, `uwsgi_temp_path`, `scgi_temp_path`) are no longer accepted for websites. A custom list `security/nginx_directives.blacklist.custom` replaces the shipped one and needs the same addition.
@@ -79,15 +79,15 @@ Each entry explains what to change. We recommend checking this page after the up
 - System mails sent by SMTP use SMTP line ends, and lines of the text that start with a dot keep it.
 - Websites: clients and resellers can choose only the website's own domain, its alias domains and subdomains as SSL domain, as the form offers. A stored SSL domain stays valid.
 - Databases and database users: when the prefix ends with a digit (as the default `c[CLIENTID]`), the panel refuses a new name, or a changed name, that starts with a digit. Existing names stay unchanged; the remote API is not affected.
-- PostgreSQL databases: when ISPConfig removes the `pg_hba.conf` lines of a database user, lines whose database or user field is an unquoted keyword such as `all` or `replication` stay in the file.
+- PostgreSQL databases: when RivoCP removes the `pg_hba.conf` lines of a database user, lines whose database or user field is an unquoted keyword such as `all` or `replication` stay in the file.
 - FTP: the daily FTP log job no longer makes the pure-ftpd log files world-readable; it removes the read access for other users from the files in `/var/log/pure-ftpd`.
-- Rspamd: the controller (web interface and `rspamc`) asks for the password also for requests from the server itself; use `rspamc -P <password>` for commands that change data. ISPConfig adds `secure_ip = [];` to `/etc/rspamd/override.d/worker-controller.inc`, unless that file sets `secure_ip` already.
+- Rspamd: the controller (web interface and `rspamc`) asks for the password also for requests from the server itself; use `rspamc -P <password>` for commands that change data. RivoCP adds `secure_ip = [];` to `/etc/rspamd/override.d/worker-controller.inc`, unless that file sets `secure_ip` already.
 - Mail: the update makes the relay host password map `/etc/postfix/sasl_passwd` and its indexed copies readable by root only. The installer and the update no longer make the mail, syslog and ClamAV log files readable for all users.
 - nginx: with a single address set for the apps vhost (System > Server Config > Web > Apps-vhost IP), the apps vhost listens only on that address and no longer also on all IPv6 addresses. An IPv6 address can be entered with or without brackets.
 - Shell users: the directory can no longer contain spaces. A shell user with such a directory keeps working; correct the directory when you save the user again.
 - Remote API: the REST endpoint `remote/rest.php` was removed, it answered every request with an error. Use the SOAP (`remote/index.php`) or JSON (`remote/json.php`) endpoint; the update deletes the files.
 - Installer and update: the MySQL admin credentials are passed to the mysql command line tools (mysql, mysqldump, mysqlcheck) in a temporary option file readable only by root instead of on the command line.
-- Update: the dumps of the ISPConfig and PowerDNS databases that the update writes into the install directory are readable for root only.
+- Update: the dumps of the RivoCP and PowerDNS databases that the update writes into the install directory are readable for root only.
 - Backups: the download of a Borg backup prepares the files in a new temporary directory that only root can access and removes it afterwards, also when the download fails.
 - Virtual servers (OpenVZ): the action page (start, stop, restart, create OS template) only works for the virtual servers the user may change.
 - Virtual servers (OpenVZ): the DNS record of a virtual server is only created in a zone that the user may change; administrators can use any zone as before.
@@ -95,7 +95,7 @@ Each entry explains what to change. We recommend checking this page after the up
 - Websites: the error pages are copied into the `error` folder of a website only when it is a real folder; otherwise the server writes a warning to the log.
 - Websites, shell and FTP users: the server writes the files in the folders of a website (password and `.htaccess` files of protected folders and statistics, PHP starter scripts, WebDAV password files, the `.profile`, `.bashrc` and `authorized_keys` of shell users) and creates the folders in them (FTP directories, protected folders) as the website user. This needs `sudo` on the web servers.
 - Only administrators can add a website, alias domain or subdomain named like the host name of a server. Clients and resellers get the message that the domain already exists.
-- Extensions are installed and updated without confirmation only when their package is signed with a trusted key of the ISPConfig extension repository. For a package without such a signature, confirm the install or update with "Install anyway" or "Update anyway" in System > Extensions, or add `--allow-unsigned` to `ispc extension install` and `ispc extension update`. The reason and the confirmation are written to the system log.
+- Extensions are installed and updated without confirmation only when their package is signed with a trusted key of the RivoCP extension repository. For a package without such a signature, confirm the install or update with "Install anyway" or "Update anyway" in System > Extensions, or add `--allow-unsigned` to `ispc extension install` and `ispc extension update`. The reason and the confirmation are written to the system log.
 - System > Server Config, System > Interface > Main Config and the additional PHP versions check paths, host names, ports and lists more strictly. A stored value that does not pass the new checks is kept when the form is saved without changing it, and the panel shows a warning for it; please correct such values. The login page shows the custom login text as plain text, HTML in it is no longer interpreted.
 
 ### Bugfixes
@@ -103,10 +103,10 @@ Each entry explains what to change. We recommend checking this page after the up
 - Fixed intermittent "CSRF attempt blocked" errors when saving a form in the control panel. Two requests of the same login that ran at the same time (for example a slow page and a click on a form) could overwrite each other's session data, so the security token of the form was lost. Requests of one session now run one after the other, like with the PHP file sessions; a request waits at most 10 seconds. Form tokens are now valid for 24 hours instead of 1 hour, so a form that stays open for a long time can still be saved (#7041)
 - Fixed the news feed in the left navigation of the dashboard failing to load with an error 500 on PHP 8 when the feed contains Unicode characters such as emojis. The bundled SimplePie library called several helper functions statically that were not declared as static, which PHP 8 no longer allows (#7059)
 - Fixed the "Web server config" dropdown of alias domains and subdomains (vhost) being empty when logged in as admin. The form did not determine the server of the parent website, so the directive snippets were loaded for an empty server type. The form now always uses the server of the parent website for alias domains and subdomains, also for clients and resellers with several web servers (#7062)
-- Fixed three issues in the extension framework that prevented extensions from creating their own database tables. The install, uninstall and migration SQL files of an extension were run as the ISPConfig database user, which has no CREATE, ALTER or DROP privilege, so any CREATE TABLE failed with "CREATE command denied". They now run with the MySQL root credentials from mysql_clientdb.conf, like the SQL files of the ISPConfig updater. Successful SQL runs, migrations and master grant registrations were logged with the undefined constant LOGLEVEL_INFO, which aborted the installation with "Undefined constant LOGLEVEL_INFO" right after the SQL had been loaded, and also the uninstallation of extensions with master grants. The root credentials for applying master database grants were never read because of an operator precedence error around include, so the grants were only applied by the next ISPConfig update or setrights.php run (#7063)
+- Fixed three issues in the extension framework that prevented extensions from creating their own database tables. The install, uninstall and migration SQL files of an extension were run as the RivoCP database user, which has no CREATE, ALTER or DROP privilege, so any CREATE TABLE failed with "CREATE command denied". They now run with the MySQL root credentials from mysql_clientdb.conf, like the SQL files of the RivoCP updater. Successful SQL runs, migrations and master grant registrations were logged with the undefined constant LOGLEVEL_INFO, which aborted the installation with "Undefined constant LOGLEVEL_INFO" right after the SQL had been loaded, and also the uninstallation of extensions with master grants. The root credentials for applying master database grants were never read because of an operator precedence error around include, so the grants were only applied by the next RivoCP update or setrights.php run (#7063)
 - Fixed install.php and update.php retrying forever when run with --autoinstall and a MySQL login fails, for example because of a wrong password in the autoinstall.ini file. As the answers are read from the file, each retry used the same credentials, which caused a flood of failed root logins on the MySQL server, on a slave server also on the master. The installer and updater now print the connection error and exit with status 1 in autoinstall mode. This applies to the local MySQL server and the master server. An invalid value for a y/n or selection question in the autoinstall.ini file now also stops the installer with an error instead of looping silently. The interactive mode still asks again. On PHP 8.1 and newer, a failed login to the local MySQL server aborted the installer and updater with an uncaught mysqli_sql_exception instead of asking for the password again, this has been fixed as well (#7065)
 - Fixed the MySQL root password being stored wrong in mysql_clientdb.conf when it contains a double quote ("). The value was escaped with addslashes() but written into a single-quoted PHP string, so the double quote was read back with a leading backslash and the root login of the updater and the server scripts failed. Only the characters that need escaping in a single-quoted string are escaped now, which also applies to the MySQL hostname and username in that file (#7064)
-- Fixed a slave server losing the connection to a master database server that requires SSL after an ISPConfig update. The update rewrote config.inc.php with dbmaster_client_flags = 0 and could not log in to the master itself, as the master connection of the updater did not use any client flags. The updater now keeps the existing dbmaster_client_flags and db_client_flags values and uses the master client flags for its own connection to the master. Custom config.inc.php.master templates in /usr/local/ispconfig/server/conf-custom/install/ are used as they are, so they need to be updated manually to keep the flags. Joining a new slave server to a master that requires SSL during installation is not supported yet (#4606)
+- Fixed a slave server losing the connection to a master database server that requires SSL after an RivoCP update. The update rewrote config.inc.php with dbmaster_client_flags = 0 and could not log in to the master itself, as the master connection of the updater did not use any client flags. The updater now keeps the existing dbmaster_client_flags and db_client_flags values and uses the master client flags for its own connection to the master. Custom config.inc.php.master templates in /usr/local/ispconfig/server/conf-custom/install/ are used as they are, so they need to be updated manually to keep the flags. Joining a new slave server to a master that requires SSL during installation is not supported yet (#4606)
 - Fixed authentication failures for mail passwords containing non-ASCII characters such as umlauts, set through the mailbox form or the remote API. The password was converted to ISO-8859-1 before it was hashed, while mail clients send the password as UTF-8, so Dovecot could not verify it. The password is now hashed as UTF-8, like passwords set through the mail user self-service. Existing hashes are unchanged, affected passwords must be set again after the update (#7066)
 - Spamfilter whitelist and blacklist: the recipient (mailbox or domain) must be one the user may change. Reported by kta1kri (#7070)
 - Data log history: the undo of a change needs the security token of the panel. Reported by Alexei Khairov
@@ -193,13 +193,13 @@ Each entry explains what to change. We recommend checking this page after the up
 - Fixed white- and blacklist entries of client IP addresses and hostnames having no effect on Rspamd servers
 - A message to a client circle without members is sent to nobody (before: to all clients)
 - Fixed client_update through the remote API without a new password making the client password unusable
-- The version check of the dashboard waits at most 5 seconds when the ISPConfig download server can not be reached
+- The version check of the dashboard waits at most 5 seconds when the RivoCP download server can not be reached
 - Fixed the mails of an mdbox mailbox not being moved to the new maildir when the maildir changes
 - Fixed the RAID monitor not reporting degraded or failed arrays of 3ware, HP, MegaRAID and Adaptec controllers
 - PostgreSQL database names are limited to 63 characters including the prefix
 - Fixed the size of PostgreSQL databases with upper case letters in the name not being recorded
-- The ISPConfig import tool reports mailboxes imported without a password
-- Fixed the server selection of the ISPConfig import tool being empty after connecting
+- The RivoCP import tool reports mailboxes imported without a password
+- Fixed the server selection of the RivoCP import tool being empty after connecting
 - Fixed DNS record forms storing a record type other than their own
 - Fixed update_serial of the DNS record functions of the remote API requiring the zone functions; see docs/Remote_API_changes.md
 - Fixed update_record_permissions of the remote API changing only one of several matching records on the servers; see docs/Remote_API_changes.md
@@ -207,7 +207,7 @@ Each entry explains what to change. We recommend checking this page after the up
 - Fixed PHP 8.5 deprecation notices for (double) casts
 - Fixed nginx leaving the log mounts of a website behind when the website is deleted or moved
 - Fixed server.php stopping when the record of a server is deleted
-- Fixed extension license updates not reaching the server on servers installed with ISPConfig 3.3.0 or newer
+- Fixed extension license updates not reaching the server on servers installed with RivoCP.3.0 or newer
 - Fixed the groups of deleted clients and resellers staying on slave servers
 - Fixed the PHP link of shell users on websites with the default PHP, and the PHP deprecation messages it logged (#7074)
 - An update of a shell user keeps the user's ~/.profile
@@ -252,7 +252,7 @@ Each entry explains what to change. We recommend checking this page after the up
 - DNS templates are checked when they are saved; the DNS wizard reports a broken template instead of stopping
 - sites_database_add and sites_database_update no longer fail with the backup format parameters
 - Fixed the tables of an extension being registered twice
-- Fixed monitor data: ISPConfig cron log escaping, stale mailbox quota and database size data, network rates and memory of the system usage
+- Fixed monitor data: RivoCP cron log escaping, stale mailbox quota and database size data, network rates and memory of the system usage
 - Fixed the website quota of multiserver setups being read from another server
 - The FTP traffic statistics in the remote API return values
 - The monitor keeps the selected server, the job queue lists the entries for all servers and of the master of a mirror
@@ -322,7 +322,7 @@ Each entry explains what to change. We recommend checking this page after the up
 - certbot gets the key type explicitly, a key type in the certbot cli.ini no longer changes the certificate type
 - The update counts only the configured web server as installed
 - Removed the deprecated curl_close() calls for PHP 8
-- The group, passwd and shadow files written by ISPConfig end with a newline
+- The group, passwd and shadow files written by RivoCP end with a newline
 - Added missing error texts of the FTP, shell user, website, spamfilter and DNS template forms
 - server.php and cron.php stop with a warning when a database is not reachable
 - The installer functions report write errors instead of a PHP error
@@ -453,7 +453,7 @@ Each entry explains what to change. We recommend checking this page after the up
 - The PowerDNS database is created with the MySQL admin account
 - New installations limit the message size to 50 MB
 - `ispc resync` without server ID resyncs all servers of a multiserver setup; the help lists the server ID option
-- The ISPConfig mail import reads aliases, catch-alls and all domains correctly, does not duplicate filter rules and logs out of the remote server
+- The RivoCP mail import reads aliases, catch-alls and all domains correctly, does not duplicate filter rules and logs out of the remote server
 - The link in support message mails carries the panel port
 - RP, DS, SSHFP, LOC and HINFO records are checked for their structure, also for admins; CAA options must match completely
 - Backups and restores of encrypted zip, rar and 7z formats work with any character in the backup password
@@ -502,17 +502,17 @@ https://git.ispconfig.org/ispconfig/ispconfig3/-/milestones/102
 
 ---
 
-## ISPConfig 3.3.2p1 Released
+## RivoCP.3.2p1 Released
 
 This is a patch release that fixes bugs discovered after the 3.3.2 release.
 
-## What's new in ISPConfig 3.3.2p1?
+## What's new in RivoCP.3.2p1?
 
 ### Bugfixes
 
-- Fixed rspamd not starting after an update to ISPConfig 3.3.2 with reconfiguration of services. The update renames the no longer used /etc/rspamd/local.d/users.conf, but the include directive for that file was only removed from /etc/rspamd/rspamd.conf when it ended with a line break. Older ISPConfig versions appended the directive without one, so on most servers it stayed in place and pointed to a file that no longer exists. The directive is now removed regardless of how it was written. Servers that are already affected are repaired by this update, a manually restored users.conf can be removed afterwards (#7054)
-- Fixed the hard disk quota monitoring reading the wrong column of the repquota output for a website whose disk soft limit is exceeded. repquota prints a grace time behind the block limits in that case, which shifts the number of files one column to the right. The monitoring stored the grace time instead of the number of files and, on servers with more than one quota enabled filesystem, aborted the whole ISPConfig cron run with "Unsupported operand types: string + string" on PHP 8 (#7053)
-- Fixed the ISPConfig update not adding the pid column to the sys_cron table on MySQL and on MariaDB versions older than 10.0.2, as the SQL statement used ADD COLUMN IF NOT EXISTS, which only MariaDB supports (#7055)
+- Fixed rspamd not starting after an update to RivoCP.3.2 with reconfiguration of services. The update renames the no longer used /etc/rspamd/local.d/users.conf, but the include directive for that file was only removed from /etc/rspamd/rspamd.conf when it ended with a line break. Older RivoCP versions appended the directive without one, so on most servers it stayed in place and pointed to a file that no longer exists. The directive is now removed regardless of how it was written. Servers that are already affected are repaired by this update, a manually restored users.conf can be removed afterwards (#7054)
+- Fixed the hard disk quota monitoring reading the wrong column of the repquota output for a website whose disk soft limit is exceeded. repquota prints a grace time behind the block limits in that case, which shifts the number of files one column to the right. The monitoring stored the grace time instead of the number of files and, on servers with more than one quota enabled filesystem, aborted the whole RivoCP cron run with "Unsupported operand types: string + string" on PHP 8 (#7053)
+- Fixed the RivoCP update not adding the pid column to the sys_cron table on MySQL and on MariaDB versions older than 10.0.2, as the SQL statement used ADD COLUMN IF NOT EXISTS, which only MariaDB supports (#7055)
 - Fixed database users not being created on MariaDB older than 10.1.3 and MySQL older than 5.7.8, which do not support CREATE USER IF NOT EXISTS. These versions use the previous behaviour again. Changing the name or password of a database user is now only applied on the servers that host a database of that user (#7056)
 - Fixed mailboxes, email aliases, email forwards and catchalls being created on the wrong server when the same mail domain exists on more than one mail server. The forms now identify the selected mail domain by its ID instead of its name and show the server name for domains that exist on several servers (#7057)
 
@@ -522,19 +522,19 @@ https://git.ispconfig.org/ispconfig/ispconfig3/-/milestones/101
 
 ---
 
-## ISPConfig 3.3.2 Released
+## RivoCP.3.2 Released
 
 This release adds support for Ubuntu 26.04, an option to enforce inbound DMARC rules, a separate sender address for system mails, an interface for extensions to add their own client and reseller limits, and fixes a number of bugs reported after the 3.3.1p1 release.
 
-A privilege escalation security vulnerability has been found in the Fetchmail function of the Email module. This issue has been fixed in ISPConfig 3.3.2. We thank Arvin Shivram of Brutecat Security for reporting the issue to us (#7052).
+A privilege escalation security vulnerability has been found in the Fetchmail function of the Email module. This issue has been fixed in RivoCP.3.2. We thank Arvin Shivram of Brutecat Security for reporting the issue to us (#7052).
 
-A SQL injection vulnerability has been found in the update and delete functions of the remote API, which allowed a remote API user to modify or delete records beyond their permissions. This issue has been fixed in ISPConfig 3.3.2. We thank Nguyen Chi Quang from MBBank for reporting the issue to us (#7051).
+A SQL injection vulnerability has been found in the update and delete functions of the remote API, which allowed a remote API user to modify or delete records beyond their permissions. This issue has been fixed in RivoCP.3.2. We thank Nguyen Chi Quang from MBBank for reporting the issue to us (#7051).
 
-## What's new in ISPConfig 3.3.2?
+## What's new in RivoCP.3.2?
 
 ### Ubuntu 26.04 Support
 
-ISPConfig 3.3.2 adds support for Ubuntu 26.04 LTS, including the Dovecot 2.4 configuration syntax used by that release (#6996).
+RivoCP.3.2 adds support for Ubuntu 26.04 LTS, including the Dovecot 2.4 configuration syntax used by that release (#6996).
 
 ### Inbound DMARC Enforcement
 
@@ -542,7 +542,7 @@ A new option allows to enforce inbound DMARC rules in rspamd, so that incoming m
 
 ### Separate Sender Address for System Mails
 
-The e-mail address of the administrator was used as sender address and as recipient address for system mails at the same time. This caused problems with SPF when the mailbox of the administrator is hosted on a different server, as the ISPConfig server had to send mails using an address of a domain that it does not host.
+The e-mail address of the administrator was used as sender address and as recipient address for system mails at the same time. This caused problems with SPF when the mailbox of the administrator is hosted on a different server, as the RivoCP server had to send mails using an address of a domain that it does not host.
 
 The setting has been split into two fields in System > Main Config > Mail:
 
@@ -565,7 +565,7 @@ The list of certificate authorities offered for CAA DNS records has been updated
 
 mysqldump locks all tables of a database while it dumps them, so a website can become unresponsive for as long as its database backup runs. A new setting in System > Server Config > Server controls whether the backup is made with `--single-transaction` instead, which does not lock the database.
 
-The setting defaults to **Automatic**. In this mode ISPConfig looks at the storage engines of the database and dumps it without table locks when all of its tables use a transactional engine such as InnoDB. A database that contains MyISAM or MEMORY tables is still dumped with table locks, because a dump taken without locks is not consistent for those engines. **Yes** always dumps without table locks, which is the right choice for a mixed database whose availability matters more than the consistency of its non transactional tables. **No** keeps the behaviour of earlier releases (#7049).
+The setting defaults to **Automatic**. In this mode RivoCP looks at the storage engines of the database and dumps it without table locks when all of its tables use a transactional engine such as InnoDB. A database that contains MyISAM or MEMORY tables is still dumped with table locks, because a dump taken without locks is not consistent for those engines. **Yes** always dumps without table locks, which is the right choice for a mixed database whose availability matters more than the consistency of its non transactional tables. **No** keeps the behaviour of earlier releases (#7049).
 
 ### Custom Error Pages Disabled by Default
 
@@ -577,7 +577,7 @@ Custom error pages are now disabled by default for newly created websites. Exist
 - Fixes from the code audit by siteguardian.io (#7044): the user type scope (any/user/admin) of entries in the IDS whitelist and htmlfield files is now enforced, it was ignored before. If you use a custom whitelist (security/ids.whitelist.custom), check that entries for fields that resellers can edit use the user scope. CSRF tokens are now required for backup actions, DNS zone import, extension installation and management, and the vpopmail import. TLS certificate verification is no longer disabled when downloading extensions and APS packages. The session ID is regenerated on login unless session_regenerate_id is set to no in security_settings.ini. Password hashes and CSRF tokens are compared in constant time, the CSRF token timeout is enforced for form submits, e-mail headers are protected against CRLF injection, shell arguments in the PowerDNS DNSSEC, certbot and PostgreSQL size commands are escaped, the APS package extraction rejects paths outside the target directory, and unserialize() calls no longer allow objects. The stale interface/web/remote/monitor.php file from versions before 3.2 is removed by the updater
 - Fixed the client select field of the website, mail domain, mailing list, XMPP domain, DNS zone, secondary DNS zone, database user, client domain and OpenVZ virtual machine forms falling back to the first entry of the list when the form was redisplayed after a validation error. For a reseller the first entry is the reseller himself, so correcting the reported error and saving again handed the record over to the reseller and, in case of a website, moved the site to a different directory. The field now keeps the client that was selected, or the current owner of the record if the selection can not be determined. A reseller can now only assign a record to himself or to one of his sub clients, other client groups sent with the form are ignored and logged (#7048)
 - Fixed resellers not being offered the additional PHP versions of the selected client in the website form, and the sort priority of PHP versions being ignored for resellers. PHP versions with the same sort priority are now listed with the most recently added version first, so that a new website defaults to the newest PHP version unless the sort priority says otherwise
-- Fixed BIND not being able to write the zone files of secondary DNS zones on Ubuntu 24.04 and other systems with AppArmor, as the installer did not detect AppArmor when the apparmor_status command is not available and did not reload the BIND AppArmor profile after adding the rules for the slave zone directory. The rules now also allow file locking. The fix is applied by the ISPConfig update
+- Fixed BIND not being able to write the zone files of secondary DNS zones on Ubuntu 24.04 and other systems with AppArmor, as the installer did not detect AppArmor when the apparmor_status command is not available and did not reload the BIND AppArmor profile after adding the rules for the slave zone directory. The rules now also allow file locking. The fix is applied by the RivoCP update
 - Fixed a privilege escalation vulnerability in the Fetchmail function of the Email module. The values of a Fetchmail account were written into the getmail configuration file without validation, which allowed a client to inject additional configuration sections through line breaks in the account fields. Line breaks and null bytes are now removed from the values, the destination has to be a valid e-mail address, and the getmail plugin refuses to write or delete a configuration file that is a symlink or resolves to a path outside the getmail configuration directory (#7052)
 - Fixed a SQL injection vulnerability in the remote API. The record ID passed to the update and delete functions of the API was used in the SQL query without validation, which allowed a remote API user with permission for an update or delete function to modify or delete records beyond that permission and to read data from other tables. The ID is now required to be a positive integer and the affected queries use parameter placeholders (#7051)
 - Fixed configuration values containing backslashes (e.g. the SMTP password in System > Main Config > Mail) losing one backslash each time an unrelated configuration tab was saved. The sections that are not being edited were unescaped when read and written back without re-escaping. Values set through the remote API system_config_set and server_config_set functions are now escaped in the same way as values saved through the interface (#7042)
@@ -609,8 +609,8 @@ Custom error pages are now disabled by default for newly created websites. Exist
 
 - Added a commandline option to ispconfig_update.sh to update to a specific branch beside develop
 - Improved acme.sh handling for local loopback addresses, improved acme.sh logging in the installer and added a curl fallback to download acme.sh
-- Added the systemd override for the ISPConfig temp dir to the Apache systemd unit as well
-- Avoid errors when the ISPConfig log directory does not exist yet
+- Added the systemd override for the RivoCP temp dir to the Apache systemd unit as well
+- Avoid errors when the RivoCP log directory does not exist yet
 - Improved getmail input field validation
 - Mailbox soft-delete values are automatically converted from y/n to the numeric values used by the new configuration
 
@@ -620,11 +620,11 @@ https://git.ispconfig.org/ispconfig/ispconfig3/-/milestones/99
 
 ---
 
-## ISPConfig 3.3.1p1 Released
+## RivoCP.3.1p1 Released
 
 This is a patch release that fixes several bugs discovered after the 3.3.1 release, including Debian 13 PHP socket issues, Rspamd spam header handling, MySQL 8.0.45 compatibility, and various other improvements.
 
-## What's new in ISPConfig 3.3.1p1?
+## What's new in RivoCP.3.1p1?
 
 ### Bugfixes
 
@@ -656,15 +656,15 @@ https://git.ispconfig.org/ispconfig/ispconfig3/-/milestones/100
 
 ---
 
-## ISPConfig 3.3.1 Released
+## RivoCP.3.1 Released
 
 This version brings Debian 13 support with Dovecot 2.4 compatibility, RHEL 10 based distribution support (AlmaLinux 10, RockyLinux 10), PHP 8.5 compatibility, pgAdmin for PostgreSQL databases, improved DNS validation, and many bugfixes. It also fixes 3 security issues.
 
-## What's new in ISPConfig 3.3.1?
+## What's new in RivoCP.3.1?
 
 ### Debian 13 Support
 
-ISPConfig 3.3.1 adds full support for Debian 13 (Trixie), including compatibility with Dovecot 2.4 which introduces an incompatible configuration language. The Dovecot configuration templates have been updated to work with the new 2.4 syntax.
+RivoCP.3.1 adds full support for Debian 13 (Trixie), including compatibility with Dovecot 2.4 which introduces an incompatible configuration language. The Dovecot configuration templates have been updated to work with the new 2.4 syntax.
 
 ### RHEL 10 Based Distribution Support
 
@@ -672,7 +672,7 @@ Support has been added for RHEL 10 based distributions including AlmaLinux 10 an
 
 ### PHP 8.5 Compatibility
 
-ISPConfig is now compatible with PHP 8.5. This includes fixes for deprecated functions like `mysqli_ping()` and non-canonical casts.
+RivoCP is now compatible with PHP 8.5. This includes fixes for deprecated functions like `mysqli_ping()` and non-canonical casts.
 
 ### pgAdmin for PostgreSQL Databases
 
@@ -749,22 +749,22 @@ You can report bugs at https://git.ispconfig.org/ispconfig/ispconfig3/issues
 - RockyLinux 8 – 10
 - CentOS 8
 
-## Download ISPConfig 3.3.2
+## Download RivoCP.3.2
 
-https://www.ispconfig.org/downloads/ISPConfig-3.3.2.tar.gz
+https://www.ispconfig.org/downloads/RivoCP-3.3.2.tar.gz
 
-The installation instructions for ISPConfig can be found here:
+The installation instructions for RivoCP can be found here:
 
 https://www.ispconfig.org/ispconfig-3/documentation/
 
-## How can I update to ISPConfig 3.3.2?
+## How can I update to RivoCP.3.2?
 
-Run the following commands as root user on your ISPConfig server:
+Run the following commands as root user on your RivoCP server:
 
 ```
 cd /tmp
-wget https://www.ispconfig.org/downloads/ISPConfig-3.3.2.tar.gz
-tar xvfz ISPConfig-3.3.2.tar.gz
+wget https://www.ispconfig.org/downloads/RivoCP-3.3.2.tar.gz
+tar xvfz RivoCP-3.3.2.tar.gz
 cd ispconfig3_install/install
 php -q update.php
 ```

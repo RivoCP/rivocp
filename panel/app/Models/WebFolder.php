@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
-use App\Models\Concerns\BelongsToIspconfigTenant;
+use App\Models\Concerns\BelongsToRivoTenant;
 use App\Models\Concerns\RecordsDatalog;
 use Illuminate\Database\Eloquent\Model;
 
 class WebFolder extends Model
 {
-    use BelongsToIspconfigTenant;
+    use BelongsToRivoTenant;
     use RecordsDatalog;
 
     protected $table = 'web_folder';

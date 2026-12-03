@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use App\Filament\Pages\ModulesOverview;
 use App\Filament\Pages\SystemConfig;
 use App\Filament\Resources\Firewalls\FirewallResource;
-use App\Filament\Resources\IspconfigUsers\IspconfigUserResource;
+use App\Filament\Resources\RivoUsers\RivoUserResource;
 use App\Filament\Resources\Servers\ServerResource;
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use Filament\Facades\Filament;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
@@ -67,14 +67,14 @@ class AllFilamentResourcesTest extends TestCase
         }
 
         // Strict Least-Privilege RBAC: normal client CANNOT access Admin-only resources/pages
-        $clientUser = new IspconfigUser();
+        $clientUser = new RivoUser();
         $clientUser->forceFill(['username' => 'client1', 'typ' => 'user', 'active' => 1, 'client_id' => 10])->save();
         Auth::login($clientUser);
 
         $adminOnly = [
             ServerResource::class,
             FirewallResource::class,
-            IspconfigUserResource::class,
+            RivoUserResource::class,
             DnsProviderResource::class,
             CrowdSecNodeResource::class,
             CrowdSecDecisionResource::class,
@@ -88,7 +88,7 @@ class AllFilamentResourcesTest extends TestCase
         }
 
         // Admin CAN access all of them
-        $admin = new IspconfigUser();
+        $admin = new RivoUser();
         $admin->forceFill(['username' => 'admin', 'typ' => 'admin', 'active' => 1])->save();
         Auth::login($admin);
 

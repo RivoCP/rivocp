@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\IspconfigUser;
+use App\Models\RivoUser;
 use App\Models\WebDomain;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
@@ -98,7 +98,7 @@ class TenantScopingTest extends TestCase
 
     public function test_clients_only_see_their_own_tenant_records_and_admins_see_all(): void
     {
-        $admin = new IspconfigUser();
+        $admin = new RivoUser();
         $admin->forceFill([
             'username' => 'admin',
             'typ' => 'admin',
@@ -108,7 +108,7 @@ class TenantScopingTest extends TestCase
             'groups' => '1',
         ])->save();
 
-        $clientA = new IspconfigUser();
+        $clientA = new RivoUser();
         $clientA->forceFill([
             'username' => 'client_a',
             'typ' => 'user',
@@ -118,7 +118,7 @@ class TenantScopingTest extends TestCase
             'groups' => '10',
         ])->save();
 
-        $clientB = new IspconfigUser();
+        $clientB = new RivoUser();
         $clientB->forceFill([
             'username' => 'client_b',
             'typ' => 'user',

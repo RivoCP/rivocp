@@ -1,6 +1,6 @@
 <?php
 // Creates a client with a website, a database (with its user) and a mail domain with a mailbox
-// through the JSON remote API of ISPConfig 3. Runs inside the container (or anywhere with PHP curl
+// through the JSON remote API of RivoCP. Runs inside the container (or anywhere with PHP curl
 // and the panel URL). Usage: php api-demo.php <remote user> <password> <domain> [server_id] [url]
 if($argc < 4) {
 	fwrite(STDERR, "usage: php api-demo.php <remote user> <password> <domain> [server_id] [url]\n");

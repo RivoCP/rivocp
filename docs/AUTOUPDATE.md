@@ -1,10 +1,10 @@
-# ISPConfig Automatic/Unattended Updates
+# RivoCP Automatic/Unattended Updates
 
-This guide explains how to set up and use automatic (unattended) updates for ISPConfig servers.
+This guide explains how to set up and use automatic (unattended) updates for RivoCP servers.
 
 ## Overview
 
-ISPConfig supports unattended updates using a configuration file that pre-answers all update prompts. This is useful for:
+RivoCP supports unattended updates using a configuration file that pre-answers all update prompts. This is useful for:
 
 - Automated server maintenance
 - Scripted updates across multiple servers
@@ -88,7 +88,7 @@ $autoupdate['svc_detect_change_db_server'] = 'yes';
 | `mysql_master_database` | string | dbispconfig | Master DB database name |
 | `reconfigure_permissions_in_master_database` | yes, no | no | Reconfigure DB permissions |
 | `reconfigure_services` | yes, no, selected | yes | Reconfigure all services |
-| `ispconfig_port` | number | 8080 | ISPConfig web interface port |
+| `ispconfig_port` | number | 8080 | RivoCP web interface port |
 | `create_new_ispconfig_ssl_cert` | yes, no | no | Generate new SSL certificate |
 | `reconfigure_crontab` | yes, no | yes | Update crontab entries |
 | `create_ssl_server_certs` | y, n | y | Create SSL server certificates |
@@ -106,7 +106,7 @@ A helper script is available to generate the configuration file:
 ```
 
 This script will:
-1. Read your current ISPConfig configuration
+1. Read your current RivoCP configuration
 2. Prompt for any sensitive values (passwords)
 3. Generate a ready-to-use `autoinstall.conf.php` file
 
@@ -175,4 +175,4 @@ crontab -e
 ## See Also
 
 - Sample configuration: `docs/autoinstall_samples/autoinstall.conf_sample.php`
-- ISPConfig documentation: https://www.ispconfig.org/documentation/
+- RivoCP documentation: https://www.ispconfig.org/documentation/

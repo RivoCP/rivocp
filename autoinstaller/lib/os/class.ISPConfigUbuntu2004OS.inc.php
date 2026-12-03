@@ -4,13 +4,13 @@
  *
  * @author croydon
  */
-class ISPConfigUbuntu2004OS extends ISPConfigUbuntuOS {
+class RivoCPUbuntu2004OS extends RivoCPUbuntuOS {
 	protected function configureApt() {
 		// enable contrib and non-free
 		ISPConfigLog::info('Configuring apt repositories.', true);
 
 		if($this->getOSArchitecture() == 'arm64') {
-			$contents = '# created by ISPConfig auto installer
+			$contents = '# created by RivoCP auto installer
 deb http://ports.ubuntu.com/ubuntu-ports/ focal main restricted
 deb http://ports.ubuntu.com/ubuntu-ports/ focal-updates main restricted
 deb http://ports.ubuntu.com/ubuntu-ports/ focal universe
@@ -23,7 +23,7 @@ deb http://ports.ubuntu.com/ubuntu-ports/ focal-security universe
 deb http://ports.ubuntu.com/ubuntu-ports/ focal-security multiverse
 ';
 		} else {
-			$contents = '# created by ISPConfig auto installer
+			$contents = '# created by RivoCP auto installer
 deb http://de.archive.ubuntu.com/ubuntu/ focal main restricted
 deb http://de.archive.ubuntu.com/ubuntu/ focal-updates main restricted
 deb http://de.archive.ubuntu.com/ubuntu/ focal universe
@@ -46,7 +46,7 @@ deb http://security.ubuntu.com/ubuntu focal-security multiverse
 		$cmd = 'update-rc.d -f apparmor remove ; update-rc.d -f sendmail remove ; apt-get -y -qq remove apparmor apparmor-utils';
 		$result = $this->exec($cmd);
 		if($result === false) {
-			throw new ISPConfigOSException('Command ' . $cmd . ' failed.');
+			throw new RivoCPOSException('Command ' . $cmd . ' failed.');
 		}
 	}
 
@@ -69,7 +69,7 @@ deb http://security.ubuntu.com/ubuntu focal-security multiverse
 				'memcached',
 				'php-apcu'
 			);
-			if(ISPConfig::shallInstall('jailkit')) {
+			if(RivoCP::shallInstall('jailkit')) {
 				$packages[] = 'jailkit';
 			}
 		}
@@ -87,13 +87,13 @@ deb http://security.ubuntu.com/ubuntu focal-security multiverse
 		$cmd = 'add-apt-repository -y ppa:ondrej/php';
 		$result = $this->exec($cmd);
 		if($result === false) {
-			throw new ISPConfigOSException('Command ' . $cmd . ' failed.');
+			throw new RivoCPOSException('Command ' . $cmd . ' failed.');
 		}
 	}
 
 	protected function getFail2BanJail() {
 		$jk_jail = '';
-		if(ISPConfig::shallInstall('ftp')) {
+		if(RivoCP::shallInstall('ftp')) {
 			$jk_jail .= '[pure-ftpd]
 enabled = true
 port = ftp

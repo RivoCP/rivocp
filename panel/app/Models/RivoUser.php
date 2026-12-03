@@ -8,7 +8,7 @@ use Filament\Panel;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Laravel\Sanctum\HasApiTokens;
 
-class IspconfigUser extends Authenticatable implements FilamentUser, HasName
+class RivoUser extends Authenticatable implements FilamentUser, HasName
 {
     use HasApiTokens;
     protected $table = 'sys_user';

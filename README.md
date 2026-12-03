@@ -1,14 +1,14 @@
 <div align="center">
-  <img src=".github/assets/social-banner.png" alt="ISPConfig 3 Fork Banner" width="100%" />
+  <img src=".github/assets/social-banner.png" alt="RivoCP Banner" width="100%" />
 
-  # ISPConfig 3 (gOOvER Fork)
+  # RivoCP
 
-  **Hardened & Modernized Linux Hosting Control Panel — GitHub-First Fork**
+  **Modern, Modular Multi-Server Linux Hosting Control Panel (Laravel 13 + Filament 5 + OpenAPI 3.1)**
 
   [![Code Quality](https://github.com/gOOvER/ispconfig3/actions/workflows/quality.yml/badge.svg)](https://github.com/gOOvER/ispconfig3/actions/workflows/quality.yml)
   [![Release](https://github.com/gOOvER/ispconfig3/actions/workflows/release.yml/badge.svg)](https://github.com/gOOvER/ispconfig3/actions/workflows/release.yml)
   [![GitHub Release](https://img.shields.io/github/v/release/gOOvER/ispconfig3?include_prereleases&label=Version&color=brightgreen&logo=github)](https://github.com/gOOvER/ispconfig3/releases/latest)
-  [![PHP](https://img.shields.io/badge/PHP-8.1%20%7C%208.2%20%7C%208.3%20%7C%208.4-777bb4?logo=php&logoColor=white)](#-supported-php-versions)
+  [![PHP](https://img.shields.io/badge/PHP-8.2%20%7C%208.3%20%7C%208.4%20%7C%208.5-777bb4?logo=php&logoColor=white)](#-supported-php-versions)
   [![License](https://img.shields.io/badge/License-BSD--3--Clause-blue.svg)](LICENSE)
   [![Support](https://img.shields.io/badge/Support-donate.goover.dev-ff69b4?logo=ko-fi&logoColor=white)](https://donate.goover.dev)
 </div>
@@ -17,7 +17,7 @@
 
 ## ✨ Overview
 
-This repository is a personal, actively maintained **GitHub fork** of **ISPConfig 3** (based on `3.3dev`), focused on faster iteration, security hardening, PHP 8.x compatibility, database/session performance optimizations, and modern GitHub Actions CI/CD.
+**RivoCP** is a modern, modular, GitHub-first **Linux Hosting Control Panel** powered by **Laravel 13 + Filament 5 + OpenAPI 3.1** on top of a hardened PHP 8.5 server daemon, focused on multi-server modularity, security hardening, zero-config automation, and modern CI/CD.
 
 ### Core Capabilities
 - Manage single servers, multiserver setups, and mirrored clusters from one control panel
@@ -93,7 +93,7 @@ A full systemd-based Debian container environment is available in [`docker/`](do
 # 1. Build base systemd image (one-time, ~1 min)
 bash ./docker/ispc3-docker.sh image debian12
 
-# 2. Build full ISPConfig image using the local monorepo autoinstaller (one-time)
+# 2. Build full RivoCP image using the local monorepo autoinstaller (one-time)
 bash ./docker/ispc3-docker.sh install debian12 apache --use-php=8.5
 
 # 3. Start container via Docker Compose (Panel: https://127.0.0.1:8080, admin / ispc3admin)
