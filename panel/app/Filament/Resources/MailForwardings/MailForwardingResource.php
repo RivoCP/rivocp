@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\MailForwardings;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\MailForwardings\Pages\CreateMailForwarding;
 use App\Filament\Resources\MailForwardings\Pages\EditMailForwarding;
 use App\Filament\Resources\MailForwardings\Pages\ListMailForwardings;
@@ -21,11 +23,18 @@ class MailForwardingResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowUturnRight;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Email';
-
     protected static ?int $navigationSort = 3;
 
-    protected static ?string $navigationLabel = 'Aliases & Forwards';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('email');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Email Forward', 'Aliases & Forwards');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

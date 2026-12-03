@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\ServerPhps;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\ServerPhps\Pages\CreateServerPhp;
 use App\Filament\Resources\ServerPhps\Pages\EditServerPhp;
 use App\Filament\Resources\ServerPhps\Pages\ListServerPhps;
@@ -21,11 +23,18 @@ class ServerPhpResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCpuChip;
 
-    protected static string|UnitEnum|null $navigationGroup = 'System';
-
     protected static ?int $navigationSort = 3;
 
-    protected static ?string $navigationLabel = 'PHP Versions';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('system');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Additional PHP Versions', 'PHP Versions');
+    }
+
 
     public static function canAccess(): bool
     {

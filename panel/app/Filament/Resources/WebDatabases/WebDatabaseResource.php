@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\WebDatabases;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\WebDatabases\Pages\CreateWebDatabase;
 use App\Filament\Resources\WebDatabases\Pages\EditWebDatabase;
 use App\Filament\Resources\WebDatabases\Pages\ListWebDatabases;
@@ -21,11 +23,18 @@ class WebDatabaseResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCircleStack;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sites';
-
     protected static ?int $navigationSort = 2;
 
-    protected static ?string $navigationLabel = 'Databases';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('sites');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Database', 'Databases');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

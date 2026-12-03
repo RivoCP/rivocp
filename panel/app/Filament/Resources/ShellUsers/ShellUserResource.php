@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\ShellUsers;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\ShellUsers\Pages\CreateShellUser;
 use App\Filament\Resources\ShellUsers\Pages\EditShellUser;
 use App\Filament\Resources\ShellUsers\Pages\ListShellUsers;
@@ -21,11 +23,18 @@ class ShellUserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCommandLine;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sites';
-
     protected static ?int $navigationSort = 5;
 
-    protected static ?string $navigationLabel = 'Shell Users';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('sites');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Shell-User', 'Shell Users');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

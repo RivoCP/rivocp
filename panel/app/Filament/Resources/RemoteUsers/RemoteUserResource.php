@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\RemoteUsers;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\RemoteUsers\Pages\CreateRemoteUser;
 use App\Filament\Resources\RemoteUsers\Pages\EditRemoteUser;
 use App\Filament\Resources\RemoteUsers\Pages\ListRemoteUsers;
@@ -21,11 +23,18 @@ class RemoteUserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
 
-    protected static string|UnitEnum|null $navigationGroup = 'System';
-
     protected static ?int $navigationSort = 7;
 
-    protected static ?string $navigationLabel = 'Remote API Users';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('system');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Remote Users', 'Remote API Users');
+    }
+
 
     public static function canAccess(): bool
     {

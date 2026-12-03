@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\WebFolders;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\WebFolders\Pages\CreateWebFolder;
 use App\Filament\Resources\WebFolders\Pages\EditWebFolder;
 use App\Filament\Resources\WebFolders\Pages\ListWebFolders;
@@ -21,11 +23,18 @@ class WebFolderResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLockClosed;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sites';
-
     protected static ?int $navigationSort = 7;
 
-    protected static ?string $navigationLabel = 'Protected Folders';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('sites');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Protected Folders', 'Protected Folders');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

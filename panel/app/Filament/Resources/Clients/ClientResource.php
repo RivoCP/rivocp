@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Clients;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\Clients\Pages\CreateClient;
 use App\Filament\Resources\Clients\Pages\EditClient;
 use App\Filament\Resources\Clients\Pages\ListClients;
@@ -22,9 +24,18 @@ class ClientResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Clients & Resellers';
-
     protected static ?int $navigationSort = 2;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('clients');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Clients', 'Clients');
+    }
+
 
     public static function canAccess(): bool
     {

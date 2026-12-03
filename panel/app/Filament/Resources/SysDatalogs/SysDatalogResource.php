@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\SysDatalogs;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\SysDatalogs\Pages\ListSysDatalogs;
 use App\Filament\Resources\SysDatalogs\Tables\SysDatalogsTable;
 use App\Models\SysDatalog;
@@ -17,11 +19,18 @@ class SysDatalogResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedQueueList;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Monitor';
-
     protected static ?int $navigationSort = 1;
 
-    protected static ?string $navigationLabel = 'Job Queue (Datalog)';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('monitor');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Show Jobqueue', 'Job Queue (Datalog)');
+    }
+
 
     public static function canAccess(): bool
     {

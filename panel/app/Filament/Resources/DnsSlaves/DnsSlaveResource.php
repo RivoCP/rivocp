@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\DnsSlaves;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\DnsSlaves\Pages\CreateDnsSlave;
 use App\Filament\Resources\DnsSlaves\Pages\EditDnsSlave;
 use App\Filament\Resources\DnsSlaves\Pages\ListDnsSlaves;
@@ -21,11 +23,18 @@ class DnsSlaveResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSquare2Stack;
 
-    protected static string|UnitEnum|null $navigationGroup = 'DNS';
-
     protected static ?int $navigationSort = 3;
 
-    protected static ?string $navigationLabel = 'Secondary DNS Zones';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('dns');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Secondary DNS-Zones', 'Secondary DNS Zones');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

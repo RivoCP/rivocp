@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\MailGets;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\MailGets\Pages\CreateMailGet;
 use App\Filament\Resources\MailGets\Pages\EditMailGet;
 use App\Filament\Resources\MailGets\Pages\ListMailGets;
@@ -21,11 +23,18 @@ class MailGetResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowDownTray;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Email';
-
     protected static ?int $navigationSort = 7;
 
-    protected static ?string $navigationLabel = 'Fetchmail';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('email');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Fetchmail', 'Fetchmail');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

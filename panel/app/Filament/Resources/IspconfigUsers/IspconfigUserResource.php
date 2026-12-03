@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\IspconfigUsers;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\IspconfigUsers\Pages\CreateIspconfigUser;
 use App\Filament\Resources\IspconfigUsers\Pages\EditIspconfigUser;
 use App\Filament\Resources\IspconfigUsers\Pages\ListIspconfigUsers;
@@ -21,11 +23,18 @@ class IspconfigUserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserCircle;
 
-    protected static string|UnitEnum|null $navigationGroup = 'System';
-
     protected static ?int $navigationSort = 6;
 
-    protected static ?string $navigationLabel = 'CP Users';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('system');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('CP Users', 'CP Users');
+    }
+
 
     protected static ?string $modelLabel = 'CP User';
 

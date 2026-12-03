@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\WebDatabaseUsers;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\WebDatabaseUsers\Pages\CreateWebDatabaseUser;
 use App\Filament\Resources\WebDatabaseUsers\Pages\EditWebDatabaseUser;
 use App\Filament\Resources\WebDatabaseUsers\Pages\ListWebDatabaseUsers;
@@ -21,11 +23,18 @@ class WebDatabaseUserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserPlus;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sites';
-
     protected static ?int $navigationSort = 3;
 
-    protected static ?string $navigationLabel = 'Database Users';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('sites');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Database User', 'Database Users');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

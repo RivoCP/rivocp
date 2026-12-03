@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\MailUsers;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\MailUsers\Pages\CreateMailUser;
 use App\Filament\Resources\MailUsers\Pages\EditMailUser;
 use App\Filament\Resources\MailUsers\Pages\ListMailUsers;
@@ -21,11 +23,18 @@ class MailUserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedInbox;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Email';
-
     protected static ?int $navigationSort = 2;
 
-    protected static ?string $navigationLabel = 'Mailboxes';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('email');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Email Mailbox', 'Mailboxes');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\DnsRecords;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\DnsRecords\Pages\CreateDnsRecord;
 use App\Filament\Resources\DnsRecords\Pages\EditDnsRecord;
 use App\Filament\Resources\DnsRecords\Pages\ListDnsRecords;
@@ -21,11 +23,18 @@ class DnsRecordResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedQueueList;
 
-    protected static string|UnitEnum|null $navigationGroup = 'DNS';
-
     protected static ?int $navigationSort = 2;
 
-    protected static ?string $navigationLabel = 'DNS Records';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('dns');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('DNS Records', 'DNS Records');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

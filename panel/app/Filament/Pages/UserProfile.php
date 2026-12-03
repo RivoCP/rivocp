@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\Client;
 use App\Models\IspconfigUser;
+use App\Support\RivoLang;
 use BackedEnum;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -24,13 +25,17 @@ class UserProfile extends Page implements HasForms
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUserCircle;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Tools';
-
-    protected static ?string $navigationLabel = 'Profile & Language';
-
-    protected static ?string $title = 'User Profile & Language';
-
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('tools');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Password and Language', 'Profile & Language');
+    }
 
     protected string $view = 'filament.pages.user-profile';
 
@@ -138,6 +143,7 @@ class UserProfile extends Page implements HasForms
 
         $user->save();
 
+        session()->put('rivocp_locale', $user->language);
         app()->setLocale($user->language);
 
         Notification::make()

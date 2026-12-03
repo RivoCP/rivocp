@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\SpamfilterPolicies;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\SpamfilterPolicies\Pages\CreateSpamfilterPolicy;
 use App\Filament\Resources\SpamfilterPolicies\Pages\EditSpamfilterPolicy;
 use App\Filament\Resources\SpamfilterPolicies\Pages\ListSpamfilterPolicies;
@@ -21,11 +23,18 @@ class SpamfilterPolicyResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldExclamation;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Email';
-
     protected static ?int $navigationSort = 4;
 
-    protected static ?string $navigationLabel = 'Spamfilter Policies (Rspamd)';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('email');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Spamfilter Policy', 'Spamfilter Policies (Rspamd)');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

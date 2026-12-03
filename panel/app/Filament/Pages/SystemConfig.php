@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Models\SysIni;
+use App\Support\RivoLang;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -15,13 +16,17 @@ class SystemConfig extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
-    protected static string|UnitEnum|null $navigationGroup = 'System';
-
     protected static ?int $navigationSort = 8;
 
-    protected static ?string $navigationLabel = 'Interface / System Config';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('system');
+    }
 
-    protected static ?string $title = 'Interface / System Configuration (sys_ini)';
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Main Config', 'Interface / System Config');
+    }
 
     public string $config = '';
 

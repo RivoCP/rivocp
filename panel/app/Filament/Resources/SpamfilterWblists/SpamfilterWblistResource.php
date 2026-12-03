@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\SpamfilterWblists;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\SpamfilterWblists\Pages\CreateSpamfilterWblist;
 use App\Filament\Resources\SpamfilterWblists\Pages\EditSpamfilterWblist;
 use App\Filament\Resources\SpamfilterWblists\Pages\ListSpamfilterWblists;
@@ -21,11 +23,18 @@ class SpamfilterWblistResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedListBullet;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Email';
-
     protected static ?int $navigationSort = 6;
 
-    protected static ?string $navigationLabel = 'Whitelist / Blacklist';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('email');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Spamfilter Whitelist', 'Whitelist / Blacklist');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

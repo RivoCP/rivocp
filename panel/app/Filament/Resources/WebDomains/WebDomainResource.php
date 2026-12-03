@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\WebDomains;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\WebDomains\Pages\CreateWebDomain;
 use App\Filament\Resources\WebDomains\Pages\EditWebDomain;
 use App\Filament\Resources\WebDomains\Pages\ListWebDomains;
@@ -23,11 +25,18 @@ class WebDomainResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedGlobeAlt;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sites';
-
     protected static ?int $navigationSort = 1;
 
-    protected static ?string $navigationLabel = 'Websites';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('sites');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Websites', 'Websites');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

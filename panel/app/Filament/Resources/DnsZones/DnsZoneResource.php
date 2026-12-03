@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\DnsZones;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\DnsZones\Pages\CreateDnsZone;
 use App\Filament\Resources\DnsZones\Pages\EditDnsZone;
 use App\Filament\Resources\DnsZones\Pages\ListDnsZones;
@@ -22,9 +24,18 @@ class DnsZoneResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedServer;
 
-    protected static string|UnitEnum|null $navigationGroup = 'DNS';
-
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('dns');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('DNS Zones', 'DNS Zones');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

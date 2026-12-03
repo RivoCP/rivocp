@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\SysLogs;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\SysLogs\Pages\ListSysLogs;
 use App\Filament\Resources\SysLogs\Tables\SysLogsTable;
 use App\Models\SysLog;
@@ -17,11 +19,18 @@ class SysLogResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Monitor';
-
     protected static ?int $navigationSort = 2;
 
-    protected static ?string $navigationLabel = 'System Log';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('monitor');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Show System-Log', 'System Log');
+    }
+
 
     public static function canAccess(): bool
     {

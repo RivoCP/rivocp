@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\SpamfilterUsers;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\SpamfilterUsers\Pages\CreateSpamfilterUser;
 use App\Filament\Resources\SpamfilterUsers\Pages\EditSpamfilterUser;
 use App\Filament\Resources\SpamfilterUsers\Pages\ListSpamfilterUsers;
@@ -21,11 +23,18 @@ class SpamfilterUserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedFunnel;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Email';
-
     protected static ?int $navigationSort = 5;
 
-    protected static ?string $navigationLabel = 'Spamfilter Users';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('email');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Spamfilter Users', 'Spamfilter Users');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

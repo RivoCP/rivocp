@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Resellers;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\Resellers\Pages\CreateReseller;
 use App\Filament\Resources\Resellers\Pages\EditReseller;
 use App\Filament\Resources\Resellers\Pages\ListResellers;
@@ -21,9 +23,18 @@ class ResellerResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBuildingOffice2;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Clients & Resellers';
-
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('clients');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Resellers', 'Resellers');
+    }
+
 
     public static function canAccess(): bool
     {

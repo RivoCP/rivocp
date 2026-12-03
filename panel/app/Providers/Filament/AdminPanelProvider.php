@@ -36,18 +36,13 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Sky,
             ])
-            ->navigationGroups([
-                NavigationGroup::make('Clients & Resellers'),
-                NavigationGroup::make('Sites'),
-                NavigationGroup::make('Email'),
-                NavigationGroup::make('DNS'),
-                NavigationGroup::make('Monitor'),
-                NavigationGroup::make('Tools'),
-                NavigationGroup::make('System'),
-            ])
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
                 fn () => view('filament.components.impersonation-banner'),
+            )
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                fn () => view('filament.components.locale-switcher'),
             )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')

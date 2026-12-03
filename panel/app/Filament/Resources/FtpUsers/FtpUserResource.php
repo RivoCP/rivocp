@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\FtpUsers;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\FtpUsers\Pages\CreateFtpUser;
 use App\Filament\Resources\FtpUsers\Pages\EditFtpUser;
 use App\Filament\Resources\FtpUsers\Pages\ListFtpUsers;
@@ -21,11 +23,18 @@ class FtpUserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowUpTray;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sites';
-
     protected static ?int $navigationSort = 4;
 
-    protected static ?string $navigationLabel = 'FTP Accounts';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('sites');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('FTP-User', 'FTP Accounts');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

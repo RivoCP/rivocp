@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\ClientTemplates;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\ClientTemplates\Pages\CreateClientTemplate;
 use App\Filament\Resources\ClientTemplates\Pages\EditClientTemplate;
 use App\Filament\Resources\ClientTemplates\Pages\ListClientTemplates;
@@ -21,11 +23,18 @@ class ClientTemplateResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentDuplicate;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Clients & Resellers';
-
     protected static ?int $navigationSort = 3;
 
-    protected static ?string $navigationLabel = 'Limit Templates';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('clients');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Limit Templates', 'Limit Templates');
+    }
+
 
     public static function canAccess(): bool
     {

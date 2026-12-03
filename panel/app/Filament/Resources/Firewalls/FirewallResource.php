@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Firewalls;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\Firewalls\Pages\CreateFirewall;
 use App\Filament\Resources\Firewalls\Pages\EditFirewall;
 use App\Filament\Resources\Firewalls\Pages\ListFirewalls;
@@ -21,11 +23,18 @@ class FirewallResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
-    protected static string|UnitEnum|null $navigationGroup = 'System';
-
     protected static ?int $navigationSort = 5;
 
-    protected static ?string $navigationLabel = 'Firewall (UFW)';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('system');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Firewall', 'Firewall (UFW)');
+    }
+
 
     public static function canAccess(): bool
     {

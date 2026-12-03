@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\MailDomains;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\MailDomains\Pages\CreateMailDomain;
 use App\Filament\Resources\MailDomains\Pages\EditMailDomain;
 use App\Filament\Resources\MailDomains\Pages\ListMailDomains;
@@ -21,9 +23,18 @@ class MailDomainResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedEnvelope;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Email';
-
     protected static ?int $navigationSort = 1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('email');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Mail Domain', 'Mail Domains');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

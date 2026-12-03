@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\DirectiveSnippets;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\DirectiveSnippets\Pages\CreateDirectiveSnippet;
 use App\Filament\Resources\DirectiveSnippets\Pages\EditDirectiveSnippet;
 use App\Filament\Resources\DirectiveSnippets\Pages\ListDirectiveSnippets;
@@ -21,11 +23,18 @@ class DirectiveSnippetResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCodeBracket;
 
-    protected static string|UnitEnum|null $navigationGroup = 'System';
-
     protected static ?int $navigationSort = 4;
 
-    protected static ?string $navigationLabel = 'Directive Snippets';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('system');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Directive Snippets', 'Directive Snippets');
+    }
+
 
     public static function canAccess(): bool
     {

@@ -12,7 +12,9 @@ class SetUserLocale
     public function handle(Request $request, Closure $next): Response
     {
         $user = Auth::user();
-        $locale = $user?->language ?: config('app.locale', 'en');
+        $locale = $request->session()->get('rivocp_locale')
+            ?: $user?->language
+            ?: config('app.locale', 'en');
 
         if (is_string($locale) && preg_match('/^[a-z]{2}$/', $locale)) {
             app()->setLocale($locale);

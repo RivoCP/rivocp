@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\CronJobs;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\CronJobs\Pages\CreateCronJob;
 use App\Filament\Resources\CronJobs\Pages\EditCronJob;
 use App\Filament\Resources\CronJobs\Pages\ListCronJobs;
@@ -21,11 +23,18 @@ class CronJobResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sites';
-
     protected static ?int $navigationSort = 6;
 
-    protected static ?string $navigationLabel = 'Cron Jobs';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('sites');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Cron Jobs', 'Cron Jobs');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\WebdavUsers;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\WebdavUsers\Pages\CreateWebdavUser;
 use App\Filament\Resources\WebdavUsers\Pages\EditWebdavUser;
 use App\Filament\Resources\WebdavUsers\Pages\ListWebdavUsers;
@@ -21,11 +23,18 @@ class WebdavUserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCloudArrowUp;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Sites';
-
     protected static ?int $navigationSort = 8;
 
-    protected static ?string $navigationLabel = 'WebDAV Users';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('sites');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('WebDAV-User', 'WebDAV Users');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

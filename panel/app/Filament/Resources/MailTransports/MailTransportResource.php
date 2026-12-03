@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\MailTransports;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\MailTransports\Pages\CreateMailTransport;
 use App\Filament\Resources\MailTransports\Pages\EditMailTransport;
 use App\Filament\Resources\MailTransports\Pages\ListMailTransports;
@@ -21,11 +23,18 @@ class MailTransportResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowsRightLeft;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Email';
-
     protected static ?int $navigationSort = 8;
 
-    protected static ?string $navigationLabel = 'Email Routing';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('email');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Email Routing', 'Email Routing');
+    }
+
 
     public static function form(Schema $schema): Schema
     {

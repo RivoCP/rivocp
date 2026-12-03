@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Servers;
 
+use App\Support\RivoLang;
+
 use App\Filament\Resources\Servers\Pages\CreateServer;
 use App\Filament\Resources\Servers\Pages\EditServer;
 use App\Filament\Resources\Servers\Pages\ListServers;
@@ -21,11 +23,18 @@ class ServerResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedServerStack;
 
-    protected static string|UnitEnum|null $navigationGroup = 'System';
-
     protected static ?int $navigationSort = 1;
 
-    protected static ?string $navigationLabel = 'Servers & Config';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('system');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Servers', 'Servers & Config');
+    }
+
 
     public static function canAccess(): bool
     {

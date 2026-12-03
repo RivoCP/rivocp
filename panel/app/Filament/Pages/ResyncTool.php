@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Services\DatalogService;
+use App\Support\RivoLang;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -16,13 +17,17 @@ class ResyncTool extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowPath;
 
-    protected static string|UnitEnum|null $navigationGroup = 'Monitor';
-
     protected static ?int $navigationSort = 3;
 
-    protected static ?string $navigationLabel = 'Resync Services';
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('monitor');
+    }
 
-    protected static ?string $title = 'Resync Services to Server Daemon';
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::t('Resync', 'Resync Services');
+    }
 
     public bool $resyncWeb = false;
 
