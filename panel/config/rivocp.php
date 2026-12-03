@@ -1,6 +1,7 @@
 <?php
 
 use RivoCP\Certificates\CertificatesModule;
+use RivoCP\CrowdSec\CrowdSecModule;
 use RivoCP\Database\DatabaseModule;
 use RivoCP\Dns\DnsModule;
 use RivoCP\Ftp\FtpModule;
@@ -23,6 +24,7 @@ return [
         MailModule::class,
         DnsModule::class,
         CertificatesModule::class,
+        CrowdSecModule::class,
     ],
 
     /*
