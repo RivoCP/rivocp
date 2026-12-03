@@ -95,9 +95,6 @@ require_once 'lib/classes/tpl.inc.php';
     die('We will stop here. There is already a ISPConfig installation, use the update script to update this installation.');
 }*/
 
-// Patch is required to reapir latest amavis versions
-if(is_installed('amavisd-new') && !is_installed('patch')) die('The patch command is missing. Install patch command and start installation again.');
-
 //** Get distribution identifier
 $dist = get_distname();
 
@@ -399,13 +396,6 @@ if($install_mode == 'standard' || strtolower($inst->simple_query('Configure Mail
 			$inst->configure_spamassassin();
 		}
 
-		//* Configure Amavis
-		$force = @($conf['amavis']['installed']) ? true : $inst->force_configure_app('Amavisd', ($install_mode == 'expert'));
-		if($force) {
-			swriteln('Configuring Amavisd');
-			$inst->configure_amavis();
-		}
-
 		//* Configure Rspamd
 		$force = @($conf['rspamd']['installed']) ? true : $inst->force_configure_app('Rspamd', ($install_mode == 'expert'));
 		if($force) {
@@ -622,10 +612,10 @@ $inst->detect_ips();
 //* Enable the configured services at boot, EL packages are not enabled by default
 if($dist['baseid'] == 'fedora' && is_executable('/usr/bin/systemctl')) {
 	$enable_units = array();
-	foreach(array('mysql', 'postfix', 'saslauthd', 'amavis', 'rspamd', 'dovecot', 'apache', 'nginx', 'pureftpd', 'mydns', 'powerdns', 'bind', 'ufw') as $service) {
+	foreach(array('mysql', 'postfix', 'saslauthd', 'rspamd', 'dovecot', 'apache', 'nginx', 'pureftpd', 'mydns', 'powerdns', 'bind', 'ufw') as $service) {
 		if(!empty($conf[$service]['installed']) && !empty($conf[$service]['init_script'])) $enable_units[] = $conf[$service]['init_script'];
 	}
-	if(!empty($conf['clamav']['installed']) && !empty($conf['amavis']['installed']) && !empty($conf['clamav']['init_script'])) $enable_units[] = $conf['clamav']['init_script'];
+	if(!empty($conf['clamav']['installed']) && !empty($conf['rspamd']['installed']) && !empty($conf['clamav']['init_script'])) $enable_units[] = $conf['clamav']['init_script'];
 	if((!empty($conf['apache']['installed']) || !empty($conf['nginx']['installed'])) && !empty($conf['nginx']['php_fpm_init_script'])) $enable_units[] = $conf['nginx']['php_fpm_init_script'];
 	foreach($enable_units as $unit) {
 		exec('systemctl enable ' . escapeshellarg($unit . '.service') . ' >/dev/null 2>&1', $out, $retval);
@@ -637,9 +627,8 @@ swriteln('Restarting services ...');
 if($conf['mysql']['installed'] == true && isset($conf['mysql']['init_script']) && $conf['mysql']['init_script'] != '') system($inst->getinitcommand($conf['mysql']['init_script'], 'restart').' >/dev/null 2>&1');
 if($conf['postfix']['installed'] == true && isset($conf['postfix']['init_script']) && $conf['postfix']['init_script'] != '') system($inst->getinitcommand($conf['postfix']['init_script'], 'restart'));
 if($conf['saslauthd']['installed'] == true && isset($conf['saslauthd']['init_script']) && $conf['saslauthd']['init_script'] != '') system($inst->getinitcommand($conf['saslauthd']['init_script'], 'restart'));
-if($conf['amavis']['installed'] == true && isset($conf['amavis']['init_script']) && $conf['amavis']['init_script'] != '') system($inst->getinitcommand($conf['amavis']['init_script'], 'restart'));
 if($conf['rspamd']['installed'] == true && isset($conf['rspamd']['init_script']) && $conf['rspamd']['init_script'] != '') system($inst->getinitcommand($conf['rspamd']['init_script'], 'restart'));
-if($conf['clamav']['installed'] == true && isset($conf['clamav']['init_script']) && $conf['clamav']['init_script'] != '' && $conf['amavis']['installed'] == true) system($inst->getinitcommand($conf['clamav']['init_script'], 'restart'));
+if($conf['clamav']['installed'] == true && isset($conf['clamav']['init_script']) && $conf['clamav']['init_script'] != '' && $conf['rspamd']['installed'] == true) system($inst->getinitcommand($conf['clamav']['init_script'], 'restart'));
 if($conf['dovecot']['installed'] == true && isset($conf['dovecot']['init_script']) && $conf['dovecot']['init_script'] != '') system($inst->getinitcommand($conf['dovecot']['init_script'], 'restart'));
 if($conf['apache']['installed'] == true && isset($conf['apache']['init_script']) && $conf['apache']['init_script'] != '') system($inst->getinitcommand($conf['apache']['init_script'], 'restart'));
 //* Reload is enough for nginx

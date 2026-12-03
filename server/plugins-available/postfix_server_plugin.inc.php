@@ -325,94 +325,59 @@ class postfix_server_plugin {
 			}
 			$new_options[] = $value;
 		}
-		if (isset($configure_lmtp) && $configure_lmtp && $mail_config['content_filter'] == 'amavisd') {
-			for ($i = 0; isset($new_options[$i]); $i++) {
-				if ($new_options[$i] == 'reject_unlisted_recipient') {
-					array_splice($new_options, $i+1, 0, array("check_recipient_access proxy:mysql:{$quoted_postfix_config_dir}/mysql-verify_recipients.cf"));
-
-					$app->system->exec_safe("postconf -e ?", 'address_verify_virtual_transport = smtp:[127.0.0.1]:10025');
-					$app->system->exec_safe("postconf -e ?", 'address_verify_transport_maps = static:smtp:[127.0.0.1]:10025');
-
-					break;
-				}
-			}
-			# postfix < 3.3 needs this when using reject_unverified_recipient:
-			if(version_compare($postfix_version, 3.3, '<')) {
-				exec("postconf -e 'enable_original_recipient = yes'");
-			}
-		}
 		exec("postconf -e 'smtpd_recipient_restrictions = ".implode(", ", $new_options)."'");
 
-		if($mail_config['content_filter'] == 'rspamd'){
-			exec("postconf -X 'receive_override_options'");
-			exec("postconf -X 'content_filter'");
-			exec("postconf -X address_verify_virtual_transport");
-			exec("postconf -X address_verify_transport_maps");
+		// Configure Postfix for Rspamd milter
+		exec("postconf -X 'receive_override_options'");
+		exec("postconf -X 'content_filter'");
+		exec("postconf -X address_verify_virtual_transport");
+		exec("postconf -X address_verify_transport_maps");
 
-			exec("postconf -e 'smtpd_milters = inet:localhost:11332'");
-			exec("postconf -e 'non_smtpd_milters = inet:localhost:11332'");
-			exec("postconf -e 'milter_protocol = 6'");
-			exec("postconf -e 'milter_mail_macros = i {mail_addr} {client_addr} {client_name} {auth_authen}'");
-			exec("postconf -e 'milter_default_action = accept'");
+		exec("postconf -e 'smtpd_milters = inet:localhost:11332'");
+		exec("postconf -e 'non_smtpd_milters = inet:localhost:11332'");
+		exec("postconf -e 'milter_protocol = 6'");
+		exec("postconf -e 'milter_mail_macros = i {mail_addr} {client_addr} {client_name} {auth_authen}'");
+		exec("postconf -e 'milter_default_action = accept'");
 
-			$new_options = array();
-			$options = preg_split("/,\s*/", exec("postconf -h smtpd_recipient_restrictions"));
-			foreach ($options as $key => $value) {
-				$value = trim($value);
-				if ($value == '') continue;
-				if (preg_match('/check_policy_service\s+inet:127.0.0.1:10023/', $value)) {
-					continue;
-				}
-				if (preg_match("|check_recipient_access\s+proxy:mysql:{$quoted_postfix_config_dir}/mysql-verify_recipients.cf|", $value)) {
-					continue;
-				}
-				$new_options[] = $value;
+		$new_options = array();
+		$options = preg_split("/,\s*/", exec("postconf -h smtpd_recipient_restrictions"));
+		foreach ($options as $key => $value) {
+			$value = trim($value);
+			if ($value == '') continue;
+			if (preg_match('/check_policy_service\s+inet:127.0.0.1:10023/', $value)) {
+				continue;
 			}
-			$app->system->exec_safe('postconf -e ?', 'smtpd_recipient_restrictions = ' . implode(', ', $new_options));
-
-			// get all domains that have dkim enabled
-			if ( substr($mail_config['dkim_path'], strlen($mail_config['dkim_path'])-1) == '/' ) {
-				$mail_config['dkim_path'] = substr($mail_config['dkim_path'], 0, strlen($mail_config['dkim_path'])-1);
+			if (preg_match("|check_recipient_access\s+proxy:mysql:{$quoted_postfix_config_dir}/mysql-verify_recipients.cf|", $value)) {
+				continue;
 			}
-			$dkim_domains = $app->db->queryAllRecords('SELECT `dkim_selector`, `domain` FROM `mail_domain` WHERE `dkim` = ? ORDER BY `domain` ASC', 'y');
-			$fpp = fopen('/etc/rspamd/local.d/dkim_domains.map', 'w');
-			$fps = fopen('/etc/rspamd/local.d/dkim_selectors.map', 'w');
-			foreach($dkim_domains as $dkim_domain) {
-				fwrite($fpp, $dkim_domain['domain'] . ' ' . $mail_config['dkim_path'] . '/' . $dkim_domain['domain'] . '.private' . "\n");
-				fwrite($fps, $dkim_domain['domain'] . ' ' . $dkim_domain['dkim_selector'] . "\n");
-			}
-			fclose($fpp);
-			fclose($fps);
-			unset($dkim_domains);
-		} else {
-			exec("postconf -X 'smtpd_milters'");
-			exec("postconf -X 'non_smtpd_milters'");
-			exec("postconf -X 'milter_protocol'");
-			exec("postconf -X 'milter_mail_macros'");
-			exec("postconf -X 'milter_default_action'");
-
-			exec("postconf -e 'receive_override_options = no_address_mappings'");
-			exec("postconf -e 'content_filter = " . ($configure_lmtp ? "lmtp" : "amavis" ) . ":[127.0.0.1]:10024'");
+			$new_options[] = $value;
 		}
+		$app->system->exec_safe('postconf -e ?', 'smtpd_recipient_restrictions = ' . implode(', ', $new_options));
 
-		//* smtpd_sender_restrictions is edited in place: content filter and login mismatch entries, the rest of the list is kept
+		// get all domains that have dkim enabled
+		if ( substr($mail_config['dkim_path'], strlen($mail_config['dkim_path'])-1) == '/' ) {
+			$mail_config['dkim_path'] = substr($mail_config['dkim_path'], 0, strlen($mail_config['dkim_path'])-1);
+		}
+		$dkim_domains = $app->db->queryAllRecords('SELECT `dkim_selector`, `domain` FROM `mail_domain` WHERE `dkim` = ? ORDER BY `domain` ASC', 'y');
+		$fpp = fopen('/etc/rspamd/local.d/dkim_domains.map', 'w');
+		$fps = fopen('/etc/rspamd/local.d/dkim_selectors.map', 'w');
+		foreach($dkim_domains as $dkim_domain) {
+			fwrite($fpp, $dkim_domain['domain'] . ' ' . $mail_config['dkim_path'] . '/' . $dkim_domain['domain'] . '.private' . "\n");
+			fwrite($fps, $dkim_domain['domain'] . ' ' . $dkim_domain['dkim_selector'] . "\n");
+		}
+		fclose($fpp);
+		fclose($fps);
+		unset($dkim_domains);
+
+		//* smtpd_sender_restrictions is edited in place: strip legacy Amavis tag_as_* entries and login mismatch entries
 		$options = preg_split("/,\s*/", exec("postconf -h smtpd_sender_restrictions"));
 		$new_options = array();
 		foreach ($options as $value) {
 			$value = trim($value);
 			if ($value == '') continue;
-			if ($mail_config['content_filter'] == 'rspamd' && preg_match('/tag_as_(originating|foreign)\.re/', $value)) continue;
+			if (preg_match('/tag_as_(originating|foreign)\.re/', $value)) continue;
 			if (preg_match('/reject_(authenticated_)?sender_login_mismatch/', $value)) continue;
 			$new_options[] = $value;
-		}
-		if ($mail_config['content_filter'] != 'rspamd') {
-			if (!preg_grep('/tag_as_originating\.re/', $new_options)) {
-				$i = array_search('permit_mynetworks', $new_options);
-				array_splice($new_options, ($i === false ? 0 : $i), 0, array("check_sender_access regexp:{$config_dir}/tag_as_originating.re"));
-			}
-			if (!preg_grep('/tag_as_foreign\.re/', $new_options)) {
-				$new_options[] = "check_sender_access regexp:{$config_dir}/tag_as_foreign.re";
-			}
 		}
 		//* the sender access check of the panel comes before permit_mynetworks
 		$i = array_search('permit_mynetworks', $new_options);

@@ -503,7 +503,7 @@ $form["tabs"]['mail'] = array(
 			'datatype' => 'VARCHAR',
 			'formtype' => 'SELECT',
 			'default' => 'rspamd',
-			'value' => array('amavisd' => 'Amavisd', 'rspamd' => 'Rspamd')
+			'value' => array('rspamd' => 'Rspamd')
 		),
 		'rspamd_dmarc_enforcement' => array(
 			'datatype' => 'VARCHAR',

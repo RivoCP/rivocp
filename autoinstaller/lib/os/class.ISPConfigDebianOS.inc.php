@@ -207,13 +207,8 @@ class ISPConfigDebianOS extends ISPConfigBaseOS {
 			}
 
 			if(ISPConfig::shallInstall('mail')) {
-				if(ISPConfig::wantsAmavis()) {
-					$packages[] = 'amavisd-new';
-					$packages[] = 'spamassassin';
-				} else {
-					$packages[] = 'rspamd';
-					$packages[] = 'redis-server';
-				}
+				$packages[] = 'rspamd';
+				$packages[] = 'redis-server';
 				$packages[] = 'postgrey';
 			}
 		} elseif($section === 'ftp') {

@@ -22,7 +22,7 @@ This repository is a personal, actively maintained **GitHub fork** of **ISPConfi
 ### Core Capabilities
 - Manage single servers, multiserver setups, and mirrored clusters from one control panel
 - Webserver management (Apache2 & NGINX, multi-PHP-FPM)
-- Mailserver management (Postfix, Dovecot, Rspamd / Amavis)
+- Mailserver management (Postfix, Dovecot + Sieve, Rspamd)
 - DNS server management (BIND9 & PowerDNS)
 - Database management (MariaDB & MySQL)
 - Let's Encrypt automation (`acme.sh` & `certbot`)
@@ -39,7 +39,7 @@ This repository is a personal, actively maintained **GitHub fork** of **ISPConfi
 - **SMTP:** Postfix
 - **POP3 / IMAP / Filter:** Dovecot + Sieve
 - **Firewall:** UFW
-- **Spamfilter:** Rspamd and Amavis
+- **Spamfilter:** Rspamd
 - **FTP:** PureFTPD
 - **DNS:** BIND9 and PowerDNS
 - **Database:** MariaDB and MySQL
@@ -53,6 +53,19 @@ This repository is a personal, actively maintained **GitHub fork** of **ISPConfi
 
 ### Supported PHP Versions
 Multiple PHP versions are supported on the same server for hosted websites. For the control panel itself, **PHP 8.5** is the default target (**PHP 8.1 – 8.5** are tested in GitHub Actions).
+
+---
+
+## 🧹 Legacy Cleanup & Code Reduction
+
+This fork continuously strips obsolete, unmaintained subsystems to keep the codebase lean, secure, and maintainable:
+
+| Round | Removed Legacy Subsystems | Files Removed | Lines Removed |
+| :---: | --- | ---: | ---: |
+| **1** | VM / OpenVZ, APS Installer & Crawler, HHVM, PHPIDS, SimplePie 1.2.1-dev, dead JS assets | 606 | −44,496 |
+| **2** | XMPP / Metronome, Mailman 2, Courier-IMAP & Maildrop, Bastille Firewall, Webalizer / AWffull | 260 | −13,371 |
+| **3** | Amavis / Amavisd-new (standardized on Rspamd) | 14 | −2,600+ |
+| **Total** | **13 legacy subsystems removed** | **880** | **~60,500+ lines saved** |
 
 ---
 

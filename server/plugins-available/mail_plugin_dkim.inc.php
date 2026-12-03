@@ -72,35 +72,10 @@ class mail_plugin_dkim {
 
 	/**
 	 * This function gets the amavisd-config file
-	 * @return string path to the amavisd-config for dkim-keys
-	 */
-	private function get_amavis_config() {
-		$pos_config=array(
-			'/etc/amavisd.conf/50-user',
-			'/etc/amavis/conf.d/50-user',
-			'/etc/amavisd.conf',
-			'/etc/amavisd/amavisd.conf'
-		);
-		$amavis_configfile='';
-		foreach($pos_config as $conf) {
-			if (is_file($conf)) {
-				$amavis_configfile=$conf;
-				break;
-			}
-		}
-		if (substr_compare($amavis_configfile, '50-user', -7) === 0) {
-			$amavis_configfile = str_replace('50-user', '60-dkim', $amavis_configfile);
-		} else { //* fake 60-dkim on system with a monolithic amavis-config
-			$amavis_configfile = str_replace('amavisd.conf', '60-dkim', $amavis_configfile);
-		}
-		return $amavis_configfile;
-	}
-
 	/**
 	 * This function checks the relevant configs and disables dkim for the domain
 	 * if the directory for dkim is not writeable or does not exist
-	 * @param array $data mail-settings
-	 * @return boolean - true when the amavis-config and the dkim-dir are writeable
+	 * @return boolean - true when the dkim-dir is writeable
 	 */
 	private function check_system() {
 		global $app, $conf, $mail_config;
@@ -109,53 +84,27 @@ class mail_plugin_dkim {
 		$check = true;
 
 		$mail_config = $app->getconf->get_server_config($conf['server_id'], 'mail');
-		if($mail_config['content_filter'] != 'rspamd') {
-			/* check for amavis-config */
-			$amavis_configfile = $this->get_amavis_config();
-
-			//* Create the file if it does not exists.
-			if (substr_compare($amavis_configfile, '60-dkim', -7) === 0 && !file_exists($amavis_configfile)) {
-				$app->system->touch($amavis_configfile);
-			}
-			
-			if ( $amavis_configfile == '' || !is_writeable($amavis_configfile) ) {
-				$app->log('Amavis-config not found or not writeable.', LOGLEVEL_ERROR);
-				$check = false;
-			}
-		}
 
 		/* dir for dkim-keys writeable? */
 		if (isset($mail_config['dkim_path']) && !empty($mail_config['dkim_path']) && $mail_config['dkim_path'] != '/') {
             if (!is_dir($mail_config['dkim_path'])) {
                 $app->log('DKIM Path '.$mail_config['dkim_path'].' not found - (re)created.', LOGLEVEL_DEBUG);
-				if($app->system->is_user('amavis')) { 
-					$amavis_user='amavis'; 
-				} elseif($app->system->is_user('_rspamd')) {
-					$amavis_user = '_rspamd';
+				if($app->system->is_user('_rspamd')) {
+					$dkim_user = '_rspamd';
+					$dkim_group = '_rspamd';
 				} elseif($app->system->is_user('rspamd')) {
-					$amavis_user = 'rspamd';
-				} elseif ($app->system->is_user('vscan')) { 
-					$amavis_user = 'vscan'; 
-				} else { 
-					$amavis_user = ''; 
+					$dkim_user = 'rspamd';
+					$dkim_group = 'rspamd';
+				} else {
+					$dkim_user = '';
+					$dkim_group = '';
 				}
-				if($app->system->is_user('amavis')) { 
-					$amavis_group='amavis'; 
-				} elseif($app->system->is_user('_rspamd')) {
-					$amavis_group = '_rspamd';
-				} elseif($app->system->is_user('rspamd')) {
-					$amavis_group = 'rspamd';
-				} elseif ($app->system->is_user('vscan')) { 
-					$amavis_group = 'vscan'; 
-				} else { 
-					$amavis_group = ''; 
-				}
-				
-				if(!empty($amavis_user)) {
-					$app->system->mkdirpath($mail_config['dkim_path'], 0750, $amavis_user, $amavis_group);
+
+				if(!empty($dkim_user)) {
+					$app->system->mkdirpath($mail_config['dkim_path'], 0750, $dkim_user, $dkim_group);
 				} else {
 					$app->system->mkdirpath($mail_config['dkim_path'], 0755);
-					$app->log('No user amavis or vscan found - using root for '.$mail_config['dkim_path'], LOGLEVEL_WARN);
+					$app->log('No user _rspamd or rspamd found - using root for '.$mail_config['dkim_path'], LOGLEVEL_WARN);
 				}
             } else {
 				if (!$app->system->checkpath($mail_config['dkim_path'])) {
@@ -242,88 +191,8 @@ class mail_plugin_dkim {
 
 	/**
 	 * This function adds the entry to the amavisd-config
-	 * @param string $key_domain mail-domain
-	 */
-	private function add_to_amavis($key_domain, $selector, $old_selector) {
-		global $app, $mail_config;
-
-		if (empty($selector)) {
-			$selector = 'default';
-		}
-		$restart = false;
-		$amavis_configfile = $this->get_amavis_config();
-
-		$search_regex = "/(\n|\r)?dkim_key\(\'".preg_quote($key_domain, '/')."\',\ \'(".preg_quote($selector, '/')."|".preg_quote((string)$old_selector, '/')."){1}?\'.*/";
-
-		//* If we are using seperate config-files (no faked 60-dkim) with amavis remove existing keys from 50-user to avoid duplicate keys
-		if (substr_compare($amavis_configfile, '60-dkim', -7) === 0) {
-			$temp_configfile = str_replace('60-dkim', '50-user', $amavis_configfile);
-			if(file_exists($temp_configfile)) {
-				$temp_config = $app->system->file_get_contents($temp_configfile, true);
-				if (preg_match($search_regex, $temp_config)) {
-					$temp_config = preg_replace($search_regex, '', $temp_config)."\n";
-					$app->system->file_put_contents($temp_configfile, $temp_config, true);
-				}
-				unset($temp_config);
-			}
-			unset($temp_configfile);
-		}
-
-		$key_value="dkim_key('".$key_domain."', '".$selector."', '".$mail_config['dkim_path']."/".$key_domain.".private');\n";
-		$amavis_config = $app->system->file_get_contents($amavis_configfile, true);
-		$amavis_config = preg_replace($search_regex, '', $amavis_config).$key_value;
-
-		if ( $app->system->file_put_contents($amavis_configfile, $amavis_config, true) ) {
-			$app->log('Adding DKIM Private-key to amavis-config.', LOGLEVEL_DEBUG);
-			$restart = true;
-		} else {
-			$app->log('Unable to add DKIM Private-key for '.$key_domain.' to amavis-config.', LOGLEVEL_ERROR);
-		}
-
-		return $restart;
-	}
-
 	/**
-	 * This function removes the entry from the amavisd-config
-	 * @param string $key_domain mail-domain
-	 */
-	private function remove_from_amavis($key_domain) {
-		global $app;
-
-		$restart = false;
-		$amavis_configfile = $this->get_amavis_config();
-		$amavis_config = $app->system->file_get_contents($amavis_configfile, true);
-
-		$escaped_domain = preg_quote($key_domain, '/');
-		$search_regex = "/(\n|\r)?dkim_key\('".$escaped_domain."', '.*?', '.*?'\);(\n|\r)?/";
-
-		if (preg_match($search_regex, $amavis_config)) {
-			$amavis_config = preg_replace($search_regex, "\n", $amavis_config);
-			$app->system->file_put_contents($amavis_configfile, $amavis_config, true);
-			$app->log('Deleted the DKIM settings from amavis-config for '.$key_domain.'.', LOGLEVEL_DEBUG);
-			$restart = true;
-		}
-
-		//* If we are using seperate config-files (no faked 60-dkim) with amavis remove existing keys from 50-user to avoid duplicate keys
-		if (substr_compare($amavis_configfile, '60-dkim', -7) === 0) {
-			$temp_configfile = str_replace('60-dkim', '50-user', $amavis_configfile);
-			if(file_exists($temp_configfile)) {
-				$temp_config = $app->system->file_get_contents($temp_configfile, true);
-				if (preg_match($search_regex, $temp_config)) {
-					$temp_config = preg_replace($search_regex, "\n", $temp_config);
-					$app->system->file_put_contents($temp_configfile, $temp_config, true);
-					$restart = true;
-				}
-				unset($temp_configfile);
-				unset($temp_config);
-			}
-		}
-
-		return $restart;
-	}
-
-	/**
-	 * This function controlls new key-files and amavisd-entries
+	 * This function controls new key-files and rspamd DKIM map entries
 	 * @param array $data mail-settings
 	 */
 	private function add_dkim($data) {
@@ -334,16 +203,9 @@ class mail_plugin_dkim {
 				$mail_config['dkim_path'] = substr($mail_config['dkim_path'], 0, strlen($mail_config['dkim_path'])-1);
 			}
 			if ($this->write_dkim_key($mail_config['dkim_path']."/".$data['new']['domain'], $data['new']['dkim_private'], $data['new']['domain'])) {
-				if($mail_config['content_filter'] == 'rspamd') {
-					$app->system->replaceLine('/etc/rspamd/local.d/dkim_domains.map', 'REGEX:/^' . preg_quote($data['new']['domain'], '/') . ' /', $data['new']['domain'] . ' ' . $mail_config['dkim_path']."/".$data['new']['domain'] . '.private');
-					$app->system->replaceLine('/etc/rspamd/local.d/dkim_selectors.map', 'REGEX:/^' . preg_quote($data['new']['domain'], '/') . ' /', $data['new']['domain'] . ' ' . $data['new']['dkim_selector']);
-					
-					$app->services->restartServiceDelayed('rspamd', 'reload');
-				} elseif ($this->add_to_amavis($data['new']['domain'], $data['new']['dkim_selector'], $data['old']['dkim_selector'] )) {
-					$app->services->restartServiceDelayed('amavis', 'restart');
-				} else {
-					$this->remove_dkim_key($mail_config['dkim_path']."/".$data['new']['domain'], $data['new']['domain']);
-				}
+				$app->system->replaceLine('/etc/rspamd/local.d/dkim_domains.map', 'REGEX:/^' . preg_quote($data['new']['domain'], '/') . ' /', $data['new']['domain'] . ' ' . $mail_config['dkim_path']."/".$data['new']['domain'] . '.private');
+				$app->system->replaceLine('/etc/rspamd/local.d/dkim_selectors.map', 'REGEX:/^' . preg_quote($data['new']['domain'], '/') . ' /', $data['new']['domain'] . ' ' . $data['new']['dkim_selector']);
+				$app->services->restartServiceDelayed('rspamd', 'reload');
 			} else {
 				$app->log('Error saving the DKIM Private-key for '.$data['new']['domain'].' - DKIM is not enabled for the domain.', LOGLEVEL_DEBUG);
 			}
@@ -351,8 +213,8 @@ class mail_plugin_dkim {
 	}
 
 	/**
-	 * This function controlls the removement of keyfiles (public and private)
-	 * and the entry in the amavisd-config
+	 * This function controls the removal of keyfiles (public and private)
+	 * and the entries in the rspamd DKIM maps
 	 * @param array $_data mail-settings
 	 */
 	private function remove_dkim($_data) {
@@ -362,14 +224,10 @@ class mail_plugin_dkim {
 			$mail_config['dkim_path'] = substr($mail_config['dkim_path'], 0, strlen($mail_config['dkim_path'])-1);
 		}
 		$this->remove_dkim_key($mail_config['dkim_path']."/".$_data['domain'], $_data['domain']);
-		
-		if($mail_config['content_filter'] == 'rspamd') {
-			$app->system->removeLine('/etc/rspamd/local.d/dkim_domains.map', 'REGEX:/^' . preg_quote($_data['domain'], '/') . ' /');
-			$app->system->removeLine('/etc/rspamd/local.d/dkim_selectors.map', 'REGEX:/^' . preg_quote($_data['domain'], '/') . ' /');
-			$app->services->restartServiceDelayed('rspamd', 'reload');
-		} elseif ($this->remove_from_amavis($_data['domain'])) {
-			$app->services->restartServiceDelayed('amavis', 'restart');
-		}
+
+		$app->system->removeLine('/etc/rspamd/local.d/dkim_domains.map', 'REGEX:/^' . preg_quote($_data['domain'], '/') . ' /');
+		$app->system->removeLine('/etc/rspamd/local.d/dkim_selectors.map', 'REGEX:/^' . preg_quote($_data['domain'], '/') . ' /');
+		$app->services->restartServiceDelayed('rspamd', 'reload');
 	}
 
 	/**
