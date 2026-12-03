@@ -1,0 +1,156 @@
+<?php
+
+namespace RivoCP\Certificates\Filament\Resources;
+
+use App\Services\ModuleRegistry;
+use App\Support\RivoLang;
+use BackedEnum;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use RivoCP\Certificates\Filament\Resources\Pages\CreateCertificate;
+use RivoCP\Certificates\Filament\Resources\Pages\EditCertificate;
+use RivoCP\Certificates\Filament\Resources\Pages\ListCertificates;
+use RivoCP\Certificates\Models\Certificate;
+
+class CertificateResource extends Resource
+{
+    protected static ?string $model = Certificate::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
+
+    protected static ?int $navigationSort = 1;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::t('Certificates', 'Certificates (ACME)');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return 'TLS Certificates (acme.sh)';
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Certificate & ACME Settings')
+                ->columns(2)
+                ->schema([
+                    Select::make('server_id')
+                        ->label('Target Server Node')
+                        ->options(fn () => app(ModuleRegistry::class)->serverOptionsForModule('certificates'))
+                        ->default(1)
+                        ->required(),
+                    TextInput::make('domain')
+                        ->label('Primary Domain / Hostname')
+                        ->placeholder('mail.example.com')
+                        ->required()
+                        ->maxLength(255),
+                    Textarea::make('san_domains')
+                        ->label('SAN Domains (comma or newline separated)')
+                        ->placeholder("www.example.com\nftp.example.com\nmail.example.com")
+                        ->rows(2)
+                        ->columnSpanFull(),
+                    Select::make('acme_provider')
+                        ->label('ACME CA Provider')
+                        ->options([
+                            'letsencrypt' => "Let's Encrypt (acme.sh)",
+                            'zerossl' => 'ZeroSSL',
+                            'buypass' => 'Buypass',
+                            'google' => 'Google Trust Services',
+                            'custom' => 'Custom ACME Directory',
+                        ])
+                        ->default('letsencrypt')
+                        ->required(),
+                    Select::make('key_type')
+                        ->label('Key Algorithm')
+                        ->options([
+                            'ec-256' => 'ECDSA P-256 (Recommended)',
+                            'ec-384' => 'ECDSA P-384',
+                            'rsa-4096' => 'RSA 4096-bit',
+                        ])
+                        ->default('ec-256')
+                        ->required(),
+                    Select::make('challenge_type')
+                        ->label('ACME Challenge')
+                        ->options([
+                            'http-01' => 'HTTP-01 (Webroot)',
+                            'dns-01' => 'DNS-01 (Wildcard & Multi-Server)',
+                        ])
+                        ->default('http-01')
+                        ->required(),
+                    TextInput::make('dns_provider')
+                        ->label('acme.sh DNS Provider (for DNS-01)')
+                        ->placeholder('dns_cf, dns_pdns, dns_nsupdate')
+                        ->maxLength(64),
+                ]),
+            Section::make('Shared Multi-Service Bindings')
+                ->description('Use this single certificate across Web, Mail (Postfix/Dovecot/Stalwart SNI) and FTP (Pure-FTPd SNI).')
+                ->columns(4)
+                ->schema([
+                    Toggle::make('bind_web')
+                        ->label('Web (Apache / NGINX)')
+                        ->formatStateUsing(fn ($state) => $state === 'y')
+                        ->dehydrateStateUsing(fn ($state) => $state ? 'y' : 'n')
+                        ->default(true),
+                    Toggle::make('bind_mail')
+                        ->label('Mail (SMTP / IMAP / DANE)')
+                        ->formatStateUsing(fn ($state) => $state === 'y')
+                        ->dehydrateStateUsing(fn ($state) => $state ? 'y' : 'n')
+                        ->default(false),
+                    Toggle::make('bind_ftp')
+                        ->label('FTP (Pure-FTPd TLS)')
+                        ->formatStateUsing(fn ($state) => $state === 'y')
+                        ->dehydrateStateUsing(fn ($state) => $state ? 'y' : 'n')
+                        ->default(false),
+                    Toggle::make('auto_renew')
+                        ->label('Auto-Renew (acme.sh)')
+                        ->formatStateUsing(fn ($state) => $state === 'y')
+                        ->dehydrateStateUsing(fn ($state) => $state ? 'y' : 'n')
+                        ->default(true),
+                ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('domain')->label('Domain')->searchable()->sortable(),
+                TextColumn::make('acme_provider')->label('CA')->badge()->color('info'),
+                TextColumn::make('key_type')->label('Key')->badge(),
+                IconColumn::make('bind_web')->label('Web')->boolean()->getStateUsing(fn ($r) => $r->bind_web === 'y'),
+                IconColumn::make('bind_mail')->label('Mail')->boolean()->getStateUsing(fn ($r) => $r->bind_mail === 'y'),
+                IconColumn::make('bind_ftp')->label('FTP')->boolean()->getStateUsing(fn ($r) => $r->bind_ftp === 'y'),
+                TextColumn::make('status')->label('Status')->badge()->color(fn (?string $state) => match ($state) {
+                    'active' => 'success',
+                    'pending' => 'warning',
+                    'error' => 'danger',
+                    default => 'gray',
+                }),
+                TextColumn::make('expires_at')->label('Expires')->dateTime('Y-m-d'),
+            ])
+            ->recordActions([
+                EditAction::make(),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListCertificates::route('/'),
+            'create' => CreateCertificate::route('/create'),
+            'edit' => EditCertificate::route('/{record}/edit'),
+        ];
+    }
+}

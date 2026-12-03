@@ -1,5 +1,6 @@
 <?php
 
+use RivoCP\Certificates\CertificatesModule;
 use RivoCP\Database\DatabaseModule;
 use RivoCP\Dns\DnsModule;
 use RivoCP\Ftp\FtpModule;
@@ -21,6 +22,7 @@ return [
         DatabaseModule::class,
         MailModule::class,
         DnsModule::class,
+        CertificatesModule::class,
     ],
 
     /*

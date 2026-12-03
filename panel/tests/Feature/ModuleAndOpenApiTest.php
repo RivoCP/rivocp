@@ -59,12 +59,13 @@ class ModuleAndOpenApiTest extends TestCase
 
         $registry = app(ModuleRegistry::class);
 
-        $this->assertSame(['web', 'ftp', 'database', 'mail', 'dns'], $registry->all()->keys()->all());
+        $this->assertSame(['web', 'ftp', 'database', 'mail', 'dns', 'certificates'], $registry->all()->keys()->all());
         $this->assertSame(['web1.rivocp.test'], array_values($registry->serverOptionsForModule('web')));
         $this->assertSame(['web1.rivocp.test', 'ftp1.rivocp.test'], array_values($registry->serverOptionsForModule('ftp')));
         $this->assertSame(['db1.rivocp.test'], array_values($registry->serverOptionsForModule('database')));
         $this->assertSame(['mail1.rivocp.test'], array_values($registry->serverOptionsForModule('mail')));
         $this->assertSame(['dns1.rivocp.test'], array_values($registry->serverOptionsForModule('dns')));
+        $this->assertSame(['web1.rivocp.test', 'ftp1.rivocp.test', 'mail1.rivocp.test'], array_values($registry->serverOptionsForModule('certificates')));
 
         // Verify authenticated OpenAPI v1/modules endpoint
         $admin = new IspconfigUser();
@@ -73,7 +74,7 @@ class ModuleAndOpenApiTest extends TestCase
         $this->actingAs($admin, 'sanctum')
             ->getJson('/api/v1/modules')
             ->assertOk()
-            ->assertJsonCount(5, 'data');
+            ->assertJsonCount(6, 'data');
 
         // Verify Scramble OpenAPI 3.1 JSON spec generation
         $spec = $this->get('/docs/api.json')->assertOk()->json();
