@@ -151,3 +151,61 @@ test('server.sh daemon executes RivoCP-formatted sys_datalog entries for DNS (BI
 
 	$t->assertTrue(is_file('/etc/bind/pri.' . $domain), "server.sh wrote BIND9 zone file /etc/bind/pri.{$domain}");
 });
+
+test('server.sh daemon executes RivoCP-formatted web_domain entry and Apache2 + PHP-FPM serves it', function (TestContext $t) {
+	$domain = $t->uid('rivoweb') . '.test';
+	$now = time();
+
+	$t->sql(
+		"INSERT INTO web_domain (sys_userid, sys_groupid, sys_perm_user, sys_perm_group, sys_perm_other, server_id, ip_address, ipv6_address, domain, type, parent_domain_id, vhost_type, hd_quota, traffic_quota, php, pm, pm_max_children, pm_process_idle_timeout, pm_max_requests, stats_type, allow_override, active, added_date, added_by) VALUES (1, 1, 'riud', 'riud', '', 1, '*', '', ?, 'vhost', 0, 'name', -1, -1, 'php-fpm', 'ondemand', 10, 10, 0, 'goaccess', 'All', 'y', CURDATE(), 'admin')",
+		$domain
+	);
+	$domainId = (int) $t->sqlValue('SELECT domain_id FROM web_domain WHERE domain = ?', $domain);
+	$t->assertTrue($domainId > 0, 'web_domain inserted');
+
+	$sysUser = 'web' . $domainId;
+	$sysGroup = 'client0';
+	$docRoot = '/var/www/clients/client0/web' . $domainId;
+
+	$t->sql(
+		'UPDATE web_domain SET system_user = ?, system_group = ?, document_root = ? WHERE domain_id = ?',
+		$sysUser,
+		$sysGroup,
+		$docRoot,
+		$domainId
+	);
+
+	$row = $t->sqlRow('SELECT * FROM web_domain WHERE domain_id = ?', $domainId);
+	$t->sql(
+		"INSERT INTO sys_datalog (server_id, dbtable, dbidx, action, tstamp, user, data, status, error, session_id) VALUES (1, 'web_domain', ?, 'i', ?, 'admin', ?, 'pending', '', '')",
+		'domain_id:' . $domainId,
+		$now,
+		serialize(array('new' => $row, 'old' => array()))
+	);
+
+	$t->cleanup(function () use ($t, $domainId, $row, $now) {
+		$t->sql('DELETE FROM web_domain WHERE domain_id = ?', $domainId);
+		$t->sql(
+			"INSERT INTO sys_datalog (server_id, dbtable, dbidx, action, tstamp, user, data, status, error, session_id) VALUES (1, 'web_domain', ?, 'd', ?, 'admin', ?, 'pending', '', '')",
+			'domain_id:' . $domainId,
+			$now + 1,
+			serialize(array('new' => array(), 'old' => $row))
+		);
+		$t->processDatalog();
+	});
+
+	$t->processDatalog();
+
+	$vhostFile = '/etc/apache2/sites-enabled/100-' . $domain . '.vhost';
+	$t->assertTrue(is_file($vhostFile), "Apache2 vhost {$vhostFile} written by server.sh");
+	$t->assertTrue(is_dir($docRoot . '/web'), "Document root {$docRoot}/web created");
+
+	// Drop a live PHP probe and verify Apache2 + PHP-FPM executes it under web<id>
+	$probe = $docRoot . '/web/rivocp-probe.php';
+	file_put_contents($probe, '<?php echo "RIVOCP_OK:" . posix_getpwuid(posix_geteuid())["name"] . ":" . PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION;');
+	@chown($probe, $sysUser);
+	@chgrp($probe, $sysGroup);
+
+	$out = trim($t->shOk('curl -fsS -H ' . escapeshellarg('Host: ' . $domain) . ' http://127.0.0.1/rivocp-probe.php'));
+	$t->assertContains('RIVOCP_OK:' . $sysUser . ':8.', $out, "Live HTTP PHP 8.x response ({$out})");
+});
