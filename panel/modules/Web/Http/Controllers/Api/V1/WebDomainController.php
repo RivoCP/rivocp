@@ -79,7 +79,7 @@ class WebDomainController extends Controller
                 'web_stack' => 'nginx_apache_proxy',
                 'docroot_subdir' => '',
                 'http2_enabled' => 'y',
-                'http3_quic_enabled' => 'n',
+                'http3_quic_enabled' => 'y',
                 'brotli_enabled' => 'y',
                 'static_cache_enabled' => 'y',
                 'static_cache_ttl' => '30d',

@@ -171,16 +171,19 @@ class WebProxyModuleTest extends TestCase
         $this->assertStringEndsWith('/web/public', $preview['web_root']);
         $this->assertStringContainsString('proxy_pass http://127.0.0.1:8088;', $preview['nginx_config']);
         $this->assertStringContainsString('listen 443 quic;', $preview['nginx_config']);
+        $this->assertStringContainsString('http3 on;', $preview['nginx_config']);
+        $this->assertStringContainsString('quic_retry on;', $preview['nginx_config']);
         $this->assertStringContainsString('/etc/rivocp/certs/shop.rivocp.test/fullchain.pem', $preview['nginx_config']);
         $this->assertStringContainsString('RemoteIPHeader X-Forwarded-For', $preview['apache_config']);
         $this->assertStringContainsString('<VirtualHost 127.0.0.1:8088>', $preview['apache_config']);
 
-        // 2. Switch to App Reverse Proxy (Node.js / WebSockets)
+        // 2. Switch to App Reverse Proxy (Node.js / WebSockets + HTTP/3 QUIC)
         $this->actingAs($admin, 'sanctum')
             ->putJson("/api/v1/web/domains/{$web->domain_id}/profile", [
                 'web_stack' => 'app_proxy',
                 'upstream_url' => 'http://127.0.0.1:3000',
                 'websocket_enabled' => 'y',
+                'http3_quic_enabled' => 'y',
             ])
             ->assertOk();
 
@@ -191,7 +194,25 @@ class WebProxyModuleTest extends TestCase
 
         $this->assertStringContainsString('proxy_pass http://127.0.0.1:3000;', $appPreview['nginx_config']);
         $this->assertStringContainsString('proxy_set_header Upgrade $http_upgrade;', $appPreview['nginx_config']);
+        $this->assertStringContainsString('http3 on;', $appPreview['nginx_config']);
         $this->assertNull($appPreview['apache_config']);
+
+        // 3. Switch to Pure NGINX + PHP-FPM with HTTP/3 QUIC
+        $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/v1/web/domains/{$web->domain_id}/profile", [
+                'web_stack' => 'nginx',
+                'http3_quic_enabled' => 'y',
+            ])
+            ->assertOk();
+
+        $nginxPreview = $this->actingAs($admin, 'sanctum')
+            ->getJson("/api/v1/web/domains/{$web->domain_id}/vhost-preview")
+            ->assertOk()
+            ->json('data');
+
+        $this->assertStringContainsString('listen 443 quic;', $nginxPreview['nginx_config']);
+        $this->assertStringContainsString('http3 on;', $nginxPreview['nginx_config']);
+        $this->assertStringContainsString('Alt-Svc', $nginxPreview['nginx_config']);
 
         // 3. Verify OpenAPI 3.1 spec exposes new Web Profile & Vhost Preview endpoints
         $spec = $this->get('/docs/api.json')->assertOk()->json();

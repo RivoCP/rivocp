@@ -47,6 +47,17 @@ server {
 <tmpl_if name='nginx_full_version' op='>' value='1.25.0' format='version'>
 
 	http2 on;
+	listen <tmpl_var name='ip_address'>:<tmpl_var name='https_port'> quic;
+<tmpl_if name='ipv6_enabled'>
+	listen [<tmpl_var name='ipv6_address'>]:<tmpl_var name='https_port'> quic;
+</tmpl_if>
+<tmpl_if name='ipv6_wildcard'>
+	listen [::]:<tmpl_var name='https_port'> quic;
+</tmpl_if>
+	http3 on;
+	quic_retry on;
+	ssl_early_data on;
+	add_header Alt-Svc 'h3=":<tmpl_var name='https_port'>"; ma=86400' always;
 </tmpl_if>
 </tmpl_if>
 
@@ -415,6 +426,17 @@ server {
 <tmpl_if name='nginx_full_version' op='>' value='1.25.0' format='version'>
 
 	http2 on;
+	listen <tmpl_var name='ip_address'>:<tmpl_var name='https_port'> quic;
+<tmpl_if name='ipv6_enabled'>
+	listen [<tmpl_var name='ipv6_address'>]:<tmpl_var name='https_port'> quic;
+</tmpl_if>
+<tmpl_if name='ipv6_wildcard'>
+	listen [::]:<tmpl_var name='https_port'> quic;
+</tmpl_if>
+	http3 on;
+	quic_retry on;
+	ssl_early_data on;
+	add_header Alt-Svc 'h3=":<tmpl_var name='https_port'>"; ma=86400' always;
 </tmpl_if>
 
         server_name <tmpl_var name='rewrite_domain'>;

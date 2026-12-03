@@ -25,6 +25,9 @@ server {
     <tmpl_if name='http3_quic_enabled' value='y'>
     listen 443 quic;
     listen [::]:443 quic;
+    http3 on;
+    quic_retry on;
+    ssl_early_data on;
     add_header Alt-Svc 'h3=":443"; ma=86400' always;
     </tmpl_if>
 

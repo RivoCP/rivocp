@@ -75,9 +75,7 @@ class WebVhostConfigGenerator
             $lines[] = '    http2 on;';
         }
         if ($profile->http3_quic_enabled === 'y') {
-            $lines[] = '    listen 443 quic;';
-            $lines[] = '    listen [::]:443 quic;';
-            $lines[] = "    add_header Alt-Svc 'h3=\":443\"; ma=86400' always;";
+            $lines = array_merge($lines, $this->http3QuicDirectives());
         }
 
         $lines[] = "    server_name {$domain->domain} www.{$domain->domain};";
@@ -153,7 +151,14 @@ class WebVhostConfigGenerator
             'server {',
             '    listen 443 ssl;',
             '    listen [::]:443 ssl;',
-            '    http2 on;',
+        ];
+        if ($profile->http2_enabled !== 'n') {
+            $lines[] = '    http2 on;';
+        }
+        if ($profile->http3_quic_enabled === 'y') {
+            $lines = array_merge($lines, $this->http3QuicDirectives());
+        }
+        $lines = array_merge($lines, [
             "    server_name {$domain->domain};",
             "    ssl_certificate {$fullchain};",
             "    ssl_certificate_key {$privkey};",
@@ -165,7 +170,7 @@ class WebVhostConfigGenerator
             '        proxy_set_header X-Real-IP $remote_addr;',
             '        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;',
             '        proxy_set_header X-Forwarded-Proto $scheme;',
-        ];
+        ]);
         if ($profile->websocket_enabled === 'y') {
             $lines[] = '        proxy_set_header Upgrade $http_upgrade;';
             $lines[] = '        proxy_set_header Connection "upgrade";';
@@ -183,11 +188,18 @@ class WebVhostConfigGenerator
         string $fullchain,
         string $privkey,
     ): string {
-        return implode("\n", [
+        $lines = [
             'server {',
             '    listen 443 ssl;',
             '    listen [::]:443 ssl;',
-            '    http2 on;',
+        ];
+        if ($profile->http2_enabled !== 'n') {
+            $lines[] = '    http2 on;';
+        }
+        if ($profile->http3_quic_enabled === 'y') {
+            $lines = array_merge($lines, $this->http3QuicDirectives());
+        }
+        $lines = array_merge($lines, [
             "    server_name {$domain->domain} www.{$domain->domain};",
             "    root {$webRoot};",
             '    index index.php index.html;',
@@ -196,6 +208,25 @@ class WebVhostConfigGenerator
             '    ssl_protocols TLSv1.2 TLSv1.3;',
             '    location / { try_files $uri $uri/ /index.php?$query_string; }',
             '}',
-        ]) . "\n";
+        ]);
+
+        return implode("\n", $lines) . "\n";
+    }
+
+    /**
+     * Standard NGINX 1.25+ HTTP/3 QUIC directives (requires UDP 443 open in firewall).
+     *
+     * @return array<int, string>
+     */
+    private function http3QuicDirectives(): array
+    {
+        return [
+            '    listen 443 quic;',
+            '    listen [::]:443 quic;',
+            '    http3 on;',
+            '    quic_retry on;',
+            '    ssl_early_data on;',
+            "    add_header Alt-Svc 'h3=\":443\"; ma=86400' always;",
+        ];
     }
 }

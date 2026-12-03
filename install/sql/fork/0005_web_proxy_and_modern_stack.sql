@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS `rivo_web_site_profiles` (
   `certificate_id` int(11) unsigned DEFAULT NULL,
   `docroot_subdir` varchar(128) NOT NULL DEFAULT '',
   `http2_enabled` enum('y','n') NOT NULL DEFAULT 'y',
-  `http3_quic_enabled` enum('y','n') NOT NULL DEFAULT 'n',
+  `http3_quic_enabled` enum('y','n') NOT NULL DEFAULT 'y',
   `brotli_enabled` enum('y','n') NOT NULL DEFAULT 'y',
   `static_cache_enabled` enum('y','n') NOT NULL DEFAULT 'y',
   `static_cache_ttl` varchar(16) NOT NULL DEFAULT '30d',

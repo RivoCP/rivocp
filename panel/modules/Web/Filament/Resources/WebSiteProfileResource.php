@@ -99,9 +99,10 @@ class WebSiteProfileResource extends Resource
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('http3_quic_enabled')
-                        ->label('HTTP/3 (QUIC)')
+                        ->label('HTTP/3 (QUIC · UDP 443)')
                         ->formatStateUsing(fn ($s) => $s === 'y')
-                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n'),
+                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
+                        ->default(true),
                     Toggle::make('static_cache_enabled')
                         ->label('NGINX Static Asset Cache')
                         ->formatStateUsing(fn ($s) => $s === 'y')
