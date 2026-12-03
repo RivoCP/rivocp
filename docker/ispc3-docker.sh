@@ -288,8 +288,8 @@ sync_src() {
 	if [ "$old" = "$new" ]; then log "$name: nothing to sync"; return 0; fi
 	(cd "$src" && git cat-file -e "$old^{tree}") 2>/dev/null || die "$name: tree $old of the last update is not in $src, run update"
 	changed="$(cd "$src" && git diff-tree -r --no-renames --name-status "$old" "$new")"
-	# tests/, docker/ and remoting_client/ are not installed into /usr/local/ispconfig
-	other="$(printf '%s\n' "$changed" | cut -f2 | grep -v -E '^(interface|server|tests|docker|autoinstaller|remoting_client|docs)/|\.md$|^compose\.yaml$|^\.dockerignore$' || true)"
+	# tests/, docker/, panel/ and infra/ are not installed directly by sync
+	other="$(printf '%s\n' "$changed" | cut -f2 | grep -v -E '^(interface|server|tests|docker|autoinstaller|panel|infra|docs)/|\.md$|^compose\.yaml$|^\.dockerignore$' || true)"
 	other="$other$(printf '%s\n' "$changed" | cut -f2 | grep -x -E 'interface/lib/config\.inc\.php|server/scripts/run-getmail\.sh' || true)"
 	[ -z "$other" ] || die "changes that need update: $(echo $other)"
 	changed="$(printf '%s\n' "$changed" | grep -E $'^[A-Z]\t(interface|server)/' || true)"
@@ -404,7 +404,7 @@ run_tests() {
 	local name="$1" a i=0 d rc=0 args=()
 	shift
 	d="$(docker exec "$name" mktemp -d /root/ispc3-tests.XXXXXX)"
-	tar -C "$REPO_ROOT" -cf - tests remoting_client | docker exec -i "$name" tar -x -C "$d"
+	tar -C "$REPO_ROOT" -cf - tests | docker exec -i "$name" tar -x -C "$d"
 	for a in "$@"; do
 		case "$a" in
 			--*) args+=("$a") ;;
