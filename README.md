@@ -51,7 +51,7 @@ This repository is a personal, actively maintained **GitHub fork** of **ISPConfi
 - CentOS 8
 
 ### Supported PHP Versions
-Multiple PHP versions are supported on the same server for hosted websites. For the control panel itself, **PHP 8.1 – 8.4** is tested in GitHub Actions (7.4+ remains compatible).
+Multiple PHP versions are supported on the same server for hosted websites. For the control panel itself, **PHP 8.5** is the default target (**PHP 8.1 – 8.5** are tested in GitHub Actions).
 
 ---
 
@@ -64,6 +64,24 @@ The AutoInstaller is integrated directly into [`autoinstaller/`](autoinstaller/R
 git clone https://github.com/gOOvER/ispconfig3.git /opt/ispconfig3-src
 cd /opt/ispconfig3-src/autoinstaller
 ./ispc3-ai.sh
+```
+
+### Local Docker Testing (`docker/` + `compose.yaml`)
+A full systemd-based Debian container environment is available in [`docker/`](docker/README.md) with a root [`compose.yaml`](compose.yaml):
+
+```bash
+# 1. Build base systemd image (one-time, ~1 min)
+bash ./docker/ispc3-docker.sh image debian12
+
+# 2. Build full ISPConfig image using the local monorepo autoinstaller (one-time)
+bash ./docker/ispc3-docker.sh install debian12 apache --use-php=8.5
+
+# 3. Start container via Docker Compose (Panel: https://127.0.0.1:8080, admin / ispc3admin)
+docker compose up -d
+
+# 4. Sync local edits into the running container & run functional tests
+bash ./docker/ispc3-docker.sh sync ispc3-test
+bash ./docker/ispc3-docker.sh test ispc3-test
 ```
 
 ### Fork Updates & Migrations

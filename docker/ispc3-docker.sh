@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 # ispc3-docker.sh: ISPConfig 3 test containers with systemd as PID 1.
 #
-#   ./ispc3-docker.sh image   <os>                          build ispc3-<os>:min (os: debian12 | debian13)
-#   ./ispc3-docker.sh install <os> <apache|nginx> [opts]    autoinstaller incl. ISPConfig 3 -> image ispc3-<os>:<web>
-#   ./ispc3-docker.sh system  <os> <apache|nginx> [opts]    autoinstaller without ISPConfig -> ispc3-<os>:system-<web>
-#   ./ispc3-docker.sh start   <name> <fqdn> <image> [docker run options...]
-#   ./ispc3-docker.sh update  <name> <ispconfig3 git dir>   install the working tree with update.php
-#   ./ispc3-docker.sh sync    <name> <ispconfig3 git dir>   copy only the files changed since the last update/sync
-#                                                           (interface/ and server/ only, else use update)
-#   ./ispc3-docker.sh join    <slave> <master> [<ispconfig3 git dir>]
-#                                                           install ISPConfig 3 on <slave> (started from a
-#                                                           system-* image) as a slave of <master>
+#   ./docker/ispc3-docker.sh image   <os>                       build ispc3-<os>:min (os: debian12 | debian13)
+#   ./docker/ispc3-docker.sh install <os> <apache|nginx> [opts] local monorepo autoinstaller -> image ispc3-<os>:<web>
+#   ./docker/ispc3-docker.sh system  <os> <apache|nginx> [opts] autoinstaller without ISPConfig -> ispc3-<os>:system-<web>
+#   ./docker/ispc3-docker.sh start   <name> <fqdn> <image> [docker run options...]
+#   ./docker/ispc3-docker.sh update  <name> [<git dir>]         install the working tree with update.php (default: repo root)
+#   ./docker/ispc3-docker.sh sync    <name> [<git dir>]         copy only changed interface/ and server/ files (default: repo root)
+#   ./docker/ispc3-docker.sh join    <slave> <master> [<git dir>]
+#                                                               install ISPConfig 3 on <slave> (started from a
+#                                                               system-* image) as a slave of <master>
 #   ./ispc3-docker.sh server  <name>                        run server.sh until the datalog is processed
 #   ./ispc3-docker.sh api-user <name> <user> <password>     remote API user with all functions
 #   ./ispc3-docker.sh pg      <name>                        install PostgreSQL in <name> (PostgreSQL database tests)
@@ -29,15 +28,15 @@
 set -euo pipefail
 export MSYS_NO_PATHCONV=1   # no effect on Linux; Git Bash on Windows would rewrite /paths
 
-HERE="$(cd "$(dirname "$0")" && pwd)"
-TESTS="$(cd "$HERE/.." && pwd)"   # before cygpath: tar takes "C:/..." for a remote host
+HERE_POSIX="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$HERE_POSIX/.." && pwd)"   # before cygpath: tar takes "C:/..." for a remote host
+HERE="$HERE_POSIX"
 command -v cygpath >/dev/null 2>&1 && HERE="$(cygpath -m "$HERE")"   # Git Bash: docker.exe needs C:/... paths
 FQDN="${FQDN:-server1.ispc3.test}"
 MYSQL_ROOT_PW="${MYSQL_ROOT_PW:-ispc3root}"
 ADMIN_PW="${ADMIN_PW:-ispc3admin}"   # never "admin"
 NET="${ISPC3_NET:-ispc3-net}"
-LOGDIR="${LOGDIR:-$PWD/ispc3-logs}"
-AI_URL="${AI_URL:-https://www.ispconfig.org/downloads/ispconfig-ai.tar.gz}"
+LOGDIR="${LOGDIR:-$HERE_POSIX/ispc3-logs}"
 mkdir -p "$LOGDIR"
 
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
@@ -111,19 +110,19 @@ build() {
 	docker run -d --name "$c" --hostname "$FQDN" $(run_opts) "ispc3-$os:min" >/dev/null
 	wait_boot "$c"
 	docker cp "$HERE/ai-system-only.php" "$c:/root/ai-system-only.php" >/dev/null
-	log "Running the autoinstaller ($mode, $opts) in $c, log: $logf"
+	copy_src "$c" "$REPO_ROOT"
+	log "Running local monorepo autoinstaller ($mode, $opts) in $c, log: $logf"
 	if [ "$mode" = ispc3 ]; then
-		# the production command; -t because get.ispconfig.org reads from the TTY of its shell
-		# (without one it stops with "cannot open /dev/?")
-		docker exec -t "$c" sh -c "wget -q -O - https://get.ispconfig.org | sh -s -- $opts" </dev/null >"$logf" 2>&1 || true
+		docker exec -e OPTS="$opts" "$c" bash -c '
+			set -e
+			command -v php >/dev/null || { apt-get update -qq && apt-get -y -qq install dialog php-cli php-mbstring; }
+			cd /root/ispconfig3_src/autoinstaller && php -q ispconfig.ai.php --channel=local $OPTS
+		' </dev/null >"$logf" 2>&1 || true
 	else
-		# what get.ispconfig.org does, then the autoinstaller through ai-system-only.php
-		docker exec -e AI_URL="$AI_URL" -e OPTS="$opts" "$c" bash -c '
-			command -v php >/dev/null || { apt-get update -qq && apt-get -y -qq install dialog && apt-get -y -qq install php-cli && apt-get -y -qq install php-mbstring; }
-			rm -rf /tmp/ispconfig-ai && mkdir /tmp/ispconfig-ai
-			curl -fsS -o /tmp/ispconfig-ai.tar.gz "$AI_URL" || exit 1
-			tar -C /tmp/ispconfig-ai -xzf /tmp/ispconfig-ai.tar.gz && rm -f /tmp/ispconfig-ai.tar.gz
-			cd /tmp/ispconfig-ai && php -q /root/ai-system-only.php /tmp/ispconfig-ai $OPTS
+		docker exec -e OPTS="$opts" "$c" bash -c '
+			set -e
+			command -v php >/dev/null || { apt-get update -qq && apt-get -y -qq install dialog php-cli php-mbstring; }
+			cd /root/ispconfig3_src/autoinstaller && php -q /root/ai-system-only.php /root/ispconfig3_src/autoinstaller $OPTS
 		' </dev/null >"$logf" 2>&1 || true
 	fi
 	# ispconfig.ai.php exits with 0 after an exception too: the result is in the output
@@ -235,7 +234,6 @@ svc_detect_change_web_server=yes
 svc_detect_change_dns_server=yes
 svc_detect_change_xmpp_server=yes
 svc_detect_change_firewall_server=yes
-svc_detect_change_vserver_server=yes
 svc_detect_change_db_server=yes
 EOF
 }
@@ -290,8 +288,8 @@ sync_src() {
 	if [ "$old" = "$new" ]; then log "$name: nothing to sync"; return 0; fi
 	git -C "$src" cat-file -e "$old^{tree}" 2>/dev/null || die "$name: tree $old of the last update is not in $src, run update"
 	changed="$(git -C "$src" diff-tree -r --no-renames --name-status "$old" "$new")"
-	# tests/ and remoting_client/ are copied by "test", docs/ is not installed, interface/lib/config.inc.php is written by the installer
-	other="$(printf '%s\n' "$changed" | cut -f2 | grep -v -E '^(interface|server|tests|remoting_client|docs)/|\.md$' || true)"
+	# tests/, docker/ and remoting_client/ are not installed into /usr/local/ispconfig
+	other="$(printf '%s\n' "$changed" | cut -f2 | grep -v -E '^(interface|server|tests|docker|autoinstaller|remoting_client|docs)/|\.md$|^compose\.yaml$|^\.dockerignore$' || true)"
 	other="$other$(printf '%s\n' "$changed" | cut -f2 | grep -x -E 'interface/lib/config\.inc\.php|server/scripts/run-getmail\.sh' || true)"
 	[ -z "$other" ] || die "changes that need update: $(echo $other)"
 	changed="$(printf '%s\n' "$changed" | grep -E $'^[A-Z]\t(interface|server)/' || true)"
@@ -406,7 +404,7 @@ run_tests() {
 	local name="$1" a i=0 d rc=0 args=()
 	shift
 	d="$(docker exec "$name" mktemp -d /root/ispc3-tests.XXXXXX)"
-	tar -C "$TESTS/.." -cf - --exclude=tests/docker tests remoting_client | docker exec -i "$name" tar -x -C "$d"
+	tar -C "$REPO_ROOT" -cf - tests remoting_client | docker exec -i "$name" tar -x -C "$d"
 	for a in "$@"; do
 		case "$a" in
 			--*) args+=("$a") ;;
@@ -443,9 +441,9 @@ case "$cmd" in
 	install) [ $# -ge 2 ] || die "usage: $0 install <os> <web> [opts]"; build ispc3 "$@" ;;
 	system) [ $# -ge 2 ] || die "usage: $0 system <os> <web> [opts]"; build system "$@" ;;
 	start) [ $# -ge 3 ] || die "usage: $0 start <name> <fqdn> <image> [docker options]"; start "$@" ;;
-	update) [ $# -eq 2 ] || die "usage: $0 update <name> <git dir>"; update "$@" ;;
-	sync) [ $# -eq 2 ] || die "usage: $0 sync <name> <git dir>"; sync_src "$@" ;;
-	join) [ $# -ge 2 ] || die "usage: $0 join <slave> <master> [<git dir>]"; join "$@" ;;
+	update) [ $# -ge 1 ] && [ $# -le 2 ] || die "usage: $0 update <name> [<git dir>]"; update "$1" "${2:-$REPO_ROOT}" ;;
+	sync) [ $# -ge 1 ] && [ $# -le 2 ] || die "usage: $0 sync <name> [<git dir>]"; sync_src "$1" "${2:-$REPO_ROOT}" ;;
+	join) [ $# -ge 2 ] || die "usage: $0 join <slave> <master> [<git dir>]"; join "$1" "$2" "${3:-$REPO_ROOT}" ;;
 	server) [ $# -eq 1 ] || die "usage: $0 server <name>"; server "$1" ;;
 	api-user) [ $# -eq 3 ] || die "usage: $0 api-user <name> <user> <password>"; api_user "$@" ;;
 	pg) [ $# -eq 1 ] || die "usage: $0 pg <name>"; pg "$1" ;;

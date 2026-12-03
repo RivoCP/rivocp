@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project branding assets (`.github/assets/logo.svg`, `.github/assets/logo.png`, `.github/assets/social-banner.png`), `CONTRIBUTORS.md`, and `CHANGELOG.md`.
 
 ### Changed
+- Moved Docker test & container environment from `tests/docker/` to the best-practice `docker/` directory with a root `compose.yaml` (Compose V2) and `.dockerignore`, and switched `docker/ispc3-docker.sh` image builds to use the local monorepo `autoinstaller/` (`--channel=local`) instead of upstream `get.ispconfig.org`.
 - Replaced vendored EOL `SimplePie 1.2.1-dev` (13,817 lines) in `interface/web/dashboard/lib/custom_menu.inc.php` with a lightweight, hardened native PHP `SimpleXMLElement` Atom/RSS parser (`LIBXML_NONET`, HTTP(S)-only URL validation, HTML escaping).
 - Migrated repository infrastructure completely from GitLab to GitHub (`gOOvER/ispconfig3`).
 - Updated `server/scripts/update_runner.sh` to download updates from GitHub (configurable via `ISPCONFIG_REPO`, with optional `GITHUB_TOKEN` support for private repositories).

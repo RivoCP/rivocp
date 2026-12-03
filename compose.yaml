@@ -1,0 +1,52 @@
+# Local ISPConfig 3 Fork — Docker Compose (Compose V2)
+#
+# Prerequisites (one-time image build via local monorepo autoinstaller):
+#   bash ./docker/ispc3-docker.sh image debian12
+#   bash ./docker/ispc3-docker.sh install debian12 apache --use-php=8.5
+#
+# Start / Stop:
+#   docker compose up -d
+#   docker compose down
+#
+# Panel UI:
+#   https://127.0.0.1:8080/   (admin / ispc3admin)
+
+services:
+  ispconfig:
+    image: ${ISPC3_IMAGE:-ispc3-debian12:apache}
+    container_name: ${ISPC3_CONTAINER:-ispc3-test}
+    hostname: ${ISPC3_FQDN:-server1.ispc3.test}
+    cgroup: private
+    stop_signal: SIGRTMIN+3
+    stop_grace_period: 2m
+    cap_add:
+      - SYS_ADMIN
+      - NET_ADMIN
+      - LINUX_IMMUTABLE
+      - DAC_READ_SEARCH
+      - SYS_NICE
+    security_opt:
+      - seccomp:unconfined
+      - apparmor:unconfined
+    tmpfs:
+      - /run:exec,mode=755
+      - /run/lock
+      - /tmp:exec,mode=1777
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+    volumes:
+      - ispc3-www:/var/www
+    networks:
+      ispc3-net:
+        aliases:
+          - ${ISPC3_FQDN:-server1.ispc3.test}
+
+volumes:
+  ispc3-www:
+
+networks:
+  ispc3-net:
+    name: ${ISPC3_NET:-ispc3-net}
