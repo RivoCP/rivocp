@@ -84,16 +84,14 @@ class cronjob_monitor_email_quota extends cronjob {
 
 			//* with dovecot we can use doveadm instead of 'du -s'
 			$dovecotQuotaUsage = array();
-			if (isset($mail_config['pop3_imap_daemon']) && $mail_config['pop3_imap_daemon'] == 'dovecot') {
-				exec("doveadm quota get -A 2>&1", $res, $retval);
-				if ($retval == 0) {
-					foreach ($res as $v) {
-						$s = preg_split('/\s+/', $v);
-						if ($s[2] == 'STORAGE') {
-							$dovecotQuotaUsage[$s[0]] = (int)$s[3] * 1024; // doveadm output is in kB
-						} elseif ($s[3] == 'STORAGE') {
-							$dovecotQuotaUsage[$s[0]] = (int)$s[4] * 1024; // doveadm output is in kB
-						}
+			exec("doveadm quota get -A 2>&1", $res, $retval);
+			if ($retval == 0) {
+				foreach ($res as $v) {
+					$s = preg_split('/\s+/', $v);
+					if ($s[2] == 'STORAGE') {
+						$dovecotQuotaUsage[$s[0]] = (int)$s[3] * 1024; // doveadm output is in kB
+					} elseif ($s[3] == 'STORAGE') {
+						$dovecotQuotaUsage[$s[0]] = (int)$s[4] * 1024; // doveadm output is in kB
 					}
 				}
 			}
@@ -129,20 +127,6 @@ class cronjob_monitor_email_quota extends cronjob {
 		unset($mailboxes);
 		unset($dovecotQuotaUsage);
 
-		//* Dovecot quota check Courier in progress lathama@gmail.com
-		/*
-				if($dir = opendir("/var/vmail")){
-						while (($quotafiles = readdir($dir)) !== false){
-								if(preg_match('/.\_quota$/', $quotafiles)){
-										$quotafile = (file("/var/vmail/" . $quotafiles));
-										$emailaddress = preg_replace('/_quota/',"", $quotafiles);
-										$emailaddress = preg_replace('/_/',"@", $emailaddress);
-										$data[$emailaddress]['used'] = trim($quotafile['1']);
-								}
-						}
-						closedir($dir);
-				}
-		*/
 		$res = array();
 		$res['server_id'] = $server_id;
 		$res['type'] = $type;

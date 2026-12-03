@@ -399,8 +399,8 @@ if($conf['webserver']['server_type'] == 'nginx') {
 }
 
 //** Check for current service config state and compare to our results
-if ($conf['mysql']['master_slave_setup'] == 'y') $current_svc_config = $inst->dbmaster->queryOneRecord("SELECT mail_server,web_server,dns_server,xmpp_server,firewall_server,vserver_server,db_server FROM ?? WHERE server_id=?", $conf['mysql']['master_database'] . '.server', $conf['server_id']);
-else $current_svc_config = $inst->db->queryOneRecord("SELECT mail_server,web_server,dns_server,xmpp_server,firewall_server,vserver_server,db_server FROM ?? WHERE server_id=?", $conf["mysql"]["database"] . '.server', $conf['server_id']);
+if ($conf['mysql']['master_slave_setup'] == 'y') $current_svc_config = $inst->dbmaster->queryOneRecord("SELECT mail_server,web_server,dns_server,firewall_server,db_server FROM ?? WHERE server_id=?", $conf['mysql']['master_database'] . '.server', $conf['server_id']);
+else $current_svc_config = $inst->db->queryOneRecord("SELECT mail_server,web_server,dns_server,firewall_server,db_server FROM ?? WHERE server_id=?", $conf["mysql"]["database"] . '.server', $conf['server_id']);
 
 if(isset($conf['postfix']['installed']) && $conf['postfix']['installed'] == true) {
 	$conf['services']['mail'] = check_service_config_state('mail_server', true);
@@ -420,22 +420,10 @@ if(isset($conf['apache']['installed']) && $conf['apache']['installed'] == true |
 	$conf['services']['web'] = check_service_config_state('web_server', false);
 }
 
-if(isset($conf['xmpp']['installed']) && $conf['xmpp']['installed'] == true) {
-	$conf['services']['xmpp'] = check_service_config_state('xmpp_server', true);
-} else {
-	$conf['services']['xmpp'] = check_service_config_state('xmpp_server', false);
-}
-
-if(isset($conf['ufw']['installed']) && $conf['ufw']['installed'] == true || isset($conf['firewall']['installed']) && $conf['firewall']['installed'] == true) {
+if(isset($conf['ufw']['installed']) && $conf['ufw']['installed'] == true) {
 	$conf['services']['firewall'] = check_service_config_state('firewall_server', true);
 } else {
 	$conf['services']['firewall'] = check_service_config_state('firewall_server', false);
-}
-
-if(isset($conf['vserver']['installed']) && $conf['vserver']['installed'] == true) {
-	$conf['services']['vserver'] = check_service_config_state('vserver_server', true);
-} else {
-	$conf['services']['vserver'] = check_service_config_state('vserver_server', false);
 }
 
 $conf['services']['db'] = check_service_config_state('db_server', true); /* Will always offer as MySQL is of course installed on this host as it's a requirement for ISPC to work... */
@@ -444,7 +432,7 @@ unset($current_svc_config);
 
 //** Write new decisions into DB
 $service_flags = array();
-foreach(array('mail', 'web', 'dns', 'file', 'db', 'vserver', 'proxy', 'firewall', 'xmpp') as $service) {
+foreach(array('mail', 'web', 'dns', 'file', 'db', 'proxy', 'firewall') as $service) {
 	$service_flags[] = $service.'_server = '.(int)$conf['services'][$service];
 }
 $sql = "UPDATE ?? SET ".implode(', ', $service_flags)." WHERE server_id = ?";
@@ -496,26 +484,8 @@ if($reconfigure_services_answer == 'yes' || $reconfigure_services_answer == 'sel
 				//* Configure dovecot
 				swriteln('Configuring Dovecot');
 				$inst->configure_dovecot();
-			} elseif ($conf['courier']['installed'] == true) {
-				//** Configure saslauthd
-				swriteln('Configuring SASL');
-				$inst->configure_saslauthd();
-
-				//** Configure PAM
-				swriteln('Configuring PAM');
-				$inst->configure_pam();
-
-				//* Configure courier
-				swriteln('Configuring Courier');
-				$inst->configure_courier();
 			}
 
-		}
-
-		//** Configure mailman
-		if($conf['mailman']['installed'] == true && $inst->reconfigure_app('Mailman', $reconfigure_services_answer)) {
-			swriteln('Configuring Mailman');
-			$inst->configure_mailman('update');
 		}
 
 		//** Configure Spamasassin
@@ -598,11 +568,6 @@ if($reconfigure_services_answer == 'yes' || $reconfigure_services_answer == 'sel
 
 	}
 
-	if($conf['services']['xmpp'] && $inst->reconfigure_app('XMPP', $reconfigure_services_answer)) {
-		//** Configure Metronome XMPP
-	$inst->configure_xmpp('dont-create-certs');
-	}
-
   // Configure AppArmor
   if($conf['apparmor']['installed']){
     swriteln('Configuring AppArmor');
@@ -615,10 +580,6 @@ if($reconfigure_services_answer == 'yes' || $reconfigure_services_answer == 'sel
 			$conf['services']['firewall'] = true;
 			swriteln('Configuring Ubuntu Firewall');
 			$inst->configure_ufw_firewall();
-		} else {
-			//* Configure Bastille Firewall
-			swriteln('Configuring Bastille Firewall');
-			$inst->configure_bastille_firewall();
 		}
 	}
 
@@ -711,15 +672,7 @@ if($reconfigure_services_answer == 'yes') {
 		if($conf['amavis']['installed'] == true && isset($conf['amavis']['init_script']) && $conf['amavis']['init_script'] != '') system($inst->getinitcommand($conf['amavis']['init_script'], 'restart'));
 		if($conf['rspamd']['installed'] == true && isset($conf['rspamd']['init_script']) && $conf['rspamd']['init_script'] != '') system($inst->getinitcommand($conf['rspamd']['init_script'], 'restart'));
 		if($conf['clamav']['installed'] == true && isset($conf['clamav']['init_script']) && $conf['clamav']['init_script'] != '' && $conf['amavis']['installed'] == true) system($inst->getinitcommand($conf['clamav']['init_script'], 'restart'));
-		if($conf['courier']['installed'] == true){
-			if($conf['courier']['courier-authdaemon'] != '') system($inst->getinitcommand($conf['courier']['courier-authdaemon'], 'restart'));
-			if($conf['courier']['courier-imap'] != '') system($inst->getinitcommand($conf['courier']['courier-imap'], 'restart'));
-			if($conf['courier']['courier-imap-ssl'] != '') system($inst->getinitcommand($conf['courier']['courier-imap-ssl'], 'restart'));
-			if($conf['courier']['courier-pop'] != '') system($inst->getinitcommand($conf['courier']['courier-pop'], 'restart'));
-			if($conf['courier']['courier-pop-ssl'] != '') system($inst->getinitcommand($conf['courier']['courier-pop-ssl'], 'restart'));
-		}
 		if($conf['dovecot']['installed'] == true && isset($conf['dovecot']['init_script']) && $conf['dovecot']['init_script'] != '') system($inst->getinitcommand($conf['dovecot']['init_script'], 'restart'));
-		if($conf['mailman']['installed'] == true && isset($conf['mailman']['init_script']) && $conf['mailman']['init_script'] != '') system('nohup '.$inst->getinitcommand($conf['mailman']['init_script'], 'restart').' >/dev/null 2>&1 &');
 	}
 	if($conf['services']['web'] || $inst->install_ispconfig_interface) {
 		if($conf['webserver']['server_type'] == 'apache') {
@@ -743,10 +696,6 @@ if($reconfigure_services_answer == 'yes') {
 		if($conf['bind']['installed'] == true && isset($conf['bind']['init_script']) && $conf['bind']['init_script'] != '') system($inst->getinitcommand($conf['bind']['init_script'], 'restart').' > /dev/null 2>&1');
 	}
 
-    if($conf['services']['xmpp']) {
-        if($conf['xmpp']['installed'] == true && isset($conf['xmpp']['init_script']) && $conf['xmpp']['init_script'] != '') system($inst->getinitcommand($conf['xmpp']['init_script'], 'restart').' > /dev/null 2>&1');
-    }
-
 	if($conf['services']['proxy']) {
 		// if($conf['squid']['installed'] == true && isset($conf['squid']['init_script']) && $conf['squid']['init_script'] != '' && is_executable($conf['init_scripts'].'/'.$conf['squid']['init_script']))     system($conf['init_scripts'].'/'.$conf['squid']['init_script'].' restart > /dev/null 2>&1');
 		if($conf['nginx']['installed'] == true && isset($conf['nginx']['init_script']) && $conf['nginx']['init_script'] != '') system($inst->getinitcommand($conf['nginx']['init_script'], 'restart').' > /dev/null 2>&1');
@@ -766,11 +715,6 @@ $inst->create_mount_script();
 $md5_filename = '/usr/local/ispconfig/security/data/file_checksums_'.date('Y-m-d_H-i').'.md5';
 exec('find /usr/local/ispconfig -type f -print0 | xargs -0 md5sum > '.$md5_filename . ' 2>/dev/null');
 chmod($md5_filename,0600);
-
-// TODO: In a future update, stop the update script when running courier
-if ($conf['courier']['installed'] == true) {
-	swriteln('WARNING: You are running Courier. We are removing support for Courier from ISPConfig. Migrate your system to Dovecot as soon as possible. See https://www.howtoforge.com/community/threads/migrate-from-courier-to-dovecot-on-your-ispconfig-managed-mailserver.88523/ for more information.');
-}
 
 //* Panel and remote users with a password hash that is not encrypted with crypt can not log in
 if($conf['mysql']['master_slave_setup'] != 'y') {

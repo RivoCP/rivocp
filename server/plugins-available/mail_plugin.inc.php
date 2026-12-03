@@ -146,12 +146,10 @@ class mail_plugin {
 			}
 		}
 		else {
-			// Dovecot uses a different mail layout with a separate 'Maildir' subdirectory.
-			if($mail_config['pop3_imap_daemon'] == 'dovecot') {
-				$app->system->mkdirpath($maildomain_path, 0700, $user, $group);
-				$app->log('Created Directory: '.$maildomain_path, LOGLEVEL_DEBUG);
-				$maildomain_path .= '/Maildir';
-			}
+			// Dovecot uses a separate 'Maildir' subdirectory.
+			$app->system->mkdirpath($maildomain_path, 0700, $user, $group);
+			$app->log('Created Directory: '.$maildomain_path, LOGLEVEL_DEBUG);
+			$maildomain_path .= '/Maildir';
 
 			//* When the mail user dir exists but it is not a valid maildir, move it to corrupted maildir folder
 			if(!empty($maildomain_path) && is_dir($maildomain_path) && !is_dir($maildomain_path.'/new') && !is_dir($maildomain_path.'/cur')) {
@@ -162,14 +160,7 @@ class mail_plugin {
 
 			//* Create the maildir, if it doesn not exist, set permissions, set quota.
 			if(!empty($maildomain_path) && !is_dir($maildomain_path)) {
-
 				$app->system->maildirmake($maildomain_path, $user, '', $group);
-
-				//* This is to fix the maildrop quota not being rebuilt after the quota is changed.
-				if($mail_config['pop3_imap_daemon'] != 'dovecot') {
-					if(is_dir($maildomain_path)) $app->system->exec_safe('sudo -u ? maildirmake -q ? ?', $user, $data['new']['quota'].'S', $maildomain_path); // Avoid maildirmake quota bug, see debian bug #214911
-					$app->log('Created Maildir: maildirmake -q '.$data['new']['quota'].'S '.$maildomain_path.' as '.$user, LOGLEVEL_DEBUG);
-				}
 			}
 
 			if(!is_dir($maildomain_path.'/.Sent')) {
@@ -188,14 +179,6 @@ class mail_plugin {
 			// Set permissions now recursive
 			$app->system->exec_safe('chown -R ?:? ?', $user, $group, $data['new']['maildir']);
 			$app->log('Set ownership on '.$data['new']['maildir'], LOGLEVEL_DEBUG);
-
-			//* Set the maildir quota
-			if(is_dir($data['new']['maildir'].'/new') && $mail_config['pop3_imap_daemon'] != 'dovecot') {
-				if($data['new']['quota'] > 0) {
-					if(is_dir($data['new']['maildir'])) $app->system->exec_safe('sudo -u ? maildirmake -q ? ?', $user, $data['new']['quota'].'S', $data['new']['maildir']);
-					$app->log('Set Maildir quota: maildirmake -q '.$data['new']['quota'].'S '.$data['new']['maildir'].' as '.$user, LOGLEVEL_DEBUG);
-				}
-			}
 		}
 
 		//* Send the welcome email message
@@ -355,12 +338,10 @@ class mail_plugin {
 			}
 		}
 		else {
-			// Dovecot uses a different mail layout with a separate 'Maildir' subdirectory.
-			if($mail_config['pop3_imap_daemon'] == 'dovecot') {
-				$app->system->mkdirpath($maildomain_path, 0700, $user, $group);
-				$app->log('Created Directory: '.$base_path, LOGLEVEL_DEBUG);
-				$maildomain_path .= '/Maildir';
-			}
+			// Dovecot uses a separate 'Maildir' subdirectory.
+			$app->system->mkdirpath($maildomain_path, 0700, $user, $group);
+			$app->log('Created Directory: '.$base_path, LOGLEVEL_DEBUG);
+			$maildomain_path .= '/Maildir';
 
 			//* When the mail user dir exists but it is not a valid maildir, move it to corrupted maildir folder
 			if(!empty($maildomain_path) && is_dir($maildomain_path) && !is_dir($maildomain_path.'/new') && !is_dir($maildomain_path.'/cur')) {
@@ -372,17 +353,6 @@ class mail_plugin {
 			//* Create the maildir, if it does not exist, set permissions, set quota.
 			if(!empty($maildomain_path) && !is_dir($maildomain_path.'/new')) {
 				$app->system->maildirmake($maildomain_path, $user, '', $group);
-
-				//* This is to fix the maildrop quota not being rebuilt after the quota is changed.
-				if($mail_config['pop3_imap_daemon'] != 'dovecot') {
-					if($data['new']['quota'] > 0) {
-						if(is_dir($maildomain_path)) $app->system->exec_safe('sudo -u ? maildirmake -q ? ?', $user, $data['new']['quota'].'S', $maildomain_path); // Avoid maildirmake quota bug, see debian bug #214911
-						$app->log('Updated Maildir quota: maildirmake -q '.$data['new']['quota'].'S '.$maildomain_path.' as '.$user, LOGLEVEL_DEBUG);
-					} else {
-						if(file_exists($data['new']['maildir'].'/maildirsize')) unlink($data['new']['maildir'].'/maildirsize');
-						$app->log('Set Maildir quota to unlimited.', LOGLEVEL_DEBUG);
-					}
-				}
 			}
 
 			if(!is_dir($maildomain_path.'/.Sent')) {
@@ -409,17 +379,6 @@ class mail_plugin {
 				}
 				$app->system->exec_safe('mv -f ? ?', $data['old']['maildir'], $data['new']['maildir']);
 				$app->log('Moved Maildir from: '.$data['old']['maildir'].' to '.$data['new']['maildir'], LOGLEVEL_DEBUG);
-			}
-			//This is to fix the maildrop quota not being rebuilt after the quota is changed.
-			// Courier Layout
-			if(is_dir($data['new']['maildir'].'/new') && $mail_config['pop3_imap_daemon'] != 'dovecot') {
-				if($data['new']['quota'] > 0) {
-					if(is_dir($data['new']['maildir'])) $app->system->exec_safe('sudo -u ? maildirmake -q ? ?', $user, $data['new']['quota'].'S', $data['new']['maildir']);
-					$app->log('Updated Maildir quota: maildirmake -q '.$data['new']['quota'].'S '.$data['new']['maildir'].' as '.$user, LOGLEVEL_DEBUG);
-				} else {
-					if(file_exists($data['new']['maildir'].'/maildirsize')) unlink($data['new']['maildir'].'/maildirsize');
-					$app->log('Set Maildir quota to unlimited.', LOGLEVEL_DEBUG);
-				}
 			}
 		}
 	}

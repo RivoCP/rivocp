@@ -636,8 +636,8 @@ $form["tabs"]['stats'] = array (
 		'stats_type' => array (
 			'datatype' => 'VARCHAR',
 			'formtype' => 'SELECT',
-			'default' => 'awstats',
-			'value'  => array('awstats' => 'AWStats', 'goaccess' => 'GoAccess', 'webalizer' => 'Webalizer','' => 'None')
+			'default' => 'goaccess',
+			'value'  => array('goaccess' => 'GoAccess', 'awstats' => 'AWStats', '' => 'None')
 		),
 		//#################################
 		// END Datatable fields

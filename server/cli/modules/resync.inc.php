@@ -177,9 +177,6 @@ class resync_cli extends cli {
         // Resync mail forwarding
         $this->do_resync('mail_forwarding', 'forwarding_id', 'mail', $server_id, '', 'Mail Forwarding');
         
-        // Resync mailing lists
-        $this->do_resync('mail_mailinglist', 'mailinglist_id', 'mail', $server_id, 'listname', 'Mailing Lists', false);
-        
         // Resync mail transport
         $this->do_resync('mail_transport', 'transport_id', 'mail', $server_id, 'domain', 'Mail Transport', false);
         

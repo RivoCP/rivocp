@@ -34,10 +34,11 @@ This repository is a personal, actively maintained **GitHub fork** of **ISPConfi
 
 ### Supported Daemons
 - **HTTP:** Apache2 and NGINX
-- **HTTP Stats:** Webalizer, GoAccess, and AWStats
+- **HTTP Stats:** GoAccess and AWStats
 - **TLS / ACME:** `acme.sh` and `certbot`
 - **SMTP:** Postfix
-- **POP3 / IMAP:** Dovecot
+- **POP3 / IMAP / Filter:** Dovecot + Sieve
+- **Firewall:** UFW
 - **Spamfilter:** Rspamd and Amavis
 - **FTP:** PureFTPD
 - **DNS:** BIND9 and PowerDNS

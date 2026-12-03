@@ -232,7 +232,6 @@ ispconfig_pureftpd_ssl_symlink=y
 svc_detect_change_mail_server=yes
 svc_detect_change_web_server=yes
 svc_detect_change_dns_server=yes
-svc_detect_change_xmpp_server=yes
 svc_detect_change_firewall_server=yes
 svc_detect_change_db_server=yes
 EOF

@@ -60,20 +60,6 @@ Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
 		return $packages;
 	}
 
-	protected function getPackagesToInstall($section) {
-		$packages = parent::getPackagesToInstall($section);
-
-		if($section === 'stats') {
-			// webalizer is no longer available in Ubuntu 26.04
-			$key = array_search('webalizer', $packages, true);
-			if($key !== false) {
-				unset($packages[$key]);
-			}
-		}
-
-		return $packages;
-	}
-
 	protected function setDefaultPHP() {
 		ISPConfigLog::info('Setting default system PHP version.', true);
 		$cmd = 'update-alternatives --set php /usr/bin/php' . $this->getSystemPHPVersion();

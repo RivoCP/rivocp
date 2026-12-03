@@ -112,8 +112,8 @@ $form["tabs"]['server'] = array(
 		'firewall' => array(
 			'datatype' => 'VARCHAR',
 			'formtype' => 'SELECT',
-			'default' => 'bastille',
-			'value' => array('bastille' => 'bastille', 'ufw' => 'ufw'),
+			'default' => 'ufw',
+			'value' => array('ufw' => 'ufw'),
 			'width' => '40',
 			'maxlength' => '255'
 		),
@@ -620,14 +620,14 @@ $form["tabs"]['mail'] = array(
 		'pop3_imap_daemon' => array(
 			'datatype' => 'VARCHAR',
 			'formtype' => 'SELECT',
-			'default' => '20',
-			'value' => array('courier' => 'Courier', 'dovecot' => 'Dovecot')
+			'default' => 'dovecot',
+			'value' => array('dovecot' => 'Dovecot')
 		),
 		'mail_filter_syntax' => array(
 			'datatype' => 'VARCHAR',
 			'formtype' => 'SELECT',
-			'default' => '20',
-			'value' => array('maildrop' => 'Maildrop', 'sieve' => 'Sieve')
+			'default' => 'sieve',
+			'value' => array('sieve' => 'Sieve')
 		),
 		'mailuser_uid' => array(
 			'datatype' => 'INTEGER',
@@ -2075,125 +2075,7 @@ $form["tabs"]['fastcgi'] = array(
 );
 
 
-$form["tabs"]['xmpp'] = array(
-    'title' => "XMPP",
-    'width' => 80,
-    'template' => "templates/server_config_xmpp_edit.htm",
-    'fields' => array(
-        //#################################
-        // Begin Datatable fields
-        //#################################
-        'xmpp_use_ipv6' => array(
-            'datatype' => 'VARCHAR',
-            'formtype' => 'CHECKBOX',
-            'default' => 'n',
-            'value' => array(0 => 'n', 1 => 'y')
-        ),
-        'xmpp_bosh_max_inactivity' => array(
-            'datatype' => 'VARCHAR',
-            'formtype' => 'TEXT',
-            'default' => '30',
-            'validators' => array(0 => array('type' => 'ISINT',
-                'errmsg' => 'xmpp_bosh_timeout_range_wrong'),
-                array('type'=>'RANGE', 'range'=>'15:360', 'errmsg' => 'xmpp_bosh_timeout_range_wrong')
-            ),
-            'value' => '',
-            'width' => '15'
-        ),
-
-        'xmpp_server_admins' => array(
-            'datatype' => 'VARCHAR',
-            'formtype' => 'TEXT',
-			'filters'   => array(
-					0 => array( 'event' => 'SAVE',
-					'type' => 'STRIPTAGS'),
-					1 => array( 'event' => 'SAVE',
-					'type' => 'STRIPNL')
-			),
-            'validators' => array(	0 => array ( 	'type' => 'REGEX',
-										'regex' => '/^[^"\\\\\x00-\x1F]*$/D',
-										'errmsg'=> 'xmpp_server_admins_error_regex'),
-            ),
-            'default' => 'admin@service.com, superuser@service.com',
-            'value' => '',
-            'width' => '15'
-        ),
-
-        'xmpp_modules_enabled' => array(
-            'datatype' => 'TEXT',
-            'formtype' => 'TEXT',
-			'filters'   => array(
-					0 => array( 'event' => 'SAVE',
-					'type' => 'STRIPTAGS'),
-					1 => array( 'event' => 'SAVE',
-					'type' => 'STRIPNL')
-			),
-            'validators' => array(	0 => array ( 	'type' => 'REGEX',
-										'regex' => '/^[a-z0-9_, ]*$/D',
-										'errmsg'=> 'xmpp_modules_enabled_error_regex'),
-            ),
-            'default' => "saslauth, tls, dialback, disco, discoitems, version, uptime, time, ping, admin_adhoc, admin_telnet, bosh, posix, announce, offline, webpresence, mam, stream_management, message_carbons",
-            'value' => '',
-            'separator' => ","
-        ),
-
-        'xmpp_port_http' => array(
-            'datatype' => 'VARCHAR',
-            'formtype' => 'TEXT',
-            'default' => '5290',
-            'validators' => array(	0 => array('type' => 'ISINT',
-										'errmsg' => 'xmpp_port_error'),
-									1 => array('type' => 'RANGE',
-										'range' => '1:65535',
-										'errmsg' => 'xmpp_port_error'),
-            ),
-            'value' => '5290',
-            'width' => '15'
-        ),
-        'xmpp_port_https' => array(
-            'datatype' => 'VARCHAR',
-            'formtype' => 'TEXT',
-            'default' => '5291',
-            'validators' => array(	0 => array('type' => 'ISINT',
-										'errmsg' => 'xmpp_port_error'),
-									1 => array('type' => 'RANGE',
-										'range' => '1:65535',
-										'errmsg' => 'xmpp_port_error'),
-            ),
-            'value' => '5291',
-            'width' => '15'
-        ),
-        'xmpp_port_pastebin' => array(
-            'datatype' => 'VARCHAR',
-            'formtype' => 'TEXT',
-            'default' => '5292',
-            'validators' => array(	0 => array('type' => 'ISINT',
-										'errmsg' => 'xmpp_port_error'),
-									1 => array('type' => 'RANGE',
-										'range' => '1:65535',
-										'errmsg' => 'xmpp_port_error'),
-            ),
-            'value' => '5292',
-            'width' => '15'
-        ),
-        'xmpp_port_bosh' => array(
-            'datatype' => 'VARCHAR',
-            'formtype' => 'TEXT',
-            'default' => '5280',
-            'validators' => array(	0 => array('type' => 'ISINT',
-										'errmsg' => 'xmpp_port_error'),
-									1 => array('type' => 'RANGE',
-										'range' => '1:65535',
-										'errmsg' => 'xmpp_port_error'),
-            ),
-            'value' => '5280',
-            'width' => '15'
-        ),
-        //#################################
-        // ENDE Datatable fields
-        //#################################
-    )
-);
+// $form["tabs"]['xmpp'] removed (XMPP/Metronome removed)
 
 $form["tabs"]['jailkit'] = array(
 	'title' => "Jailkit",

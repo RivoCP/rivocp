@@ -140,19 +140,6 @@ pages.
 - [sites_database_user_get](sites_database_user_get.md): Returns a database user.
 - [sites_database_user_update](sites_database_user_update.md): Changes a database user, for example its password.
 
-## APS installer
-
-- [sites_aps_available_packages_list](sites_aps_available_packages_list.md): Returns the APS packages that can be installed.
-- [sites_aps_change_package_status](sites_aps_change_package_status.md): Enables or locks an APS package.
-- [sites_aps_get_package_details](sites_aps_get_package_details.md): Returns the details of an APS package from its metadata.
-- [sites_aps_get_package_file](sites_aps_get_package_file.md): Returns the icon or a screenshot of an APS package.
-- [sites_aps_get_package_settings](sites_aps_get_package_settings.md): Returns the settings an installation of an APS package asks for.
-- [sites_aps_install_package](sites_aps_install_package.md): Installs an APS package into a website.
-- [sites_aps_instance_delete](sites_aps_instance_delete.md): Removes an installed APS package (APS instance) from its website.
-- [sites_aps_instance_get](sites_aps_instance_get.md): Returns an installed APS package (APS instance).
-- [sites_aps_instance_settings_get](sites_aps_instance_settings_get.md): Returns the settings an APS instance was installed with.
-- [sites_aps_update_package_list](sites_aps_update_package_list.md): Downloads the current package list of the APS catalog and updates the packages in the panel.
-
 ## Email
 
 - [mail_alias_add](mail_alias_add.md): Adds an email alias: the mail to the source address is delivered to a mailbox.
@@ -189,10 +176,6 @@ pages.
 - [mail_forward_delete](mail_forward_delete.md): Deletes an email forward.
 - [mail_forward_get](mail_forward_get.md): Returns an email forward.
 - [mail_forward_update](mail_forward_update.md): Changes an email forward.
-- [mail_mailinglist_add](mail_mailinglist_add.md): Adds a mailing list (Mailman).
-- [mail_mailinglist_delete](mail_mailinglist_delete.md): Deletes a mailing list.
-- [mail_mailinglist_get](mail_mailinglist_get.md): Returns a mailing list.
-- [mail_mailinglist_update](mail_mailinglist_update.md): Changes a mailing list.
 - [mail_policy_add](mail_policy_add.md): Adds a spamfilter policy (Amavis and Rspamd settings for the spamfilter users that use it).
 - [mail_policy_delete](mail_policy_delete.md): Deletes a spamfilter policy.
 - [mail_policy_get](mail_policy_get.md): Returns a spamfilter policy.
@@ -353,28 +336,3 @@ pages.
 - [system_config_get](system_config_get.md): Reads the system configuration of the panel (System > Interface > Main Config).
 - [system_config_set](system_config_set.md): Sets a value of the system configuration of the panel (System > Interface > Main Config).
 - [update_record_permissions](update_record_permissions.md): Changes the owner and the permissions (sys_userid, sys_groupid, sys_perm_user, sys_perm_group) of records of
-
-## Virtual servers (OpenVZ)
-
-- [openvz_get_free_ip](openvz_get_free_ip.md): Finds a free IP address for a virtual server (an OpenVZ IP that is not reserved and not used by a virtual
-- [openvz_ip_add](openvz_ip_add.md): Adds an IP address to the IP addresses for virtual servers (VServer > IP addresses).
-- [openvz_ip_delete](openvz_ip_delete.md): Deletes an IP address for virtual servers.
-- [openvz_ip_get](openvz_ip_get.md): Reads an IP address for virtual servers.
-- [openvz_ip_update](openvz_ip_update.md): Changes an IP address for virtual servers.
-- [openvz_ostemplate_add](openvz_ostemplate_add.md): Adds an OS template for virtual servers (VServer > OS Templates).
-- [openvz_ostemplate_delete](openvz_ostemplate_delete.md): Deletes an OS template for virtual servers.
-- [openvz_ostemplate_get](openvz_ostemplate_get.md): Reads an OS template for virtual servers.
-- [openvz_ostemplate_update](openvz_ostemplate_update.md): Changes an OS template for virtual servers.
-- [openvz_template_add](openvz_template_add.md): Adds a template for virtual servers (VServer > VM Templates): the resources and limits that virtual servers
-- [openvz_template_delete](openvz_template_delete.md): Deletes a template for virtual servers.
-- [openvz_template_get](openvz_template_get.md): Reads a template for virtual servers.
-- [openvz_template_update](openvz_template_update.md): Changes a template for virtual servers. Existing virtual servers keep their values.
-- [openvz_vm_add](openvz_vm_add.md): Adds a virtual server (OpenVZ container) as in the panel: it gets the next free VEID, the values of its VM
-- [openvz_vm_add_from_template](openvz_vm_add_from_template.md): Adds a virtual server from an OS template and a VM template. It gets a free OpenVZ IP address, the next free
-- [openvz_vm_delete](openvz_vm_delete.md): Deletes a virtual server. Its IP addresses become free.
-- [openvz_vm_get](openvz_vm_get.md): Reads a virtual server.
-- [openvz_vm_get_by_client](openvz_vm_get_by_client.md): Lists the virtual servers of a client.
-- [openvz_vm_restart](openvz_vm_restart.md): Restarts a virtual server. The action is queued and run by the server.
-- [openvz_vm_start](openvz_vm_start.md): Starts a virtual server. The action is queued and run by the server.
-- [openvz_vm_stop](openvz_vm_stop.md): Stops a virtual server. The action is queued and run by the server.
-- [openvz_vm_update](openvz_vm_update.md): Changes a virtual server. The OpenVZ config is written again; a new template_id copies the values of that VM

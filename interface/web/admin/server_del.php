@@ -58,8 +58,8 @@ class page_action extends tform_actions {
 	function onBeforeDelete() {
 		global $app;
 
-		//* A server that still has websites, databases, mail, DNS or XMPP records or mirrors can not be deleted
-		foreach(array('web_domain', 'web_database', 'mail_domain', 'mail_user', 'dns_soa', 'dns_slave', 'xmpp_domain') as $table) {
+		//* A server that still has websites, databases, mail or DNS records or mirrors can not be deleted
+		foreach(array('web_domain', 'web_database', 'mail_domain', 'mail_user', 'dns_soa', 'dns_slave') as $table) {
 			if($app->db->queryOneRecord("SELECT server_id FROM ?? WHERE server_id = ? LIMIT 1", $table, $this->id)) {
 				$app->error($app->tform->lng('server_in_use_error'));
 			}

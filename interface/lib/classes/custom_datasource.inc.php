@@ -150,12 +150,6 @@ class custom_datasource {
 		case 'db_servers':
 			$field = 'db_server';
 			break;
-		case 'default_xmppserver':
-			$field = 'xmpp_server';
-			break;
-		case 'xmpp_servers':
-			$field = 'xmpp_server';
-			break;
 		default:
 			$field = 'web_server';
 			break;

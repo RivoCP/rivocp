@@ -118,25 +118,19 @@ class mail_user_filter_plugin {
 
 
 	/*
-		private function to create the mail filter rules in maildrop or sieve format.
+		private function to create the mail filter rules in Sieve format.
 	*/
 	private function mail_user_filter_get_rule($page_form) {
 
 		global $app, $conf;
 
-		$app->uses("getconf");
-		$mailuser_rec = $app->db->queryOneRecord("SELECT server_id FROM mail_user WHERE mailuser_id = ?", $page_form->dataRecord["mailuser_id"]);
-		$mail_config = $app->getconf->get_server_config($app->functions->intval($mailuser_rec["server_id"]), 'mail');
-
 		// header values have no line breaks, header names only these characters
 		$page_form->dataRecord["searchterm"] = str_replace(array("\r", "\n"), ' ', $page_form->dataRecord["searchterm"]);
 		$page_form->dataRecord["source"] = preg_replace('/[^A-Za-z0-9_-]/', '', $page_form->dataRecord["source"]);
 
-		if($mail_config['mail_filter_syntax'] == 'sieve') {
-
-			// #######################################################
-			// Filter in Sieve Syntax
-			// #######################################################
+		// #######################################################
+		// Filter in Sieve Syntax
+		// #######################################################
 
 			$content = '';
 			$content .= '### BEGIN FILTER_ID:'.$page_form->id."\n";
@@ -221,82 +215,6 @@ class mail_user_filter_plugin {
 			$content .= "}\n";
 
 			$content .= '### END FILTER_ID:'.$page_form->id."\n";
-
-		} else {
-
-			// #######################################################
-			// Filter in Maildrop Syntax
-			// #######################################################
-			$content = '';
-			$content .= '### BEGIN FILTER_ID:'.$page_form->id."\n";
-
-			$TargetNoQuotes = $page_form->dataRecord["target"];
-			$TargetQuotes = "\"$TargetNoQuotes\"";
-
-			$TestChDirNoQuotes = '$DEFAULT/.'.$TargetNoQuotes;
-			$TestChDirQuotes = "\"$TestChDirNoQuotes\"";
-
-			$MailDirMakeNoQuotes = $TargetQuotes.' $DEFAULT';
-
-			$EchoTargetFinal = $TargetNoQuotes;
-
-
-			if($page_form->dataRecord["action"] == 'move') {
-
-				$content .= "
-`test -e ".$TestChDirQuotes." && exit 1 || exit 0`
-if ( ".'$RETURNCODE'." != 1 )
-{
-	`maildirmake -f $MailDirMakeNoQuotes`
-	`chmod -R 0700 ".$TestChDirQuotes."`
-	`echo \"INBOX.$EchoTargetFinal\" >> ".'$DEFAULT'."/courierimapsubscribed`
-}
-";
-			}
-
-			$header = "if (/^".$page_form->dataRecord["source"].": ";
-			$searchterm = preg_quote($page_form->dataRecord["searchterm"], '/');
-
-			if($page_form->dataRecord["source"] == 'Size') {
-				//* KB with the unit k, otherwise MB, as in the Sieve rule
-				$unit = (strtolower(substr(trim($page_form->dataRecord["searchterm"]), -1)) == 'k') ? 1024 : 1048576;
-				$content .= 'if ($SIZE > '.(intval($page_form->dataRecord["searchterm"]) * $unit).")\n";
-			} elseif($page_form->dataRecord["op"] == 'domain') {
-				$content .= $header.".*@".$searchterm."(>|\\s|$)/:h)\n";
-			} elseif($page_form->dataRecord["op"] == 'localpart') {
-				$content .= $header."(.*[<\\s])?".$searchterm."@/:h)\n";
-			} elseif($page_form->dataRecord["op"] == 'regex') {
-				//* the panel refuses regular expressions for maildrop servers, such a rule never matches
-				$content .= "if (0)\n";
-			} elseif($page_form->dataRecord["op"] == 'contains') {
-				$content .= $header.".*".$searchterm."/:h)\n";
-			} elseif ($page_form->dataRecord["op"] == 'is') {
-				$content .= $header.$searchterm."$/:h)\n";
-			} elseif ($page_form->dataRecord["op"] == 'begins') {
-				$content .= $header.$searchterm."/:h)\n";
-			} elseif ($page_form->dataRecord["op"] == 'ends') {
-				$content .= $header.".*".$searchterm."$/:h)\n";
-			}
-
-			$content .= "{\n";
-			$content .= "exception {\n";
-
-			if($page_form->dataRecord["action"] == 'move') {
-				$content .= 'ID' . "$page_form->id" . 'EndFolder = "$DEFAULT/.' . $page_form->dataRecord['target'] . '/"' . "\n";
-				$content .= "xfilter \"/usr/bin/formail -A \\\"X-User-Mail-Filter-ID"."$page_form->id".": Yes\\\"\"" . "\n";
-				$content .= "to ". '$ID' . "$page_form->id" . 'EndFolder' . "\n";
-			} else {
-				$content .= "to /dev/null\n";
-			}
-
-			$content .= "}\n";
-			$content .= "}\n";
-
-			//}
-
-			$content .= '### END FILTER_ID:'.$page_form->id."\n";
-
-		}
 
 		return $content;
 	}

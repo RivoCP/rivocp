@@ -38,7 +38,7 @@ class firewall_plugin {
 	public function onInstall() {
 		global $conf;
 
-	if((isset($conf['bastille']['installed']) && $conf['bastille']['installed'] == true) || (isset($conf['ufw']['installed']) && $conf['ufw']['installed'] == true) || (isset($conf['firewall']['installed']) && $conf['firewall']['installed'] == true) || (isset($conf['services']['firewall']) && $conf['services']['firewall'] == true)) {
+	if((isset($conf['ufw']['installed']) && $conf['ufw']['installed'] == true) || (isset($conf['firewall']['installed']) && $conf['firewall']['installed'] == true) || (isset($conf['services']['firewall']) && $conf['services']['firewall'] == true)) {
 			return true;
 		} else {
 			return false;
@@ -82,11 +82,7 @@ class firewall_plugin {
 			if($this->is_managed_externally($server_config)) {
 				return;
 			}
-			if($server_config['firewall'] == 'ufw') {
-				$this->ufw_update($event_name, $data);
-			} else {
-				$this->bastille_update($event_name, $data);
-			}
+			$this->ufw_update($event_name, $data);
 		}
 	}
 
@@ -100,11 +96,7 @@ class firewall_plugin {
 			if($this->is_managed_externally($server_config)) {
 				return;
 			}
-			if($server_config['firewall'] == 'ufw') {
-				$this->ufw_delete($event_name, $data);
-			} else {
-				$this->bastille_delete($event_name, $data);
-			}
+			$this->ufw_delete($event_name, $data);
 		}
 	}
 
@@ -196,10 +188,6 @@ class firewall_plugin {
 				$this->ufw_exec('ufw reload');
 				$app->log('Reloading the firewall', LOGLEVEL_DEBUG);
 			} else {
-				//* Ensure that bastille firewall is stopped
-				exec($conf['init_scripts'] . '/' . 'bastille-firewall stop 2>/dev/null');
-				if(@is_file('/etc/debian_version')) exec('update-rc.d -f bastille-firewall remove');
-
 				//* Start ufw firewall
 				$this->ufw_exec('ufw --force enable');
 				$app->log('Starting the firewall', LOGLEVEL_DEBUG);
@@ -229,54 +217,6 @@ class firewall_plugin {
 		//* Remove the ports of the deleted record and stop the firewall, other rules are kept
 		$data['new'] = array('tcp_port' => '', 'udp_port' => '', 'active' => 'n');
 		return $this->ufw_update($event_name, $data);
-	}
-
-	private function bastille_update($event_name, $data) {
-		global $app, $conf;
-
-		$app->uses('system');
-
-		$tcp_ports = $this->clean_ports($data['new']['tcp_port'], ' ');
-		$udp_ports = $this->clean_ports($data['new']['udp_port'], ' ');
-
-		$app->load('tpl');
-		$tpl = new tpl();
-		$tpl->newTemplate('bastille-firewall.cfg.master');
-
-		$tpl->setVar('TCP_PUBLIC_SERVICES', $tcp_ports);
-		$tpl->setVar('UDP_PUBLIC_SERVICES', $udp_ports);
-
-		file_put_contents('/etc/Bastille/bastille-firewall.cfg', $tpl->grab());
-		$app->log('Writing firewall configuration /etc/Bastille/bastille-firewall.cfg', LOGLEVEL_DEBUG);
-		unset($tpl);
-
-		if($data['new']['active'] == 'y') {
-			//* ensure that ufw firewall is disabled in case both firewalls are installed
-			if($app->system->is_installed('ufw')) {
-				exec('ufw disable');
-			}
-			exec($conf['init_scripts'] . '/' . 'bastille-firewall restart 2>/dev/null');
-			if(@is_file('/etc/debian_version')) exec('update-rc.d bastille-firewall defaults');
-			if(@is_file('/sbin/insserv')) exec('insserv -d bastille-firewall');
-			$app->log('Restarting the firewall', LOGLEVEL_DEBUG);
-		} else {
-			exec($conf['init_scripts'] . '/' . 'bastille-firewall stop 2>/dev/null');
-			if(@is_file('/etc/debian_version')) exec('update-rc.d -f bastille-firewall remove');
-			if(@is_file('/sbin/insserv')) exec('insserv -r -f bastille-firewall');
-			$app->log('Stopping the firewall', LOGLEVEL_DEBUG);
-		}
-
-
-	}
-
-	private function bastille_delete($event_name, $data) {
-		global $app, $conf;
-
-		exec($conf['init_scripts'] . '/' . 'bastille-firewall stop 2>/dev/null');
-		if(@is_file('/etc/debian_version')) exec('update-rc.d -f bastille-firewall remove');
-		if(@is_file('/sbin/insserv')) exec('insserv -r -f bastille-firewall');
-		$app->log('Stopping the firewall', LOGLEVEL_DEBUG);
-
 	}
 
 

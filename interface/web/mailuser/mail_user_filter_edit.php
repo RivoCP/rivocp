@@ -89,14 +89,6 @@ class page_action extends tform_actions {
 			$app->tform->errorMessage .= $app->tform->lng('searchterm_regex_error').'<br>';
 		}
 
-		//* maildrop servers have no regular expression rules
-		if(isset($this->dataRecord['op']) && $this->dataRecord['op'] == 'regex') {
-			$app->uses('getconf');
-			$mail_config = $app->getconf->get_server_config($app->functions->intval($mailuser['server_id']), 'mail');
-			if($mail_config['mail_filter_syntax'] != 'sieve') $app->tform->errorMessage .= $app->tform->lng('searchterm_regex_maildrop_error').'<br>';
-		}
-
-
 		// Check the client limits if the email address is assigned to a client
 		if($_SESSION["s"]["user"]["default_group"] > 0) { // if user is not admin
 			// Get the limits of the client

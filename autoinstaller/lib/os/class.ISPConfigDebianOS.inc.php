@@ -223,7 +223,6 @@ class ISPConfigDebianOS extends ISPConfigBaseOS {
 			);
 		} elseif($section === 'stats') {
 			$packages = array(
-				'webalizer',
 				'awstats',
 				'goaccess'
 			);
@@ -1913,11 +1912,6 @@ SCRIPTWHITELIST=/usr/bin/lwp-request';
 			}
 		}
 
-		$mailman_password = '';
-		if(ISPConfig::shallInstall('mailman')) {
-			$mailman_password = $this->installMailman($host_name);
-		}
-
 		$packages = array(
 			'haveged',
 			'geoip-database',
@@ -2166,9 +2160,7 @@ SCRIPTWHITELIST=/usr/bin/lwp-request';
 	svc_detect_change_mail_server=yes
 	svc_detect_change_web_server=yes
 	svc_detect_change_dns_server=yes
-	svc_detect_change_xmpp_server=yes
 	svc_detect_change_firewall_server=yes
-	svc_detect_change_vserver_server=yes
 	svc_detect_change_db_server=yes';
 			if(!ISPConfig::shallInstall('local-dns')) {
 				$autoinstall = str_replace("configure_dns=y", "configure_dns=n", $autoinstall);
@@ -2363,9 +2355,6 @@ SCRIPTWHITELIST=/usr/bin/lwp-request';
 
 		ISPConfigLog::info('Installation ready.', true);
 
-		if(ISPConfig::shallInstall('mailman') && $mailman_password != '') {
-			ISPConfigLog::info('Your Mailman password is: ' . $mailman_password, true);
-		}
 		if(ISPConfig::wantsMonit() && $monit_password != '') {
 			ISPConfigLog::info('Your Monit password is: ' . $monit_password, true);
 		}

@@ -241,20 +241,6 @@ class mail_mail_domain_plugin {
 				}
 			}
 
-			//* Update the mailinglist
-			$mailinglists = $app->db->queryAllRecords("SELECT * FROM mail_mailinglist WHERE domain = ? AND server_id = ?", $old_domain, $server_id);
-			if(is_array($mailinglists)) {
-				foreach($mailinglists as $rec) {
-					$update_data = array(
-						'sys_userid' => $client_user_id,
-						'sys_groupid' => $sys_groupid,
-						'domain' => $domain,
-						'email' => preg_replace($address_re, '@' . $domain, $rec['email']),
-					);
-					$app->db->datalogUpdate('mail_mailinglist', $update_data, 'mailinglist_id', $rec['mailinglist_id']);
-				}
-			}
-
 			//* Update the mailget records
 			$mail_gets = $app->db->queryAllRecords("SELECT mailget_id, destination FROM mail_get WHERE destination LIKE ? AND server_id = ?", "%@" . $old_domain, $server_id);
 			if(is_array($mail_gets)) {

@@ -68,12 +68,6 @@ class tools_mail {
 			}
 			$app->db->datalogDelete('spamfilter_users', 'id', $rec['id']);
 		}
-
-		// the mailing lists of this domain
-		$records = $app->db->queryAllRecords("SELECT mailinglist_id FROM mail_mailinglist WHERE domain = ? AND server_id = ?", $name, $server_id);
-		foreach($records as $rec) {
-			$app->db->datalogDelete('mail_mailinglist', 'mailinglist_id', $rec['mailinglist_id']);
-		}
 	}
 
 	//* $mailuser: the mail_user record that is about to be deleted

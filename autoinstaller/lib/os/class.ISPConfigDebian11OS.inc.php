@@ -32,25 +32,6 @@ class ISPConfigDebian11OS extends ISPConfigDebian10OS {
 			if(ISPConfig::shallInstall('jailkit')) {
 				$packages[] = 'jailkit';
 			}
-		} elseif($section === 'stats') {
-			// prepare paths
-			ISPConfigLog::info('Symlinking webalizer to use awffull.');
-			if(!is_dir('/etc/webalizer')) {
-				mkdir('/etc/webalizer', 0755);
-				chmod('/etc/webalizer', 0755);
-			}
-			if(!is_link('/etc/webalizer/webalizer.conf') && !is_file('/etc/webalizer/webalizer.conf')) {
-				symlink('/etc/awffull/awffull.conf', '/etc/webalizer/webalizer.conf');
-			}
-			if(!is_link('/usr/bin/webalizer') && !is_file('/usr/bin/webalizer')) {
-				symlink('/usr/bin/awffull', '/usr/bin/webalizer');
-			}
-
-			$key = array_search('webalizer', $packages, true);
-			if($key !== false) {
-				unset($packages[$key]);
-			}
-			$packages[] = 'awffull';
 		}
 
 		return $packages;

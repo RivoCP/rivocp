@@ -44,7 +44,7 @@ class system {
 		// simple query cache
 		if($this->server_count === null) {
 			$this->server_count = $app->db->queryOneRecord("SELECT SUM(mail_server) as mail, SUM(web_server) AS web, SUM(dns_server) AS dns, SUM(file_server) AS file,
-				SUM(db_server) AS db, SUM(vserver_server) AS vserver, SUM(proxy_server) AS proxy, SUM(firewall_server) AS firewall, SUM(xmpp_server) AS xmpp
+				SUM(db_server) AS db, SUM(proxy_server) AS proxy, SUM(firewall_server) AS firewall
 				FROM `server` WHERE mirror_server_id = 0");
 		}
 		// Check if we have the service enabled.

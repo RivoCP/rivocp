@@ -111,7 +111,6 @@ class validate_client {
 					'dns_servers' => array('dns_soa', 'dns_slave'),
 					'db_servers' => array('web_database'),
 					'mail_servers' => array('mail_domain'),
-					'xmpp_servers' => array('xmpp_domain'),
 				);
 
 				//* records owned by the group of the client on a server that is not selected any more

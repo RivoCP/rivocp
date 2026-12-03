@@ -382,40 +382,14 @@ if($install_mode == 'standard' || strtolower($inst->simple_query('Configure Mail
 	}
 
 	if($conf['services']['mail']) {
-		//* Configure Mailman
-		$force = @($conf['mailman']['installed']) ? true : $inst->force_configure_app('Mailman', ($install_mode == 'expert'));
-		if($force) {
-			swriteln('Configuring Mailman');
-			$inst->configure_mailman();
-		}
-
-		//* Check for Dovecot and Courier
-		if(!$conf['dovecot']['installed'] && !$conf['courier']['installed']) {
+		//* Check for Dovecot
+		if(!$conf['dovecot']['installed']) {
 			$conf['dovecot']['installed'] = $inst->force_configure_app('Dovecot', ($install_mode == 'expert'));
-			$conf['courier']['installed'] = $inst->force_configure_app('Courier', ($install_mode == 'expert'));
-		}
-		//* Configure Mailserver - Dovecot or Courier
-		if($conf['dovecot']['installed'] && $conf['courier']['installed']) {
-			$mail_server_to_use = $inst->simple_query('Dovecot and Courier detected. Select server to use with ISPConfig:', array('dovecot', 'courier'), 'dovecot','mail_server');
-			if($mail_server_to_use == 'dovecot'){
-				$conf['courier']['installed'] = false;
-			} else {
-				$conf['dovecot']['installed'] = false;
-			}
 		}
 		//* Configure Dovecot
 		if($conf['dovecot']['installed']) {
 			swriteln('Configuring Dovecot');
 			$inst->configure_dovecot();
-		}
-		//* Configure Courier
-		if($conf['courier']['installed']) {
-			swriteln('Configuring Courier');
-			$inst->configure_courier();
-			swriteln('Configuring SASL');
-			$inst->configure_saslauthd();
-			swriteln('Configuring PAM');
-			$inst->configure_pam();
 		}
 
 		//* Configure Spamasassin
@@ -544,25 +518,12 @@ if($conf['apparmor']['installed']){
 }
 
 if($install_mode == 'standard' || strtolower($inst->simple_query('Configure Firewall Server', array('y', 'n'), 'y','configure_firewall')) == 'y') {
-	//* Check for Firewall
+	//* Check for UFW Firewall
 	if(!isset($conf['ufw']['installed'])) {
 		$conf['ufw']['installed'] = false;
 	}
-	if(!isset($conf['firewall']['installed'])) {
-		$conf['firewall']['installed'] = false;
-	}
-	if(!$conf['ufw']['installed'] && !$conf['firewall']['installed']) {
+	if(!$conf['ufw']['installed']) {
 		$conf['ufw']['installed'] = $inst->force_configure_app('Ubuntu Firewall', ($install_mode == 'expert'));
-		$conf['firewall']['installed'] = $inst->force_configure_app('Bastille Firewall', ($install_mode == 'expert'));
-	}
-	//* Configure Firewall - Ubuntu or Bastille
-	if($conf['ufw']['installed'] && $conf['firewall']['installed']) {
-		$firewall_to_use = $inst->simple_query('Ubuntu and Bastille Firewall detected. Select firewall to use with ISPConfig:', array('bastille', 'ubuntu'), 'bastille','firewall_server');
-		if($firewall_to_use == 'bastille'){
-			$conf['ufw']['installed'] = false;
-		} else {
-			$conf['firewall']['installed'] = false;
-		}
 	}
 	//* Configure Ubuntu Firewall
 	if($conf['ufw']['installed']){
@@ -570,21 +531,6 @@ if($install_mode == 'standard' || strtolower($inst->simple_query('Configure Fire
 		$inst->configure_ufw_firewall();
 		$conf['services']['firewall'] = true;
 	}
-	//* Configure Bastille Firewall
-	if($conf['firewall']['installed']){
-		swriteln('Configuring Bastille Firewall');
-		$inst->configure_bastille_firewall();
-		$conf['services']['firewall'] = true;
-		$conf['bastille']['installed'] = true;
-	}
-}
-
-//* Configure XMPP
-$force = @($conf['xmpp']['installed']) ? true : $inst->force_configure_app('Metronome XMPP Server', ($install_mode == 'expert'));
-if($force) {
-	swriteln('Configuring Metronome XMPP Server');
-	$inst->configure_xmpp();
-	$conf['services']['xmpp'] = true;
 }
 
 //* Configure Fail2ban
@@ -676,7 +622,7 @@ $inst->detect_ips();
 //* Enable the configured services at boot, EL packages are not enabled by default
 if($dist['baseid'] == 'fedora' && is_executable('/usr/bin/systemctl')) {
 	$enable_units = array();
-	foreach(array('mysql', 'postfix', 'saslauthd', 'amavis', 'rspamd', 'dovecot', 'mailman', 'apache', 'nginx', 'pureftpd', 'mydns', 'powerdns', 'bind', 'ufw', 'xmpp') as $service) {
+	foreach(array('mysql', 'postfix', 'saslauthd', 'amavis', 'rspamd', 'dovecot', 'apache', 'nginx', 'pureftpd', 'mydns', 'powerdns', 'bind', 'ufw') as $service) {
 		if(!empty($conf[$service]['installed']) && !empty($conf[$service]['init_script'])) $enable_units[] = $conf[$service]['init_script'];
 	}
 	if(!empty($conf['clamav']['installed']) && !empty($conf['amavis']['installed']) && !empty($conf['clamav']['init_script'])) $enable_units[] = $conf['clamav']['init_script'];
@@ -694,15 +640,7 @@ if($conf['saslauthd']['installed'] == true && isset($conf['saslauthd']['init_scr
 if($conf['amavis']['installed'] == true && isset($conf['amavis']['init_script']) && $conf['amavis']['init_script'] != '') system($inst->getinitcommand($conf['amavis']['init_script'], 'restart'));
 if($conf['rspamd']['installed'] == true && isset($conf['rspamd']['init_script']) && $conf['rspamd']['init_script'] != '') system($inst->getinitcommand($conf['rspamd']['init_script'], 'restart'));
 if($conf['clamav']['installed'] == true && isset($conf['clamav']['init_script']) && $conf['clamav']['init_script'] != '' && $conf['amavis']['installed'] == true) system($inst->getinitcommand($conf['clamav']['init_script'], 'restart'));
-if($conf['courier']['installed'] == true){
-	if($conf['courier']['courier-authdaemon'] != '') system($inst->getinitcommand($conf['courier']['courier-authdaemon'], 'restart'));
-	if($conf['courier']['courier-imap'] != '') system($inst->getinitcommand($conf['courier']['courier-imap'], 'restart'));
-	if($conf['courier']['courier-imap-ssl'] != '') system($inst->getinitcommand($conf['courier']['courier-imap-ssl'], 'restart'));
-	if($conf['courier']['courier-pop'] != '') system($inst->getinitcommand($conf['courier']['courier-pop'], 'restart'));
-	if($conf['courier']['courier-pop-ssl'] != '') system($inst->getinitcommand($conf['courier']['courier-pop-ssl'], 'restart'));
-}
 if($conf['dovecot']['installed'] == true && isset($conf['dovecot']['init_script']) && $conf['dovecot']['init_script'] != '') system($inst->getinitcommand($conf['dovecot']['init_script'], 'restart'));
-if($conf['mailman']['installed'] == true && isset($conf['mailman']['init_script']) && $conf['mailman']['init_script'] != '') system('nohup '.$inst->getinitcommand($conf['mailman']['init_script'], 'restart').' >/dev/null 2>&1 &');
 if($conf['apache']['installed'] == true && isset($conf['apache']['init_script']) && $conf['apache']['init_script'] != '') system($inst->getinitcommand($conf['apache']['init_script'], 'restart'));
 //* Reload is enough for nginx
 if($conf['nginx']['installed'] == true){
@@ -716,7 +654,6 @@ if($conf['bind']['installed'] == true && isset($conf['bind']['init_script']) && 
 //if($conf['squid']['installed'] == true && isset($conf['squid']['init_script']) && $conf['squid']['init_script'] != '' && is_file($conf['init_scripts'].'/'.$conf['squid']['init_script']))     system($conf['init_scripts'].'/'.$conf['squid']['init_script'].' restart > /dev/null 2>&1');
 if($conf['nginx']['installed'] == true && isset($conf['nginx']['init_script']) && $conf['nginx']['init_script'] != '') system($inst->getinitcommand($conf['nginx']['init_script'], 'restart').' > /dev/null 2>&1');
 if(isset($conf['ufw']['installed']) && $conf['ufw']['installed'] == true && isset($conf['ufw']['init_script']) && $conf['ufw']['init_script'] != '') system($inst->getinitcommand($conf['ufw']['init_script'], 'restart').' > /dev/null 2>&1');
-if(isset($conf['xmpp']['installed']) && $conf['xmpp']['installed'] == true && isset($conf['xmpp']['init_script']) && $conf['xmpp']['init_script'] != '') system($inst->getinitcommand($conf['xmpp']['init_script'], 'restart').' > /dev/null 2>&1');
 
 
 $inst->create_mount_script();

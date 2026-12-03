@@ -64,7 +64,6 @@ class page_action extends tform_actions {
 		'mail_content_filter' => '', 
 		'mail_forwarding' => '', 
 		'mail_get' => '', 
-		'mail_mailinglist' => 'listname',
 		'mail_user' => 'email', 
 		'mail_user_filter' => '', 
 		'mail_domain' => 'domain',
