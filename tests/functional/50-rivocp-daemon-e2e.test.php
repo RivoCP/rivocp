@@ -99,3 +99,55 @@ test('server.sh daemon executes RivoCP-formatted sys_datalog entries for Mail & 
 
 	$t->assertTrue(is_dir($maildir), "server.sh provisioned Maildir {$maildir} from RivoCP sys_datalog");
 });
+
+test('server.sh daemon executes RivoCP-formatted sys_datalog entries for DNS (BIND9)', function (TestContext $t) {
+	$domain = $t->uid('rivodns') . '.test';
+	$origin = $domain . '.';
+	$serial = (int) (date('Ymd') . '01');
+	$now = time();
+
+	$t->sql(
+		"INSERT INTO dns_soa (sys_userid, sys_groupid, sys_perm_user, sys_perm_group, sys_perm_other, server_id, origin, ns, mbox, serial, refresh, retry, expire, minimum, ttl, active) VALUES (1, 1, 'riud', 'riud', '', 1, ?, ?, ?, ?, 7200, 540, 604800, 3600, 3600, 'Y')",
+		$origin,
+		'ns1.' . $origin,
+		'dns.' . $origin,
+		$serial
+	);
+	$zoneId = (int) $t->sqlValue('SELECT id FROM dns_soa WHERE origin = ?', $origin);
+	$t->assertTrue($zoneId > 0, 'dns_soa inserted');
+
+	$t->sql(
+		"INSERT INTO dns_rr (sys_userid, sys_groupid, sys_perm_user, sys_perm_group, sys_perm_other, server_id, zone, name, type, data, aux, ttl, active) VALUES (1, 1, 'riud', 'riud', '', 1, ?, ?, 'NS', ?, 0, 3600, 'Y')",
+		$zoneId,
+		$origin,
+		'ns1.' . $origin
+	);
+	$t->sql(
+		"INSERT INTO dns_rr (sys_userid, sys_groupid, sys_perm_user, sys_perm_group, sys_perm_other, server_id, zone, name, type, data, aux, ttl, active) VALUES (1, 1, 'riud', 'riud', '', 1, ?, ?, 'A', '192.0.2.99', 0, 3600, 'Y')",
+		$zoneId,
+		'ns1.' . $origin
+	);
+	$t->sql(
+		"INSERT INTO dns_rr (sys_userid, sys_groupid, sys_perm_user, sys_perm_group, sys_perm_other, server_id, zone, name, type, data, aux, ttl, active) VALUES (1, 1, 'riud', 'riud', '', 1, ?, ?, 'A', '192.0.2.99', 0, 3600, 'Y')",
+		$zoneId,
+		$origin
+	);
+
+	$soaRow = array('id' => $zoneId, 'server_id' => 1, 'origin' => $origin, 'ns' => 'ns1.' . $origin, 'mbox' => 'dns.' . $origin, 'serial' => $serial, 'refresh' => 7200, 'retry' => 540, 'expire' => 604800, 'minimum' => 3600, 'ttl' => 3600, 'active' => 'Y');
+	$t->sql(
+		"INSERT INTO sys_datalog (server_id, dbtable, dbidx, action, tstamp, user, data, status, error, session_id) VALUES (1, 'dns_soa', ?, 'i', ?, 'admin', ?, 'pending', '', '')",
+		'id:' . $zoneId,
+		$now,
+		serialize(array('new' => $soaRow, 'old' => array()))
+	);
+
+	$t->cleanup(function () use ($t, $zoneId, $domain) {
+		$t->sql('DELETE FROM dns_rr WHERE zone = ?', $zoneId);
+		$t->sql('DELETE FROM dns_soa WHERE id = ?', $zoneId);
+		$t->sh('rm -f ' . escapeshellarg('/etc/bind/pri.' . $domain) . ' ' . escapeshellarg('/etc/bind/pri.' . $domain . '.err'));
+	});
+
+	$t->processDatalog();
+
+	$t->assertTrue(is_file('/etc/bind/pri.' . $domain), "server.sh wrote BIND9 zone file /etc/bind/pri.{$domain}");
+});
