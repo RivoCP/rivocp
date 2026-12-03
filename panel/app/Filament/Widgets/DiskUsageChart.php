@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Filament\Widgets;
+
+use App\Services\MonitorDataService;
+use Filament\Widgets\ChartWidget;
+
+class DiskUsageChart extends ChartWidget
+{
+    protected static ?int $sort = 4;
+
+    protected ?string $heading = 'Storage & Mount Usage (%)';
+
+    protected ?string $description = 'Live filesystem utilization from server monitor';
+
+    protected ?string $pollingInterval = '60s';
+
+    protected ?string $maxHeight = '240px';
+
+    protected function getType(): string
+    {
+        return 'bar';
+    }
+
+    protected function getData(): array
+    {
+        $disks = app(MonitorDataService::class)->diskSummary();
+
+        $labels = [];
+        $values = [];
+        $colors = [];
+
+        foreach ($disks as $disk) {
+            $labels[] = "{$disk['mount']} ({$disk['used']} / {$disk['size']})";
+            $pct = $disk['percent'];
+            $values[] = $pct;
+
+            if ($pct >= 85) {
+                $colors[] = '#ef4444';
+            } elseif ($pct >= 70) {
+                $colors[] = '#f59e0b';
+            } else {
+                $colors[] = '#0ea5e9';
+            }
+        }
+
+        return [
+            'datasets' => [
+                [
+                    'label' => 'Used %',
+                    'data' => $values,
+                    'backgroundColor' => $colors,
+                    'borderRadius' => 6,
+                    'barThickness' => 18,
+                ],
+            ],
+            'labels' => $labels,
+        ];
+    }
+
+    protected function getOptions(): array
+    {
+        return [
+            'indexAxis' => 'y',
+            'scales' => [
+                'x' => [
+                    'min' => 0,
+                    'max' => 100,
+                ],
+            ],
+            'plugins' => [
+                'legend' => [
+                    'display' => false,
+                ],
+            ],
+        ];
+    }
+}
