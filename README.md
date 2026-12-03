@@ -65,9 +65,10 @@ This fork continuously strips obsolete, unmaintained subsystems to keep the code
 | **2** | XMPP / Metronome, Mailman 2, Courier-IMAP & Maildrop, Bastille Firewall, Webalizer / AWffull | 260 | −13,371 |
 | **3** | Amavis / Amavisd-new (standardized on Rspamd) | 14 | −3,008 |
 | **4** | EOL Distros (Debian 4–11, Ubuntu 16–20, CentOS 5/7, Fedora 9/32/33, OpenSUSE 11, Gentoo) & MyDNS | 41 | −10,865 |
-| **Total (Gesamt)** | **15 legacy subsystems / EOL distros removed (~14.1% of legacy core)** | **921** | **−71,740** |
+| **5** | Legacy SOAP/JSON Remote API (`interface/web/remote/`, `remoting*.inc.php`, `remote.d/`, `remoting_client/`, `importer.inc.php`) — replaced by RivoCP OpenAPI 3.1 | 849 | −32,990 |
+| **Total (Gesamt)** | **16 legacy subsystems / EOL distros removed (~20.6% of legacy core)** | **1,770** | **−104,730** |
 
-> **Current Core Footprint:** `8,006` files / `~437,043` lines remaining (down from `~508,783` lines before cleanup).
+> **Current Core Footprint:** `7,157` files / `~404,053` lines remaining (down from `~508,783` lines before cleanup).
 
 ---
 

@@ -2,10 +2,17 @@
 
 use Illuminate\Support\Facades\Route;
 use RivoCP\Web\Http\Controllers\Api\V1\WebDomainController;
+use RivoCP\Web\Http\Controllers\Api\V1\WebResourcesController;
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::get('domains', [WebDomainController::class, 'index'])->name('domains.index');
     Route::post('domains', [WebDomainController::class, 'store'])->name('domains.store');
     Route::get('domains/{id}', [WebDomainController::class, 'show'])->name('domains.show');
     Route::delete('domains/{id}', [WebDomainController::class, 'destroy'])->name('domains.destroy');
+
+    Route::get('shell-users', [WebResourcesController::class, 'shellUsers'])->name('shell-users.index');
+    Route::post('shell-users', [WebResourcesController::class, 'storeShellUser'])->name('shell-users.store');
+
+    Route::get('cron-jobs', [WebResourcesController::class, 'cronJobs'])->name('cron-jobs.index');
+    Route::post('cron-jobs', [WebResourcesController::class, 'storeCronJob'])->name('cron-jobs.store');
 });

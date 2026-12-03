@@ -4,7 +4,9 @@ namespace RivoCP\Mail\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\MailDomain;
+use App\Models\MailForwarding;
 use App\Models\MailUser;
+use App\Models\SpamfilterPolicy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -66,5 +68,45 @@ class MailController extends Controller
         $user = MailUser::create($validated);
 
         return response()->json(['data' => $user->makeHidden(['password'])], 201);
+    }
+
+    /**
+     * Delete a mail domain.
+     */
+    public function destroyDomain(int $id): JsonResponse
+    {
+        MailDomain::query()->where('domain_id', $id)->firstOrFail()->delete();
+
+        return response()->json(['deleted' => true]);
+    }
+
+    /**
+     * Delete a mailbox.
+     */
+    public function destroyUser(int $id): JsonResponse
+    {
+        MailUser::query()->where('mailuser_id', $id)->firstOrFail()->delete();
+
+        return response()->json(['deleted' => true]);
+    }
+
+    /**
+     * List email aliases & forwardings.
+     */
+    public function forwardings(): JsonResponse
+    {
+        return response()->json([
+            'data' => MailForwarding::query()->orderBy('source')->get(),
+        ]);
+    }
+
+    /**
+     * List Rspamd spamfilter policies.
+     */
+    public function spamfilterPolicies(): JsonResponse
+    {
+        return response()->json([
+            'data' => SpamfilterPolicy::query()->orderBy('policy_name')->get(),
+        ]);
     }
 }

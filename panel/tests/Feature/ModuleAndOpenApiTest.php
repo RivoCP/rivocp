@@ -78,12 +78,20 @@ class ModuleAndOpenApiTest extends TestCase
         // Verify Scramble OpenAPI 3.1 JSON spec generation
         $spec = $this->get('/docs/api.json')->assertOk()->json();
         $this->assertSame('RivoCP OpenAPI', $spec['info']['title']);
+        $this->assertArrayHasKey('/v1/auth/token', $spec['paths']);
+        $this->assertArrayHasKey('/v1/auth/me', $spec['paths']);
+        $this->assertArrayHasKey('/v1/clients', $spec['paths']);
+        $this->assertArrayHasKey('/v1/monitor/datalog', $spec['paths']);
         $this->assertArrayHasKey('/v1/modules', $spec['paths']);
         $this->assertArrayHasKey('/v1/servers', $spec['paths']);
         $this->assertArrayHasKey('/v1/web/domains', $spec['paths']);
+        $this->assertArrayHasKey('/v1/web/shell-users', $spec['paths']);
+        $this->assertArrayHasKey('/v1/web/cron-jobs', $spec['paths']);
         $this->assertArrayHasKey('/v1/ftp/users', $spec['paths']);
         $this->assertArrayHasKey('/v1/database/databases', $spec['paths']);
         $this->assertArrayHasKey('/v1/mail/domains', $spec['paths']);
+        $this->assertArrayHasKey('/v1/mail/forwardings', $spec['paths']);
+        $this->assertArrayHasKey('/v1/mail/spamfilter-policies', $spec['paths']);
         $this->assertArrayHasKey('/v1/dns/zones', $spec['paths']);
     }
 }
