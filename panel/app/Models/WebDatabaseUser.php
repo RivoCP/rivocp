@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToIspconfigTenant;
 use App\Models\Concerns\RecordsDatalog;
 use Illuminate\Database\Eloquent\Model;
 
 class WebDatabaseUser extends Model
 {
+    use BelongsToIspconfigTenant;
     use RecordsDatalog;
 
     protected $table = 'web_database_user';

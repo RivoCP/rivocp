@@ -26,9 +26,23 @@ class ClientResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
+    public static function canAccess(): bool
+    {
+        $user = auth()->user();
+
+        return (bool) ($user?->isAdmin() || $user?->isReseller());
+    }
+
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->where('limit_client', 0);
+        $query = parent::getEloquentQuery()->where('limit_client', 0);
+        $user = auth()->user();
+
+        if ($user && ! $user->isAdmin()) {
+            $query->where('parent_client_id', (int) $user->client_id);
+        }
+
+        return $query;
     }
 
     public static function form(Schema $schema): Schema

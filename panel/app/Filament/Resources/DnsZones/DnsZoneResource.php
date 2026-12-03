@@ -5,6 +5,7 @@ namespace App\Filament\Resources\DnsZones;
 use App\Filament\Resources\DnsZones\Pages\CreateDnsZone;
 use App\Filament\Resources\DnsZones\Pages\EditDnsZone;
 use App\Filament\Resources\DnsZones\Pages\ListDnsZones;
+use App\Filament\Resources\DnsZones\RelationManagers\RecordsRelationManager;
 use App\Filament\Resources\DnsZones\Schemas\DnsZoneForm;
 use App\Filament\Resources\DnsZones\Tables\DnsZonesTable;
 use App\Models\DnsZone;
@@ -38,7 +39,7 @@ class DnsZoneResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            RecordsRelationManager::class,
         ];
     }
 

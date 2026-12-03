@@ -5,6 +5,8 @@ namespace App\Filament\Resources\WebDomains;
 use App\Filament\Resources\WebDomains\Pages\CreateWebDomain;
 use App\Filament\Resources\WebDomains\Pages\EditWebDomain;
 use App\Filament\Resources\WebDomains\Pages\ListWebDomains;
+use App\Filament\Resources\WebDomains\RelationManagers\DatabasesRelationManager;
+use App\Filament\Resources\WebDomains\RelationManagers\FtpUsersRelationManager;
 use App\Filament\Resources\WebDomains\Schemas\WebDomainForm;
 use App\Filament\Resources\WebDomains\Tables\WebDomainsTable;
 use App\Models\WebDomain;
@@ -40,7 +42,8 @@ class WebDomainResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            DatabasesRelationManager::class,
+            FtpUsersRelationManager::class,
         ];
     }
 
