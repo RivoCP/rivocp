@@ -7,12 +7,16 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "awcodes/filament-quick-create": "5.2",
         "dedoc/scramble": "^0.13.55",
         "filament/filament": "^5.12",
         "laravel/framework": "^13.17",
         "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.0",
-        "pragmarx/google2fa": "^9.1"
+        "pragmarx/google2fa": "^9.1",
+        "pxlrbt/filament-environment-indicator": "3.6",
+        "pxlrbt/filament-spotlight": "2.1",
+        "shuvroroy/filament-spatie-laravel-health": "3.5"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

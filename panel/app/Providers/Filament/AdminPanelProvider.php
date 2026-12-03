@@ -3,9 +3,13 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\Login;
+use App\Filament\Resources\SysDatalogs\SysDatalogResource;
+use App\Filament\Resources\SysLogs\SysLogResource;
 use App\Filament\Widgets\IspconfigStatsOverview;
 use App\Http\Middleware\SetUserLocale;
 use App\Services\ModuleRegistry;
+use App\Support\RivoLang;
+use Awcodes\QuickCreate\QuickCreatePlugin;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Navigation\NavigationGroup;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -23,6 +27,9 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
+use pxlrbt\FilamentEnvironmentIndicator\EnvironmentIndicatorPlugin;
+use pxlrbt\FilamentSpotlight\SpotlightPlugin;
+use ShuvroRoy\FilamentSpatieLaravelHealth\FilamentSpatieLaravelHealthPlugin;
 
 class AdminPanelProvider extends PanelProvider
 {
@@ -45,7 +52,29 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::USER_MENU_BEFORE,
                 fn () => view('filament.components.locale-switcher'),
             )
-            ->plugins(app(ModuleRegistry::class)->enabled()->values()->all())
+            ->plugins(array_merge(
+                app(ModuleRegistry::class)->enabled()->values()->all(),
+                [
+                    EnvironmentIndicatorPlugin::make()
+                        ->visible(fn (): bool => (bool) auth()->user()?->isAdmin())
+                        ->showGitBranch(false)
+                        ->showDebugModeWarning(false),
+                    QuickCreatePlugin::make()
+                        ->excludes([
+                            SysDatalogResource::class,
+                            SysLogResource::class,
+                        ])
+                        ->sortBy('label')
+                        ->keyBindings(['command+shift+a', 'ctrl+shift+a']),
+                    SpotlightPlugin::make(),
+                    FilamentSpatieLaravelHealthPlugin::make()
+                        ->authorize(fn (): bool => (bool) auth()->user()?->isAdmin())
+                        ->authorizeRunChecks(fn (): bool => (bool) auth()->user()?->isAdmin())
+                        ->navigationGroup(fn () => RivoLang::group('monitor'))
+                        ->navigationLabel('System Health')
+                        ->navigationSort(4),
+                ]
+            ))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([

@@ -14,6 +14,12 @@ use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Health\Checks\Checks\CacheCheck;
+use Spatie\Health\Checks\Checks\DatabaseCheck;
+use Spatie\Health\Checks\Checks\DebugModeCheck;
+use Spatie\Health\Checks\Checks\EnvironmentCheck;
+use Spatie\Health\Checks\Checks\UsedDiskSpaceCheck;
+use Spatie\Health\Facades\Health;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -40,6 +46,20 @@ class AppServiceProvider extends ServiceProvider
 
         // Module observers (Web, FTP, Database, Mail, DNS & future modules)
         $this->app->make(ModuleRegistry::class)->bootObservers();
+
+        // System Health Checks (Spatie Laravel Health + Filament Health Plugin)
+        $healthChecks = [
+            DatabaseCheck::new(),
+            CacheCheck::new(),
+            EnvironmentCheck::new()->expectEnvironment(app()->environment()),
+            DebugModeCheck::new()->expectedToBe((bool) config('app.debug')),
+        ];
+        if (PHP_OS_FAMILY !== 'Windows') {
+            $healthChecks[] = UsedDiskSpaceCheck::new()
+                ->warnWhenUsedSpaceIsAbovePercentage(75)
+                ->failWhenUsedSpaceIsAbovePercentage(90);
+        }
+        Health::checks($healthChecks);
 
         // OpenAPI 3.1 metadata, Bearer auth & least-privilege docs gate
         Gate::define('viewApiDocs', function (?IspconfigUser $user = null): bool {
