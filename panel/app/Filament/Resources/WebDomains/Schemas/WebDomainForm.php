@@ -9,6 +9,8 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 class WebDomainForm
@@ -26,6 +28,10 @@ class WebDomainForm
                                 ->label('Server')
                                 ->options(fn () => app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('web'))
                                 ->default(1)
+                                ->live()
+                                ->afterStateUpdated(function ($state, Set $set): void {
+                                    $set('server_php_id', 0);
+                                })
                                 ->required(),
                             TextInput::make('domain')
                                 ->label('Domain')
@@ -51,7 +57,18 @@ class WebDomainForm
                                 ->default('php-fpm'),
                             Select::make('server_php_id')
                                 ->label('PHP Version')
-                                ->options(fn () => [0 => 'System Default'] + ServerPhp::query()->where('active', 'y')->pluck('name', 'server_php_id')->all())
+                                ->options(function (Get $get): array {
+                                    $serverId = (int) ($get('server_id') ?: 1);
+                                    $versions = ServerPhp::query()
+                                        ->where('active', 'y')
+                                        ->where('server_id', $serverId)
+                                        ->orderBy('sortprio')
+                                        ->orderBy('name')
+                                        ->pluck('name', 'server_php_id')
+                                        ->all();
+
+                                    return [0 => 'System Default'] + $versions;
+                                })
                                 ->default(0),
                             TextInput::make('hd_quota')
                                 ->label('Harddisk Quota (MB, -1 = unlimited)')

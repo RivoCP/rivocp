@@ -129,6 +129,7 @@ class MultiServerClusterTest extends TestCase
             $table->string('system_user', 255)->nullable();
             $table->string('system_group', 255)->nullable();
             $table->string('php', 32)->default('php-fpm');
+            $table->integer('server_php_id')->default(0);
             $table->string('pm', 32)->default('ondemand');
             $table->integer('pm_max_children')->default(10);
             $table->integer('pm_process_idle_timeout')->default(10);

@@ -130,6 +130,20 @@ class WebSiteProfileResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('webDomain.domain')->label('Website')->searchable()->sortable(),
+                TextColumn::make('php_version')
+                    ->label('PHP')
+                    ->badge()
+                    ->getStateUsing(function (WebSiteProfile $record): string {
+                        $domain = $record->webDomain;
+                        if (! $domain || $domain->php === 'no') {
+                            return 'Disabled';
+                        }
+
+                        return (int) $domain->server_php_id === 0
+                            ? 'System Default'
+                            : ($domain->serverPhp?->name ?? ('PHP #' . $domain->server_php_id));
+                    })
+                    ->color(fn (string $state): string => $state === 'Disabled' ? 'gray' : 'success'),
                 TextColumn::make('web_stack')->label('Stack')->badge()->color(fn (?string $s) => match ($s) {
                     'nginx_apache_proxy' => 'success',
                     'app_proxy' => 'info',

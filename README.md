@@ -80,7 +80,8 @@ The AutoInstaller is integrated directly into [`autoinstaller/`](autoinstaller/R
 ```bash
 git clone https://github.com/gOOvER/ispconfig3.git /opt/ispconfig3-src
 cd /opt/ispconfig3-src/autoinstaller
-./ispc3-ai.sh --role=all --use-php=8.5
+./ispc3-ai.sh --role=all --use-php=8.2,8.3,8.4,8.5
+# Installed PHP-FPM versions are auto-discovered and registered automatically by the daemon & RivoCP UI (zero manual path entry)
 # Or dedicated multi-server nodes:
 # ./ispc3-ai.sh --role=master | --role=web | --role=ftp | --role=db | --role=mail | --role=dns
 ```

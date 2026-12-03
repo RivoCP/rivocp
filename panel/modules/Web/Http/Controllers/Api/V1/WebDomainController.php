@@ -20,7 +20,7 @@ class WebDomainController extends Controller
         $domains = WebDomain::query()
             ->where('type', 'vhost')
             ->orderBy('domain')
-            ->get(['domain_id', 'server_id', 'domain', 'document_root', 'system_user', 'php', 'ssl', 'active']);
+            ->get(['domain_id', 'server_id', 'domain', 'document_root', 'system_user', 'php', 'server_php_id', 'ssl', 'active']);
 
         return response()->json(['data' => $domains]);
     }
@@ -34,6 +34,7 @@ class WebDomainController extends Controller
             'server_id' => ['required', 'integer', 'min:1'],
             'domain' => ['required', 'string', 'max:255'],
             'php' => ['sometimes', 'string', 'in:no,php-fpm'],
+            'server_php_id' => ['sometimes', 'integer', 'min:0'],
             'ssl' => ['sometimes', 'string', 'in:y,n'],
             'ssl_letsencrypt' => ['sometimes', 'string', 'in:y,n'],
             'active' => ['sometimes', 'string', 'in:y,n'],
@@ -51,6 +52,27 @@ class WebDomainController extends Controller
     public function show(int $id): JsonResponse
     {
         $domain = WebDomain::query()->where('domain_id', $id)->firstOrFail();
+
+        return response()->json(['data' => $domain]);
+    }
+
+    /**
+     * Update a website (e.g. switch PHP-FPM version, SSL, or active status).
+     */
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $domain = WebDomain::query()->where('domain_id', $id)->firstOrFail();
+
+        $validated = $request->validate([
+            'php' => ['sometimes', 'string', 'in:no,php-fpm'],
+            'server_php_id' => ['sometimes', 'integer', 'min:0'],
+            'ssl' => ['sometimes', 'string', 'in:y,n'],
+            'ssl_letsencrypt' => ['sometimes', 'string', 'in:y,n'],
+            'active' => ['sometimes', 'string', 'in:y,n'],
+        ]);
+
+        $domain->fill($validated)->save();
+        $domain->refresh();
 
         return response()->json(['data' => $domain]);
     }

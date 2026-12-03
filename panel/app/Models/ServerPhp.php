@@ -16,4 +16,9 @@ class ServerPhp extends Model
     public $timestamps = false;
 
     protected $guarded = ['server_php_id'];
+
+    public function server()
+    {
+        return $this->belongsTo(Server::class, 'server_id', 'server_id');
+    }
 }

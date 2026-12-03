@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\WebDomains\Tables;
 
+use App\Models\ServerPhp;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -25,6 +26,24 @@ class WebDomainsTable
                     ->label('PHP Mode')
                     ->badge()
                     ->color('info'),
+                TextColumn::make('php_version_label')
+                    ->label('PHP Version')
+                    ->badge()
+                    ->getStateUsing(function ($record): string {
+                        if ($record->php === 'no') {
+                            return 'Disabled';
+                        }
+                        if ((int) $record->server_php_id === 0) {
+                            return 'System Default';
+                        }
+
+                        return $record->serverPhp?->name ?? ('PHP #' . $record->server_php_id);
+                    })
+                    ->color(fn (string $state): string => match ($state) {
+                        'Disabled' => 'gray',
+                        'System Default' => 'warning',
+                        default => 'success',
+                    }),
                 IconColumn::make('ssl')
                     ->label('SSL')
                     ->boolean()
@@ -50,6 +69,9 @@ class WebDomainsTable
                         'alias' => 'Alias',
                         'subdomain' => 'Subdomain',
                     ]),
+                SelectFilter::make('server_php_id')
+                    ->label('PHP Version')
+                    ->options(fn () => [0 => 'System Default'] + ServerPhp::query()->where('active', 'y')->orderBy('sortprio')->pluck('name', 'server_php_id')->all()),
                 SelectFilter::make('active')
                     ->options([
                         'y' => 'Active',

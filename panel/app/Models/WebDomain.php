@@ -18,6 +18,16 @@ class WebDomain extends Model
 
     protected $guarded = ['domain_id'];
 
+    public function serverPhp()
+    {
+        return $this->belongsTo(ServerPhp::class, 'server_php_id', 'server_php_id');
+    }
+
+    public function server()
+    {
+        return $this->belongsTo(Server::class, 'server_id', 'server_id');
+    }
+
     public function databases()
     {
         return $this->hasMany(WebDatabase::class, 'parent_domain_id', 'domain_id');
