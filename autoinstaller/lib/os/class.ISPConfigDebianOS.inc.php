@@ -2173,12 +2173,14 @@ SCRIPTWHITELIST=/usr/bin/lwp-request';
 			if(!ISPConfig::shallInstall('local-dns')) {
 				$autoinstall = str_replace("configure_dns=y", "configure_dns=n", $autoinstall);
 			}
-			$autoinstall_file = tempnam('/tmp', 'ispconfig_ai_');
-			if($autoinstall_file === false) {
+			$autoinstall_file = '/tmp/ispconfig_ai_' . bin2hex(random_bytes(12)) . '.ini';
+			$fp = @fopen($autoinstall_file, 'xb');
+			if($fp === false) {
 				throw new ISPConfigOSException('Could not create temporary autoinstall.ini file.');
 			}
 			chmod($autoinstall_file, 0600);
-			file_put_contents($autoinstall_file, $autoinstall);
+			fwrite($fp, $autoinstall);
+			fclose($fp);
 			$ai_argument = '--autoinstall=' . escapeshellarg($autoinstall_file);
 		} else {
 			$autoinstall_file = null;
