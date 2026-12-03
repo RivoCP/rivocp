@@ -4,6 +4,7 @@ namespace RivoCP\Ftp;
 
 use App\Contracts\RivoModule;
 use Filament\Panel;
+use RivoCP\Ftp\Filament\Resources\FileTransferAccountResource;
 
 class FtpModule implements RivoModule
 {
@@ -24,7 +25,7 @@ class FtpModule implements RivoModule
 
     public function description(): string
     {
-        return 'Dedicated FTP accounts & quotas (can run on dedicated file_server nodes or shared web_server nodes).';
+        return 'Pure-FTPd (FTPS TLS=2) & OpenSSH internal-sftp Chroot accounts on dedicated file_server or web_server nodes.';
     }
 
     public function version(): string
@@ -54,7 +55,9 @@ class FtpModule implements RivoModule
 
     public function register(Panel $panel): void
     {
-        //
+        $panel->resources([
+            FileTransferAccountResource::class,
+        ]);
     }
 
     public function boot(Panel $panel): void
