@@ -4,6 +4,7 @@ namespace RivoCP\Database;
 
 use App\Contracts\RivoModule;
 use Filament\Panel;
+use RivoCP\Database\Filament\Resources\DatabaseInstanceResource;
 
 class DatabaseModule implements RivoModule
 {
@@ -24,7 +25,7 @@ class DatabaseModule implements RivoModule
 
     public function description(): string
     {
-        return 'MariaDB, MySQL & PostgreSQL databases and database users on dedicated or shared db_server nodes.';
+        return 'MariaDB, MySQL, PostgreSQL, Valkey/Redis & MongoDB instances running side-by-side or on dedicated db_server nodes.';
     }
 
     public function version(): string
@@ -54,7 +55,9 @@ class DatabaseModule implements RivoModule
 
     public function register(Panel $panel): void
     {
-        //
+        $panel->resources([
+            DatabaseInstanceResource::class,
+        ]);
     }
 
     public function boot(Panel $panel): void

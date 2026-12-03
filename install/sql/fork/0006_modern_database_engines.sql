@@ -1,0 +1,31 @@
+-- RivoCP Fork Migration 0006: Multi-Engine Database Instances (MariaDB/MySQL, PostgreSQL, Valkey/Redis, MongoDB)
+
+CREATE TABLE IF NOT EXISTS `rivo_database_instances` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `sys_userid` int(11) unsigned NOT NULL DEFAULT 1,
+  `sys_groupid` int(11) unsigned NOT NULL DEFAULT 1,
+  `sys_perm_user` varchar(5) NOT NULL DEFAULT 'riud',
+  `sys_perm_group` varchar(5) NOT NULL DEFAULT 'riud',
+  `sys_perm_other` varchar(5) NOT NULL DEFAULT '',
+  `server_id` int(11) unsigned NOT NULL DEFAULT 1,
+  `parent_domain_id` int(11) unsigned NOT NULL DEFAULT 0,
+  `engine` varchar(32) NOT NULL DEFAULT 'mariadb',
+  `name` varchar(128) NOT NULL,
+  `username` varchar(128) NOT NULL,
+  `password_hash` varchar(255) NOT NULL DEFAULT '',
+  `port` int(11) unsigned NOT NULL DEFAULT 3306,
+  `certificate_id` int(11) unsigned DEFAULT NULL,
+  `require_tls` enum('y','n') NOT NULL DEFAULT 'n',
+  `remote_access` enum('y','n') NOT NULL DEFAULT 'n',
+  `remote_ips` text DEFAULT NULL,
+  `memory_limit_mb` int(11) unsigned NOT NULL DEFAULT 256,
+  `eviction_policy` varchar(32) NOT NULL DEFAULT 'allkeys-lru',
+  `pg_extensions` varchar(255) DEFAULT NULL,
+  `mongo_role` varchar(32) NOT NULL DEFAULT 'readWrite',
+  `backup_enabled` enum('y','n') NOT NULL DEFAULT 'y',
+  `active` enum('y','n') NOT NULL DEFAULT 'y',
+  PRIMARY KEY (`id`),
+  KEY `idx_rivo_db_engine` (`engine`),
+  KEY `idx_rivo_db_server` (`server_id`),
+  KEY `idx_rivo_db_group` (`sys_groupid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
