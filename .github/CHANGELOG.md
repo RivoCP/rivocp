@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Added next-generation **RivoCP** (**Laravel 13 + Filament 5**) control panel in `panel/` (PHP 8.5) with native `sys_user` authentication (`IspconfigUserProvider` supporting ISPConfig `crypt()` & bcrypt/argon2 hashes), `DatalogService` bridge into `sys_datalog`, live dashboard stats widget, and configured Filament resources (`Client`, `WebDomain`, `MailDomain`, `DnsZone`, `Server`) verified live against Docker `dbispconfig`.
+- Added next-generation **RivoCP** (**Laravel 13 + Filament 5**) control panel in `panel/` (PHP 8.5) with native `sys_user` authentication (`IspconfigUserProvider` supporting ISPConfig `crypt()` & bcrypt/argon2 hashes), automatic `RecordsDatalog` Eloquent-to-`sys_datalog` write bridge (+ PHPUnit test suite), live dashboard stats widget, and configured Filament resources (`Client`, `WebDomain`, `MailDomain`, `DnsZone`, `Server`) verified live against Docker `dbispconfig`.
 - Integrated the AutoInstaller directly into `autoinstaller/` (monorepo) for bare-metal/VM Debian (11–13) and Ubuntu (22.04–26.04) installations with automatic `--channel=local` support (plus GitHub `stable` SHA-256 and `dev` channels).
 - Collision-free fork database migration runner (`install/lib/fork_migrations.inc.php`, `install/sql/fork/`, `sys_fork_migrations` table) executed automatically during fresh installs and updates without colliding with upstream `upd_XXXX.sql`.
 - Configurable fork update settings (`$conf['fork_github_repo']`, `$conf['fork_version_url']`, `$conf['fork_github_token']`) in `install/tpl/config.inc.php.master` (overrideable via `config.inc.local.php`).
