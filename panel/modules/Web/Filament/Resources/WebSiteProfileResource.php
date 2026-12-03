@@ -5,8 +5,10 @@ namespace RivoCP\Web\Filament\Resources;
 use App\Models\WebDomain;
 use App\Support\RivoLang;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -21,6 +23,7 @@ use RivoCP\Web\Filament\Resources\Pages\CreateWebSiteProfile;
 use RivoCP\Web\Filament\Resources\Pages\EditWebSiteProfile;
 use RivoCP\Web\Filament\Resources\Pages\ListWebSiteProfiles;
 use RivoCP\Web\Models\WebSiteProfile;
+use RivoCP\Web\Services\WebVhostConfigGenerator;
 
 class WebSiteProfileResource extends Resource
 {
@@ -139,6 +142,36 @@ class WebSiteProfileResource extends Resource
                 IconColumn::make('static_cache_enabled')->label('Static Cache')->boolean()->getStateUsing(fn ($r) => $r->static_cache_enabled === 'y'),
             ])
             ->recordActions([
+                Action::make('preview_vhost')
+                    ->label('Preview Vhost')
+                    ->icon(Heroicon::OutlinedCodeBracket)
+                    ->color('info')
+                    ->modalHeading('Generated Vhost Configuration')
+                    ->modalSubmitAction(false)
+                    ->form(function (WebSiteProfile $record): array {
+                        $domain = $record->webDomain;
+                        if (! $domain) {
+                            return [];
+                        }
+                        $generated = app(WebVhostConfigGenerator::class)->generate($domain, $record, $record->certificate);
+                        $fields = [];
+                        if (! empty($generated['nginx_config'])) {
+                            $fields[] = Textarea::make('nginx_config')
+                                ->label('NGINX Config (HTTP/2 + HTTP/3 QUIC)')
+                                ->default($generated['nginx_config'])
+                                ->rows(14)
+                                ->disabled();
+                        }
+                        if (! empty($generated['apache_config'])) {
+                            $fields[] = Textarea::make('apache_config')
+                                ->label('Apache2 Backend Config')
+                                ->default($generated['apache_config'])
+                                ->rows(10)
+                                ->disabled();
+                        }
+
+                        return $fields;
+                    }),
                 EditAction::make(),
             ]);
     }

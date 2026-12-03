@@ -6,6 +6,8 @@ use App\Contracts\RivoModule;
 use App\Models\MailUser;
 use App\Observers\MailUserObserver;
 use Filament\Panel;
+use RivoCP\Mail\Filament\Resources\MailAppPasswordResource;
+use RivoCP\Mail\Filament\Resources\MailDomainSecurityResource;
 
 class MailModule implements RivoModule
 {
@@ -56,7 +58,10 @@ class MailModule implements RivoModule
 
     public function register(Panel $panel): void
     {
-        //
+        $panel->resources([
+            MailDomainSecurityResource::class,
+            MailAppPasswordResource::class,
+        ]);
     }
 
     public function boot(Panel $panel): void

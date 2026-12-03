@@ -9,6 +9,7 @@ use App\Observers\DnsRecordObserver;
 use App\Observers\DnsZoneObserver;
 use Filament\Panel;
 use RivoCP\Dns\Filament\Resources\DnsProviderResource;
+use RivoCP\Dns\Filament\Resources\DnsZoneBindingResource;
 
 class DnsModule implements RivoModule
 {
@@ -62,6 +63,7 @@ class DnsModule implements RivoModule
     {
         $panel->resources([
             DnsProviderResource::class,
+            DnsZoneBindingResource::class,
         ]);
     }
 

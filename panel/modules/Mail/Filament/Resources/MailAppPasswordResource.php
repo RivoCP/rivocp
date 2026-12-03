@@ -1,0 +1,88 @@
+<?php
+
+namespace RivoCP\Mail\Filament\Resources;
+
+use App\Models\MailUser;
+use App\Support\RivoLang;
+use BackedEnum;
+use Filament\Actions\DeleteAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use RivoCP\Mail\Filament\Resources\Pages\CreateMailAppPassword;
+use RivoCP\Mail\Filament\Resources\Pages\ListMailAppPasswords;
+use RivoCP\Mail\Models\MailAppPassword;
+
+class MailAppPasswordResource extends Resource
+{
+    protected static ?string $model = MailAppPassword::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
+
+    protected static ?int $navigationSort = 4;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('email');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return 'Mail App Passwords';
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Select::make('mailuser_id')
+                ->label('Mailbox')
+                ->options(fn () => MailUser::query()->pluck('email', 'mailuser_id'))
+                ->searchable()
+                ->required(),
+            TextInput::make('label')
+                ->label('Device / App Label')
+                ->placeholder('Thunderbird Laptop')
+                ->required()
+                ->maxLength(128),
+            TextInput::make('scopes')
+                ->label('Allowed Scopes')
+                ->default('imap,smtp')
+                ->helperText('Comma-separated: imap, smtp, jmap, caldav, carddav')
+                ->required(),
+            Toggle::make('active')
+                ->label('Active')
+                ->formatStateUsing(fn ($s) => $s === 'y')
+                ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
+                ->default(true),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('mailUser.email')->label('Mailbox')->searchable()->sortable(),
+                TextColumn::make('label')->label('Label')->searchable(),
+                TextColumn::make('scopes')->label('Scopes')->badge()->color('info'),
+                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($r) => $r->active === 'y'),
+                TextColumn::make('last_used_at')->label('Last Used')->placeholder('Never'),
+            ])
+            ->recordActions([
+                DeleteAction::make()->label('Revoke'),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListMailAppPasswords::route('/'),
+            'create' => CreateMailAppPassword::route('/create'),
+        ];
+    }
+}
