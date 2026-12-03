@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Collision-free fork database migration runner (`install/lib/fork_migrations.inc.php`, `install/sql/fork/`, `sys_fork_migrations` table) executed automatically during fresh installs and updates without colliding with upstream `upd_XXXX.sql`.
+- Configurable fork update settings (`$conf['fork_github_repo']`, `$conf['fork_version_url']`, `$conf['fork_github_token']`) in `install/tpl/config.inc.php.master` (overrideable via `config.inc.local.php`).
+- Mandatory SHA-256 checksum verification (`sha256sum -c`) for `stable` GitHub Release downloads in `server/scripts/update_runner.sh`.
 - GitHub Actions CI workflow (`.github/workflows/quality.yml`) running PHP syntax checks across PHP 8.1, 8.2, 8.3, and 8.4.
 - GitHub Actions Release workflow (`.github/workflows/release.yml`) creating signed/SHA-256-checksummed GitHub Releases (replacing plain FTP uploads).
 - GitHub Issue templates (`.github/ISSUE_TEMPLATE/`), Pull Request template (`.github/PULL_REQUEST_TEMPLATE.md`), and `.github/FUNDING.yml`.

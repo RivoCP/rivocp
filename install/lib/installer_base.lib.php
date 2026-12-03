@@ -459,6 +459,10 @@ class installer_base extends stdClass {
 			}
 			$this->db->query("UPDATE sys_ini SET config = ? WHERE sysini_id = 1", $system_ini);
 
+			//* Run collision-free fork-specific database migrations
+			require_once dirname(__FILE__).'/fork_migrations.inc.php';
+			runForkMigrations($this, $conf);
+
 		}
 	}
 

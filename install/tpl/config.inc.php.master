@@ -173,6 +173,11 @@ $conf['interface_base_url'] = ''; // example: http://www.domain.tld (no trailing
 $conf['remote_api_version'] = 2;
 
 
+//** Fork Update Settings (overrideable via config.inc.local.php)
+$conf['fork_github_repo'] = 'gOOvER/ispconfig3';
+$conf['fork_version_url'] = 'https://github.com/gOOvER/ispconfig3/releases/latest/download/ispconfig3_version.txt';
+$conf['fork_github_token'] = ''; // Optional GitHub PAT for private repository updates
+
 //** Auto Load Modules
 $conf['start_db'] = true;
 $conf['start_session'] = true;

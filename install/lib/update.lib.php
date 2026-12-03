@@ -246,6 +246,10 @@ function updateDbAndIni() {
 			swriteln('WARNING: these tables of the database '.$conf['mysql']['database'].' are not utf8mb4, the conversion failed (see /var/log/ispconfig_install.log): '.implode(', ', array_column($tables, 'TABLE_NAME')));
 		}
 
+		//* Run collision-free fork-specific database migrations
+		require_once dirname(__FILE__).'/fork_migrations.inc.php';
+		runForkMigrations($inst, $conf);
+
 		//* If ISPConfig Version < 3.0.3, we will do a full db update
 	} else {
 

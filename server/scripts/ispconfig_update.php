@@ -108,8 +108,20 @@ if (isset($cmd_opt['update-source'])) {
 	$method = simple_query('Select update source', array('stable', 'nightly', 'git-develop'), 'stable');
 }
 
+$fork_repo = (!empty($conf['fork_github_repo'])) ? $conf['fork_github_repo'] : (getenv('ISPCONFIG_REPO') ?: 'gOOvER/ispconfig3');
+$fork_token = (!empty($conf['fork_github_token'])) ? $conf['fork_github_token'] : (getenv('GITHUB_TOKEN') ?: '');
+$version_url = (!empty($conf['fork_version_url'])) ? $conf['fork_version_url'] : (getenv('ISPCONFIG_VERSION_URL') ?: 'https://github.com/' . $fork_repo . '/releases/latest/download/ispconfig3_version.txt');
+
 if($method == 'stable') {
-	$new_version = @file_get_contents('https://www.ispconfig.org/downloads/ispconfig3_version.txt') or die('Unable to retrieve version file.');
+	$http_opts = array('timeout' => 10, 'header' => "User-Agent: ISPConfig-Fork-Updater\r\n");
+	if($fork_token !== '') {
+		$http_opts['header'] .= 'Authorization: Bearer ' . $fork_token . "\r\n";
+	}
+	$ctx = stream_context_create(array('http' => $http_opts));
+	$new_version = @file_get_contents($version_url, false, $ctx);
+	if($new_version === false || trim($new_version) === '') {
+		die("Unable to retrieve version file from $version_url.\n");
+	}
 	$new_version = trim($new_version);
 	if(version_compare($new_version, ISPC_APP_VERSION, '<=') && !in_array('--force', $argv, true)) {
 		echo "There are no updates available for ISPConfig ".ISPC_APP_VERSION."\n";
@@ -134,5 +146,9 @@ if(isset($cmd_opt['autoinstall'])) {
 	}
 }
 
+putenv('ISPCONFIG_REPO=' . $fork_repo);
+if($fork_token !== '') {
+	putenv('GITHUB_TOKEN=' . $fork_token);
+}
 passthru('/usr/local/ispconfig/server/scripts/update_runner.sh ' . escapeshellarg($method) . $extra_args);
 exit;

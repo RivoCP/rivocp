@@ -39,9 +39,36 @@ while [[ $# -gt 0 ]]; do
 done
 
 ISPCONFIG_REPO="${ISPCONFIG_REPO:-gOOvER/ispconfig3}"
+VERIFY_SHA256=0
+SHA256_URL=""
+ARCHIVE_NAME="ISPConfig-3.tar.gz"
+
+download_file() {
+	local src_url="$1"
+	local dst_file="$2"
+	if [ -n "${GITHUB_TOKEN}" ] ; then
+		wget -q --header="Authorization: Bearer ${GITHUB_TOKEN}" -O "${dst_file}" "${src_url}"
+	else
+		wget -q -O "${dst_file}" "${src_url}"
+	fi
+}
 
 if [[ "$SOURCE" == "stable" ]] ; then
-	URL="https://github.com/${ISPCONFIG_REPO}/archive/refs/heads/main.tar.gz"
+	VERSION_URL="${ISPCONFIG_VERSION_URL:-https://github.com/${ISPCONFIG_REPO}/releases/latest/download/ispconfig3_version.txt}"
+	LATEST_VER=""
+	if [ -n "${GITHUB_TOKEN}" ] ; then
+		LATEST_VER=$(wget -qO- --header="Authorization: Bearer ${GITHUB_TOKEN}" "${VERSION_URL}" | tr -d '[:space:]')
+	else
+		LATEST_VER=$(wget -qO- "${VERSION_URL}" | tr -d '[:space:]')
+	fi
+	if [[ -z "${LATEST_VER}" ]] ; then
+		echo "Unable to determine latest stable release version from ${VERSION_URL}."
+		exit 1
+	fi
+	ARCHIVE_NAME="ISPConfig-${LATEST_VER}.tar.gz"
+	URL="https://github.com/${ISPCONFIG_REPO}/releases/download/v${LATEST_VER}/${ARCHIVE_NAME}"
+	SHA256_URL="https://github.com/${ISPCONFIG_REPO}/releases/download/v${LATEST_VER}/${ARCHIVE_NAME}.sha256"
+	VERIFY_SHA256=1
 elif [[ "$SOURCE" == "nightly" || "$SOURCE" == "git-develop" ]] ; then
 	URL="https://github.com/${ISPCONFIG_REPO}/archive/refs/heads/main.tar.gz"
 elif [[ "$SOURCE" == git:* ]] ; then
@@ -72,15 +99,22 @@ then
     }
 
     echo "Downloading ISPConfig update from GitHub (${ISPCONFIG_REPO})."
-    if [ -n "${GITHUB_TOKEN}" ] ; then
-        wget -q --header="Authorization: Bearer ${GITHUB_TOKEN}" -O ISPConfig-3.tar.gz "${URL}"
-    else
-        wget -q -O ISPConfig-3.tar.gz "${URL}"
-    fi
-    if [ -f ISPConfig-3.tar.gz ]
+    download_file "${URL}" "${ARCHIVE_NAME}"
+    if [ -f "${ARCHIVE_NAME}" ]
     then
+        if [ "${VERIFY_SHA256}" -eq 1 ] ; then
+            echo "Verifying SHA-256 checksum."
+            download_file "${SHA256_URL}" "${ARCHIVE_NAME}.sha256"
+            if [ ! -f "${ARCHIVE_NAME}.sha256" ] || ! sha256sum -c "${ARCHIVE_NAME}.sha256" ; then
+                echo "ERROR: SHA-256 checksum verification failed! Aborting update."
+                cd /tmp
+                rm -rf "${tmpdir}"
+                cd "$CURDIR"
+                exit 1
+            fi
+        fi
         echo "Unpacking ISPConfig update."
-        tar xzf ISPConfig-3.tar.gz --strip-components=1
+        tar xzf "${ARCHIVE_NAME}" --strip-components=1
         cd install/
         php -q \
             -d disable_classes= \

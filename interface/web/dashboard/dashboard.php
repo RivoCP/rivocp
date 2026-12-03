@@ -121,8 +121,19 @@ if(isset($_SESSION['show_error_msg'])) {
 */
 if($_SESSION["s"]["user"]["typ"] == 'admin') {
 	if(!isset($_SESSION['s']['new_ispconfig_version'])) {
-		$new_version = @file_get_contents('https://www.ispconfig.org/downloads/ispconfig3_version.txt', false, stream_context_create(array('http' => array('timeout' => 5))));
-		$_SESSION['s']['new_ispconfig_version'] = trim($new_version);
+		$version_url = isset($conf['fork_version_url']) ? trim((string)$conf['fork_version_url']) : '';
+		$new_version = '';
+		if($version_url !== '') {
+			$http_opts = array('timeout' => 5, 'header' => "User-Agent: ISPConfig-Fork-Dashboard\r\n");
+			if(!empty($conf['fork_github_token'])) {
+				$http_opts['header'] .= 'Authorization: Bearer ' . $conf['fork_github_token'] . "\r\n";
+			}
+			$fetched = @file_get_contents($version_url, false, stream_context_create(array('http' => $http_opts)));
+			if($fetched !== false) {
+				$new_version = trim($fetched);
+			}
+		}
+		$_SESSION['s']['new_ispconfig_version'] = $new_version;
 	}
 	$v1 = ISPC_APP_VERSION;
 	$v2 = $_SESSION['s']['new_ispconfig_version'];

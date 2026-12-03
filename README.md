@@ -55,17 +55,19 @@ Multiple PHP versions are supported on the same server for hosted websites. For 
 
 ---
 
-## 🚀 Fork Updates via GitHub
+## 🚀 Fork Updates & Migrations
 
-`server/scripts/update_runner.sh` pulls directly from GitHub (`gOOvER/ispconfig3` by default, overrideable via `ISPCONFIG_REPO`):
+`server/scripts/update_runner.sh` pulls releases directly from GitHub (`gOOvER/ispconfig3` by default, configurable via `$conf['fork_github_repo']` / `$conf['fork_version_url']` / `$conf['fork_github_token']` in `config.inc.local.php` or environment variables). Stable releases are verified against their `.sha256` checksum before unpacking:
 
 ```bash
-# Public repo
+# Public repo (stable verifies SHA-256 checksum)
 server/scripts/update_runner.sh stable
 
 # Private repo (pass a GitHub Personal Access Token)
 GITHUB_TOKEN=ghp_... server/scripts/update_runner.sh stable
 ```
+
+Fork-specific database migrations live in [`install/sql/fork/`](install/sql/fork/README.md) and are tracked in `sys_fork_migrations` so they never collide with upstream `upd_XXXX.sql` migrations.
 
 ---
 
