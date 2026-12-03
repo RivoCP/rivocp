@@ -3,10 +3,11 @@
 namespace RivoCP\Certificates\Services;
 
 use RivoCP\Certificates\Models\Certificate;
+use RivoCP\Dns\Models\DnsProvider;
 
 /**
  * Generates shell-safe acme.sh issue & install-cert commands compatible with
- * Let's Encrypt, ZeroSSL, Buypass, HTTP-01, DNS-01 (Cloudflare/etc.), and
+ * Let's Encrypt, ZeroSSL, Buypass, HTTP-01, DNS-01 (Cloudflare dns_cf / PowerDNS / BIND9), and
  * shared multi-service reload hooks (Apache/NGINX, Postfix, Dovecot, Pure-FTPd).
  */
 class AcmeShCommandBuilder
@@ -17,8 +18,9 @@ class AcmeShCommandBuilder
 
     /**
      * Build the shell-safe acme.sh --issue command for a certificate record.
+     * Automatically resolves `dns_cf` / `dns_pdns` / `dns_nsupdate` when linked to a DnsProvider.
      */
-    public function issueCommand(Certificate $cert): string
+    public function issueCommand(Certificate $cert, ?DnsProvider $dnsProvider = null): string
     {
         $args = [self::ACME_SH_BIN, '--issue'];
 
@@ -46,13 +48,38 @@ class AcmeShCommandBuilder
         };
         $args[] = '--keylength ' . escapeshellarg($keyLength);
 
-        if ($cert->challenge_type === 'dns-01' && ! empty($cert->dns_provider)) {
-            $args[] = '--dns ' . escapeshellarg((string) $cert->dns_provider);
+        $dnsHook = $cert->dns_provider ?: $dnsProvider?->acmeShDnsHook();
+        if ($cert->challenge_type === 'dns-01' && ! empty($dnsHook)) {
+            $args[] = '--dns ' . escapeshellarg((string) $dnsHook);
         } else {
             $args[] = '-w ' . escapeshellarg(self::WEBROOT);
         }
 
         return implode(' ', $args);
+    }
+
+    /**
+     * Build process-level environment variables for acme.sh DNS-01 providers
+     * (never passed on CLI args so secrets never appear in `ps` / `/proc`).
+     *
+     * @return array<string, string>
+     */
+    public function acmeEnv(?DnsProvider $dnsProvider): array
+    {
+        if (! $dnsProvider) {
+            return [];
+        }
+
+        if ($dnsProvider->driver === 'cloudflare') {
+            $env = ['CF_Token' => $dnsProvider->decryptedToken()];
+            if (! empty($dnsProvider->account_id)) {
+                $env['CF_Account_ID'] = (string) $dnsProvider->account_id;
+            }
+
+            return $env;
+        }
+
+        return [];
     }
 
     /**
