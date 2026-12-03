@@ -10,6 +10,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('domains/{id}', [WebDomainController::class, 'show'])->name('domains.show');
     Route::delete('domains/{id}', [WebDomainController::class, 'destroy'])->name('domains.destroy');
 
+    // Modern Web Stack & NGINX -> Apache2 Reverse Proxy Profiles
+    Route::get('domains/{id}/profile', [WebDomainController::class, 'profile'])->name('domains.profile.show');
+    Route::put('domains/{id}/profile', [WebDomainController::class, 'updateProfile'])->name('domains.profile.update');
+    Route::get('domains/{id}/vhost-preview', [WebDomainController::class, 'vhostPreview'])->name('domains.vhost-preview');
+
     Route::get('shell-users', [WebResourcesController::class, 'shellUsers'])->name('shell-users.index');
     Route::post('shell-users', [WebResourcesController::class, 'storeShellUser'])->name('shell-users.store');
 

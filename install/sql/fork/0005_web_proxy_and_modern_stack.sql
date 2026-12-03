@@ -1,0 +1,30 @@
+-- RivoCP Fork Migration 0005: Modern Web Stack Profiles (Apache2, NGINX, NGINX->Apache2 Reverse Proxy, App Proxy, HTTP/3, Custom Docroot)
+
+CREATE TABLE IF NOT EXISTS `rivo_web_site_profiles` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `sys_userid` int(11) unsigned NOT NULL DEFAULT 1,
+  `sys_groupid` int(11) unsigned NOT NULL DEFAULT 1,
+  `sys_perm_user` varchar(5) NOT NULL DEFAULT 'riud',
+  `sys_perm_group` varchar(5) NOT NULL DEFAULT 'riud',
+  `sys_perm_other` varchar(5) NOT NULL DEFAULT '',
+  `web_domain_id` int(11) unsigned NOT NULL,
+  `web_stack` varchar(32) NOT NULL DEFAULT 'nginx_apache_proxy',
+  `certificate_id` int(11) unsigned DEFAULT NULL,
+  `docroot_subdir` varchar(128) NOT NULL DEFAULT '',
+  `http2_enabled` enum('y','n') NOT NULL DEFAULT 'y',
+  `http3_quic_enabled` enum('y','n') NOT NULL DEFAULT 'n',
+  `brotli_enabled` enum('y','n') NOT NULL DEFAULT 'y',
+  `static_cache_enabled` enum('y','n') NOT NULL DEFAULT 'y',
+  `static_cache_ttl` varchar(16) NOT NULL DEFAULT '30d',
+  `apache_backend_host` varchar(128) NOT NULL DEFAULT '127.0.0.1',
+  `apache_backend_port` int(11) unsigned NOT NULL DEFAULT 8088,
+  `upstream_url` varchar(255) DEFAULT NULL,
+  `websocket_enabled` enum('y','n') NOT NULL DEFAULT 'n',
+  `hsts_enabled` enum('y','n') NOT NULL DEFAULT 'y',
+  `security_headers_enabled` enum('y','n') NOT NULL DEFAULT 'y',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_rivo_web_profile_domain` (`web_domain_id`),
+  KEY `idx_rivo_web_profile_stack` (`web_stack`),
+  KEY `idx_rivo_web_profile_cert` (`certificate_id`),
+  KEY `idx_rivo_web_profile_group` (`sys_groupid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

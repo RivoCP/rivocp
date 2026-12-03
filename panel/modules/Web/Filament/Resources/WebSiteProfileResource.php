@@ -1,0 +1,153 @@
+<?php
+
+namespace RivoCP\Web\Filament\Resources;
+
+use App\Models\WebDomain;
+use App\Support\RivoLang;
+use BackedEnum;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use RivoCP\Certificates\Models\Certificate;
+use RivoCP\Web\Filament\Resources\Pages\CreateWebSiteProfile;
+use RivoCP\Web\Filament\Resources\Pages\EditWebSiteProfile;
+use RivoCP\Web\Filament\Resources\Pages\ListWebSiteProfiles;
+use RivoCP\Web\Models\WebSiteProfile;
+
+class WebSiteProfileResource extends Resource
+{
+    protected static ?string $model = WebSiteProfile::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowsRightLeft;
+
+    protected static ?int $navigationSort = 2;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('sites');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return 'Web Stack & NGINX-Apache Proxy';
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        return $schema->components([
+            Section::make('Web Stack & Reverse Proxy Mode')
+                ->columns(2)
+                ->schema([
+                    Select::make('web_domain_id')
+                        ->label('Website')
+                        ->options(fn () => WebDomain::query()->where('type', 'vhost')->pluck('domain', 'domain_id'))
+                        ->searchable()
+                        ->required(),
+                    Select::make('web_stack')
+                        ->label('Web Server Stack')
+                        ->options([
+                            'nginx_apache_proxy' => 'NGINX → Apache2 Reverse Proxy (HTTP/2+3 + .htaccess)',
+                            'nginx' => 'NGINX + PHP-FPM (Direct)',
+                            'apache2' => 'Apache2 + PHP-FPM (Direct)',
+                            'app_proxy' => 'NGINX App Reverse Proxy (Node.js / Go / Python / Docker)',
+                        ])
+                        ->default('nginx_apache_proxy')
+                        ->required(),
+                    Select::make('certificate_id')
+                        ->label('TLS Certificate (Certificates Module)')
+                        ->options(fn () => Certificate::query()->where('bind_web', 'y')->pluck('domain', 'id'))
+                        ->searchable()
+                        ->nullable(),
+                    TextInput::make('docroot_subdir')
+                        ->label('Custom Docroot Subdirectory')
+                        ->placeholder('public')
+                        ->helperText('Optional subfolder inside /web (e.g. "public" for Laravel / Symfony).')
+                        ->maxLength(128),
+                ]),
+            Section::make('Proxy Backend & Performance')
+                ->columns(3)
+                ->schema([
+                    TextInput::make('apache_backend_host')
+                        ->label('Apache2 Backend Host')
+                        ->default('127.0.0.1'),
+                    TextInput::make('apache_backend_port')
+                        ->label('Apache2 Backend Port')
+                        ->numeric()
+                        ->default(8088),
+                    TextInput::make('static_cache_ttl')
+                        ->label('Static Asset Cache TTL')
+                        ->default('30d'),
+                    TextInput::make('upstream_url')
+                        ->label('App Proxy Upstream URL (for app_proxy)')
+                        ->placeholder('http://127.0.0.1:3000')
+                        ->columnSpan(2),
+                    Toggle::make('websocket_enabled')
+                        ->label('WebSocket Upgrade')
+                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n'),
+                    Toggle::make('http2_enabled')
+                        ->label('HTTP/2')
+                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
+                        ->default(true),
+                    Toggle::make('http3_quic_enabled')
+                        ->label('HTTP/3 (QUIC)')
+                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n'),
+                    Toggle::make('static_cache_enabled')
+                        ->label('NGINX Static Asset Cache')
+                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
+                        ->default(true),
+                    Toggle::make('hsts_enabled')
+                        ->label('HSTS')
+                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
+                        ->default(true),
+                    Toggle::make('security_headers_enabled')
+                        ->label('Security Headers')
+                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
+                        ->default(true),
+                ]),
+        ]);
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->columns([
+                TextColumn::make('webDomain.domain')->label('Website')->searchable()->sortable(),
+                TextColumn::make('web_stack')->label('Stack')->badge()->color(fn (?string $s) => match ($s) {
+                    'nginx_apache_proxy' => 'success',
+                    'app_proxy' => 'info',
+                    'nginx' => 'primary',
+                    default => 'gray',
+                }),
+                TextColumn::make('docroot_subdir')->label('Subdir')->placeholder('/'),
+                TextColumn::make('apache_backend_port')->label('Backend Port'),
+                IconColumn::make('http3_quic_enabled')->label('HTTP/3')->boolean()->getStateUsing(fn ($r) => $r->http3_quic_enabled === 'y'),
+                IconColumn::make('static_cache_enabled')->label('Static Cache')->boolean()->getStateUsing(fn ($r) => $r->static_cache_enabled === 'y'),
+            ])
+            ->recordActions([
+                EditAction::make(),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListWebSiteProfiles::route('/'),
+            'create' => CreateWebSiteProfile::route('/create'),
+            'edit' => EditWebSiteProfile::route('/{record}/edit'),
+        ];
+    }
+}

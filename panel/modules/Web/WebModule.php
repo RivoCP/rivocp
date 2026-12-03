@@ -6,6 +6,7 @@ use App\Contracts\RivoModule;
 use App\Models\WebDomain;
 use App\Observers\WebDomainObserver;
 use Filament\Panel;
+use RivoCP\Web\Filament\Resources\WebSiteProfileResource;
 
 class WebModule implements RivoModule
 {
@@ -56,7 +57,9 @@ class WebModule implements RivoModule
 
     public function register(Panel $panel): void
     {
-        // Resources are auto-discovered; future module-specific resources can be registered directly here.
+        $panel->resources([
+            WebSiteProfileResource::class,
+        ]);
     }
 
     public function boot(Panel $panel): void
