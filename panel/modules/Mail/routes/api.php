@@ -8,10 +8,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('domains', [MailController::class, 'storeDomain'])->name('domains.store');
     Route::delete('domains/{id}', [MailController::class, 'destroyDomain'])->name('domains.destroy');
 
-    // Stalwart-grade Mail Security & Central PTR DNS Generation
+    // Modern Mail Security, Auto-DKIM & Central PTR DNS Generation / Cloudflare Auto-Push
     Route::get('domains/{id}/security', [MailController::class, 'domainSecurity'])->name('domains.security.show');
     Route::put('domains/{id}/security', [MailController::class, 'updateDomainSecurity'])->name('domains.security.update');
     Route::get('domains/{id}/security-dns', [MailController::class, 'domainSecurityDns'])->name('domains.security.dns');
+    Route::post('domains/{id}/auto-provision-dns', [MailController::class, 'autoProvisionDns'])->name('domains.auto-provision-dns');
 
     Route::get('users', [MailController::class, 'users'])->name('users.index');
     Route::post('users', [MailController::class, 'storeUser'])->name('users.store');

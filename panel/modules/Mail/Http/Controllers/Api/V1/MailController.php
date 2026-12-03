@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use RivoCP\Certificates\Models\Certificate;
 use RivoCP\Mail\Models\MailAppPassword;
 use RivoCP\Mail\Models\MailDomainSecurity;
+use RivoCP\Mail\Services\AutoMailDnsProvisioner;
 use RivoCP\Mail\Services\MailSecurityDnsGenerator;
 
 class MailController extends Controller
@@ -58,7 +59,7 @@ class MailController extends Controller
     }
 
     /**
-     * Get Stalwart-grade mail security settings (DKIM, ARC, MTA-STS, TLS-RPT, DANE, BIMI, FTS, JMAP) for a domain.
+     * Get modern mail security settings (DKIM, ARC, MTA-STS, TLS-RPT, DANE, BIMI, FTS, JMAP) for a domain.
      */
     public function domainSecurity(int $id): JsonResponse
     {
@@ -80,14 +81,14 @@ class MailController extends Controller
     }
 
     /**
-     * Update Stalwart-grade mail security settings for a domain.
+     * Update modern mail security settings for a domain.
      */
     public function updateDomainSecurity(Request $request, int $id): JsonResponse
     {
         $domain = MailDomain::query()->where('domain_id', $id)->firstOrFail();
 
         $validated = $request->validate([
-            'mail_engine' => ['sometimes', 'string', 'in:postfix_dovecot,stalwart'],
+            'mail_engine' => ['sometimes', 'string', 'in:postfix_dovecot,external_rest'],
             'certificate_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'dkim_algo' => ['sometimes', 'string', 'in:rsa2048,ed25519,dual'],
             'arc_enabled' => ['sometimes', 'string', 'in:y,n'],
@@ -150,6 +151,19 @@ class MailController extends Controller
                 ),
                 'shared_ptr_dane_tlsa' => $generator->sharedPtrDaneRecord($cert),
             ],
+        ]);
+    }
+
+    /**
+     * Auto-generate DKIM keypair and provision MX (central PTR), SPF, DKIM, DMARC, MTA-STS & TLS-RPT
+     * into local DNS and automatically push to Cloudflare when configured.
+     */
+    public function autoProvisionDns(int $id, AutoMailDnsProvisioner $provisioner): JsonResponse
+    {
+        $domain = MailDomain::query()->where('domain_id', $id)->firstOrFail();
+
+        return response()->json([
+            'data' => $provisioner->provision($domain),
         ]);
     }
 

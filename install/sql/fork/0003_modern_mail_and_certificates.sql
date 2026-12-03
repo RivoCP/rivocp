@@ -1,4 +1,4 @@
--- RivoCP Fork Migration 0003: Centralized Certificates (acme.sh / Let's Encrypt) & Modern Stalwart-grade Mail Security
+-- RivoCP Fork Migration 0003: Centralized Certificates (acme.sh / Let's Encrypt) & Modern Mail Security
 
 CREATE TABLE IF NOT EXISTS `rivo_certificates` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\IspconfigUser;
+use App\Models\MailDomain;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -126,6 +127,38 @@ class CloudflareDnsTest extends TestCase
             $table->string('external_record_id', 128)->nullable();
             $table->char('proxied', 1)->default('n');
         });
+
+        Schema::create('server', function (Blueprint $table) {
+            $table->increments('server_id');
+            $table->string('server_name', 255);
+            $table->integer('active')->default(1);
+        });
+
+        Schema::create('mail_domain', function (Blueprint $table) {
+            $table->increments('domain_id');
+            $table->integer('sys_userid')->default(1);
+            $table->integer('sys_groupid')->default(1);
+            $table->string('sys_perm_user', 5)->default('riud');
+            $table->string('sys_perm_group', 5)->default('riud');
+            $table->string('sys_perm_other', 5)->default('');
+            $table->integer('server_id')->default(1);
+            $table->string('domain', 255);
+            $table->char('dkim', 1)->default('n');
+            $table->string('dkim_selector', 64)->default('default');
+            $table->text('dkim_private')->nullable();
+            $table->text('dkim_public')->nullable();
+            $table->char('active', 1)->default('y');
+        });
+
+        Schema::create('rivo_mail_domain_security', function (Blueprint $table) {
+            $table->increments('id');
+            $table->integer('sys_userid')->default(1);
+            $table->integer('sys_groupid')->default(1);
+            $table->integer('mail_domain_id');
+            $table->string('tls_rpt_email', 255)->nullable();
+            $table->string('bimi_svg_url', 255)->nullable();
+            $table->string('bimi_vmc_url', 255)->nullable();
+        });
     }
 
     public function test_cloudflare_provider_import_sync_and_acme_dns01_integration(): void
@@ -155,6 +188,10 @@ class CloudflareDnsTest extends TestCase
             'https://api.cloudflare.com/client/v4/zones/cf-zone-rivocp/dns_records/*' => Http::response([
                 'success' => true,
                 'result' => ['id' => 'cf-rec-updated'],
+            ]),
+            'https://api.cloudflare.com/client/v4/zones/cf-zone-rivocp/dns_records' => Http::response([
+                'success' => true,
+                'result' => ['id' => 'cf-rec-created'],
             ]),
         ]);
 
@@ -225,10 +262,27 @@ class CloudflareDnsTest extends TestCase
         $this->assertSame('cf-secret-token-xyz', $env['CF_Token']);
         $this->assertSame('acct-123', $env['CF_Account_ID']);
 
-        // 6. OpenAPI 3.1 spec documents all new Cloudflare endpoints
+        // 6. Auto-DKIM & Mail DNS auto-provision pushes MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT to Cloudflare
+        DB::table('server')->insert(['server_id' => 1, 'server_name' => 'mx1.rivocp.com', 'active' => 1]);
+        $mailDomain = MailDomain::create(['server_id' => 1, 'domain' => 'rivocp.com', 'active' => 'y']);
+
+        $autoProv = $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/v1/mail/domains/{$mailDomain->domain_id}/auto-provision-dns")
+            ->assertOk()
+            ->json('data');
+
+        $mailDomain->refresh();
+        $this->assertSame('y', $mailDomain->dkim);
+        $this->assertNotEmpty($mailDomain->dkim_public);
+        $this->assertSame('mx1.rivocp.com', $autoProv['mail_server_ptr']);
+        $this->assertGreaterThanOrEqual(6, $autoProv['local_dns_upserted']);
+        $this->assertGreaterThanOrEqual(6, $autoProv['cloudflare_synced']);
+
+        // 7. OpenAPI 3.1 spec documents all new Cloudflare & Auto-DKIM endpoints
         $spec = $this->get('/docs/api.json')->assertOk()->json();
         $this->assertArrayHasKey('/v1/dns/providers', $spec['paths']);
         $this->assertArrayHasKey('/v1/dns/zones/{zoneId}/cloudflare/sync', $spec['paths']);
         $this->assertArrayHasKey('/v1/dns/providers/{providerId}/cloudflare/import', $spec['paths']);
+        $this->assertArrayHasKey('/v1/mail/domains/{id}/auto-provision-dns', $spec['paths']);
     }
 }

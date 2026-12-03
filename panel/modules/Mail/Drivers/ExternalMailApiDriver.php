@@ -8,11 +8,11 @@ use Illuminate\Support\Facades\Http;
 use RivoCP\Mail\Contracts\MailDriver;
 
 /**
- * Optional Stalwart Mail Server REST Management API Driver.
- * Enables managing dedicated Stalwart nodes (JMAP, IMAP, SMTP, CalDAV, CardDAV,
- * built-in ACME, ARC, Ed25519-DKIM, MTA-STS, DANE, FTS) directly from RivoCP.
+ * Optional External Mail Server REST Management API Driver.
+ * Enables managing dedicated REST-enabled mail nodes (JMAP, IMAP, SMTP, CalDAV, CardDAV,
+ * ARC, Ed25519-DKIM, MTA-STS, DANE, FTS) directly from RivoCP.
  */
-class StalwartRestDriver implements MailDriver
+class ExternalMailApiDriver implements MailDriver
 {
     public function __construct(
         private readonly string $baseUrl = '',
@@ -21,7 +21,7 @@ class StalwartRestDriver implements MailDriver
 
     public function name(): string
     {
-        return 'stalwart';
+        return 'external_rest';
     }
 
     public function capabilities(): array

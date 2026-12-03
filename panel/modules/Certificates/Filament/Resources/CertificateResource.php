@@ -95,7 +95,7 @@ class CertificateResource extends Resource
                         ->maxLength(64),
                 ]),
             Section::make('Shared Multi-Service Bindings')
-                ->description('Use this single certificate across Web, Mail (Postfix/Dovecot/Stalwart SNI) and FTP (Pure-FTPd SNI).')
+                ->description('Use this single certificate across Web, Mail (SMTP/IMAP/DANE) and FTP (Pure-FTPd TLS).')
                 ->columns(4)
                 ->schema([
                     Toggle::make('bind_web')

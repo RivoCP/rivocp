@@ -8,7 +8,7 @@ use App\Models\MailUser;
 /**
  * Pluggable Mail Engine Driver contract.
  * Allows RivoCP's Mail module to drive either the native Postfix+Dovecot+Sieve+Rspamd stack
- * OR a dedicated Stalwart Mail Server node via its REST Management API.
+ * OR an external REST-managed mail server node via HTTPS API.
  */
 interface MailDriver
 {
