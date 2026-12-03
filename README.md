@@ -55,7 +55,18 @@ Multiple PHP versions are supported on the same server for hosted websites. For 
 
 ---
 
-## 🚀 Fork Updates & Migrations
+## 🚀 Installation & Fork Updates
+
+### Fresh Server Installation (Non-Docker, Debian 11–13 / Ubuntu 22.04–26.04)
+The AutoInstaller is integrated directly into [`autoinstaller/`](autoinstaller/README.md) and automatically installs from the local monorepo checkout (`--channel=local`):
+
+```bash
+git clone https://github.com/gOOvER/ispconfig3.git /opt/ispconfig3-src
+cd /opt/ispconfig3-src/autoinstaller
+./ispc3-ai.sh
+```
+
+### Fork Updates & Migrations
 
 `server/scripts/update_runner.sh` pulls releases directly from GitHub (`gOOvER/ispconfig3` by default, configurable via `$conf['fork_github_repo']` / `$conf['fork_version_url']` / `$conf['fork_github_token']` in `config.inc.local.php` or environment variables). Stable releases are verified against their `.sha256` checksum before unpacking:
 

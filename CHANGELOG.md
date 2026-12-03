@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Integrated the AutoInstaller directly into `autoinstaller/` (monorepo) for bare-metal/VM Debian (11–13) and Ubuntu (22.04–26.04) installations with automatic `--channel=local` support (plus GitHub `stable` SHA-256 and `dev` channels).
 - Collision-free fork database migration runner (`install/lib/fork_migrations.inc.php`, `install/sql/fork/`, `sys_fork_migrations` table) executed automatically during fresh installs and updates without colliding with upstream `upd_XXXX.sql`.
 - Configurable fork update settings (`$conf['fork_github_repo']`, `$conf['fork_version_url']`, `$conf['fork_github_token']`) in `install/tpl/config.inc.php.master` (overrideable via `config.inc.local.php`).
 - Mandatory SHA-256 checksum verification (`sha256sum -c`) for `stable` GitHub Release downloads in `server/scripts/update_runner.sh`.
@@ -22,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated `server/scripts/update_runner.sh` to download updates from GitHub (configurable via `ISPCONFIG_REPO`, with optional `GITHUB_TOKEN` support for private repositories).
 - Updated `.git-scripts/syntax.sh` to use `GITHUB_SHA` instead of GitLab's `CI_COMMIT_SHA`.
 - Updated `README.md`, `CONTRIBUTING.md`, and `TODO.txt` for the GitHub workflow.
+
+### Security
+- Hardened integrated `autoinstaller/`: removed unverified GitLab `auto_update_phpmyadmin.sh` root cron download, upgraded Rspamd & Jailkit downloads from plaintext HTTP to HTTPS, replaced deprecated `apt-key` for GoAccess with `/etc/apt/keyrings/goaccess.gpg`, and secured temporary `autoinstall.ini` with `0600` permissions and randomized filename.
 
 ### Removed
 - Removed legacy VM / OpenVZ management subsystem (`interface/web/vm/`, `openvz_plugin`, `vm_module`, `openvz` remoting/examples/cron/helper scripts, and menu/dashboard search hooks).
