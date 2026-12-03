@@ -60,16 +60,17 @@ if($do_uninstall == 'yes') {
 
 	echo "\n\n>> Uninstalling ISPConfig 3... \n\n";
 
+	mysqli_report(MYSQLI_REPORT_OFF);
 	$link = mysqli_connect($clientdb_host, $clientdb_user, $clientdb_password);
 	if (!$link) {
-		echo "Unable to connect to the database. mysql_error($link)";
+		echo "Unable to connect to the database. " . mysqli_connect_error() . "\n";
 	} else {
-		$result=mysqli_query($link,"DROP DATABASE ".$conf['db_database'].";");
+		$result=mysqli_query($link,"DROP DATABASE `".mysqli_real_escape_string($link, $conf['db_database'])."`;");
 		if (!$result) echo "Unable to remove the ispconfig-database ".$conf['db_database']." ".mysqli_error($link)."\n";
-		$result=mysqli_query($link,"DROP USER '".$conf['db_user']."'@'".$conf['db_host']."';");
-	        if (!$result) echo "Unable to remove the ispconfig-database-user ".$conf['db_user']." ".mysqli_error($link)."\n";
+		$result=mysqli_query($link,"DROP USER '".mysqli_real_escape_string($link, $conf['db_user'])."'@'".mysqli_real_escape_string($link, $conf['db_host'])."';");
+		if (!$result) echo "Unable to remove the ispconfig-database-user ".$conf['db_user']." ".mysqli_error($link)."\n";
+		mysqli_close($link);
 	}
-	mysqli_close($link);
 
 	// Deleting the symlink in /var/www
 	// Apache

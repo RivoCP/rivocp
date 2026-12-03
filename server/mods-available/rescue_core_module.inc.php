@@ -471,7 +471,7 @@ class rescue_core_module {
 		 * OK, we tryed to stop it normally, maybe this worked maybe not. So we have to look
 		 * if the service is already running or not. If so, we have to kill them hard
 		 */
-		exec("kill -9 `ps -A | grep " . $daemon . "| grep -v grep | awk '{print $1}'` > /dev/null 2>&1");
+		$app->system->exec_safe('pkill -9 -x ? > /dev/null 2>&1', $daemon);
 
 		/*
 		 * There are no more zombies left. Lets start the service..

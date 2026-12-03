@@ -57,12 +57,12 @@ if (!defined('vlibTemplateClassLoaded')) {
 
 		/** open and close tags used for escaping */
 		private $ESCAPE_TAGS = array(
-			'html'      => array('open' => 'htmlspecialchars('    , 'close'=> ', ENT_QUOTES)'),
+			'html'      => array('open' => 'htmlspecialchars((string)('    , 'close'=> '), ENT_QUOTES)'),
 			'url'       => array('open' => 'urlencode('           , 'close'=> ')'),
 			'rawurl'    => array('open' => 'rawurlencode('        , 'close'=> ')'),
 			'sq'        => array('open' => 'addcslashes('         , 'close'=> ", \"'\")"),
 			'dq'        => array('open' => 'addcslashes('         , 'close'=> ", '\"')"),
-			'1'         => array('open' => 'htmlspecialchars('    , 'close'=> ', ENT_QUOTES)'),
+			'1'         => array('open' => 'htmlspecialchars((string)('    , 'close'=> '), ENT_QUOTES)'),
 			'0'         => array('open' => ''                     , 'close'=> ''),
 			'none'      => array('open' => ''                     , 'close'=> ''),
 			'hex'       => array('open' => '$this->_escape_hex('  , 'close'=> ', false)'),

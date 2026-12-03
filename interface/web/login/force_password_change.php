@@ -71,10 +71,11 @@ if(isset($_POST['new_password']) && isset($_POST['confirm_password'])) {
 	$new_password = $_POST['new_password'];
 	$confirm_password = $_POST['confirm_password'];
 	
-	// Validate password requirements
+	// Validate password requirements against configured security policy
+	$min_length = max(8, (int)$app->auth->get_min_password_length());
 	if(empty($new_password)) {
 		$error = $wb['error_password_empty'];
-	} elseif(strlen($new_password) < 8) {
+	} elseif(strlen($new_password) < $min_length) {
 		$error = $wb['error_password_too_short'];
 	} elseif($new_password !== $confirm_password) {
 		$error = $wb['error_passwords_do_not_match'];
@@ -83,11 +84,11 @@ if(isset($_POST['new_password']) && isset($_POST['confirm_password'])) {
 		$current_user = $app->db->queryOneRecord('SELECT `passwort` FROM `sys_user` WHERE `userid` = ?', $_SESSION['s_pending']['user']['userid']);
 		
 		// Use ISPConfig's password verification method
-		if(crypt(stripslashes($new_password), $current_user['passwort']) === $current_user['passwort']) {
+		if(crypt($new_password, $current_user['passwort']) === $current_user['passwort']) {
 			$error = $wb['error_password_same_as_current'];
 		} else {
 			// Hash the new password using ISPConfig's method and update the database
-			$hashed_password = $app->auth->crypt_password(stripslashes($new_password));
+			$hashed_password = $app->auth->crypt_password($new_password);
 			$app->db->query('UPDATE `sys_user` SET `passwort` = ?, `last_password_change` = CURDATE() WHERE `userid` = ?', 
 				$hashed_password, $_SESSION['s_pending']['user']['userid']);
 

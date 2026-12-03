@@ -232,7 +232,8 @@ class remoting {
 		//* Execute the SQL query
 		$app->db->query($sql);
 		if($app->db->errorMessage != '') {
-			throw new SoapFault('database_error', $app->db->errorMessage . ' '.$sql);
+			$app->log('Remote API database error: ' . $app->db->errorMessage, LOGLEVEL_ERROR);
+			throw new SoapFault('database_error', 'Database error while processing request.');
 			return false;
 		}
 		if ( isset($params['_primary_id'] ))

@@ -224,29 +224,34 @@ $do_backup = $inst->simple_query('Shall the script create a ISPConfig backup in 
 if($do_backup == 'yes') {
 
 	//* Create the backup directory
-	$backup_path = '/var/backup/ispconfig_'.$conf['hostname'].'_'.@date('Y-m-d_H-i');
+	$safe_hostname = preg_replace('/[^a-zA-Z0-9._-]/', '_', (string) $conf['hostname']);
+	$backup_path = '/var/backup/ispconfig_'.$safe_hostname.'_'.@date('Y-m-d_H-i');
 	$conf['backup_path'] = $backup_path;
-	exec("mkdir -p $backup_path");
-	exec("chown root:root $backup_path");
-	exec("chmod 700 $backup_path");
+	$esc_backup_path = escapeshellarg($backup_path);
+	exec("mkdir -p $esc_backup_path");
+	exec("chown root:root $esc_backup_path");
+	exec("chmod 700 $esc_backup_path");
 
 	//* Do the backup
 	swriteln('Creating backup of "/usr/local/ispconfig" directory...');
-	exec("tar pcfz $backup_path/ispconfig_software.tar.gz /usr/local/ispconfig 2> /dev/null", $out, $returnvar);
+	exec("tar pcfz ".escapeshellarg($backup_path.'/ispconfig_software.tar.gz')." /usr/local/ispconfig 2> /dev/null", $out, $returnvar);
 	if($returnvar != 0) die("Backup failed. We stop here...\n");
 
 	swriteln('Creating backup of "/etc" directory...');
-	exec("tar pcfz $backup_path/etc.tar.gz /etc 2> /dev/null", $out, $returnvar);
+	exec("tar pcfz ".escapeshellarg($backup_path.'/etc.tar.gz')." /etc 2> /dev/null", $out, $returnvar);
 	if($returnvar != 0) die("Backup failed. We stop here...\n");
 
   if (is_dir('/root/.acme.sh')) {
     swriteln('Creating backup of "/root/.acme.sh" directory...');
-    exec("tar pcfz $backup_path/acme.sh.tar.gz /root/.acme.sh 2> /dev/null", $out, $returnvar);
+    exec("tar pcfz ".escapeshellarg($backup_path.'/acme.sh.tar.gz')." /root/.acme.sh 2> /dev/null", $out, $returnvar);
     if($returnvar != 0) die("Backup failed. We stop here...\n");
   }
 
-	exec("chown root:root $backup_path/*.tar.gz");
-	exec("chmod 700 $backup_path/*.tar.gz");
+	foreach(glob($backup_path.'/*.tar.gz') ?: array() as $archive) {
+		@chown($archive, 'root');
+		@chgrp($archive, 'root');
+		@chmod($archive, 0700);
+	}
 }
 
 

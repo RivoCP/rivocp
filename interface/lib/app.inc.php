@@ -125,14 +125,7 @@ class app extends stdClass {
 				session_set_cookie_params(0,'/',$cookie_domain,$cookie_secure,true); // until browser is closed
 			}
 
-			session_set_save_handler( array($this->session, 'open'),
-				array($this->session, 'close'),
-				array($this->session, 'read'),
-				array($this->session, 'write'),
-				array($this->session, 'destroy'),
-				array($this->session, 'gc'),
-				array($this->session, 'create_sid'),
-				array($this->session, 'validate_sid'));
+			session_set_save_handler($this->session, true);
 
 			ini_set('session.use_strict_mode', true);
 			ini_set('session.cookie_httponly', true);
@@ -182,16 +175,25 @@ class app extends stdClass {
 	}
 
 	public function conf($plugin, $key, $value = null) {
+		$cache_key = $plugin . "\0" . $key;
 		if(is_null($value)) {
+			if(isset($this->_sys_config_cache) && array_key_exists($cache_key, $this->_sys_config_cache)) {
+				return $this->_sys_config_cache[$cache_key];
+			}
 			$tmpconf = $this->db->queryOneRecord("SELECT `value` FROM `sys_config` WHERE `group` = ? AND `name` = ?", $plugin, $key);
-			if($tmpconf) return $tmpconf['value'];
-			else return null;
+			$result = $tmpconf ? $tmpconf['value'] : null;
+			if(!isset($this->_sys_config_cache)) $this->_sys_config_cache = array();
+			$this->_sys_config_cache[$cache_key] = $result;
+			return $result;
 		} else {
+			if(!isset($this->_sys_config_cache)) $this->_sys_config_cache = array();
 			if($value === false) {
 				$this->db->query("DELETE FROM `sys_config` WHERE `group` = ? AND `name` = ?", $plugin, $key);
+				$this->_sys_config_cache[$cache_key] = null;
 				return null;
 			} else {
 				$this->db->query("REPLACE INTO `sys_config` (`group`, `name`, `value`) VALUES (?, ?, ?)", $plugin, $key, $value);
+				$this->_sys_config_cache[$cache_key] = $value;
 				return $value;
 			}
 		}

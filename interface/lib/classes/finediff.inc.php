@@ -81,6 +81,7 @@ abstract class FineDiffOp {
 	abstract public function getOpcode();
 	}
 
+#[\AllowDynamicProperties]
 class FineDiffDeleteOp extends FineDiffOp {
 	public function __construct($len) {
 		$this->fromLen = $len;
@@ -197,6 +198,7 @@ class FineDiffOps {
 * TODO: Document
 *
 */
+#[\AllowDynamicProperties]
 class FineDiff {
 
 	/**------------------------------------------------------------------------

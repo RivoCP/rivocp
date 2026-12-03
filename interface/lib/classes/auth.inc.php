@@ -423,7 +423,15 @@ class auth {
 			$password .= substr($numchars, random_int(0, strlen($numchars) - 1), 1);
 		}
 
-		return str_shuffle($password);
+		// Cryptographically secure Fisher-Yates shuffle instead of non-CSPRNG str_shuffle()
+		$chars = str_split($password);
+		for($i = count($chars) - 1; $i > 0; $i--) {
+			$j = random_int(0, $i);
+			$tmp = $chars[$i];
+			$chars[$i] = $chars[$j];
+			$chars[$j] = $tmp;
+		}
+		return implode('', $chars);
 	}
 
 	public function crypt_password($cleartext_password, $charset = 'UTF-8') {
@@ -442,13 +450,10 @@ class auth {
 			$salt_length = 12;
 		}
 
-		if(function_exists('openssl_random_pseudo_bytes')) {
-			$salt .= substr(bin2hex(openssl_random_pseudo_bytes($salt_length)), 0, $salt_length);
-		} else {
-			$base64_alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789./';
-			for($n = 0; $n < $salt_length; $n++) {
-				$salt .= $base64_alphabet[mt_rand(0, 63)];
-			}
+		$base64_alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789./';
+		$random_bytes = random_bytes($salt_length);
+		for($n = 0; $n < $salt_length; $n++) {
+			$salt .= $base64_alphabet[ord($random_bytes[$n]) & 63];
 		}
 		$salt .= "$";
 		return crypt($cleartext_password, $salt);

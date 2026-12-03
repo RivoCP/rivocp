@@ -81,11 +81,13 @@ class vlibTemplateError {
 		}
 
 		if ($msg = $error_codes[$code]) {
+			if ($level === FATAL) {
+				throw new RuntimeException($msg);
+			}
 			trigger_error($msg, $level);
 		} else {
-			$level = $error_levels['VT_ERROR_INVALID_ERROR_CODE'];
 			$msg = $error_codes['VT_ERROR_INVALID_ERROR_CODE'];
-			trigger_error($msg, $level);
+			throw new RuntimeException($msg);
 		}
 		return;
 	}

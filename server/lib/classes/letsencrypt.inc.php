@@ -78,8 +78,8 @@ class letsencrypt {
 			$certificate_type_arg = ' --keylength 4096';
 			$conf_selection_arg = '';
 			if($cert_type != 'RSA') {
+				$app->log($cert_type . ' was requested but we use RSA because acme.sh version is ' . $version, LOGLEVEL_DEBUG);
 				$cert_type = 'RSA';
-				$app->log($cert_type . ' was requested by we use RSA because acme.sh version is ' . $version, LOGLEVEL_DEBUG);
 			}
 		}
 
@@ -148,6 +148,10 @@ class letsencrypt {
 		}
 
 		$letsencrypt = $this->get_certbot_script();
+		if($letsencrypt === false) {
+			$app->log('get_certbot_command: certbot binary not found', LOGLEVEL_WARN);
+			return false;
+		}
 
 		$primary_domain = $domains[0];
 
@@ -167,8 +171,8 @@ class letsencrypt {
 			$certificate_type_arg = "--rsa-key-size 4096";
 			$name_suffix = '';
 			if($cert_type != 'RSA') {
+				$app->log($cert_type . ' was requested but we use RSA because certbot version is ' . $letsencrypt_version, LOGLEVEL_DEBUG);
 				$cert_type = 'RSA';
-				$app->log($cert_type . ' was requested by we use RSA because certbot version is ' . $letsencrypt_version, LOGLEVEL_DEBUG);
 			}
 			//* --key-type (certbot 1.10+) overrides a key type set in the certbot cli.ini
 			if(version_compare($letsencrypt_version, '1.10', '>=')) {
@@ -673,6 +677,7 @@ class letsencrypt {
 				]
 			];
 		}
+		closedir($dir);
 		return $candidates;
 	}
 
@@ -721,6 +726,7 @@ class letsencrypt {
 			fclose($fp);
 			$candidates[] = $certificate;
 		}
+		closedir($dir);
 		closedir($dir);
 		return $candidates;
 	}

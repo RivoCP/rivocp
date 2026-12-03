@@ -28,7 +28,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-class session {
+class session implements SessionHandlerInterface, SessionIdInterface, SessionUpdateTimestampHandlerInterface {
 
 	private $session_array = array();
 	private $db;
@@ -60,12 +60,13 @@ class session {
 		return hash('sha256', (string)$session_id);
 	}
 
-	function create_sid() {
+	#[\ReturnTypeWillChange]
+	public function create_sid() {
 		return bin2hex(random_bytes(32));
 	}
 
 	//* Strict mode: only IDs of stored sessions that have not timed out are accepted
-	function validate_sid($session_id) {
+	public function validate_sid($session_id) {
 		if($this->timeout > 0) {
 			$rec = $this->db->queryOneRecord("SELECT session_id FROM sys_session WHERE session_id = ? AND (`permanent` = 'y' OR last_updated >= DATE_SUB(NOW(), INTERVAL ? MINUTE))", $this->hash_id($session_id), $this->timeout);
 		} else {
@@ -74,7 +75,18 @@ class session {
 		return is_array($rec);
 	}
 
-	function open ($save_path, $session_name) {
+	#[\ReturnTypeWillChange]
+	public function validateId($session_id) {
+		return $this->validate_sid($session_id);
+	}
+
+	#[\ReturnTypeWillChange]
+	public function updateTimestamp($session_id, $session_data) {
+		return $this->write($session_id, $session_data);
+	}
+
+	#[\ReturnTypeWillChange]
+	public function open ($save_path, $session_name) {
 		return true;
 	}
 
@@ -93,7 +105,8 @@ class session {
 		$this->lock_name = '';
 	}
 
-	function close () {
+	#[\ReturnTypeWillChange]
+	public function close () {
 
 		$this->unlock();
 		if (!empty($this->session_array)) {
@@ -104,14 +117,15 @@ class session {
 				$run_gc = (mt_rand(1, 100) === 1);
 			}
 			if ($run_gc) {
-				return $this->gc(ini_get('session.gc_maxlifetime'));
+				$this->gc((int)ini_get('session.gc_maxlifetime'));
 			}
 			return true;
 		}
-		return false;
+		return true;
 	}
 
-	function read ($session_id) {
+	#[\ReturnTypeWillChange]
+	public function read ($session_id) {
 
 		$this->lock($session_id);
 		if($this->timeout > 0) {
@@ -128,7 +142,8 @@ class session {
 		}
 	}
 
-	function write ($session_id, $session_data) {
+	#[\ReturnTypeWillChange]
+	public function write ($session_id, $session_data) {
 
 		if (!empty($this->session_array) && $this->session_array['session_id'] != $this->hash_id($session_id)) {
 			$this->session_array = array();
@@ -158,7 +173,8 @@ class session {
 		return true;
 	}
 
-	function destroy ($session_id) {
+	#[\ReturnTypeWillChange]
+	public function destroy ($session_id) {
 
 		$sql = "DELETE FROM sys_session WHERE session_id = ?";
 		$this->db->query($sql, $this->hash_id($session_id));
@@ -166,7 +182,8 @@ class session {
 		return true;
 	}
 
-	function gc ($max_lifetime) {
+	#[\ReturnTypeWillChange]
+	public function gc ($max_lifetime) {
 
 		$sql = "DELETE FROM sys_session WHERE last_updated < DATE_SUB(NOW(), INTERVAL ? SECOND) AND `permanent` != 'y'";
 		$this->db->query($sql, intval($max_lifetime));
@@ -175,7 +192,7 @@ class session {
 		$sql = "DELETE FROM sys_session WHERE last_updated < DATE_SUB(NOW(), INTERVAL 1 YEAR)";
 		$this->db->query($sql);
 
-		return true;
+		return 0;
 
 	}
 
