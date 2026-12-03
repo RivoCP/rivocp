@@ -408,7 +408,7 @@ if(isset($conf['postfix']['installed']) && $conf['postfix']['installed'] == true
 	$conf['services']['mail'] = check_service_config_state('mail_server', false);
 }
 
-if(isset($conf['powerdns']['installed']) && $conf['powerdns']['installed'] == true || isset($conf['bind']['installed']) && $conf['bind']['installed'] == true || isset($conf['mydns']['installed']) && $conf['mydns']['installed'] == true) {
+if(isset($conf['powerdns']['installed']) && $conf['powerdns']['installed'] == true || isset($conf['bind']['installed']) && $conf['bind']['installed'] == true) {
 	$conf['services']['dns'] = check_service_config_state('dns_server', true);
 } else {
 	$conf['services']['dns'] = check_service_config_state('dns_server', false);
@@ -518,9 +518,6 @@ if($reconfigure_services_answer == 'yes' || $reconfigure_services_answer == 'sel
 			if(!is_installed('haveged')) {
 				swriteln("[INFO] haveged not detected - DNSSEC can fail");
 			}
-		} else {
-			swriteln('Configuring MyDNS');
-			$inst->configure_mydns();
 		}
 	}
 
@@ -684,7 +681,6 @@ if($reconfigure_services_answer == 'yes') {
 		if($conf['pureftpd']['installed'] == true && isset($conf['pureftpd']['init_script']) && $conf['pureftpd']['init_script'] != '') system($inst->getinitcommand($conf['pureftpd']['init_script'], 'restart'));
 	}
 	if($conf['services']['dns']) {
-		if($conf['mydns']['installed'] == true && isset($conf['mydns']['init_script']) && $conf['mydns']['init_script'] != '') system($inst->getinitcommand($conf['mydns']['init_script'], 'restart').' > /dev/null 2>&1');
 		if($conf['powerdns']['installed'] == true && isset($conf['powerdns']['init_script']) && $conf['powerdns']['init_script'] != '') system($inst->getinitcommand($conf['powerdns']['init_script'], 'restart').' > /dev/null 2>&1');
 		if($conf['bind']['installed'] == true && isset($conf['bind']['init_script']) && $conf['bind']['init_script'] != '') system($inst->getinitcommand($conf['bind']['init_script'], 'restart').' > /dev/null 2>&1');
 	}

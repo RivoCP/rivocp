@@ -44,12 +44,11 @@ This repository is a personal, actively maintained **GitHub fork** of **ISPConfi
 - **DNS:** BIND9 and PowerDNS
 - **Database:** MariaDB and MySQL
 
-### Supported Operating Systems
-- Debian 11 – 13
-- Ubuntu 22.04 – 24.04
+### Supported Operating Systems (Active / Non-EOL only)
+- Debian 12 – 13 (and Testing)
+- Ubuntu 22.04 LTS – 26.04 LTS
 - AlmaLinux 8 – 10
 - Rocky Linux 8 – 10
-- CentOS 8
 
 ### Supported PHP Versions
 Multiple PHP versions are supported on the same server for hosted websites. For the control panel itself, **PHP 8.5** is the default target (**PHP 8.1 – 8.5** are tested in GitHub Actions).
@@ -65,9 +64,10 @@ This fork continuously strips obsolete, unmaintained subsystems to keep the code
 | **1** | VM / OpenVZ, APS Installer & Crawler, HHVM, PHPIDS, SimplePie 1.2.1-dev, dead JS assets | 606 | −44,496 |
 | **2** | XMPP / Metronome, Mailman 2, Courier-IMAP & Maildrop, Bastille Firewall, Webalizer / AWffull | 260 | −13,371 |
 | **3** | Amavis / Amavisd-new (standardized on Rspamd) | 14 | −3,008 |
-| **Total (Gesamt)** | **13 legacy subsystems removed (~12.0% of legacy core)** | **880** | **−60,875** |
+| **4** | EOL Distros (Debian 4–11, Ubuntu 16–20, CentOS 5/7, Fedora 9/32/33, OpenSUSE 11, Gentoo) & MyDNS | 41 | −10,865 |
+| **Total (Gesamt)** | **15 legacy subsystems / EOL distros removed (~14.1% of legacy core)** | **921** | **−71,740** |
 
-> **Current Core Footprint:** `8,047` files / `447,908` lines remaining (down from `~508,783` lines before cleanup).
+> **Current Core Footprint:** `8,006` files / `~437,043` lines remaining (down from `~508,783` lines before cleanup).
 
 ---
 

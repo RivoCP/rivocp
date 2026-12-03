@@ -1,7 +1,7 @@
 [global]
 webserver=apache
 mailserver=postfix
-dnsserver=mydns
+dnsserver=bind
 
 
 [server]

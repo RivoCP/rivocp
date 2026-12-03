@@ -432,10 +432,9 @@ if($force) {
 //** Configure DNS
 if($install_mode == 'standard' || strtolower($inst->simple_query('Configure DNS Server', array('y', 'n'), 'y','configure_dns')) == 'y') {
 	//* Check for DNS
-	if(!$conf['powerdns']['installed'] && !$conf['bind']['installed'] && !$conf['mydns']['installed']) {
+	if(!$conf['powerdns']['installed'] && !$conf['bind']['installed']) {
 		if($install_mode == 'expert') $conf['powerdns']['installed'] = $inst->force_configure_app('PowerDNS', ($install_mode == 'expert'));
 		$conf['bind']['installed'] = $inst->force_configure_app('BIND', ($install_mode == 'expert'));
-		$conf['mydns']['installed'] = $inst->force_configure_app('MyDNS', ($install_mode == 'expert'));
 	}
 	//* Configure PowerDNS
 	if($install_mode == 'expert' && $conf['powerdns']['installed']) {
@@ -451,12 +450,6 @@ if($install_mode == 'standard' || strtolower($inst->simple_query('Configure DNS 
 		if(!is_installed('haveged')) {
 			swriteln("[INFO] haveged not detected - DNSSEC can fail");
 		}
-	}
-	//* Configure MyDNS
-	if($conf['mydns']['installed']) {
-		swriteln('Configuring MyDNS');
-		$inst->configure_mydns();
-		$conf['services']['dns'] = true;
 	}
 
 }
@@ -612,7 +605,7 @@ $inst->detect_ips();
 //* Enable the configured services at boot, EL packages are not enabled by default
 if($dist['baseid'] == 'fedora' && is_executable('/usr/bin/systemctl')) {
 	$enable_units = array();
-	foreach(array('mysql', 'postfix', 'saslauthd', 'rspamd', 'dovecot', 'apache', 'nginx', 'pureftpd', 'mydns', 'powerdns', 'bind', 'ufw') as $service) {
+	foreach(array('mysql', 'postfix', 'saslauthd', 'rspamd', 'dovecot', 'apache', 'nginx', 'pureftpd', 'powerdns', 'bind', 'ufw') as $service) {
 		if(!empty($conf[$service]['installed']) && !empty($conf[$service]['init_script'])) $enable_units[] = $conf[$service]['init_script'];
 	}
 	if(!empty($conf['clamav']['installed']) && !empty($conf['rspamd']['installed']) && !empty($conf['clamav']['init_script'])) $enable_units[] = $conf['clamav']['init_script'];
@@ -637,7 +630,6 @@ if($conf['nginx']['installed'] == true){
 	if(isset($conf['nginx']['init_script']) && $conf['nginx']['init_script'] != '') system($inst->getinitcommand($conf['nginx']['init_script'], 'reload'));
 }
 if($conf['pureftpd']['installed'] == true && isset($conf['pureftpd']['init_script']) && $conf['pureftpd']['init_script'] != '') system($inst->getinitcommand($conf['pureftpd']['init_script'], 'restart'));
-if($conf['mydns']['installed'] == true && isset($conf['mydns']['init_script']) && $conf['mydns']['init_script'] != '') system($inst->getinitcommand($conf['mydns']['init_script'], 'restart').' > /dev/null 2>&1');
 if($conf['powerdns']['installed'] == true && isset($conf['powerdns']['init_script']) && $conf['powerdns']['init_script'] != '') system($inst->getinitcommand($conf['powerdns']['init_script'], 'restart').' > /dev/null 2>&1');
 if($conf['bind']['installed'] == true && isset($conf['bind']['init_script']) && $conf['bind']['init_script'] != '') system($inst->getinitcommand($conf['bind']['init_script'], 'restart').' > /dev/null 2>&1');
 //if($conf['squid']['installed'] == true && isset($conf['squid']['init_script']) && $conf['squid']['init_script'] != '' && is_file($conf['init_scripts'].'/'.$conf['squid']['init_script']))     system($conf['init_scripts'].'/'.$conf['squid']['init_script'].' restart > /dev/null 2>&1');
