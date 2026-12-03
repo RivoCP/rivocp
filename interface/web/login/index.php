@@ -445,7 +445,7 @@ require_once 'lib/password_check.inc.php';
 include_once '../common.php';
 
 // Check if we have an active users session and no login_as.
-if ($_SESSION['s']['user']['active'] == 1 && @$_POST['login_as'] != 1) {
+if (!empty($_SESSION['s']['user']['active']) && $_SESSION['s']['user']['active'] == 1 && ($_POST['login_as'] ?? null) != 1) {
 	header('Location: /index.php');
 	die();
 }
