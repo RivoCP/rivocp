@@ -1,0 +1,36 @@
+<?php
+
+use RivoCP\Database\DatabaseModule;
+use RivoCP\Dns\DnsModule;
+use RivoCP\Ftp\FtpModule;
+use RivoCP\Mail\MailModule;
+use RivoCP\Web\WebModule;
+
+return [
+    /*
+    |--------------------------------------------------------------------------
+    | Registered RivoCP Service Modules
+    |--------------------------------------------------------------------------
+    | Each module is a self-contained Filament Plugin + OpenAPI v1 provider
+    | that can target its own dedicated server role(s) in a multi-server cluster.
+    | Drop any new module into panel/modules/<Name>/ and add its class here.
+    */
+    'modules' => [
+        WebModule::class,
+        FtpModule::class,
+        DatabaseModule::class,
+        MailModule::class,
+        DnsModule::class,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Disabled Modules
+    |--------------------------------------------------------------------------
+    | Comma-separated module IDs via RIVOCP_DISABLED_MODULES (e.g. "ftp,dns").
+    */
+    'disabled_modules' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('RIVOCP_DISABLED_MODULES', ''))
+    ))),
+];
