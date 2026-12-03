@@ -96,6 +96,8 @@ if(isset($_POST['code']) && strlen($_POST['code']) == $otp_recovery_code_length)
 	}
 
 	if (!empty($user['otp_recovery']) && password_verify($_POST['code'], $user['otp_recovery'])) {
+		// Invalidate single-use recovery code immediately upon use
+		$app->db->query('UPDATE `sys_user` SET otp_recovery = NULL WHERE userid = ?', $_SESSION['s_pending']['user']['userid']);
 		finish_2fa_success('via 2fa recovery code');
 	}
 	else {

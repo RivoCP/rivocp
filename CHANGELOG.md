@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated `README.md`, `CONTRIBUTING.md`, and `TODO.txt` for the GitHub workflow.
 
 ### Security
+- Fixed cross-tenant IDOR in `interface/web/sites/ajax_get_json.php` (`getcronplaceholders`), `interface/web/mail/mailinglist.php`, and `interface/web/mail/webmailer.php` by enforcing `$app->tform->getAuthSQL('r')`.
+- Hardened Remote API sessions (`interface/lib/classes/remoting.inc.php`): store SHA-256 hashes in `remote_session`, stop logging raw session tokens to `sys_log`, re-validate `remote_user` on session lookup, and trim whitespace in `remote_access_ips` (fixes upstream `#6797`).
+- Invalidated single-use 2FA recovery codes in `interface/web/login/otp.php` immediately upon use.
+- Synced `client.password` on forced password change (`interface/web/login/force_password_change.php`) and enforced `canceled = 'y'` -> `sys_user.active = 0` on client/reseller creation (fixes upstream `#7099`).
+- Replaced shell `openssl` + predictable temp file + manual JSON concatenation in `interface/web/mail/ajax_get_json.php` with native PHP `openssl_pkey_new()` and `json_encode()` (fixes upstream `#6689`).
+- Hardened server daemon & plugins: fixed `doveadm` shell loop, null `$web` access, path traversal & root `tar` flags in `backup_plugin.inc.php`; replaced shell `eval` in `letsencrypt.inc.php` with PHP `KEY=VALUE` parsing; removed hardcoded `--no-check-certificate` from URL cronjobs; escaped `postconf -e` in `postfix_server_plugin.inc.php`; made `system::file_put_contents()` atomic and hardened `mount_backup_dir()`/`umount_backup_dir()` & `system_safe()`.
 - Hardened integrated `autoinstaller/`: removed unverified GitLab `auto_update_phpmyadmin.sh` root cron download, upgraded Rspamd & Jailkit downloads from plaintext HTTP to HTTPS, replaced deprecated `apt-key` for GoAccess with `/etc/apt/keyrings/goaccess.gpg`, and secured temporary `autoinstall.ini` with `0600` permissions and randomized filename.
 
 ### Removed

@@ -368,7 +368,7 @@ class postfix_server_plugin {
 				}
 				$new_options[] = $value;
 			}
-			exec("postconf -e 'smtpd_recipient_restrictions = ".implode(", ", $new_options)."'");
+			$app->system->exec_safe('postconf -e ?', 'smtpd_recipient_restrictions = ' . implode(', ', $new_options));
 
 			// get all domains that have dkim enabled
 			if ( substr($mail_config['dkim_path'], strlen($mail_config['dkim_path'])-1) == '/' ) {

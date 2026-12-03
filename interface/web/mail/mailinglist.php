@@ -43,7 +43,11 @@ $listId = $app->functions->intval($_GET['id']);
 /*
  * Get the data to connect to the database
  */
-$dbData = $app->db->queryAllRecords("SELECT server_id, listname FROM mail_mailinglist WHERE mailinglist_id = ?", $listId);
+$app->uses('tform');
+$dbData = $app->db->queryAllRecords("SELECT server_id, listname FROM mail_mailinglist WHERE mailinglist_id = ? AND ".$app->tform->getAuthSQL('r'), $listId);
+if (empty($dbData)) {
+	die ("No List - Server found!");
+}
 $serverId = $app->functions->intval($dbData[0]['server_id']);
 if ($serverId == 0){
 	die ("No List - Server found!");

@@ -874,8 +874,21 @@ class system{
 				return $size;
 			}
 		} else {
-			if(file_exists($filename)) unlink($filename);
-			return file_put_contents($filename, $data);
+			$tmp_file = dirname($filename) . '/.' . basename($filename) . '.tmp.' . bin2hex(random_bytes(6));
+			$written = file_put_contents($tmp_file, $data);
+			if($written === false) {
+				if(file_exists($tmp_file)) @unlink($tmp_file);
+				return false;
+			}
+			if(file_exists($filename)) {
+				$perms = @fileperms($filename);
+				if($perms !== false) @chmod($tmp_file, $perms & 0777);
+			}
+			if(!@rename($tmp_file, $filename)) {
+				@unlink($tmp_file);
+				return false;
+			}
+			return $written;
 		}
 	}
 
@@ -2177,18 +2190,26 @@ class system{
 
 		if(self::$_backup_dir_lock === null) {
 			$lock = @fopen($conf['temppath'].'/backup_dir.lock', 'c');
-			if($lock && flock($lock, LOCK_SH)) self::$_backup_dir_lock = $lock;
+			if($lock) {
+				if(flock($lock, LOCK_SH)) {
+					self::$_backup_dir_lock = $lock;
+				} else {
+					fclose($lock);
+				}
+			}
 		}
 
 		if($this->is_mounted($backup_dir)) return true;
 
 		$mounted = true;
 		if ( 	is_file($mount_cmd) &&
+				!is_link($mount_cmd) &&
 				is_executable($mount_cmd) &&
-				fileowner($mount_cmd) === 0
+				fileowner($mount_cmd) === 0 &&
+				((fileperms($mount_cmd) & 0022) === 0)
 		) {
 			if (!$this->is_mounted($backup_dir)){
-				exec($mount_cmd);
+				$this->exec_safe('?', $mount_cmd);
 				sleep(1);
 				if (!$this->is_mounted($backup_dir)) $mounted = false;
 			}
@@ -2223,11 +2244,13 @@ class system{
 		}
 
 		if ( 	is_file($mount_cmd) &&
+				!is_link($mount_cmd) &&
 				is_executable($mount_cmd) &&
-				fileowner($mount_cmd) === 0
+				fileowner($mount_cmd) === 0 &&
+				((fileperms($mount_cmd) & 0022) === 0)
 		) {
 			if ($this->is_mounted($backup_dir)){
-				exec($mount_cmd);
+				$this->exec_safe('?', $mount_cmd);
 				sleep(1);
 
 		        $unmounted = $this->is_mounted($backup_dir) == 0 ? true : false;
@@ -2725,7 +2748,10 @@ class system{
 	}
 
 	public function system_safe($cmd) {
-		call_user_func_array(array($this, 'exec_safe'), func_get_args());
+		$res = call_user_func_array(array($this, 'exec_safe'), func_get_args());
+		if($res === false || !is_array($this->_last_exec_out)) {
+			return '';
+		}
 		return implode("\n", $this->_last_exec_out);
 	}
 

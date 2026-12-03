@@ -338,7 +338,7 @@ class remoting_lib extends tform_base {
 			$usertheme = 'default';
 		}
 		$type = 'user';
-		$active = 1;
+		$active = (isset($params['canceled']) && $params['canceled'] == 'y') ? 0 : 1;
 		$insert_id = $app->functions->intval($insert_id);
 		$language = $params["language"];
 		// Validate language code (2 lowercase letters)

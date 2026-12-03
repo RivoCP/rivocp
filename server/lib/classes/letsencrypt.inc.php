@@ -607,60 +607,47 @@ class letsencrypt {
 		global $app;
 
 		$candidates = [];
-		// Use an inline shell script to get the configured acme.sh certificate home.
-		// We use a shell script because acme.sh config file is a shell script itself - to support even dynamic configs, we will evaluate the config file.
-		// The used --info command was not always there, so we try to auto-upgrade acme.sh when the command fails
-		$home_extract_cmd = join(' ; ', [
-			'_info() { :',
-			'  _info_stdout=$(' . escapeshellarg($shell_script) . ' --info 2>/dev/null)',
-			'  _info_ret=$?',
-			'}',
-			'_echo_home() { :',
-			'  eval "$_info_stdout"',
-			'  _info_ret=$?',
-			'  if [ $_info_ret -eq 0 ]; then :',
-			'    if [ -z "$CERT_HOME" ]',
-			'      then echo "$LE_CONFIG_HOME"',
-			'      else echo "$CERT_HOME"',
-			'    fi',
-			'   else :',
-			'     echo "Error eval-ing --info output (exit code $_info_ret). stdout was: $_info_stdout"',
-			'     exit 1',
-			'  fi',
-			'}',
-			'_info',
-			'if [ $_info_ret -eq 0 ]; then :',
-			'  _echo_home',
-			'else :',
-			'  if ' . escapeshellarg($shell_script) . ' --upgrade 2>&1; then :',
-			'    _info',
-			'    if [ $_info_ret -eq 0 ]; then :',
-			'      _echo_home',
-			'    else :',
-			'      echo "--info failed (exit code $_info_ret). stdout was: $_info_stdout"',
-			'      exit 1',
-			'    fi',
-			'  else :',
-			'    echo "--info failed (exit code $_info_ret) and auto-upgrade failed, too. Initial info stdout was: $_info_stdout"',
-			'    exit 1',
-			'  fi',
-			'fi',
-		]);
-		$ret = 0;
-		$cert_home = [];
-		exec($home_extract_cmd, $cert_home, $ret);
-		$cert_home = trim(implode("\n", $cert_home));
+		// Query acme.sh --info safely without shell eval; auto-upgrade once if --info is unsupported
+		$app->system->exec_safe('? --info 2>/dev/null', $shell_script);
+		$ret = $app->system->last_exec_retcode();
+		$info_lines = $app->system->last_exec_out();
+		if($ret != 0) {
+			$app->system->exec_safe('? --upgrade 2>&1', $shell_script);
+			if($app->system->last_exec_retcode() == 0) {
+				$app->system->exec_safe('? --info 2>/dev/null', $shell_script);
+				$ret = $app->system->last_exec_retcode();
+				$info_lines = $app->system->last_exec_out();
+			}
+		}
+
+		$cert_home = '';
+		$le_config_home = '';
+		if($ret == 0 && is_array($info_lines)) {
+			foreach($info_lines as $line) {
+				if(preg_match('/^\s*(CERT_HOME|LE_CONFIG_HOME)\s*=\s*(.*)$/', $line, $m)) {
+					$val = trim($m[2], " \t\r\n\"'");
+					if($m[1] === 'CERT_HOME') {
+						$cert_home = $val;
+					} else {
+						$le_config_home = $val;
+					}
+				}
+			}
+		}
+		if($cert_home === '') {
+			$cert_home = $le_config_home;
+		}
 		if($ret != 0 || empty($cert_home) || !is_dir($cert_home)) {
-			$app->log('get_certificate_list: could not find certificate home. Error: ' . $cert_home . '. Command used: ' . $home_extract_cmd, LOGLEVEL_ERROR);
+			$app->log('get_certificate_list: could not find certificate home via ' . $shell_script . ' --info', LOGLEVEL_ERROR);
 			return [];
 		}
-		$app->log('get_certificate_list: discovered cert home as ' . $cert_home . '. Command used: ' . $home_extract_cmd, LOGLEVEL_DEBUG);
+		$app->log('get_certificate_list: discovered cert home as ' . $cert_home, LOGLEVEL_DEBUG);
 		$dir = opendir($cert_home);
 		if(!$dir) {
 			$app->log('get_certificate_list: could not open certificate home ' . $cert_home, LOGLEVEL_ERROR);
 			return [];
 		}
-		while($path = readdir($dir)) {
+		while(($path = readdir($dir)) !== false) {
 			$full_path = $cert_home . '/' . $path;
 			// valid conf dirs have a . in them
 			if($path === '.' || $path === '..' || strpos($path, '.') === false || !is_dir($full_path)) {

@@ -206,7 +206,7 @@ if ($type == 'getcronplaceholders') {
         $web = $app->db->queryOneRecord("SELECT wd.sys_groupid, wd.domain, wd.document_root, sp.php_cli_binary
             FROM web_domain wd
             	LEFT JOIN server_php sp ON wd.server_php_id = sp.server_php_id
-            WHERE wd.domain_id = ?", $web_id);
+            WHERE wd.domain_id = ? AND ".$app->tform->getAuthSQL('r', 'wd'), $web_id);
 
 		// We exit here if we do not have a website with this ID
 		if(empty($web)) die();

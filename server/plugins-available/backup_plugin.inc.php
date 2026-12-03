@@ -75,9 +75,11 @@ class backup_plugin {
 
 			$web = $app->dbmaster->queryOneRecord("SELECT * FROM web_domain WHERE domain_id = ?", $backup['parent_domain_id']);
 			$server_config = $app->getconf->get_server_config($conf['server_id'], 'server');
-			$backup_dir = trim($server_config['backup_dir']);
-			if($backup_dir == '') return;
-			$backup_dir .= '/web'.$web['domain_id'];
+			$backup_dir = trim((string)($server_config['backup_dir'] ?? ''));
+			if($backup_dir == '') return 'error';
+			$web_id = (is_array($web) && isset($web['domain_id'])) ? intval($web['domain_id']) : intval($backup['parent_domain_id']);
+			$backup_dir .= '/web'.$web_id;
+			$backup_password = trim((string)($backup['backup_password'] ?? ''));
 			
 			$backup_dir_is_ready = true;
             //* mount backup directory, if necessary
@@ -89,12 +91,12 @@ class backup_plugin {
 				
 				//* Make backup available for download
 				if($action_name == 'backup_download') {
-					$action_result = backup::downloadBackup($backup['backup_format'], trim($backup['backup_password']), $backup_dir, $backup['filename'], $backup['backup_mode'], $backup['backup_type'], $web);
+					$action_result = backup::downloadBackup($backup['backup_format'], $backup_password, $backup_dir, $backup['filename'], $backup['backup_mode'], $backup['backup_type'], $web);
 				}
 
 				//* Restore a mysql backup
 				if($action_name == 'backup_restore' && $backup['backup_type'] == 'mysql') {
-					$action_result = backup::restoreBackupDatabase($backup['backup_format'], trim($backup['backup_password']), $backup_dir, $backup['filename'], $backup['backup_mode'], $backup['backup_type']);
+					$action_result = backup::restoreBackupDatabase($backup['backup_format'], $backup_password, $backup_dir, $backup['filename'], $backup['backup_mode'], $backup['backup_type']);
 				}
 
 				//* Restore a web backup
@@ -104,12 +106,12 @@ class backup_plugin {
 						$app->log('Restore of web backup ID '.$backup_id.' refused, the website is not on this server.', LOGLEVEL_ERROR);
 						$action_result = false;
 					} else {
-						$action_result = backup::restoreBackupWebFiles($backup['backup_format'], trim($backup['backup_password']), $backup_dir, $backup['filename'], $backup['backup_mode'], $backup['backup_type'], $web['document_root'], $web['system_user'], $web['system_group'], $web['domain'], $web['backup_excludes']);
+						$action_result = backup::restoreBackupWebFiles($backup['backup_format'], $backup_password, $backup_dir, $backup['filename'], $backup['backup_mode'], $backup['backup_type'], $web['document_root'], $web['system_user'], $web['system_group'], $web['domain'], $web['backup_excludes']);
 					}
 				}
 				
 				if($action_name == 'backup_delete') {
-					$action_result = backup::deleteBackup($backup['backup_format'], trim($backup['backup_password']), $backup_dir, $backup['filename'], $backup['backup_mode'], $backup['backup_type'], $backup['parent_domain_id']);
+					$action_result = backup::deleteBackup($backup['backup_format'], $backup_password, $backup_dir, $backup['filename'], $backup['backup_mode'], $backup['backup_type'], $backup['parent_domain_id']);
 				}
 
 				backup::unmount_backup_dir($conf['server_id']);
@@ -208,7 +210,7 @@ class backup_plugin {
 			
 				if ($action_name == 'backup_restore_mail') {
 					$action_result = false;
-					if(file_exists($mail_backup_file) && !is_link($mail_backup_file) && $record['homedir'] != '' && $record['homedir'] != '/' && !stristr($mail_backup_file,'..') && !stristr($mail_backup_file,'etc') && $mail_config['homedir_path'] == $record['homedir'] && is_dir($domain_dir) && is_dir($record['maildir'])) {
+					if(basename($mail_backup['filename']) === $mail_backup['filename'] && file_exists($mail_backup_file) && !is_link($mail_backup_file) && $record['homedir'] != '' && $record['homedir'] != '/' && !stristr($mail_backup_file,'..') && !stristr($mail_backup_file,'etc') && $mail_config['homedir_path'] == $record['homedir'] && is_dir($domain_dir) && is_dir($record['maildir'])) {
 						if ($record['maildir_format'] == 'mdbox') {
 							$retval = -1;
 							// First unzip backupfile to local backup-folder
@@ -220,7 +222,7 @@ class backup_plugin {
 								$retval = $app->system->last_exec_retcode();
 								unlink($record['maildir'].'/'.$mail_backup['filename']);
 							} elseif($mail_backup['backup_mode'] == 'rootgz') {
-								$command='tar xfz ? --directory ?';
+								$command='tar --no-same-owner --no-same-permissions -xzf ? --directory ?';
 								$app->system->exec_safe($command, $mail_backup_file, $record['maildir']);
 								$retval = $app->system->last_exec_retcode();
 							}
@@ -228,10 +230,22 @@ class backup_plugin {
 							if($retval == 0) {
 								// Now import backup-mailbox into special backup-folder
 								$backupname = "backup-".date("Y-m-d", $mail_backup['tstamp']);
-								$app->system->exec_safe("doveadm mailbox create -u ? ?", $record["email"], $backupname);
+								$app->system->exec_safe("doveadm mailbox create -u ? -- ?", $record["email"], $backupname);
 								$app->system->exec_safe("doveadm import -u ? mdbox:? ? all", $record["email"], $record['maildir']."/backup", $backupname);
-								$app->system->exec_safe("for f in `doveadm mailbox list -u ? ?*`; do doveadm mailbox subscribe -u ? \$f; done", $record["email"], $backupname, $record["email"]);
+								$app->system->exec_safe("doveadm mailbox list -u ? ?", $record["email"], $backupname . '*');
 								$retval = $app->system->last_exec_retcode();
+								$mailboxes = $app->system->last_exec_out();
+								if($retval == 0 && is_array($mailboxes)) {
+									foreach($mailboxes as $mbox) {
+										$mbox = trim($mbox);
+										if($mbox !== '') {
+											$app->system->exec_safe("doveadm mailbox subscribe -u ? -- ?", $record["email"], $mbox);
+											if($app->system->last_exec_retcode() != 0) {
+												$retval = $app->system->last_exec_retcode();
+											}
+										}
+									}
+								}
 								$app->system->exec_safe('rm -rf ?', $record['maildir'].'/backup');
 							}
 							
@@ -263,7 +277,7 @@ class backup_plugin {
 								}
 							}
 							if($mail_backup['backup_mode'] == 'rootgz') {
-								$command='tar xfz ? --directory ?';
+								$command='tar --no-same-owner --no-same-permissions -xzf ? --directory ?';
 								$app->system->exec_safe($command, $mail_backup_file, $domain_dir);
 								$retval = $app->system->last_exec_retcode();
 								$tmp_output = $app->system->last_exec_out();
@@ -279,7 +293,7 @@ class backup_plugin {
 				}
 				
 				if($action_name == 'backup_delete_mail') {
-					if(file_exists($mail_backup_file) && !stristr($mail_backup_file, '..') && !stristr($mail_backup_file, 'etc')) {
+					if(basename($mail_backup['filename']) === $mail_backup['filename'] && file_exists($mail_backup_file) && !is_link($mail_backup_file) && !stristr($mail_backup_file, '..') && !stristr($mail_backup_file, 'etc')) {
 						unlink($mail_backup_file);
 						$sql = "DELETE FROM mail_backup WHERE server_id = ? AND parent_domain_id = ? AND filename = ?";
 						$app->db->query($sql, $conf['server_id'], $mail_backup['parent_domain_id'], $mail_backup['filename']);

@@ -105,6 +105,12 @@ class remoting {
 				if (trim($remote_user['remote_ips']) != '') {
 					$allowed_ips = explode(',',$remote_user['remote_ips']);
 					foreach($allowed_ips as $i => $allowed) {
+						$allowed = trim($allowed);
+						$allowed_ips[$i] = $allowed;
+						if($allowed === '') {
+							unset($allowed_ips[$i]);
+							continue;
+						}
 						if(!filter_var($allowed, FILTER_VALIDATE_IP)) {
 							// get the ip for a hostname
 							unset($allowed_ips[$i]);
@@ -150,13 +156,14 @@ class remoting {
 			if($remote_user && $remote_user['remote_userid'] > 0) {
 				//* Create a remote user session
 				// session id must begin with a char, not digit, to avoid mysql type confusion abuse
-				$remote_session = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'),0,1).bin2hex(random_bytes(20));
+				$remote_session = chr(random_int(97, 122)).bin2hex(random_bytes(20));
+				$remote_session_hash = hash('sha256', $remote_session);
 				$remote_userid = $remote_user['remote_userid'];
 				$remote_functions = $remote_user['remote_functions'];
 				$tstamp = time() + $this->session_timeout;
 				$sql = 'INSERT INTO remote_session (remote_session,remote_userid,remote_functions,tstamp,remote_ip'
 					.') VALUES (?, ?, ?, ?, ?)';
-				$app->db->query($sql, $remote_session,$remote_userid,$remote_functions,$tstamp, $ip);
+				$app->db->query($sql, $remote_session_hash,$remote_userid,$remote_functions,$tstamp, $ip);
 				
 				//* A successful login does not count as attempt
 				$app->auth->login_attempt_success();
@@ -180,8 +187,8 @@ class remoting {
 			return false;
 		}
 
-		$sql = "DELETE FROM remote_session WHERE remote_session = ?";
-		if($app->db->query($sql, (string)$session_id) != false) {
+		$sql = "DELETE FROM remote_session WHERE remote_session = ? OR remote_session = ?";
+		if($app->db->query($sql, hash('sha256', (string)$session_id), (string)$session_id) != false) {
 			return true;
 		} else {
 			return false;
@@ -516,14 +523,14 @@ class remoting {
 
 		//* Client login sessions are not supported
 		if($session['client_login'] == 1) {
-			$app->log("REMOTE-LIB DENY: ".$session_id ." /". $function_name, LOGLEVEL_WARN);
+			$app->log("REMOTE-LIB DENY: userid=".intval($session['remote_userid'])." /". $function_name, LOGLEVEL_WARN);
 			return false;
 		}
 
 		$dobre= str_replace(';', ',', $session['remote_functions']);
 		$check = in_array($function_name, explode(',', $dobre) );
 		if(!$check) {
-			$app->log("REMOTE-LIB DENY: ".$session_id ." /". $function_name, LOGLEVEL_WARN);
+			$app->log("REMOTE-LIB DENY: userid=".intval($session['remote_userid'])." /". $function_name, LOGLEVEL_WARN);
 		}
 		return $check;
 	}
@@ -599,13 +606,17 @@ class remoting {
 			return false;
 		}
 
-		$sql = "SELECT * FROM remote_session WHERE remote_session = ? AND tstamp >= UNIX_TIMESTAMP()";
-		$session = $app->db->queryOneRecord($sql, (string)$session_id);
+		$session_hash = hash('sha256', (string)$session_id);
+		$sql = "SELECT rs.*, ru.remote_functions AS current_remote_functions FROM remote_session rs INNER JOIN remote_user ru ON ru.remote_userid = rs.remote_userid WHERE rs.remote_session = ? AND rs.tstamp >= UNIX_TIMESTAMP()";
+		$session = $app->db->queryOneRecord($sql, $session_hash);
 		
 		if(!is_array($session)) {
 			$app->auth->login_attempt(10, 5);
 			throw new SoapFault('session_does_not_exist', 'The Session is expired or does not exist.');
 			return false;
+		}
+		if(isset($session['current_remote_functions'])) {
+			$session['remote_functions'] = $session['current_remote_functions'];
 		}
 		
 		$ip = $_SERVER['REMOTE_ADDR'];

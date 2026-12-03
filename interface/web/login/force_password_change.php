@@ -90,6 +90,12 @@ if(isset($_POST['new_password']) && isset($_POST['confirm_password'])) {
 			$hashed_password = $app->auth->crypt_password(stripslashes($new_password));
 			$app->db->query('UPDATE `sys_user` SET `passwort` = ?, `last_password_change` = CURDATE() WHERE `userid` = ?', 
 				$hashed_password, $_SESSION['s_pending']['user']['userid']);
+
+			// Keep linked client.password in sync so old passwords cannot authenticate via Remote API
+			if(!empty($_SESSION['s_pending']['user']['client_id']) && intval($_SESSION['s_pending']['user']['client_id']) > 0) {
+				$app->db->query('UPDATE `client` SET `password` = ? WHERE `client_id` = ?',
+					$hashed_password, intval($_SESSION['s_pending']['user']['client_id']));
+			}
 			
 			if($app->db->errorMessage == '') {
 				// Password changed successfully, the session keeps the new hash

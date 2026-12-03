@@ -43,7 +43,11 @@ $emailId = $app->functions->intval($_GET['id']);
 /*
  * Get the data to connect to the database
  */
-$dbData = $app->db->queryOneRecord("SELECT server_id FROM mail_user WHERE mailuser_id = ?", $emailId);
+$app->uses('tform');
+$dbData = $app->db->queryOneRecord("SELECT server_id FROM mail_user WHERE mailuser_id = ? AND ".$app->tform->getAuthSQL('r'), $emailId);
+if (empty($dbData)) {
+	die ("No E-Mail - Server found!");
+}
 $serverId = $app->functions->intval($dbData['server_id']);
 if ($serverId == 0){
 	die ("No E-Mail - Server found!");

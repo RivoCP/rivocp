@@ -271,7 +271,7 @@ class page_action extends tform_actions {
 			$usertheme = 'default';
 		}
 		$type = 'user';
-		$active = 1;
+		$active = (isset($this->dataRecord['canceled']) && $this->dataRecord['canceled'] == 'y') ? 0 : 1;
 		$language = $this->dataRecord["language"];
 
 		$password = $app->auth->crypt_password(stripslashes($password));
