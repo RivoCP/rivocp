@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated `README.md`, `CONTRIBUTING.md`, and `TODO.txt` for the GitHub workflow.
 
 ### Security
+- Enforced 2FA fail-closed guard in RivoCP `Login` (`panel/app/Filament/Pages/Auth/Login.php`) so accounts with `sys_user.otp_type` enabled cannot bypass 2FA.
 - **Fork Analysis Core Hardening Batch:** Stopped leaking raw SQL queries in Remote API `SoapFault` responses (`interface/lib/classes/remoting.inc.php`), replaced non-CSPRNG `str_shuffle()`/`mt_rand()` in `interface/lib/classes/auth.inc.php` with `random_int()`/`random_bytes()`, escaped `$backup_path` & hostname in `install/update.php`, replaced shell `kill -9 ... grep` in `server/mods-available/rescue_core_module.inc.php` with `exec_safe('pkill -9 -x ?')`, and enforced `get_min_password_length()` without `stripslashes()` in `interface/web/login/force_password_change.php`.
 - Restricted SMTP STARTTLS in `interface/lib/classes/ispcmail.inc.php` and `server/lib/classes/ispcmail.inc.php` to TLS 1.2 / TLS 1.3 (disabling legacy TLS 1.0/1.1 downgrade).
 - Fixed cross-tenant IDOR in `interface/web/sites/ajax_get_json.php` (`getcronplaceholders`), `interface/web/mail/mailinglist.php`, and `interface/web/mail/webmailer.php` by enforcing `$app->tform->getAuthSQL('r')`.

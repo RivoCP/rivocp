@@ -32,3 +32,29 @@ jobs:
 
       - name: Run PHP syntax check
         run: bash ./.git-scripts/syntax.sh
+
+  panel-tests:
+    name: RivoCP Panel (PHP 8.5 · PHPUnit)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup PHP 8.5
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, intl, pdo_sqlite, pdo_mysql, fileinfo, zip
+          coverage: none
+
+      - name: Install Composer dependencies
+        working-directory: panel
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Prepare environment & run PHPUnit
+        working-directory: panel
+        run: |
+          cp -n .env.example .env || true
+          php artisan key:generate --force
+          php artisan test
