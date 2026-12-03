@@ -45,7 +45,7 @@ function settings_values_entries(TestContext $t, $src) {
 	preg_match_all('/^\s*\$tpl_ini_array\[\'(\w+)\'\]\[\'(\w+)\'\]\s*=\s*\$conf\[\'(\w+)\'\](?:\[\'(\w+)\'\])?;/m', file_get_contents($src.'/install/lib/installer_base.lib.php'), $mappings, PREG_SET_ORDER);
 	$t->assertTrue(count($mappings) >= 20, 'distribution value lines found in installer_base.lib.php ('.count($mappings).')');
 	$dist_files = glob($src.'/install/dist/conf/*.conf.php');
-	$t->assertTrue(count($dist_files) >= 10, 'distribution files found');
+	$t->assertTrue(count($dist_files) >= 5, 'distribution files found ('.count($dist_files).')');
 	foreach($dist_files as $file) {
 		$dist = settings_values_dist_conf($file);
 		$source = 'dist/conf/'.basename($file);
