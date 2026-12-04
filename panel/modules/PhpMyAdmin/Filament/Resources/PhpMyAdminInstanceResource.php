@@ -157,11 +157,11 @@ class PhpMyAdminInstanceResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->label('Instance')->searchable()->sortable(),
-                TextColumn::make('public_url')->label('URL')->url(fn ($record) => $record->public_url, true),
+                TextColumn::make('public_url')->label('URL')->url(fn ($record) => $record?->public_url, true),
                 TextColumn::make('auth_type')->label('Auth')->badge()->color('info'),
-                IconColumn::make('sso_enabled')->label('SSO')->boolean()->getStateUsing(fn ($r): bool => $r->sso_enabled === 'y'),
-                IconColumn::make('force_ssl')->label('HTTPS')->boolean()->getStateUsing(fn ($r): bool => $r->force_ssl === 'y'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($r): bool => $r->active === 'y'),
+                IconColumn::make('sso_enabled')->label('SSO')->boolean()->getStateUsing(fn ($record): bool => $record?->sso_enabled === 'y'),
+                IconColumn::make('force_ssl')->label('HTTPS')->boolean()->getStateUsing(fn ($record): bool => $record?->force_ssl === 'y'),
+                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record): bool => $record?->active === 'y'),
             ])
             ->recordActions([
                 Action::make('preview_config')

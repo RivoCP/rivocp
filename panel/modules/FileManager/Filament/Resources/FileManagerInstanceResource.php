@@ -156,9 +156,9 @@ class FileManagerInstanceResource extends Resource
             ->columns([
                 TextColumn::make('name')->label('Instance')->searchable()->sortable(),
                 TextColumn::make('filegator_version')->label('Version')->badge()->color('info'),
-                TextColumn::make('public_url')->label('URL')->url(fn ($r) => $r->public_url, true),
-                IconColumn::make('sso_enabled')->label('SSO')->boolean()->getStateUsing(fn ($r): bool => $r->sso_enabled === 'y'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($r): bool => $r->active === 'y'),
+                TextColumn::make('public_url')->label('URL')->url(fn ($record) => $record?->public_url, true),
+                IconColumn::make('sso_enabled')->label('SSO')->boolean()->getStateUsing(fn ($record): bool => $record?->sso_enabled === 'y'),
+                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record): bool => $record?->active === 'y'),
             ])
             ->recordActions([
                 Action::make('preview_config')
