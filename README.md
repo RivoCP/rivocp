@@ -89,7 +89,7 @@ RivoCP is organized into three dedicated repositories under **[github.com/RivoCP
 ```bash
 git clone https://github.com/RivoCP/autoinstaller.git /opt/rivocp-autoinstaller
 cd /opt/rivocp-autoinstaller
-./ispc3-ai.sh --role=all --use-php=8.2,8.3,8.4,8.5
+./rivocp-ai.sh --role=all --use-php=8.2,8.3,8.4,8.5
 # Installed PHP-FPM versions are auto-discovered and registered automatically by the daemon & RivoCP UI
 ```
 
@@ -97,8 +97,8 @@ cd /opt/rivocp-autoinstaller
 ```bash
 git clone https://github.com/RivoCP/docker.git rivocp-docker
 cd rivocp-docker
-bash ./ispc3-docker.sh image debian12
-bash ./ispc3-docker.sh install debian12 apache --use-php=8.5
+bash ./rivocp-docker.sh image debian12
+bash ./rivocp-docker.sh install debian12 apache --use-php=8.5
 docker compose up -d
 ```
 
