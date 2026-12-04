@@ -2008,8 +2008,9 @@ class apache2_plugin {
 		//* Set the vhost loop
 		$tpl->setLoop('vhosts', $vhosts);
 
-		//* Write vhost file
-		$app->system->file_put_contents($vhost_file, $tpl->grab());
+		//* Write vhost file (pretty-formatted for readability including conf-custom & custom directives)
+		require_once ISPC_LIB_PATH.'/classes/config_formatter.inc.php';
+		$app->system->file_put_contents($vhost_file, rivo_format_apache_config($tpl->grab()));
 		$app->log('Writing the vhost file: '.$vhost_file, LOGLEVEL_DEBUG);
 		unset($tpl);
 
@@ -3560,7 +3561,8 @@ class apache2_plugin {
 
 		$tpl->setLoop('custom_php_ini_settings', $final_php_ini_settings);
 
-		$app->system->file_put_contents($pool_dir.$pool_name.'.conf', $tpl->grab());
+		require_once ISPC_LIB_PATH.'/classes/config_formatter.inc.php';
+		$app->system->file_put_contents($pool_dir.$pool_name.'.conf', rivo_format_ini_config($tpl->grab()));
 		$app->log('Writing the PHP-FPM config file: '.$pool_dir.$pool_name.'.conf', LOGLEVEL_DEBUG);
 		unset($tpl);
 
