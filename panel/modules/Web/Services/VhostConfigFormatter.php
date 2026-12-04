@@ -29,11 +29,14 @@ class VhostConfigFormatter
                 continue;
             }
 
-            // Dedent before closing brace
+            // Dedent before closing brace and strip stray blank line right before `}`
             $leadingCloses = 0;
             if (preg_match('/^(\}+)/', $trimmed, $m)) {
                 $leadingCloses = strlen($m[1]);
                 $indent = max(0, $indent - $leadingCloses);
+                while (! empty($out) && end($out) === '') {
+                    array_pop($out);
+                }
             }
 
             // Insert a clean visual separator before major block headers
@@ -82,6 +85,9 @@ class VhostConfigFormatter
 
             if ($isClosingTag) {
                 $indent = max(0, $indent - 1);
+                while (! empty($out) && end($out) === '') {
+                    array_pop($out);
+                }
             }
 
             // Visual blank line before top-level <VirtualHost> or nested <Directory>/<Location>/<IfModule>

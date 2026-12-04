@@ -69,6 +69,9 @@ if (!function_exists('rivo_format_nginx_config')) {
 			if (preg_match('/^(\}+)/', $trimmed, $m)) {
 				$leadingCloses = strlen($m[1]);
 				$indent = max(0, $indent - $leadingCloses);
+				while (!empty($out) && end($out) === '') {
+					array_pop($out);
+				}
 			}
 
 			if (
@@ -118,6 +121,9 @@ if (!function_exists('rivo_format_apache_config')) {
 
 			if ($isClosingTag) {
 				$indent = max(0, $indent - 1);
+				while (!empty($out) && end($out) === '') {
+					array_pop($out);
+				}
 			}
 
 			if (
