@@ -56,7 +56,11 @@ class WebSiteProfileResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Web Stack & Reverse Proxy Mode')
+            Section::make(\App\Support\RivoLang::label('Basis-Konfiguration (Zero-Config)', 'Basic Configuration (Zero-Config)'))
+                ->description(\App\Support\RivoLang::label(
+                    'Wähle Website und Webserver-Modus — HTTP/2, HTTP/3 QUIC, HSTS, Security-Header und NGINX-Cache sind bereits optimal vorkonfiguriert.',
+                    'Choose website and web server mode — HTTP/2, HTTP/3 QUIC, HSTS, security headers and NGINX caching are preconfigured out of the box.'
+                ))
                 ->columns(2)
                 ->schema([
                     Select::make('web_domain_id')
@@ -65,28 +69,43 @@ class WebSiteProfileResource extends Resource
                         ->searchable()
                         ->required(),
                     Select::make('web_stack')
-                        ->label('Web Server Stack')
+                        ->label(\App\Support\RivoLang::label('Webserver-Stack', 'Web Server Stack'))
                         ->options([
-                            'nginx_apache_proxy' => 'NGINX → Apache2 Reverse Proxy (HTTP/2+3 + .htaccess)',
-                            'nginx' => 'NGINX + PHP-FPM (Direct)',
-                            'apache2' => 'Apache2 + PHP-FPM (Direct)',
+                            'nginx_apache_proxy' => 'NGINX → Apache2 Reverse Proxy (HTTP/2+3 + .htaccess — Empfohlen)',
+                            'nginx' => 'NGINX + PHP-FPM (Direkt)',
+                            'apache2' => 'Apache2 + PHP-FPM (Direkt)',
                             'app_proxy' => 'NGINX App Reverse Proxy (Node.js / Go / Python / Docker)',
                         ])
                         ->default('nginx_apache_proxy')
+                        ->live()
                         ->required(),
+                    TextInput::make('upstream_url')
+                        ->label(\App\Support\RivoLang::label('App-Proxy Ziel-URL', 'App Proxy Upstream URL'))
+                        ->placeholder('http://127.0.0.1:3000')
+                        ->visible(fn ($get): bool => $get('web_stack') === 'app_proxy'),
+                    Toggle::make('websocket_enabled')
+                        ->label('WebSocket Upgrade')
+                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
+                        ->visible(fn ($get): bool => $get('web_stack') === 'app_proxy'),
                     Select::make('certificate_id')
-                        ->label('TLS Certificate (Certificates Module)')
+                        ->label(\App\Support\RivoLang::label('TLS-Zertifikat (optional)', 'TLS Certificate (optional)'))
                         ->options(fn () => Certificate::query()->where('bind_web', 'y')->pluck('domain', 'id'))
                         ->searchable()
                         ->nullable(),
                     TextInput::make('docroot_subdir')
-                        ->label('Custom Docroot Subdirectory')
+                        ->label(\App\Support\RivoLang::label('Docroot-Unterverzeichnis (optional)', 'Custom Docroot Subdirectory (optional)'))
                         ->placeholder('public')
-                        ->helperText('Optional subfolder inside /web (e.g. "public" for Laravel / Symfony).')
+                        ->helperText(\App\Support\RivoLang::label('Optionaler Unterordner in /web (z. B. "public" für Laravel / Symfony).', 'Optional subfolder inside /web (e.g. "public" for Laravel / Symfony).'))
                         ->maxLength(128),
                 ]),
-            Section::make('Proxy Backend & Performance')
+            Section::make(\App\Support\RivoLang::label('Proxy, Cache & Performance (Erweitert)', 'Proxy, Cache & Performance (Advanced)'))
+                ->description(\App\Support\RivoLang::label(
+                    'Alle Standardwerte laufen sofort produktiv — nur anpassen, wenn individuelle Proxy-/Cache-Regeln benötigt werden.',
+                    'All defaults work out of the box — adjust only when custom proxy or caching rules are needed.'
+                ))
                 ->columns(3)
+                ->collapsed()
                 ->schema([
                     TextInput::make('apache_backend_host')
                         ->label('Apache2 Backend Host')
@@ -98,14 +117,6 @@ class WebSiteProfileResource extends Resource
                     TextInput::make('static_cache_ttl')
                         ->label('Static Asset Cache TTL')
                         ->default('30d'),
-                    TextInput::make('upstream_url')
-                        ->label('App Proxy Upstream URL (for app_proxy)')
-                        ->placeholder('http://127.0.0.1:3000')
-                        ->columnSpan(2),
-                    Toggle::make('websocket_enabled')
-                        ->label('WebSocket Upgrade')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
-                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n'),
                     Toggle::make('http2_enabled')
                         ->label('HTTP/2')
                         ->formatStateUsing(fn ($s) => $s === 'y')
@@ -127,7 +138,7 @@ class WebSiteProfileResource extends Resource
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('security_headers_enabled')
-                        ->label('Security Headers')
+                        ->label('Security-Header')
                         ->formatStateUsing(fn ($s) => $s === 'y')
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
@@ -137,8 +148,8 @@ class WebSiteProfileResource extends Resource
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                 ]),
-            Section::make('WAF (ModSecurity + OWASP CRS), Ports, PHP-FPM Slowlog & security.txt')
-                ->columns(3)
+            Section::make('Web Application Firewall (ModSecurity & OWASP CRS)')
+                ->columns(2)
                 ->collapsed()
                 ->schema([
                     Toggle::make('modsecurity_enabled')
@@ -148,11 +159,16 @@ class WebSiteProfileResource extends Resource
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('modsecurity_crs_enabled')
-                        ->label(\App\Support\RivoLang::label('OWASP Core Rule Set (CRS)', 'OWASP Core Rule Set (CRS)'))
+                        ->label('OWASP Core Rule Set (CRS)')
                         ->helperText(fn () => self::modSecurityCrsHelperText())
                         ->formatStateUsing(fn ($s) => $s === 'y')
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
+                ]),
+            Section::make(\App\Support\RivoLang::label('Erweiterte Webserver-Optionen (Ports, Slowlog & Verzeichnisse)', 'Advanced Webserver Options (Ports, Slowlog & Directories)'))
+                ->columns(3)
+                ->collapsed()
+                ->schema([
                     TextInput::make('apache_http_port')
                         ->label('Apache2 HTTP Port')
                         ->numeric()
@@ -161,35 +177,41 @@ class WebSiteProfileResource extends Resource
                         ->label('Apache2 HTTPS Port')
                         ->numeric()
                         ->default(443),
+                    TextInput::make('fpm_slowlog_timeout')
+                        ->label('PHP-FPM Slowlog Timeout')
+                        ->placeholder('5s')
+                        ->default('5s'),
                     Toggle::make('fpm_slowlog_enabled')
                         ->label('PHP-FPM Slow Request Log')
                         ->formatStateUsing(fn ($s) => $s === 'y')
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
-                    TextInput::make('fpm_slowlog_timeout')
-                        ->label('Slowlog Timeout')
-                        ->placeholder('5s')
-                        ->default('5s'),
                     Toggle::make('external_stats_dir')
-                        ->label('Move /stats Outside /web')
+                        ->label(\App\Support\RivoLang::label('/stats außerhalb von /web', 'Move /stats Outside /web'))
                         ->formatStateUsing(fn ($s) => $s === 'y')
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('external_error_dir')
-                        ->label('Move /error Outside /web')
+                        ->label(\App\Support\RivoLang::label('/error außerhalb von /web', 'Move /error Outside /web'))
                         ->formatStateUsing(fn ($s) => $s === 'y')
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
+                ]),
+            Section::make('Security Disclosure (/.well-known/security.txt · RFC 9116)')
+                ->columns(1)
+                ->collapsed()
+                ->schema([
                     Toggle::make('security_txt_enabled')
-                        ->label('Serve /.well-known/security.txt (RFC 9116)')
+                        ->label(\App\Support\RivoLang::label('/.well-known/security.txt ausliefern (RFC 9116)', 'Serve /.well-known/security.txt (RFC 9116)'))
                         ->formatStateUsing(fn ($s) => $s === 'y')
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
+                        ->live()
                         ->default(false),
                     Textarea::make('security_txt_content')
-                        ->label('security.txt Content')
-                        ->placeholder("Contact: mailto:security@example.com\nPreferred-Languages: en, de")
+                        ->label(\App\Support\RivoLang::label('Inhalt von security.txt', 'security.txt Content'))
+                        ->placeholder("Contact: mailto:security@example.com\nPreferred-Languages: de, en")
                         ->rows(4)
-                        ->columnSpanFull(),
+                        ->visible(fn ($get): bool => (bool) $get('security_txt_enabled')),
                 ]),
         ]);
     }
