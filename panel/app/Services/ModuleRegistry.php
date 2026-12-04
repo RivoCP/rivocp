@@ -49,7 +49,10 @@ class ModuleRegistry
      */
     public function enabled(): Collection
     {
-        $disabled = config('rivocp.disabled_modules', []);
+        $disabled = array_unique(array_merge(
+            config('rivocp.disabled_modules', []),
+            app(ExtensionCatalogService::class)->disabledModuleIds()
+        ));
 
         return $this->all()->reject(
             fn (RivoModule $m) => in_array($m->id(), $disabled, true)

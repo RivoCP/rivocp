@@ -1,0 +1,61 @@
+<?php
+
+namespace RivoCP\PhpMyAdmin\Filament\Resources;
+
+use BackedEnum;
+use Filament\Resources\Resource;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use RivoCP\PhpMyAdmin\Filament\Resources\Pages\ListPhpMyAdminSsoLogs;
+use RivoCP\PhpMyAdmin\Models\PhpMyAdminSsoToken;
+
+class PhpMyAdminSsoLogResource extends Resource
+{
+    protected static ?string $model = PhpMyAdminSsoToken::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
+
+    protected static ?int $navigationSort = 21;
+
+    public static function canAccess(): bool
+    {
+        return (bool) auth()->user()?->isAdmin();
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return 'Database';
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return 'phpMyAdmin SSO Audit';
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table
+            ->defaultSort('token_id', 'desc')
+            ->columns([
+                TextColumn::make('database_name')->label('Database')->searchable(),
+                TextColumn::make('db_username')->label('DB User')->searchable(),
+                TextColumn::make('rivo_user_id')->label('RivoCP User #'),
+                TextColumn::make('ip_address')->label('Client IP'),
+                TextColumn::make('expires_at')->label('Expires')->dateTime()->sortable(),
+                TextColumn::make('created_at')->label('Issued')->dateTime()->sortable(),
+            ]);
+    }
+
+    public static function getPages(): array
+    {
+        return [
+            'index' => ListPhpMyAdminSsoLogs::route('/'),
+        ];
+    }
+}

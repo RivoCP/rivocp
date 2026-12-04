@@ -26,7 +26,9 @@
 - Webserver management (Apache2, NGINX, NGINX→Apache2 Reverse Proxy, App Proxy, HTTP/3 QUIC, ModSecurity + OWASP CRS, zero-config multi-PHP-FPM)
 - Mailserver management (Postfix, Dovecot + Sieve + Zlib, Rspamd, Auto-DKIM, Allowed Senders, Hardening Policies)
 - DNS server management (BIND9, PowerDNS, Cloudflare API, `SVCB`/`HTTPS`/`OPENPGPKEY`/`TLSA`)
-- Database management (MariaDB/MySQL, PostgreSQL, Valkey/Redis, MongoDB)
+- Database management (MariaDB/MySQL, PostgreSQL, Valkey/Redis, MongoDB) & **phpMyAdmin** module with HMAC-SHA256 1-click SSO
+- **File Manager (FileGator v8)** module with per-website chroot isolation, HMAC-SHA256 1-click SSO & upload hardening
+- **RivoCP Extension Store** for installing, enabling, disabling & uninstalling modular services and server add-ons per cluster node
 - Remote BorgBackup / S3 / SFTP offsite targets with InnoDB `--single-transaction` & GFS retention
 - Let's Encrypt & Multi-ACME automation (`acme.sh` & `certbot`, HTTP-01 & DNS-01)
 - Role-based access: Administrator, Reseller, Client, TOTP/Email 2FA, and CLI single-use login links (`php artisan rivocp:user-login`)

@@ -2,10 +2,10 @@
 
 namespace App\Filament\Pages;
 
-use App\Contracts\RivoModule;
-use App\Services\ModuleRegistry;
+use App\Services\ExtensionCatalogService;
 use App\Support\RivoLang;
 use BackedEnum;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 
@@ -16,6 +16,8 @@ class ModulesOverview extends Page
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPuzzlePiece;
 
     protected static ?int $navigationSort = 9;
+
+    public string $selectedCategory = 'All';
 
     public static function canAccess(): bool
     {
@@ -29,30 +31,63 @@ class ModulesOverview extends Page
 
     public static function getNavigationLabel(): string
     {
-        return 'Modules & OpenAPI';
+        return 'Extension Store & Modules';
+    }
+
+    public function setCategory(string $category): void
+    {
+        $this->selectedCategory = $category;
+    }
+
+    public function installExtension(string $extensionId): void
+    {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
+
+        app(ExtensionCatalogService::class)->setStatus($extensionId, 'installed', 1, (int) auth()->user()?->userid);
+
+        Notification::make()
+            ->title("Extension '{$extensionId}' installed & enabled")
+            ->success()
+            ->send();
+    }
+
+    public function disableExtension(string $extensionId): void
+    {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
+
+        app(ExtensionCatalogService::class)->setStatus($extensionId, 'disabled', 1, (int) auth()->user()?->userid);
+
+        Notification::make()
+            ->title("Extension '{$extensionId}' disabled")
+            ->warning()
+            ->send();
+    }
+
+    public function uninstallExtension(string $extensionId): void
+    {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
+
+        app(ExtensionCatalogService::class)->setStatus($extensionId, 'uninstalled', 1, (int) auth()->user()?->userid);
+
+        Notification::make()
+            ->title("Extension '{$extensionId}' uninstalled")
+            ->info()
+            ->send();
     }
 
     protected function getViewData(): array
     {
-        $registry = app(ModuleRegistry::class);
+        $all = app(ExtensionCatalogService::class)->listAll(1);
+        $categories = array_values(array_unique(array_merge(['All'], array_column($all, 'category'))));
 
-        $modules = $registry->all()->map(function (RivoModule $module) use ($registry) {
-            $nodes = $registry->serversForCapabilities($module->serverCapabilities());
-
-            return [
-                'id' => $module->id(),
-                'name' => $module->name(),
-                'description' => $module->description(),
-                'version' => $module->version(),
-                'enabled' => $registry->isEnabled($module->id()),
-                'capabilities' => $module->serverCapabilities(),
-                'apiBase' => '/api/v1/' . $module->apiPrefix(),
-                'nodes' => $nodes->pluck('server_name')->all(),
-            ];
-        })->values()->all();
+        $filtered = $this->selectedCategory === 'All'
+            ? $all
+            : array_values(array_filter($all, fn (array $e) => $e['category'] === $this->selectedCategory));
 
         return [
-            'modules' => $modules,
+            'extensions' => $filtered,
+            'categories' => $categories,
+            'selectedCategory' => $this->selectedCategory,
         ];
     }
 }

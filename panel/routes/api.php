@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\ClusterController;
+use App\Http\Controllers\Api\V1\ExtensionStoreController;
 use App\Http\Controllers\Api\V1\MonitorController;
 use App\Http\Controllers\Api\V1\OperationsController;
 use App\Services\ModuleRegistry;
@@ -16,6 +17,10 @@ Route::prefix('v1')->name('api.v1.')->middleware('auth:sanctum')->group(function
     Route::delete('auth/token', [AuthController::class, 'revoke'])->name('auth.revoke');
 
     Route::get('modules', [ClusterController::class, 'modules'])->name('modules.index');
+    Route::get('extensions', [ExtensionStoreController::class, 'index'])->name('extensions.index');
+    Route::post('extensions/{id}/install', [ExtensionStoreController::class, 'install'])->name('extensions.install');
+    Route::post('extensions/{id}/disable', [ExtensionStoreController::class, 'disable'])->name('extensions.disable');
+    Route::delete('extensions/{id}', [ExtensionStoreController::class, 'uninstall'])->name('extensions.uninstall');
     Route::get('servers', [ClusterController::class, 'servers'])->name('servers.index');
 
     Route::get('clients', [ClientController::class, 'index'])->name('clients.index');

@@ -2,12 +2,19 @@
 
 namespace App\Filament\Resources\WebDomains\Tables;
 
+use App\Models\RivoUser;
 use App\Models\ServerPhp;
+use App\Models\WebDomain;
+use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Notifications\Notification;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use RivoCP\FileManager\Services\FileManagerSsoService;
+use RuntimeException;
 
 class WebDomainsTable
 {
@@ -79,6 +86,28 @@ class WebDomainsTable
                     ]),
             ])
             ->recordActions([
+                Action::make('open_filemanager')
+                    ->label('File Manager')
+                    ->icon(Heroicon::OutlinedFolderOpen)
+                    ->color('info')
+                    ->action(function (WebDomain $record) {
+                        /** @var RivoUser|null $user */
+                        $user = auth()->user();
+                        if (! $user) {
+                            return null;
+                        }
+                        try {
+                            $sso = app(FileManagerSsoService::class)->issueForDomain($record, $user, request()->ip());
+
+                            return redirect()->away($sso['launch_url']);
+                        } catch (RuntimeException $e) {
+                            Notification::make()
+                                ->title('File Manager not configured')
+                                ->body($e->getMessage())
+                                ->warning()
+                                ->send();
+                        }
+                    }),
                 EditAction::make(),
             ]);
     }

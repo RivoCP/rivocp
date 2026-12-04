@@ -4,8 +4,10 @@ use RivoCP\Certificates\CertificatesModule;
 use RivoCP\CrowdSec\CrowdSecModule;
 use RivoCP\Database\DatabaseModule;
 use RivoCP\Dns\DnsModule;
+use RivoCP\FileManager\FileManagerModule;
 use RivoCP\Ftp\FtpModule;
 use RivoCP\Mail\MailModule;
+use RivoCP\PhpMyAdmin\PhpMyAdminModule;
 use RivoCP\Web\WebModule;
 
 return [
@@ -25,6 +27,8 @@ return [
         DnsModule::class,
         CertificatesModule::class,
         CrowdSecModule::class,
+        PhpMyAdminModule::class,
+        FileManagerModule::class,
     ],
 
     /*
