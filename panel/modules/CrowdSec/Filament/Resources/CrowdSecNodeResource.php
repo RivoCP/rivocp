@@ -39,7 +39,7 @@ class CrowdSecNodeResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'Security (CrowdSec)';
+        return \App\Support\RivoLang::group('security');
     }
 
     public static function getNavigationLabel(): string

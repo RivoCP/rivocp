@@ -32,7 +32,7 @@ class CertificateResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return RivoLang::t('Certificates', 'Certificates (ACME)');
+        return RivoLang::group('sites');
     }
 
     public static function getNavigationLabel(): string

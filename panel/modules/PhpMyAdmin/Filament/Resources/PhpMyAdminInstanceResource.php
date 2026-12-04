@@ -39,7 +39,7 @@ class PhpMyAdminInstanceResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'Database';
+        return \App\Support\RivoLang::group('sites');
     }
 
     public static function getNavigationLabel(): string

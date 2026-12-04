@@ -27,7 +27,7 @@ class FirewallResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return RivoLang::group('system');
+        return RivoLang::group('security');
     }
 
     public static function getNavigationLabel(): string

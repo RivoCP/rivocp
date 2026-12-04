@@ -30,7 +30,7 @@ class FileManagerSsoLogResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'Sites';
+        return \App\Support\RivoLang::group('security');
     }
 
     public static function getNavigationLabel(): string

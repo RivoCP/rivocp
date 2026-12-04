@@ -31,8 +31,9 @@ class RivoLang
         return match ($id) {
             'clients' => self::t('Clients', 'Clients & Resellers'),
             'sites' => self::t('Websites', 'Sites'),
-            'email' => self::t('Email', 'Email'),
+            'email', 'mail' => self::t('Email', 'Email'),
             'dns' => self::t('DNS', 'DNS'),
+            'security' => self::t('Security', 'Security'),
             'monitor' => self::t('Monitoring', 'Monitor'),
             'tools' => self::t('Tools', 'Tools'),
             'system' => self::t('System', 'System'),

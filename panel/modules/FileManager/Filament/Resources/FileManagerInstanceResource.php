@@ -39,7 +39,7 @@ class FileManagerInstanceResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return 'Sites';
+        return \App\Support\RivoLang::group('sites');
     }
 
     public static function getNavigationLabel(): string

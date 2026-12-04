@@ -20,6 +20,7 @@ use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
+use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
@@ -42,6 +43,17 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->brandName('RivoCP')
             ->maxContentWidth(Width::Full)
+            ->topNavigation()
+            ->navigationGroups([
+                NavigationGroup::make()->label(fn () => RivoLang::group('clients')),
+                NavigationGroup::make()->label(fn () => RivoLang::group('sites')),
+                NavigationGroup::make()->label(fn () => RivoLang::group('email')),
+                NavigationGroup::make()->label(fn () => RivoLang::group('dns')),
+                NavigationGroup::make()->label(fn () => RivoLang::group('security')),
+                NavigationGroup::make()->label(fn () => RivoLang::group('monitor')),
+                NavigationGroup::make()->label(fn () => RivoLang::group('tools')),
+                NavigationGroup::make()->label(fn () => RivoLang::group('system')),
+            ])
             ->login(Login::class)
             ->colors([
                 'primary' => Color::Sky,
