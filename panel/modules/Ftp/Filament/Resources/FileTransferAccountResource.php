@@ -41,17 +41,17 @@ class FileTransferAccountResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{FTPS/SFTP-Konto}', '{FTPS / SFTP Account}');
+        return \App\Support\RivoLang::label('FTPS/SFTP-Konto', 'FTPS / SFTP Account');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{FTPS/SFTP-Konten}', '{FTPS / SFTP Accounts}');
+        return \App\Support\RivoLang::label('FTPS/SFTP-Konten', 'FTPS / SFTP Accounts');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Dateiübertragung (FTPS / SFTP)}', '{File Transfer (FTPS / SFTP)}');
+        return \App\Support\RivoLang::label('Dateiübertragung (FTPS / SFTP)', 'File Transfer (FTPS / SFTP)');
     }
 
     public static function form(Schema $schema): Schema

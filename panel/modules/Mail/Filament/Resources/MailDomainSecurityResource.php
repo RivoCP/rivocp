@@ -37,17 +37,17 @@ class MailDomainSecurityResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Mail-Sicherheit}', '{Mail Security}');
+        return \App\Support\RivoLang::label('Mail-Sicherheit', 'Mail Security');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Mail-Sicherheit (DKIM / ARC)}', '{Mail Security (DKIM / ARC)}');
+        return \App\Support\RivoLang::label('Mail-Sicherheit (DKIM / ARC)', 'Mail Security (DKIM / ARC)');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Mail-Sicherheit (DKIM / ARC / MTA-STS)}', '{Mail Security (DKIM / ARC / MTA-STS)}');
+        return \App\Support\RivoLang::label('Mail-Sicherheit (DKIM / ARC / MTA-STS)', 'Mail Security (DKIM / ARC / MTA-STS)');
     }
 
     public static function form(Schema $schema): Schema

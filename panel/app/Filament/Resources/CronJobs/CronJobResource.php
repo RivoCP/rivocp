@@ -32,17 +32,17 @@ class CronJobResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Cronjob}', '{Cron Job}');
+        return \App\Support\RivoLang::label('Cronjob', 'Cron Job');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Cronjobs}', '{Cron Jobs}');
+        return \App\Support\RivoLang::label('Cronjobs', 'Cron Jobs');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Cronjobs}', '{Cron Jobs}');
+        return \App\Support\RivoLang::label('Cronjobs', 'Cron Jobs');
     }
 
 

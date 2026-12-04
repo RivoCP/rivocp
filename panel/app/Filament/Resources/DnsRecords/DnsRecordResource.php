@@ -32,17 +32,17 @@ class DnsRecordResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{DNS-Eintrag}', '{DNS Record}');
+        return \App\Support\RivoLang::label('DNS-Eintrag', 'DNS Record');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{DNS-Einträge}', '{DNS Records}');
+        return \App\Support\RivoLang::label('DNS-Einträge', 'DNS Records');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{DNS-Einträge}', '{DNS Records}');
+        return \App\Support\RivoLang::label('DNS-Einträge', 'DNS Records');
     }
 
 

@@ -32,17 +32,17 @@ class MailUserResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{E-Mail-Postfach}', '{Mailbox}');
+        return \App\Support\RivoLang::label('E-Mail-Postfach', 'Mailbox');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{E-Mail-Postfächer}', '{Mailboxes}');
+        return \App\Support\RivoLang::label('E-Mail-Postfächer', 'Mailboxes');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{E-Mail-Postfächer}', '{Mailboxes}');
+        return \App\Support\RivoLang::label('E-Mail-Postfächer', 'Mailboxes');
     }
 
 

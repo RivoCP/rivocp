@@ -32,17 +32,17 @@ class MailForwardingResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{E-Mail-Weiterleitung}', '{Email Forwarding}');
+        return \App\Support\RivoLang::label('E-Mail-Weiterleitung', 'Email Forwarding');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{E-Mail-Weiterleitungen}', '{Aliases & Forwards}');
+        return \App\Support\RivoLang::label('E-Mail-Weiterleitungen', 'Aliases & Forwards');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Aliase & Weiterleitungen}', '{Aliases & Forwards}');
+        return \App\Support\RivoLang::label('Aliase & Weiterleitungen', 'Aliases & Forwards');
     }
 
 

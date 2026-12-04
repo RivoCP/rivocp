@@ -32,17 +32,17 @@ class ServerIpResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Server-IP-Adresse}', '{Server IP Address}');
+        return \App\Support\RivoLang::label('Server-IP-Adresse', 'Server IP Address');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Server-IP-Adressen}', '{Server IP Addresses}');
+        return \App\Support\RivoLang::label('Server-IP-Adressen', 'Server IP Addresses');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Server-IP-Adressen}', '{Server IP Addresses}');
+        return \App\Support\RivoLang::label('Server-IP-Adressen', 'Server IP Addresses');
     }
 
 

@@ -40,17 +40,17 @@ class ServerOperationResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Server-Konfiguration}', '{Server Operation}');
+        return \App\Support\RivoLang::label('Server-Konfiguration', 'Server Operation');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Server-Operationen}', '{Server Operations}');
+        return \App\Support\RivoLang::label('Server-Operationen', 'Server Operations');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Server-Operationen & Härtung}', '{Server Operations & Hardening}');
+        return \App\Support\RivoLang::label('Server-Operationen & Härtung', 'Server Operations & Hardening');
     }
 
     public static function canAccess(): bool

@@ -32,17 +32,17 @@ class WebDatabaseUserResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Datenbank-Benutzer}', '{Database User}');
+        return \App\Support\RivoLang::label('Datenbank-Benutzer', 'Database User');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Datenbank-Benutzer}', '{Database Users}');
+        return \App\Support\RivoLang::label('Datenbank-Benutzer', 'Database Users');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Datenbank-Benutzer}', '{Database Users}');
+        return \App\Support\RivoLang::label('Datenbank-Benutzer', 'Database Users');
     }
 
 

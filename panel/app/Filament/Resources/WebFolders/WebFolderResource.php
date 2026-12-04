@@ -32,17 +32,17 @@ class WebFolderResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Geschütztes Verzeichnis}', '{Protected Folder}');
+        return \App\Support\RivoLang::label('Geschütztes Verzeichnis', 'Protected Folder');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Geschützte Verzeichnisse}', '{Protected Folders}');
+        return \App\Support\RivoLang::label('Geschützte Verzeichnisse', 'Protected Folders');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Geschützte Verzeichnisse}', '{Protected Folders}');
+        return \App\Support\RivoLang::label('Geschützte Verzeichnisse', 'Protected Folders');
     }
 
 

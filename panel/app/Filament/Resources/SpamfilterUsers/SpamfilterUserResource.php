@@ -32,17 +32,17 @@ class SpamfilterUserResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Spamfilter-Benutzer}', '{Spamfilter User}');
+        return \App\Support\RivoLang::label('Spamfilter-Benutzer', 'Spamfilter User');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Spamfilter-Benutzer}', '{Spamfilter Users}');
+        return \App\Support\RivoLang::label('Spamfilter-Benutzer', 'Spamfilter Users');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Spamfilter-Benutzer}', '{Spamfilter Users}');
+        return \App\Support\RivoLang::label('Spamfilter-Benutzer', 'Spamfilter Users');
     }
 
 

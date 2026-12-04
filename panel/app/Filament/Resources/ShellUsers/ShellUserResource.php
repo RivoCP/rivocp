@@ -32,17 +32,17 @@ class ShellUserResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Shell-Benutzer}', '{Shell User}');
+        return \App\Support\RivoLang::label('Shell-Benutzer', 'Shell User');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Shell-Benutzer}', '{Shell Users}');
+        return \App\Support\RivoLang::label('Shell-Benutzer', 'Shell Users');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Shell-Benutzer}', '{Shell Users}');
+        return \App\Support\RivoLang::label('Shell-Benutzer', 'Shell Users');
     }
 
 

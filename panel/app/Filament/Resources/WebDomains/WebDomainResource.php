@@ -34,17 +34,17 @@ class WebDomainResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Website}', '{Website}');
+        return \App\Support\RivoLang::label('Website', 'Website');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Websites}', '{Websites}');
+        return \App\Support\RivoLang::label('Websites', 'Websites');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Websites}', '{Websites}');
+        return \App\Support\RivoLang::label('Websites', 'Websites');
     }
 
 

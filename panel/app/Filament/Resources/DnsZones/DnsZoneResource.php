@@ -33,17 +33,17 @@ class DnsZoneResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{DNS-Zone}', '{DNS Zone}');
+        return \App\Support\RivoLang::label('DNS-Zone', 'DNS Zone');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{DNS-Zonen}', '{DNS Zones}');
+        return \App\Support\RivoLang::label('DNS-Zonen', 'DNS Zones');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{DNS-Zonen}', '{DNS Zones}');
+        return \App\Support\RivoLang::label('DNS-Zonen', 'DNS Zones');
     }
 
 

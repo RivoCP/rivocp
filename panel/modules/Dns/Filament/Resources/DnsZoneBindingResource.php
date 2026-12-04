@@ -39,17 +39,17 @@ class DnsZoneBindingResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{DNS-Zonen-Sync}', '{DNS Zone Sync}');
+        return \App\Support\RivoLang::label('DNS-Zonen-Sync', 'DNS Zone Sync');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{DNS-Zonen-Sync}', '{DNS Zone Syncs}');
+        return \App\Support\RivoLang::label('DNS-Zonen-Sync', 'DNS Zone Syncs');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Cloudflare / Externer Zonen-Sync}', '{Cloudflare / External Zone Sync}');
+        return \App\Support\RivoLang::label('Cloudflare / Externer Zonen-Sync', 'Cloudflare / External Zone Sync');
     }
 
     public static function form(Schema $schema): Schema

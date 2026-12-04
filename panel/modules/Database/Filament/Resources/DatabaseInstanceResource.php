@@ -41,17 +41,17 @@ class DatabaseInstanceResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Datenbank-Instanz}', '{Database Instance}');
+        return \App\Support\RivoLang::label('Datenbank-Instanz', 'Database Instance');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Datenbank-Instanzen}', '{Database Instances}');
+        return \App\Support\RivoLang::label('Datenbank-Instanzen', 'Database Instances');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Multi-Engine-Datenbanken}', '{Multi-Engine Databases}');
+        return \App\Support\RivoLang::label('Multi-Engine-Datenbanken', 'Multi-Engine Databases');
     }
 
     public static function form(Schema $schema): Schema

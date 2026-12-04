@@ -32,17 +32,17 @@ class ResellerResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Reseller}', '{Reseller}');
+        return \App\Support\RivoLang::label('Reseller', 'Reseller');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Reseller}', '{Resellers}');
+        return \App\Support\RivoLang::label('Reseller', 'Resellers');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Reseller}', '{Resellers}');
+        return \App\Support\RivoLang::label('Reseller', 'Resellers');
     }
 
 

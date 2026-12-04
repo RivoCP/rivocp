@@ -32,17 +32,17 @@ class WebDatabaseResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Datenbank}', '{Database}');
+        return \App\Support\RivoLang::label('Datenbank', 'Database');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Datenbanken}', '{Databases}');
+        return \App\Support\RivoLang::label('Datenbanken', 'Databases');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Datenbanken}', '{Databases}');
+        return \App\Support\RivoLang::label('Datenbanken', 'Databases');
     }
 
 

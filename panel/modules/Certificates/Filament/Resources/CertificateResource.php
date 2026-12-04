@@ -37,17 +37,17 @@ class CertificateResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{TLS-Zertifikat}', '{TLS Certificate}');
+        return \App\Support\RivoLang::label('TLS-Zertifikat', 'TLS Certificate');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{TLS-Zertifikate}', '{TLS Certificates}');
+        return \App\Support\RivoLang::label('TLS-Zertifikate', 'TLS Certificates');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{TLS-Zertifikate (ACME)}', '{TLS Certificates (ACME)}');
+        return \App\Support\RivoLang::label('TLS-Zertifikate (ACME)', 'TLS Certificates (ACME)');
     }
 
     public static function form(Schema $schema): Schema

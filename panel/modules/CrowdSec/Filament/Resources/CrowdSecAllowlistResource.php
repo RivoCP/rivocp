@@ -38,17 +38,17 @@ class CrowdSecAllowlistResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Vertrauenswürdige Allowlist}', '{Trusted Allowlist}');
+        return \App\Support\RivoLang::label('Vertrauenswürdige Allowlist', 'Trusted Allowlist');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Vertrauenswürdige Allowlists}', '{Trusted Allowlists}');
+        return \App\Support\RivoLang::label('Vertrauenswürdige Allowlists', 'Trusted Allowlists');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Vertrauenswürdige Allowlists}', '{Trusted Allowlists}');
+        return \App\Support\RivoLang::label('Vertrauenswürdige Allowlists', 'Trusted Allowlists');
     }
 
     public static function form(Schema $schema): Schema

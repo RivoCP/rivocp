@@ -28,17 +28,17 @@ class SysDatalogResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Server-Auftrag}', '{Server Job}');
+        return \App\Support\RivoLang::label('Server-Auftrag', 'Server Job');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Auftrags-Warteschlange}', '{Job Queue (Datalog)}');
+        return \App\Support\RivoLang::label('Auftrags-Warteschlange', 'Job Queue (Datalog)');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Auftrags-Warteschlange}', '{Job Queue (Datalog)}');
+        return \App\Support\RivoLang::label('Auftrags-Warteschlange', 'Job Queue (Datalog)');
     }
 
 

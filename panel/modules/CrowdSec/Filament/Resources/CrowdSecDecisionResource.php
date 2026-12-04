@@ -35,17 +35,17 @@ class CrowdSecDecisionResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{CrowdSec-Sperre}', '{CrowdSec Decision}');
+        return \App\Support\RivoLang::label('CrowdSec-Sperre', 'CrowdSec Decision');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Aktive Sperren & Entscheidungen}', '{Active Bans & Decisions}');
+        return \App\Support\RivoLang::label('Aktive Sperren & Entscheidungen', 'Active Bans & Decisions');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Aktive Sperren (CrowdSec)}', '{Active Bans & Decisions}');
+        return \App\Support\RivoLang::label('Aktive Sperren (CrowdSec)', 'Active Bans & Decisions');
     }
 
     public static function form(Schema $schema): Schema

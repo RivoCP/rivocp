@@ -32,17 +32,17 @@ class ServerPhpResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{PHP-Version}', '{PHP Version}');
+        return \App\Support\RivoLang::label('PHP-Version', 'PHP Version');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{PHP-Versionen}', '{PHP Versions}');
+        return \App\Support\RivoLang::label('PHP-Versionen', 'PHP Versions');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{PHP-Versionen}', '{PHP Versions}');
+        return \App\Support\RivoLang::label('PHP-Versionen', 'PHP Versions');
     }
 
 

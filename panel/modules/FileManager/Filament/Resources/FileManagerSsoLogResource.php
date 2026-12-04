@@ -35,17 +35,17 @@ class FileManagerSsoLogResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Dateimanager-SSO-Eintrag}', '{File Manager SSO Entry}');
+        return \App\Support\RivoLang::label('Dateimanager-SSO-Eintrag', 'File Manager SSO Entry');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Dateimanager-SSO-Audit}', '{File Manager SSO Audit}');
+        return \App\Support\RivoLang::label('Dateimanager-SSO-Audit', 'File Manager SSO Audit');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Dateimanager SSO-Audit}', '{File Manager SSO Audit}');
+        return \App\Support\RivoLang::label('Dateimanager SSO-Audit', 'File Manager SSO Audit');
     }
 
     public static function table(Table $table): Table

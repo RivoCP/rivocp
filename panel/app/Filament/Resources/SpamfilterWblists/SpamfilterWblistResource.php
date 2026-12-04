@@ -32,17 +32,17 @@ class SpamfilterWblistResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Whitelist/Blacklist-Eintrag}', '{Whitelist / Blacklist Entry}');
+        return \App\Support\RivoLang::label('Whitelist/Blacklist-Eintrag', 'Whitelist / Blacklist Entry');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Whitelist / Blacklist}', '{Whitelist / Blacklist}');
+        return \App\Support\RivoLang::label('Whitelist / Blacklist', 'Whitelist / Blacklist');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Whitelist / Blacklist}', '{Whitelist / Blacklist}');
+        return \App\Support\RivoLang::label('Whitelist / Blacklist', 'Whitelist / Blacklist');
     }
 
 

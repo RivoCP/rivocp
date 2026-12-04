@@ -44,17 +44,17 @@ class PhpMyAdminInstanceResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{phpMyAdmin-Instanz}', '{phpMyAdmin Instance}');
+        return \App\Support\RivoLang::label('phpMyAdmin-Instanz', 'phpMyAdmin Instance');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{phpMyAdmin-Instanzen}', '{phpMyAdmin Instances}');
+        return \App\Support\RivoLang::label('phpMyAdmin-Instanzen', 'phpMyAdmin Instances');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{phpMyAdmin-Instanzen}', '{phpMyAdmin Instances}');
+        return \App\Support\RivoLang::label('phpMyAdmin-Instanzen', 'phpMyAdmin Instances');
     }
 
     public static function form(Schema $schema): Schema

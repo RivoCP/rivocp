@@ -32,17 +32,17 @@ class DnsSlaveResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Sekundäre DNS-Zone}', '{Secondary DNS Zone}');
+        return \App\Support\RivoLang::label('Sekundäre DNS-Zone', 'Secondary DNS Zone');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Sekundäre DNS-Zonen}', '{Secondary DNS Zones}');
+        return \App\Support\RivoLang::label('Sekundäre DNS-Zonen', 'Secondary DNS Zones');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Sekundäre DNS-Zonen}', '{Secondary DNS Zones}');
+        return \App\Support\RivoLang::label('Sekundäre DNS-Zonen', 'Secondary DNS Zones');
     }
 
 

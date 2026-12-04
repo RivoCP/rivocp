@@ -32,17 +32,17 @@ class FtpUserResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{FTP-Benutzer}', '{FTP Account}');
+        return \App\Support\RivoLang::label('FTP-Benutzer', 'FTP Account');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{FTP-Benutzer}', '{FTP Accounts}');
+        return \App\Support\RivoLang::label('FTP-Benutzer', 'FTP Accounts');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{FTP-Benutzer}', '{FTP Accounts}');
+        return \App\Support\RivoLang::label('FTP-Benutzer', 'FTP Accounts');
     }
 
 

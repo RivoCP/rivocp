@@ -32,17 +32,17 @@ class ClientTemplateResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Limit-Vorlage}', '{Limit Template}');
+        return \App\Support\RivoLang::label('Limit-Vorlage', 'Limit Template');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Limit-Vorlagen}', '{Limit Templates}');
+        return \App\Support\RivoLang::label('Limit-Vorlagen', 'Limit Templates');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Limit-Vorlagen}', '{Limit Templates}');
+        return \App\Support\RivoLang::label('Limit-Vorlagen', 'Limit Templates');
     }
 
 

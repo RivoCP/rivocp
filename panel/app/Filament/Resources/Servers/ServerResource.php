@@ -32,17 +32,17 @@ class ServerResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Server}', '{Server}');
+        return \App\Support\RivoLang::label('Server', 'Server');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('{Server}', '{Servers}');
+        return \App\Support\RivoLang::label('Server', 'Servers');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('{Server & Konfiguration}', '{Servers & Config}');
+        return \App\Support\RivoLang::label('Server & Konfiguration', 'Servers & Config');
     }
 
 
