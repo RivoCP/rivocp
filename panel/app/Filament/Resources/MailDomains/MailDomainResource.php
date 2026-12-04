@@ -30,9 +30,19 @@ class MailDomainResource extends Resource
         return RivoLang::group('email');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{E-Mail-Domain}', '{Mail Domain}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{E-Mail-Domains}', '{Mail Domains}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Mail Domain', 'Mail Domains');
+        return \App\Support\RivoLang::label('{E-Mail-Domains}', '{Mail Domains}');
     }
 
 

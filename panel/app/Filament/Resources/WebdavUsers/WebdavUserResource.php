@@ -30,9 +30,19 @@ class WebdavUserResource extends Resource
         return RivoLang::group('sites');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{WebDAV-Benutzer}', '{WebDAV User}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{WebDAV-Benutzer}', '{WebDAV Users}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('WebDAV-User', 'WebDAV Users');
+        return \App\Support\RivoLang::label('{WebDAV-Benutzer}', '{WebDAV Users}');
     }
 
 

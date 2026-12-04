@@ -30,9 +30,19 @@ class MailGetResource extends Resource
         return RivoLang::group('email');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Fetchmail-Konto}', '{Fetchmail Account}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Fetchmail-Konten}', '{Fetchmail Accounts}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Fetchmail', 'Fetchmail');
+        return \App\Support\RivoLang::label('{Fetchmail}', '{Fetchmail}');
     }
 
 

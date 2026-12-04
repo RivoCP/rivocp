@@ -30,9 +30,19 @@ class RemoteUserResource extends Resource
         return RivoLang::group('system');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{API-Benutzer}', '{Remote API User}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{API-Benutzer}', '{Remote API Users}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Remote Users', 'Remote API Users');
+        return \App\Support\RivoLang::label('{Remote-API-Benutzer}', '{Remote API Users}');
     }
 
 

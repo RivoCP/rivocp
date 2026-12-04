@@ -26,9 +26,19 @@ class SysDatalogResource extends Resource
         return RivoLang::group('monitor');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Server-Auftrag}', '{Server Job}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Auftrags-Warteschlange}', '{Job Queue (Datalog)}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Show Jobqueue', 'Job Queue (Datalog)');
+        return \App\Support\RivoLang::label('{Auftrags-Warteschlange}', '{Job Queue (Datalog)}');
     }
 
 

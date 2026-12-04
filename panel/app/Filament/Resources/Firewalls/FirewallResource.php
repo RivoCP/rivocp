@@ -30,9 +30,19 @@ class FirewallResource extends Resource
         return RivoLang::group('security');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Firewall-Regel}', '{Firewall Rule}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Firewall-Regeln}', '{Firewall Rules}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Firewall', 'Firewall (UFW)');
+        return \App\Support\RivoLang::label('{Firewall (UFW)}', '{Firewall (UFW)}');
     }
 
 

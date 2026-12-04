@@ -36,9 +36,19 @@ class MailServerHardeningResource extends Resource
         return RivoLang::group('mail');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Mailserver-Härtung}', '{Mail Server Hardening}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Mailserver-Härtung}', '{Mail Server Hardening}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return 'Mail Server Hardening & Policies';
+        return \App\Support\RivoLang::label('{Mailserver-Härtung & Richtlinien}', '{Mail Server Hardening}');
     }
 
     public static function canAccess(): bool

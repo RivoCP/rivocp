@@ -30,9 +30,19 @@ class ResellerResource extends Resource
         return RivoLang::group('clients');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Reseller}', '{Reseller}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Reseller}', '{Resellers}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Resellers', 'Resellers');
+        return \App\Support\RivoLang::label('{Reseller}', '{Resellers}');
     }
 
 

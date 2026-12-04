@@ -30,9 +30,19 @@ class SpamfilterPolicyResource extends Resource
         return RivoLang::group('email');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Spamfilter-Richtlinie}', '{Spamfilter Policy}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Spamfilter-Richtlinien}', '{Spamfilter Policies}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Spamfilter Policy', 'Spamfilter Policies (Rspamd)');
+        return \App\Support\RivoLang::label('{Spamfilter-Richtlinien (Rspamd)}', '{Spamfilter Policies (Rspamd)}');
     }
 
 

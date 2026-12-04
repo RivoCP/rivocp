@@ -30,9 +30,19 @@ class CronJobResource extends Resource
         return RivoLang::group('sites');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Cronjob}', '{Cron Job}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Cronjobs}', '{Cron Jobs}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Cron Jobs', 'Cron Jobs');
+        return \App\Support\RivoLang::label('{Cronjobs}', '{Cron Jobs}');
     }
 
 

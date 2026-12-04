@@ -30,9 +30,19 @@ class ShellUserResource extends Resource
         return RivoLang::group('sites');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Shell-Benutzer}', '{Shell User}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Shell-Benutzer}', '{Shell Users}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Shell-User', 'Shell Users');
+        return \App\Support\RivoLang::label('{Shell-Benutzer}', '{Shell Users}');
     }
 
 

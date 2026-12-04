@@ -31,9 +31,19 @@ class ClientResource extends Resource
         return RivoLang::group('clients');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Kunde}', '{Client}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Kunden}', '{Clients}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Clients', 'Clients');
+        return \App\Support\RivoLang::label('{Kunden}', '{Clients}');
     }
 
 

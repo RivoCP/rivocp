@@ -31,9 +31,19 @@ class DnsZoneResource extends Resource
         return RivoLang::group('dns');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{DNS-Zone}', '{DNS Zone}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{DNS-Zonen}', '{DNS Zones}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('DNS Zones', 'DNS Zones');
+        return \App\Support\RivoLang::label('{DNS-Zonen}', '{DNS Zones}');
     }
 
 

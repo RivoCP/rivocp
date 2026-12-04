@@ -26,9 +26,19 @@ class SysLogResource extends Resource
         return RivoLang::group('monitor');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Systemprotokoll-Eintrag}', '{System Log Entry}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Systemprotokoll}', '{System Log}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Show System-Log', 'System Log');
+        return \App\Support\RivoLang::label('{Systemprotokoll}', '{System Log}');
     }
 
 

@@ -30,9 +30,19 @@ class DirectiveSnippetResource extends Resource
         return RivoLang::group('system');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Direktiven-Vorlage}', '{Directive Snippet}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Direktiven-Vorlagen}', '{Directive Snippets}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Directive Snippets', 'Directive Snippets');
+        return \App\Support\RivoLang::label('{Direktiven-Vorlagen}', '{Directive Snippets}');
     }
 
 

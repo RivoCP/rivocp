@@ -30,9 +30,19 @@ class WebDatabaseResource extends Resource
         return RivoLang::group('sites');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Datenbank}', '{Database}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Datenbanken}', '{Databases}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Database', 'Databases');
+        return \App\Support\RivoLang::label('{Datenbanken}', '{Databases}');
     }
 
 

@@ -35,9 +35,19 @@ class MailAllowedSenderResource extends Resource
         return RivoLang::group('mail');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Erlaubter Absender}', '{Allowed Sender}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Erlaubte Absender}', '{Allowed Senders}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return 'Forwarding Allowed Senders';
+        return \App\Support\RivoLang::label('{Erlaubte Absender}', '{Allowed Senders}');
     }
 
     public static function form(Schema $schema): Schema

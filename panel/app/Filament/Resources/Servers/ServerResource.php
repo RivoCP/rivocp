@@ -30,9 +30,19 @@ class ServerResource extends Resource
         return RivoLang::group('system');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Server}', '{Server}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Server}', '{Servers}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Servers', 'Servers & Config');
+        return \App\Support\RivoLang::label('{Server & Konfiguration}', '{Servers & Config}');
     }
 
 

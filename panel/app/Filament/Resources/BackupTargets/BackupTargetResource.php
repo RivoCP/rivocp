@@ -37,9 +37,19 @@ class BackupTargetResource extends Resource
         return RivoLang::group('system');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Backup-Ziel}', '{Backup Target}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Backup-Ziele}', '{Backup Targets}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return 'Remote Backup Targets (Borg / S3 / SFTP)';
+        return \App\Support\RivoLang::label('{Offsite-Backups (Borg / S3 / SFTP)}', '{Offsite Backups (Borg / S3 / SFTP)}');
     }
 
     public static function canAccess(): bool

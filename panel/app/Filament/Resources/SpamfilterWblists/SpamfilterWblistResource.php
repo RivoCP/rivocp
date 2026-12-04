@@ -30,9 +30,19 @@ class SpamfilterWblistResource extends Resource
         return RivoLang::group('email');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Whitelist/Blacklist-Eintrag}', '{Whitelist / Blacklist Entry}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Whitelist / Blacklist}', '{Whitelist / Blacklist}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Spamfilter Whitelist', 'Whitelist / Blacklist');
+        return \App\Support\RivoLang::label('{Whitelist / Blacklist}', '{Whitelist / Blacklist}');
     }
 
 

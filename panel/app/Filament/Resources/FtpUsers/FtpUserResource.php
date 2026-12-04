@@ -30,9 +30,19 @@ class FtpUserResource extends Resource
         return RivoLang::group('sites');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{FTP-Benutzer}', '{FTP Account}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{FTP-Benutzer}', '{FTP Accounts}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('FTP-User', 'FTP Accounts');
+        return \App\Support\RivoLang::label('{FTP-Benutzer}', '{FTP Accounts}');
     }
 
 

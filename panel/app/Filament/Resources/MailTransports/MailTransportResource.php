@@ -30,9 +30,19 @@ class MailTransportResource extends Resource
         return RivoLang::group('email');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{E-Mail-Routing}', '{Email Route}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{E-Mail-Routings}', '{Email Routing}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Email Routing', 'Email Routing');
+        return \App\Support\RivoLang::label('{E-Mail-Routing}', '{Email Routing}');
     }
 
 

@@ -32,9 +32,19 @@ class WebDomainResource extends Resource
         return RivoLang::group('sites');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Website}', '{Website}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Websites}', '{Websites}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Websites', 'Websites');
+        return \App\Support\RivoLang::label('{Websites}', '{Websites}');
     }
 
 
