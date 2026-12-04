@@ -142,12 +142,14 @@ class WebSiteProfileResource extends Resource
                 ->collapsed()
                 ->schema([
                     Toggle::make('modsecurity_enabled')
-                        ->label('Enable ModSecurity WAF')
+                        ->label(\App\Support\RivoLang::label('ModSecurity WAF aktivieren', 'Enable ModSecurity WAF'))
+                        ->helperText(fn () => self::modSecurityHelperText())
                         ->formatStateUsing(fn ($s) => $s === 'y')
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('modsecurity_crs_enabled')
-                        ->label('OWASP Core Rule Set (CRS)')
+                        ->label(\App\Support\RivoLang::label('OWASP Core Rule Set (CRS)', 'OWASP Core Rule Set (CRS)'))
+                        ->helperText(fn () => self::modSecurityCrsHelperText())
                         ->formatStateUsing(fn ($s) => $s === 'y')
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
@@ -255,6 +257,45 @@ class WebSiteProfileResource extends Resource
                     }),
                 EditAction::make(),
             ]);
+    }
+
+    private static function modSecurityHelperText(): string
+    {
+        $apache = is_file('/usr/lib/apache2/modules/mod_security2.so') || is_dir('/etc/modsecurity');
+        $nginx = is_file('/usr/lib/nginx/modules/ngx_http_modsecurity_module.so') || is_dir('/etc/nginx/modsec');
+
+        if ($apache || $nginx) {
+            $detected = implode(' + ', array_filter([$apache ? 'Apache2' : null, $nginx ? 'NGINX' : null]));
+
+            return \App\Support\RivoLang::label(
+                "Erkannt auf diesem Node: {$detected}.",
+                "Detected on this node: {$detected}."
+            );
+        }
+
+        return \App\Support\RivoLang::label(
+            'Auf diesem lokalen Node nicht erkannt. Für NGINX/Apache2 installieren: apt install libapache2-mod-security2 libnginx-mod-http-modsecurity (Apache2 nutzt sicheres <IfModule>).',
+            'Not detected on this local node. Install via: apt install libapache2-mod-security2 libnginx-mod-http-modsecurity (Apache2 uses safe <IfModule>).'
+        );
+    }
+
+    private static function modSecurityCrsHelperText(): string
+    {
+        $crs = is_file('/etc/modsecurity/crs/crs-setup.conf')
+            || is_dir('/usr/share/modsecurity-crs')
+            || is_file('/etc/nginx/modsec/owasp-crs.conf');
+
+        if ($crs) {
+            return \App\Support\RivoLang::label(
+                'OWASP Core Rule Set (CRS) erkannt.',
+                'OWASP Core Rule Set (CRS) detected.'
+            );
+        }
+
+        return \App\Support\RivoLang::label(
+            'OWASP CRS nicht lokal erkannt (apt install modsecurity-crs).',
+            'OWASP CRS not detected locally (apt install modsecurity-crs).'
+        );
     }
 
     public static function getPages(): array
