@@ -16,7 +16,7 @@ class PhpMyAdminSsoLogResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
-    protected static ?int $navigationSort = 21;
+    protected static ?int $navigationSort = 5;
 
     public static function canAccess(): bool
     {

@@ -30,7 +30,7 @@ class PhpMyAdminInstanceResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCircleStack;
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 7;
 
     public static function canAccess(): bool
     {

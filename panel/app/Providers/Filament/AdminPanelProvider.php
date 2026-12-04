@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\Auth\Login;
+use App\Filament\Pages\UserProfile;
 use App\Filament\Resources\SysDatalogs\SysDatalogResource;
 use App\Filament\Resources\SysLogs\SysLogResource;
 use App\Filament\Widgets\RivoStatsOverview;
@@ -10,6 +11,7 @@ use App\Http\Middleware\SetUserLocale;
 use App\Services\ModuleRegistry;
 use App\Support\RivoLang;
 use Awcodes\QuickCreate\QuickCreatePlugin;
+use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Navigation\NavigationGroup;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -42,6 +44,8 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->brandName('RivoCP')
+            ->brandLogo(fn () => view('filament.components.brand-logo'))
+            ->brandLogoHeight('2rem')
             ->maxContentWidth(Width::Full)
             ->topNavigation()
             ->navigationGroups([
@@ -51,9 +55,18 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make()->label(fn () => RivoLang::group('dns')),
                 NavigationGroup::make()->label(fn () => RivoLang::group('security')),
                 NavigationGroup::make()->label(fn () => RivoLang::group('monitor')),
-                NavigationGroup::make()->label(fn () => RivoLang::group('tools')),
                 NavigationGroup::make()->label(fn () => RivoLang::group('system')),
             ])
+            ->userMenuItems([
+                'profile' => Action::make('profile')
+                    ->label(fn () => RivoLang::t('Password and Language', 'Profile, 2FA & Language'))
+                    ->url(fn () => UserProfile::getUrl())
+                    ->icon(Heroicon::OutlinedUserCircle),
+            ])
+            ->renderHook(
+                PanelsRenderHook::HEAD_END,
+                fn () => view('filament.components.panel-polish'),
+            )
             ->login(Login::class)
             ->colors([
                 'primary' => Color::Sky,

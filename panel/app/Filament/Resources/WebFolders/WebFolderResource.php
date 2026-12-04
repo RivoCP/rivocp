@@ -23,7 +23,7 @@ class WebFolderResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLockClosed;
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 13;
 
     public static function getNavigationGroup(): ?string
     {

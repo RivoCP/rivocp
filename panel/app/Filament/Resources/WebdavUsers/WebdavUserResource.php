@@ -23,7 +23,7 @@ class WebdavUserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCloudArrowUp;
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 14;
 
     public static function getNavigationGroup(): ?string
     {

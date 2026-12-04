@@ -17,7 +17,7 @@ class SystemConfig extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;
 
-    protected static ?int $navigationSort = 8;
+    protected static ?int $navigationSort = 11;
 
     public static function getNavigationGroup(): ?string
     {

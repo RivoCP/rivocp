@@ -23,7 +23,7 @@ class CronJobResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;
 
-    protected static ?int $navigationSort = 6;
+    protected static ?int $navigationSort = 12;
 
     public static function getNavigationGroup(): ?string
     {

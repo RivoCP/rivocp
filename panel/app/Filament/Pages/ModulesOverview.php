@@ -15,7 +15,7 @@ class ModulesOverview extends Page
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPuzzlePiece;
 
-    protected static ?int $navigationSort = 9;
+    protected static ?int $navigationSort = 10;
 
     public string $selectedCategory = 'All';
 
