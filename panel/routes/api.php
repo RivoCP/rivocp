@@ -18,6 +18,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('auth:sanctum')->group(function
 
     Route::get('modules', [ClusterController::class, 'modules'])->name('modules.index');
     Route::get('extensions', [ExtensionStoreController::class, 'index'])->name('extensions.index');
+    Route::post('extensions/sync', [ExtensionStoreController::class, 'sync'])->name('extensions.sync');
     Route::post('extensions/{id}/install', [ExtensionStoreController::class, 'install'])->name('extensions.install');
     Route::post('extensions/{id}/disable', [ExtensionStoreController::class, 'disable'])->name('extensions.disable');
     Route::delete('extensions/{id}', [ExtensionStoreController::class, 'uninstall'])->name('extensions.uninstall');

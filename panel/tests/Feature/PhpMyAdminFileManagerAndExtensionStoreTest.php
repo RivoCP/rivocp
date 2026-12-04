@@ -8,6 +8,7 @@ use App\Models\WebDomain;
 use App\Services\ModuleRegistry;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Sanctum\Sanctum;
 use RivoCP\FileManager\Models\FileManagerInstance;
@@ -332,5 +333,55 @@ class PhpMyAdminFileManagerAndExtensionStoreTest extends TestCase
         ]);
         Sanctum::actingAs($admin);
         $this->postJson("/api/v1/filemanager/sso/launch/{$badDomainId}")->assertStatus(422);
+    }
+
+    public function test_remote_registry_sync_loads_themes_and_validates_https_and_sha256(): void
+    {
+        $admin = new RivoUser();
+        $admin->forceFill(['username' => 'admin', 'typ' => 'admin', 'active' => 1, 'default_group' => 1, 'groups' => '1'])->save();
+        Sanctum::actingAs($admin);
+
+        Http::fake([
+            'https://raw.githubusercontent.com/RivoCP/registry/main/registry.json' => Http::response([
+                'schema_version' => '1.0',
+                'extensions' => [
+                    [
+                        'id' => 'theme-rivocp-midnight',
+                        'name' => 'RivoCP Midnight Cyan Theme',
+                        'type' => 'theme',
+                        'category' => 'Themes',
+                        'version' => '1.0.0',
+                        'official' => true,
+                        'repository' => 'https://github.com/RivoCP/registry',
+                        'summary' => 'Official deep midnight theme.',
+                        'capabilities' => ['web_server'],
+                        'theme_colors' => ['primary' => '#38bdf8', 'accent' => '#10b981', 'surface' => '#070d19'],
+                        'default_enabled' => false,
+                    ],
+                    [
+                        // Must be rejected: download_url without valid 64-hex sha256
+                        'id' => 'unsafe-unverified-plugin',
+                        'name' => 'Unsafe Plugin',
+                        'type' => 'module',
+                        'category' => 'Community',
+                        'version' => '1.0.0',
+                        'repository' => 'https://github.com/example/unsafe',
+                        'download_url' => 'https://github.com/example/unsafe/releases/download/v1.0.0/pkg.zip',
+                        'sha256' => 'invalid-checksum',
+                        'summary' => 'Should be ignored by security validator.',
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $syncRes = $this->postJson('/api/v1/extensions/sync')->assertOk();
+        $syncRes->assertJsonPath('synced', true)
+            ->assertJsonFragment(['id' => 'theme-rivocp-midnight', 'type' => 'theme'])
+            ->assertJsonMissing(['id' => 'unsafe-unverified-plugin']);
+
+        // Admin can install a synced remote theme cleanly
+        $this->postJson('/api/v1/extensions/theme-rivocp-midnight/install')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'installed');
     }
 }

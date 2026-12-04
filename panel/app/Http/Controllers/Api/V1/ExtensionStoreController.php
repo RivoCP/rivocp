@@ -18,6 +18,20 @@ class ExtensionStoreController extends Controller
 
         return response()->json([
             'data' => $catalog->listAll($serverId),
+            'registry_url' => config('rivocp.registry_url'),
+        ]);
+    }
+
+    public function sync(Request $request, ExtensionCatalogService $catalog): JsonResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $serverId = (int) $request->integer('server_id', 1);
+
+        return response()->json([
+            'synced' => true,
+            'registry_url' => config('rivocp.registry_url'),
+            'data' => $catalog->listAll($serverId, true),
         ]);
     }
 

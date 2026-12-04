@@ -41,4 +41,13 @@ return [
         'trim',
         explode(',', (string) env('RIVOCP_DISABLED_MODULES', ''))
     ))),
+
+    /*
+    |--------------------------------------------------------------------------
+    | RivoCP Extension & Theme Store Registry Feed
+    |--------------------------------------------------------------------------
+    | HTTPS-only JSON registry URL (default: official RivoCP/registry catalog).
+    */
+    'registry_url' => env('RIVOCP_REGISTRY_URL', 'https://raw.githubusercontent.com/RivoCP/registry/main/registry.json'),
+    'registry_cache_ttl' => (int) env('RIVOCP_REGISTRY_CACHE_TTL', 900),
 ];

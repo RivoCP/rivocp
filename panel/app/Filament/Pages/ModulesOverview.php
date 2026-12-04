@@ -39,6 +39,19 @@ class ModulesOverview extends Page
         $this->selectedCategory = $category;
     }
 
+    public function syncRegistry(): void
+    {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
+
+        $items = app(ExtensionCatalogService::class)->fetchRemoteRegistry(true);
+
+        Notification::make()
+            ->title('RivoCP Registry synchronized')
+            ->body('Loaded ' . count($items) . ' entries from ' . config('rivocp.registry_url'))
+            ->success()
+            ->send();
+    }
+
     public function installExtension(string $extensionId): void
     {
         abort_unless((bool) auth()->user()?->isAdmin(), 403);

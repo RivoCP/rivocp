@@ -22,6 +22,13 @@
                 </div>
 
                 <div class="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        wire:click="syncRegistry"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-500"
+                    >
+                        Sync Registry
+                    </button>
                     <a href="/docs/api" target="_blank" class="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-sky-500">
                         OpenAPI Docs (/docs/api)
                     </a>
@@ -51,6 +58,18 @@
                     </x-slot>
 
                     <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">{{ $ext['summary'] }}</p>
+
+                    @if(!empty($ext['theme_colors']))
+                        <div class="mb-3 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
+                            <strong>Palette:</strong>
+                            @foreach($ext['theme_colors'] as $label => $hex)
+                                <span class="inline-flex items-center gap-1 rounded border border-gray-300/40 px-1.5 py-0.5">
+                                    <span class="inline-block h-3 w-3 rounded-full" style="background-color: {{ $hex }}"></span>
+                                    {{ $label }}
+                                </span>
+                            @endforeach
+                        </div>
+                    @endif
 
                     <div class="space-y-1.5 text-xs text-gray-500 dark:text-gray-400 mb-4">
                         <div><strong>Server Roles:</strong> <code>{{ implode(', ', $ext['capabilities']) }}</code></div>

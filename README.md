@@ -86,6 +86,7 @@ RivoCP is organized into three dedicated repositories under **[github.com/RivoCP
 | **[RivoCP/rivocp](https://github.com/RivoCP/rivocp)** | Core Control Panel (`panel/` Laravel 13 + Filament 5 + OpenAPI 3.1), Server Daemon (`server/`), Migrations & Tests |
 | **[RivoCP/autoinstaller](https://github.com/RivoCP/autoinstaller)** | Bare-Metal & VM Multi-Server AutoInstaller (`--role=master\|web\|ftp\|db\|mail\|dns\|all`) + `get.rivocp.com` Worker |
 | **[RivoCP/docker](https://github.com/RivoCP/docker)** | Official systemd Docker images (`ghcr.io/rivocp/*`), Compose V2 stack & E2E test harness |
+| **[RivoCP/registry](https://github.com/RivoCP/registry)** | Official Extension, Module & Theme Store Registry (`registry.json`, JSON Schemas & Starter Templates) |
 
 ### Fresh Server Installation (Non-Docker, Debian 12–13 / Ubuntu 22.04–26.04)
 ```bash

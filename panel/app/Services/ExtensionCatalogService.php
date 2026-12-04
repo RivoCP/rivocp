@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Contracts\RivoModule;
 use App\Models\InstalledExtension;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
@@ -184,18 +186,118 @@ class ExtensionCatalogService
     }
 
     /**
-     * Returns full store listing merged with live DB state & registered RivoModules.
+     * Fetches and validates the remote HTTPS registry.json feed (RivoCP/registry)
+     * with caching and safe fallback when offline.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function fetchRemoteRegistry(bool $forceRefresh = false): array
+    {
+        $url = (string) config('rivocp.registry_url', '');
+        if ($url === '' || ! str_starts_with($url, 'https://')) {
+            return [];
+        }
+
+        $cacheKey = 'rivocp.extension_registry.' . md5($url);
+        if ($forceRefresh) {
+            Cache::forget($cacheKey);
+        }
+
+        $ttl = max(60, (int) config('rivocp.registry_cache_ttl', 900));
+
+        return Cache::remember($cacheKey, $ttl, function () use ($url): array {
+            try {
+                $response = Http::timeout(5)->acceptJson()->get($url);
+                if (! $response->successful()) {
+                    return [];
+                }
+                $json = $response->json();
+                if (! is_array($json) || ! is_array($json['extensions'] ?? null)) {
+                    return [];
+                }
+
+                $parsed = [];
+                foreach ($json['extensions'] as $entry) {
+                    if (! is_array($entry) || empty($entry['id']) || ! is_string($entry['id'])) {
+                        continue;
+                    }
+                    $id = $entry['id'];
+                    if (! preg_match('/^[a-z0-9][a-z0-9-]{1,62}$/', $id)) {
+                        continue;
+                    }
+                    $repo = (string) ($entry['repository'] ?? '');
+                    if ($repo !== '' && ! str_starts_with($repo, 'https://')) {
+                        continue;
+                    }
+                    $downloadUrl = isset($entry['download_url']) ? (string) $entry['download_url'] : null;
+                    $sha256 = isset($entry['sha256']) ? (string) $entry['sha256'] : null;
+                    if ($downloadUrl !== null && (! str_starts_with($downloadUrl, 'https://') || ! preg_match('/^[a-f0-9]{64}$/', (string) $sha256))) {
+                        continue;
+                    }
+
+                    $parsed[$id] = [
+                        'id' => $id,
+                        'name' => (string) ($entry['name'] ?? $id),
+                        'category' => (string) ($entry['category'] ?? 'Community'),
+                        'version' => (string) ($entry['version'] ?? '1.0.0'),
+                        'type' => in_array($entry['type'] ?? '', ['module', 'theme', 'addon'], true) ? $entry['type'] : 'addon',
+                        'official' => (bool) ($entry['official'] ?? false),
+                        'author' => (string) ($entry['author'] ?? 'Community'),
+                        'license' => (string) ($entry['license'] ?? 'Unknown'),
+                        'repository' => $repo,
+                        'download_url' => $downloadUrl,
+                        'sha256' => $sha256,
+                        'summary' => (string) ($entry['summary'] ?? ''),
+                        'capabilities' => is_array($entry['capabilities'] ?? null) ? $entry['capabilities'] : [],
+                        'theme_colors' => is_array($entry['theme_colors'] ?? null) ? $entry['theme_colors'] : null,
+                        'install_command' => (string) ($entry['install_command'] ?? ''),
+                        'uninstall_command' => (string) ($entry['uninstall_command'] ?? ''),
+                        'default_enabled' => (bool) ($entry['default_enabled'] ?? false),
+                        'source' => 'registry',
+                    ];
+                }
+
+                return $parsed;
+            } catch (\Throwable) {
+                return [];
+            }
+        });
+    }
+
+    /**
+     * Merged built-in + remote registry definitions.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function mergedDefinitions(bool $forceRefresh = false): array
+    {
+        $defs = [];
+        foreach ($this->catalogDefinitions() as $id => $def) {
+            $defs[$id] = array_merge($def, ['source' => 'builtin']);
+        }
+
+        foreach ($this->fetchRemoteRegistry($forceRefresh) as $id => $remote) {
+            $defs[$id] = isset($defs[$id])
+                ? array_merge($defs[$id], $remote)
+                : $remote;
+        }
+
+        return $defs;
+    }
+
+    /**
+     * Returns full store listing merged with live DB state, remote registry & registered RivoModules.
      *
      * @return array<int, array<string, mixed>>
      */
-    public function listAll(int $serverId = 1): array
+    public function listAll(int $serverId = 1, bool $forceRefresh = false): array
     {
         $registry = app(ModuleRegistry::class);
         $dbStates = $this->loadStates($serverId);
         $envDisabled = config('rivocp.disabled_modules', []);
 
         $items = [];
-        foreach ($this->catalogDefinitions() as $id => $def) {
+        foreach ($this->mergedDefinitions($forceRefresh) as $id => $def) {
             /** @var RivoModule|null $module */
             $module = $registry->get($id);
             $record = $dbStates[$id] ?? null;
@@ -218,14 +320,17 @@ class ExtensionCatalogService
                 'version' => $record?->version ?? $module?->version() ?? $def['version'],
                 'type' => $def['type'],
                 'official' => (bool) ($def['official'] ?? true),
+                'source' => $def['source'] ?? 'builtin',
+                'repository' => $def['repository'] ?? null,
+                'theme_colors' => $def['theme_colors'] ?? null,
                 'summary' => $module?->description() ?? $def['summary'],
                 'status' => $status,
                 'enabled' => $status === 'installed' && ! in_array($id, $envDisabled, true),
                 'capabilities' => $def['capabilities'] ?? [],
                 'api_base' => $module ? '/api/v1/' . $module->apiPrefix() : null,
                 'nodes' => $nodes->pluck('server_name')->all(),
-                'install_command' => $def['install_command'],
-                'uninstall_command' => $def['uninstall_command'],
+                'install_command' => $def['install_command'] ?? '',
+                'uninstall_command' => $def['uninstall_command'] ?? '',
                 'installed_at' => $record?->installed_at?->toIso8601String(),
             ];
         }
@@ -235,7 +340,7 @@ class ExtensionCatalogService
 
     public function setStatus(string $extensionId, string $status, int $serverId = 1, ?int $userId = null): InstalledExtension
     {
-        $defs = $this->catalogDefinitions();
+        $defs = $this->mergedDefinitions();
         if (! isset($defs[$extensionId])) {
             throw new InvalidArgumentException("Unknown RivoCP extension: {$extensionId}");
         }
