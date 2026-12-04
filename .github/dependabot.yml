@@ -30,11 +30,9 @@ updates:
       - "security"
       - "php"
     groups:
-      laravel-and-filament:
+      composer-minor-and-patch:
         patterns:
-          - "laravel/*"
-          - "filament/*"
-          - "livewire/*"
+          - "*"
         update-types:
           - "minor"
           - "patch"
