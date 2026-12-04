@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Filament 5 Table Closure Parameter Injection (`PhpMyAdminInstanceResource` & `FileManagerInstanceResource`):** Fixed `IconColumn::getStateUsing` / `TextColumn::url` closures to use Filament's required `$record` parameter name (with null-safe `$record?->...`), verified via live UI smoke tests across all 10 Panel/Module/OpenAPI routes (`200 OK`).
 
 ### Added
+- **Go Agent (`rivocpd`) Control-Plane API (`AgentController`, `/api/v1/agent/*`, `AgentApiTest`):**
+  - Added Admin-only Sanctum API endpoints (`GET /api/v1/agent/jobs`, `POST /api/v1/agent/jobs/{datalogId}/ack`, `POST /api/v1/agent/monitor`) enabling the zero-dependency Go daemon [`RivoCP/agent`](https://github.com/RivoCP/agent) (`rivocpd`) to poll `sys_datalog` jobs, safely decode payloads (`unserialize(..., ['allowed_classes' => false])`), acknowledge job execution into `server.updated` and `sys_log`, and push realtime `/proc` & `systemd` telemetry into `monitor_data`.
+  - Added `AgentApiTest` verifying strict Admin RBAC (`403` for non-admin accounts), job polling, acknowledgment, and monitoring ingestion.
 - **Dynamic 2-Step 2FA Login, Cloudflare Turnstile Bot Protection & Full-Width Dashboard (`0011_turnstile_security.sql`):**
   - Upgraded [`Login.php`](panel/app/Filament/Pages/Auth/Login.php) to a dynamic 2-step authentication flow: the 2FA / Recovery Code field is hidden on initial load and only appears after valid username + password verification for accounts that have 2FA enabled (preventing username/2FA enumeration).
   - Integrated canonical server-side **Cloudflare Turnstile** (`TurnstileService`, `TurnstileSetting`, encrypted secret at rest, strict `action` + `hostname` allowlist verification, fail-closed, SPA/Livewire widget reset) with full UI configuration under **System → Interface / System Config** (`SystemConfig.php`) and `DynamicTwoFactorAndTurnstileTest`.

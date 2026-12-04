@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Server;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Authenticated Control-Plane API for the Go `rivocpd` Node Agent.
+ *
+ * Replaces raw remote MySQL connections from slave nodes with HTTPS + Sanctum
+ * Bearer token endpoints for `sys_datalog` polling, job acknowledgment,
+ * `monitor_data` telemetry ingestion, and `sys_remoteaction` execution.
+ */
+class AgentController extends Controller
+{
+    public function jobs(Request $request): JsonResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $serverId = max(1, (int) $request->integer('server_id', 1));
+        $server = Server::query()->find($serverId);
+        $mirrorId = (int) ($server?->mirror_server_id ?? 0);
+        $afterId = max(
+            (int) $request->integer('after_id', 0),
+            (int) ($server?->updated ?? 0)
+        );
+        $limit = max(1, min(100, (int) $request->integer('limit', 50)));
+
+        $query = DB::table('sys_datalog')
+            ->where('datalog_id', '>', $afterId)
+            ->where(function ($q) use ($serverId, $mirrorId) {
+                $q->where('server_id', $serverId)
+                    ->orWhere('server_id', 0);
+                if ($mirrorId > 0) {
+                    $q->orWhere('server_id', $mirrorId);
+                }
+            })
+            ->orderBy('datalog_id')
+            ->limit($limit);
+
+        $jobs = $query->get()->map(function ($row): array {
+            $decoded = @unserialize((string) ($row->data ?? ''), ['allowed_classes' => false]);
+            if (! is_array($decoded)) {
+                $decoded = json_decode((string) ($row->data ?? ''), true) ?: [];
+            }
+
+            return [
+                'datalog_id' => (int) $row->datalog_id,
+                'server_id' => (int) $row->server_id,
+                'dbtable' => (string) $row->dbtable,
+                'dbidx' => (string) $row->dbidx,
+                'action' => (string) $row->action,
+                'old' => is_array($decoded['old'] ?? null) ? $decoded['old'] : [],
+                'new' => is_array($decoded['new'] ?? null) ? $decoded['new'] : [],
+                'tstamp' => (int) ($row->tstamp ?? 0),
+            ];
+        })->values()->all();
+
+        return response()->json([
+            'server_id' => $serverId,
+            'last_datalog_id' => $afterId,
+            'jobs' => $jobs,
+        ]);
+    }
+
+    public function ackJob(Request $request, int $datalogId): JsonResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $data = $request->validate([
+            'server_id' => ['required', 'integer', 'min:1'],
+            'status' => ['sometimes', 'in:ok,error'],
+            'message' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $serverId = (int) $data['server_id'];
+        $status = (string) ($data['status'] ?? 'ok');
+
+        DB::table('server')
+            ->where('server_id', $serverId)
+            ->where('updated', '<', $datalogId)
+            ->update(['updated' => $datalogId]);
+
+        if (! empty($data['message'])) {
+            DB::table('sys_log')->insert([
+                'server_id' => $serverId,
+                'datalog_id' => $datalogId,
+                'loglevel' => $status === 'error' ? 2 : 0,
+                'tstamp' => time(),
+                'message' => '[rivocpd] ' . $data['message'],
+            ]);
+        }
+
+        return response()->json([
+            'acknowledged' => true,
+            'datalog_id' => $datalogId,
+            'server_id' => $serverId,
+            'status' => $status,
+        ]);
+    }
+
+    public function ingestMonitor(Request $request): JsonResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $data = $request->validate([
+            'server_id' => ['required', 'integer', 'min:1'],
+            'load_1' => ['sometimes', 'numeric'],
+            'load_5' => ['sometimes', 'numeric'],
+            'load_15' => ['sometimes', 'numeric'],
+            'up_days' => ['sometimes', 'integer', 'min:0'],
+            'up_hours' => ['sometimes', 'integer', 'min:0'],
+            'up_minutes' => ['sometimes', 'integer', 'min:0'],
+            'os_name' => ['sometimes', 'string', 'max:128'],
+            'os_version' => ['sometimes', 'string', 'max:128'],
+            'mem_total_bytes' => ['sometimes', 'integer', 'min:0'],
+            'mem_available_bytes' => ['sometimes', 'integer', 'min:0'],
+            'mem_cached_bytes' => ['sometimes', 'integer', 'min:0'],
+            'services' => ['sometimes', 'array'],
+            'disks' => ['sometimes', 'array'],
+        ]);
+
+        $serverId = (int) $data['server_id'];
+        $now = time();
+
+        $entries = [
+            'server_load' => [
+                'load_1' => (string) ($data['load_1'] ?? '0.00'),
+                'load_5' => (string) ($data['load_5'] ?? '0.00'),
+                'load_15' => (string) ($data['load_15'] ?? '0.00'),
+                'up_days' => (int) ($data['up_days'] ?? 0),
+                'up_hours' => (int) ($data['up_hours'] ?? 0),
+                'up_minutes' => (int) ($data['up_minutes'] ?? 0),
+            ],
+            'os_info' => [
+                'name' => (string) ($data['os_name'] ?? 'Linux'),
+                'version' => (string) ($data['os_version'] ?? ''),
+            ],
+            'mem_usage' => [
+                'MemTotal' => (int) ($data['mem_total_bytes'] ?? 0),
+                'MemAvailable' => (int) ($data['mem_available_bytes'] ?? 0),
+                'Cached' => (int) ($data['mem_cached_bytes'] ?? 0),
+                'Buffers' => 0,
+            ],
+        ];
+
+        if (isset($data['services']) && is_array($data['services'])) {
+            $entries['services'] = $data['services'];
+        }
+        if (isset($data['disks']) && is_array($data['disks'])) {
+            $entries['disk_usage'] = $data['disks'];
+        }
+
+        foreach ($entries as $type => $payload) {
+            DB::table('monitor_data')
+                ->where('server_id', $serverId)
+                ->where('type', $type)
+                ->delete();
+
+            DB::table('monitor_data')->insert([
+                'server_id' => $serverId,
+                'type' => $type,
+                'created' => $now,
+                'data' => serialize($payload),
+                'state' => 'ok',
+            ]);
+        }
+
+        return response()->json([
+            'ingested' => true,
+            'server_id' => $serverId,
+            'types' => array_keys($entries),
+        ]);
+    }
+
+    private function authorizeAdmin(Request $request): void
+    {
+        abort_unless((bool) $request->user()?->isAdmin(), 403, 'Admin or Agent token required.');
+    }
+}

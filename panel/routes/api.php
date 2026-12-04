@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AgentController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\ClusterController;
@@ -30,6 +31,11 @@ Route::prefix('v1')->name('api.v1.')->middleware('auth:sanctum')->group(function
 
     Route::get('monitor/datalog', [MonitorController::class, 'datalog'])->name('monitor.datalog');
     Route::get('monitor/logs', [MonitorController::class, 'logs'])->name('monitor.logs');
+
+    // Go rivocpd Node Agent Control-Plane API
+    Route::get('agent/jobs', [AgentController::class, 'jobs'])->name('agent.jobs');
+    Route::post('agent/jobs/{datalogId}/ack', [AgentController::class, 'ackJob'])->name('agent.jobs.ack');
+    Route::post('agent/monitor', [AgentController::class, 'ingestMonitor'])->name('agent.monitor');
 
     Route::get('operations/servers', [OperationsController::class, 'serverOperations'])->name('operations.servers');
     Route::put('operations/servers/{serverId}', [OperationsController::class, 'upsertServerOperation'])->name('operations.servers.upsert');
