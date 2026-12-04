@@ -55,43 +55,27 @@ class DynamicTwoFactorAndTurnstileTest extends TestCase
         $service = app(TurnstileService::class);
         $this->assertTrue($service->isEnabled());
 
-        // 1. Valid response with matching action & hostname -> passes
         Http::fake([
-            TurnstileService::SITEVERIFY_URL => Http::response([
-                'success' => true,
-                'action' => 'login',
-                'hostname' => 'panel.drloki.fun',
-            ], 200),
+            TurnstileService::SITEVERIFY_URL => Http::sequence()
+                ->push(['success' => true, 'action' => 'login', 'hostname' => 'panel.drloki.fun'], 200)
+                ->push(['success' => true, 'action' => 'contact', 'hostname' => 'panel.drloki.fun'], 200)
+                ->push(['success' => true, 'action' => 'login', 'hostname' => 'evil.example.com'], 200)
+                ->push('error', 500),
         ]);
+
+        // 1. Valid response with matching action & hostname -> passes
         $this->assertTrue($service->verify('valid-token', 'login', '127.0.0.1', 'panel.drloki.fun'));
 
         // 2. Wrong action -> rejected
-        Http::fake([
-            TurnstileService::SITEVERIFY_URL => Http::response([
-                'success' => true,
-                'action' => 'contact',
-                'hostname' => 'panel.drloki.fun',
-            ], 200),
-        ]);
         $this->assertFalse($service->verify('valid-token', 'login', '127.0.0.1', 'panel.drloki.fun'));
 
         // 3. Unapproved hostname -> rejected
-        Http::fake([
-            TurnstileService::SITEVERIFY_URL => Http::response([
-                'success' => true,
-                'action' => 'login',
-                'hostname' => 'evil.example.com',
-            ], 200),
-        ]);
         $this->assertFalse($service->verify('valid-token', 'login', '127.0.0.1', 'panel.drloki.fun'));
 
-        // 4. Empty token -> rejected
+        // 4. Empty token -> rejected (no HTTP call)
         $this->assertFalse($service->verify('', 'login', '127.0.0.1', 'panel.drloki.fun'));
 
         // 5. Upstream 500 error -> fails closed
-        Http::fake([
-            TurnstileService::SITEVERIFY_URL => Http::response('error', 500),
-        ]);
         $this->assertFalse($service->verify('valid-token', 'login', '127.0.0.1', 'panel.drloki.fun'));
     }
 
