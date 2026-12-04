@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7eca27f9d41861ce82789edcd6c6f97f",
+    "content-hash": "2aa5d1c0d13b88279cfcab7459a1ed31",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -5324,16 +5324,16 @@
         },
         {
             "name": "pxlrbt/filament-environment-indicator",
-            "version": "v3.6.0",
+            "version": "v3.6.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/pxlrbt/filament-environment-indicator.git",
-                "reference": "35e9de9c5d56451e4be2b39edb2af2d03170d31b"
+                "reference": "f32402f98761b8335131240408f8959d4172f171"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/pxlrbt/filament-environment-indicator/zipball/35e9de9c5d56451e4be2b39edb2af2d03170d31b",
-                "reference": "35e9de9c5d56451e4be2b39edb2af2d03170d31b",
+                "url": "https://api.github.com/repos/pxlrbt/filament-environment-indicator/zipball/f32402f98761b8335131240408f8959d4172f171",
+                "reference": "f32402f98761b8335131240408f8959d4172f171",
                 "shasum": ""
             },
             "require": {
@@ -5374,7 +5374,7 @@
             ],
             "support": {
                 "issues": "https://github.com/pxlrbt/filament-environment-indicator/issues",
-                "source": "https://github.com/pxlrbt/filament-environment-indicator/tree/v3.6.0"
+                "source": "https://github.com/pxlrbt/filament-environment-indicator/tree/v3.6.1"
             },
             "funding": [
                 {
@@ -5382,7 +5382,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-08-12T16:39:12+00:00"
+            "time": "2026-10-23T11:05:50+00:00"
         },
         {
             "name": "pxlrbt/filament-spotlight",
