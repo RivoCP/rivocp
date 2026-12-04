@@ -20,6 +20,7 @@ use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Schemas\Components\Section;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
@@ -37,6 +38,14 @@ use ShuvroRoy\FilamentSpatieLaravelHealth\FilamentSpatieLaravelHealthPlugin;
 
 class AdminPanelProvider extends PanelProvider
 {
+    public function boot(): void
+    {
+        // Filament 5 Best Practice: stack form Sections cleanly vertically (1 per row) across all 50+ resources
+        Section::configureUsing(function (Section $section): void {
+            $section->columnSpanFull();
+        });
+    }
+
     public function panel(Panel $panel): Panel
     {
         return $panel
