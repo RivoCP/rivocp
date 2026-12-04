@@ -38,9 +38,19 @@ class WebSiteProfileResource extends Resource
         return RivoLang::group('sites');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Website-Profil}', '{Website Profile}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Website-Profile}', '{Website Profiles}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return 'Web Stack & NGINX-Apache Proxy';
+        return \App\Support\RivoLang::label('{Web-Stack & Reverse-Proxy}', '{Web Stack & Reverse Proxy}');
     }
 
     public static function form(Schema $schema): Schema

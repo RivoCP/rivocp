@@ -32,9 +32,19 @@ class MailAppPasswordResource extends Resource
         return RivoLang::group('email');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{App-Passwort}', '{App Password}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{App-Passwörter}', '{App Passwords}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return 'Mail App Passwords';
+        return \App\Support\RivoLang::label('{E-Mail-App-Passwörter}', '{Mail App Passwords}');
     }
 
     public static function form(Schema $schema): Schema

@@ -42,9 +42,19 @@ class CrowdSecNodeResource extends Resource
         return \App\Support\RivoLang::group('security');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{CrowdSec-Node}', '{CrowdSec Node}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{CrowdSec-Nodes & Bouncer}', '{CrowdSec Nodes & Bouncers}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return 'CrowdSec Nodes & Bouncers';
+        return \App\Support\RivoLang::label('{CrowdSec-Nodes & Bouncer}', '{CrowdSec Nodes & Bouncers}');
     }
 
     public static function form(Schema $schema): Schema

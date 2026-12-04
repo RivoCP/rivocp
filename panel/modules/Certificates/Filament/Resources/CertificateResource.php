@@ -35,9 +35,19 @@ class CertificateResource extends Resource
         return RivoLang::group('sites');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{TLS-Zertifikat}', '{TLS Certificate}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{TLS-Zertifikate}', '{TLS Certificates}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return 'TLS Certificates (acme.sh)';
+        return \App\Support\RivoLang::label('{TLS-Zertifikate (ACME)}', '{TLS Certificates (ACME)}');
     }
 
     public static function form(Schema $schema): Schema

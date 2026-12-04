@@ -33,9 +33,19 @@ class PhpMyAdminSsoLogResource extends Resource
         return \App\Support\RivoLang::group('security');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{phpMyAdmin-SSO-Eintrag}', '{phpMyAdmin SSO Entry}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{phpMyAdmin-SSO-Audit}', '{phpMyAdmin SSO Audit}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return 'phpMyAdmin SSO Audit';
+        return \App\Support\RivoLang::label('{phpMyAdmin SSO-Audit}', '{phpMyAdmin SSO Audit}');
     }
 
     public static function table(Table $table): Table

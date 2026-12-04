@@ -42,9 +42,19 @@ class FileManagerInstanceResource extends Resource
         return \App\Support\RivoLang::group('sites');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Dateimanager-Instanz}', '{File Manager Instance}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Dateimanager-Instanzen}', '{File Manager Instances}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return 'File Manager (FileGator v8)';
+        return \App\Support\RivoLang::label('{Dateimanager (FileGator v8)}', '{File Manager (FileGator v8)}');
     }
 
     public static function form(Schema $schema): Schema

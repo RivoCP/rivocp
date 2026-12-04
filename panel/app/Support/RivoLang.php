@@ -24,6 +24,14 @@ class RivoLang
     }
 
     /**
+     * Clean bilingual German/English label helper for Filament model, plural & navigation labels.
+     */
+    public static function label(string $de, string $en): string
+    {
+        return app()->getLocale() === 'de' ? $de : $en;
+    }
+
+    /**
      * Map of canonical RivoCP navigation group identifiers to rivocp.php keys + fallbacks.
      */
     public static function group(string $id): string

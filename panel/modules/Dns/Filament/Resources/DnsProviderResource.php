@@ -42,9 +42,19 @@ class DnsProviderResource extends Resource
         return RivoLang::group('dns');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{DNS-Anbieter}', '{DNS Provider}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{DNS-Anbieter}', '{DNS Providers}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return 'DNS Providers (Cloudflare / BIND9)';
+        return \App\Support\RivoLang::label('{DNS-Anbieter (Cloudflare / BIND9)}', '{DNS Providers (Cloudflare / BIND9)}');
     }
 
     public static function form(Schema $schema): Schema

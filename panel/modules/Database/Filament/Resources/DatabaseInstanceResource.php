@@ -39,9 +39,19 @@ class DatabaseInstanceResource extends Resource
         return RivoLang::group('sites');
     }
 
+    public static function getModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Datenbank-Instanz}', '{Database Instance}');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return \App\Support\RivoLang::label('{Datenbank-Instanzen}', '{Database Instances}');
+    }
+
     public static function getNavigationLabel(): string
     {
-        return 'Database Engines (MariaDB / PG / Valkey / Mongo)';
+        return \App\Support\RivoLang::label('{Multi-Engine-Datenbanken}', '{Multi-Engine Databases}');
     }
 
     public static function form(Schema $schema): Schema
