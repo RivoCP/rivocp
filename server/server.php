@@ -48,8 +48,21 @@ rewind($lock_fp);
 fwrite($lock_fp, (string)getmypid());
 fflush($lock_fp);
 
-// Set debug log level if --debug argument is passed to the script
-if(isset($argv[1]) && $argv[1] == '--debug') $conf['log_priority'] = 0;
+// Parse CLI flags: --debug, --daemon, --interval=<seconds> (1..60, default 3)
+$isDaemonMode = false;
+$daemonInterval = 3;
+$debugFlag = false;
+foreach (array_slice($argv ?? [], 1) as $cliArg) {
+	if ($cliArg === '--debug') {
+		$debugFlag = true;
+		$conf['log_priority'] = 0;
+	} elseif ($cliArg === '--daemon') {
+		$isDaemonMode = true;
+	} elseif (preg_match('/^--interval=(\d+)$/', $cliArg, $im)) {
+		$daemonInterval = max(1, min(60, (int) $im[1]));
+	}
+}
+@chmod($lock_file, 0600);
 
 if($conf['log_priority'] <= LOGLEVEL_DEBUG) print 'Set Lock: ' . $lock_file . "\n";
 
@@ -87,7 +100,7 @@ if (is_object($app->dbmaster) && $app->dbmaster->testConnection()) {
 	$conf['serverconfig'] = $app->ini_parser->parse_ini_string(stripslashes($server_db_record['config']));
 
 	// Set the loglevel
-    if(isset($argv[1]) && $argv[1] == '--debug') {
+    if($debugFlag) {
         $conf['log_priority'] = 0;
     } else {
 	    $conf['log_priority'] = intval($conf['serverconfig']['server']['loglevel']);
@@ -194,19 +207,74 @@ if (is_object($app->db) && $app->db->testConnection() && is_object($app->dbmaste
 
 	$app->plugins->raiseAction('server_plugins_loaded', '');
 
-	if ($tmp_num_records > 0 && ($app->modules->load_failed || $app->plugins->load_failed)) {
-		//* Without all modules and plugins the changes would be applied incompletely, they stay queued
-		$app->log('Not all modules and plugins could be loaded, the '.$tmp_num_records.' queued changes are not processed.', LOGLEVEL_WARN);
-	} elseif ($tmp_num_records > 0) {
-		$app->log("Found $tmp_num_records changes, starting update process.", LOGLEVEL_DEBUG);
-		//** Go through the sys_datalog table and call the processing functions
-		//** from the modules that are hooked on to the table actions
-		$app->modules->processDatalog();
+	$processCycle = static function () use ($app, &$conf): void {
+		$srv = $app->dbmaster->queryOneRecord("SELECT updated, mirror_server_id FROM server WHERE server_id = ?", $conf['server_id']);
+		$loc = $app->db->queryOneRecord("SELECT updated FROM server WHERE server_id = ?", $conf['server_id']);
+		if (is_array($srv) && is_array($loc)) {
+			$conf['last_datalog_id'] = (int) max($srv['updated'], $loc['updated']);
+			$conf['mirror_server_id'] = (int) $srv['mirror_server_id'];
+		}
+
+		if ($conf['mirror_server_id'] > 0) {
+			$rec = $app->dbmaster->queryOneRecord("SELECT count(server_id) as number from sys_datalog WHERE datalog_id > ? AND (server_id = ? OR server_id = ? OR server_id = 0)", $conf['last_datalog_id'], $conf['server_id'], $conf['mirror_server_id']);
+		} else {
+			$rec = $app->dbmaster->queryOneRecord("SELECT count(server_id) as number from sys_datalog WHERE datalog_id > ? AND (server_id = ? OR server_id = 0)", $conf['last_datalog_id'], $conf['server_id']);
+		}
+		$num = is_array($rec) ? (int) $rec['number'] : 0;
+
+		if ($num > 0 && ($app->modules->load_failed || $app->plugins->load_failed)) {
+			$app->log('Not all modules and plugins could be loaded, the ' . $num . ' queued changes are not processed.', LOGLEVEL_WARN);
+		} elseif ($num > 0) {
+			$app->log("Found {$num} changes, starting update process.", LOGLEVEL_DEBUG);
+			$app->modules->processDatalog();
+		}
+		$app->modules->processActions();
+		$app->services->processDelayedActions();
+	};
+
+	if ($isDaemonMode) {
+		$daemonRunning = true;
+		if (function_exists('pcntl_async_signals') && function_exists('pcntl_signal')) {
+			pcntl_async_signals(true);
+			$stopHandler = static function () use (&$daemonRunning): void {
+				$daemonRunning = false;
+			};
+			pcntl_signal(SIGTERM, $stopHandler);
+			pcntl_signal(SIGINT, $stopHandler);
+		}
+		$app->log("RivoCP realtime daemon started (interval={$daemonInterval}s, pid=" . getmypid() . ').', LOGLEVEL_DEBUG);
+		while ($daemonRunning) {
+			try {
+				if (is_object($app->db) && $app->db->testConnection() && is_object($app->dbmaster) && $app->dbmaster->testConnection()) {
+					$processCycle();
+				}
+			} catch (Throwable $e) {
+				$app->log('Daemon cycle error: ' . get_class($e) . ': ' . $e->getMessage(), LOGLEVEL_ERROR);
+			}
+			// Recycle process cleanly if memory exceeds 256 MB (systemd restarts it immediately)
+			if (memory_get_usage(true) > 256 * 1024 * 1024) {
+				$app->log('RivoCP daemon reached 256 MB memory ceiling, exiting cleanly for systemd restart.', LOGLEVEL_WARN);
+				break;
+			}
+			for ($s = 0; $s < $daemonInterval && $daemonRunning; $s++) {
+				sleep(1);
+			}
+		}
+	} else {
+		if ($tmp_num_records > 0 && ($app->modules->load_failed || $app->plugins->load_failed)) {
+			//* Without all modules and plugins the changes would be applied incompletely, they stay queued
+			$app->log('Not all modules and plugins could be loaded, the '.$tmp_num_records.' queued changes are not processed.', LOGLEVEL_WARN);
+		} elseif ($tmp_num_records > 0) {
+			$app->log("Found $tmp_num_records changes, starting update process.", LOGLEVEL_DEBUG);
+			//** Go through the sys_datalog table and call the processing functions
+			//** from the modules that are hooked on to the table actions
+			$app->modules->processDatalog();
+		}
+		//** Process actions from sys_remoteaction table
+		$app->modules->processActions();
+		//** Restart services that need to after configuration
+		$app->services->processDelayedActions();
 	}
-	//** Process actions from sys_remoteaction table
-	$app->modules->processActions();
-	//** Restart services that need to after configuration
-	$app->services->processDelayedActions();
 	//** All modules are already loaded and processed, so there is NO NEED to load the core once again...
 	$needStartCore = false;
 

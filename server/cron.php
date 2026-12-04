@@ -31,41 +31,26 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 define('SCRIPT_PATH', dirname($_SERVER["SCRIPT_FILENAME"]));
 require SCRIPT_PATH."/lib/config.inc.php";
 
-// Check whether another instance of this script is already running
+// Acquire atomic exclusive lock to prevent concurrent cron.php instances (eliminates PID-file race condition)
 $lockFile = $conf['temppath'] . $conf['fs_div'] . '.ispconfig_cron_lock';
-if(is_file($lockFile)) {
-	clearstatcache();
-	
-// Check if the process id we have in the lock file is still present
-	$pid = trim(file_get_contents($lockFile));
-	if(preg_match('/^[0-9]+$/', $pid)) {
-		if(is_dir('/proc/' . $pid)) {
-			if(file_exists('/proc/' . $pid . '/cmdline')) {
-				if(strpos(file_get_contents('/proc/' . $pid . '/cmdline'), 'cron.php') !== false) {
-					if($conf['log_priority'] <= LOGLEVEL_WARN) print @date('d.m.Y-H:i').' - WARNING - There is already an instance of cron.php running with pid ' . $pid . '.' . "\n";
-					exit;
-				} else {
-					if($conf['log_priority'] <= LOGLEVEL_WARN) print @date('d.m.Y-H:i').' - WARNING - There is a process running with pid ' . $pid . ' but it seems not to be cron.php, continuing.' . "\n";
-				}
-			} else {
-				if(filemtime($lockFile) < time() - 86400) {
-					if($conf['log_priority'] <= LOGLEVEL_WARN) print @date('d.m.Y-H:i').' - WARNING - There is already an instance of cron.php running with pid ' . $pid . ' but process is older than 1 day. Continuing.' . "\n";
-				} else {
-					if($conf['log_priority'] <= LOGLEVEL_WARN) print @date('d.m.Y-H:i').' - WARNING - There is already an instance of cron.php running with pid ' . $pid . '.' . "\n";
-					exit;
-				}
-			}
-		} else {
-			if($conf['log_priority'] <= LOGLEVEL_WARN) print @date('d.m.Y-H:i').' - WARNING - There is already a lockfile set, but no process running with this pid (' . $pid . '). Continuing.' . "\n";
-
-		}
-	}
+$lockFp = @fopen($lockFile, 'c+');
+if ($lockFp === false) {
+	if($conf['log_priority'] <= LOGLEVEL_WARN) print @date('d.m.Y-H:i').' - WARNING - Unable to open lockfile ' . $lockFile . '.' . "\n";
+	exit;
 }
+@chmod($lockFile, 0600);
+if (!flock($lockFp, LOCK_EX | LOCK_NB)) {
+	$pid = trim((string)@stream_get_contents($lockFp));
+	if($conf['log_priority'] <= LOGLEVEL_WARN) print @date('d.m.Y-H:i').' - WARNING - There is already an instance of cron.php running' . (preg_match('/^[0-9]+$/', $pid) ? ' with pid ' . $pid : '') . '.' . "\n";
+	fclose($lockFp);
+	exit;
+}
+ftruncate($lockFp, 0);
+rewind($lockFp);
+fwrite($lockFp, (string)getmypid());
+fflush($lockFp);
 
-// Set Lockfile
-@file_put_contents($lockFile, getmypid());
-
-if($conf['log_priority'] <= LOGLEVEL_DEBUG) print 'Set Lock: ' . $conf['temppath'] . $conf['fs_div'] . '.ispconfig_cron_lock' . "\n";
+if($conf['log_priority'] <= LOGLEVEL_DEBUG) print 'Set Lock: ' . $lockFile . "\n";
 
 
 require SCRIPT_PATH."/lib/app.inc.php";
@@ -79,6 +64,10 @@ $conf['server_id'] = intval($conf['server_id']);
 //* The cron jobs need the local and the master database
 if(!is_object($app->db) || !is_object($app->dbmaster)) {
 	$app->log('Unable to connect to the ' . (is_object($app->db) ? 'master' : 'local') . ' database, cron jobs skipped.', LOGLEVEL_WARN);
+	if (isset($lockFp) && is_resource($lockFp)) {
+		@flock($lockFp, LOCK_UN);
+		@fclose($lockFp);
+	}
 	@unlink($lockFile);
 	exit;
 }
@@ -154,9 +143,13 @@ unset($files);
 
 $app->services->processDelayedActions();
 
-// Remove lock
-@unlink($conf['temppath'] . $conf['fs_div'] . '.ispconfig_cron_lock');
-$app->log('Remove Lock: ' . $conf['temppath'] . $conf['fs_div'] . '.ispconfig_cron_lock', LOGLEVEL_DEBUG);
+// Release and remove lock
+if (isset($lockFp) && is_resource($lockFp)) {
+	@flock($lockFp, LOCK_UN);
+	@fclose($lockFp);
+}
+@unlink($lockFile);
+$app->log('Remove Lock: ' . $lockFile, LOGLEVEL_DEBUG);
 
 if($conf['log_priority'] <= LOGLEVEL_DEBUG) die("finished cron run.\n");
 

@@ -1,0 +1,20 @@
+[Unit]
+Description=RivoCP Realtime Provisioning Daemon (PHP 8.5)
+Documentation=https://github.com/RivoCP/rivocp
+After=network-online.target mariadb.service mysql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/php -q /usr/local/ispconfig/server/server.php --daemon --interval=3
+Restart=always
+RestartSec=3
+TimeoutStopSec=30
+KillSignal=SIGTERM
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictRealtime=true
+
+[Install]
+WantedBy=multi-user.target
