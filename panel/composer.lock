@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7eca27f9d41861ce82789edcd6c6f97f",
+    "content-hash": "8f6205b22f465561d954a94371d79848",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -73,16 +73,16 @@
         },
         {
             "name": "awcodes/filament-quick-create",
-            "version": "v5.2.0",
+            "version": "v5.2.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/awcodes/filament-quick-create.git",
-                "reference": "dd80a69cdaed9c815e90a701a90ca208050add2f"
+                "reference": "8fde5d29b8c88e4e836ed29c9422c672d3ed650b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/awcodes/filament-quick-create/zipball/dd80a69cdaed9c815e90a701a90ca208050add2f",
-                "reference": "dd80a69cdaed9c815e90a701a90ca208050add2f",
+                "url": "https://api.github.com/repos/awcodes/filament-quick-create/zipball/8fde5d29b8c88e4e836ed29c9422c672d3ed650b",
+                "reference": "8fde5d29b8c88e4e836ed29c9422c672d3ed650b",
                 "shasum": ""
             },
             "require": {
@@ -137,7 +137,7 @@
             ],
             "support": {
                 "issues": "https://github.com/awcodes/filament-quick-create/issues",
-                "source": "https://github.com/awcodes/filament-quick-create/tree/v5.2.0"
+                "source": "https://github.com/awcodes/filament-quick-create/tree/v5.2.1"
             },
             "funding": [
                 {
@@ -145,7 +145,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-10-06T17:22:49+00:00"
+            "time": "2026-11-21T21:18:01+00:00"
         },
         {
             "name": "blade-ui-kit/blade-heroicons",
