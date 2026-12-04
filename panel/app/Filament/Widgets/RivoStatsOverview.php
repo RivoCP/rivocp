@@ -21,6 +21,18 @@ class RivoStatsOverview extends StatsOverviewWidget
 
     protected ?string $pollingInterval = '30s';
 
+    protected int|string|array $columnSpan = 'full';
+
+    protected function getColumns(): int|array
+    {
+        return [
+            'default' => 1,
+            'sm' => 2,
+            'lg' => 3,
+            'xl' => 5,
+        ];
+    }
+
     protected function getStats(): array
     {
         $monitor = app(MonitorDataService::class);
@@ -60,10 +72,15 @@ class RivoStatsOverview extends StatsOverviewWidget
                 ->chart([max(1, $clients - 2), max(1, $clients - 1), $clients, $clients])
                 ->color('info'),
 
-            Stat::make('Mail & DNS', $mailDomains . ' Mail · ' . $dnsZones . ' DNS')
+            Stat::make('Mail', $mailDomains . ' Domains')
                 ->description($mailboxes . ' active mailbox(es)')
                 ->descriptionIcon(Heroicon::OutlinedEnvelope)
                 ->color('success'),
+
+            Stat::make('DNS', $dnsZones . ' Zones')
+                ->description('Active primary DNS zones')
+                ->descriptionIcon(Heroicon::OutlinedGlobeEuropeAfrica)
+                ->color('info'),
 
             Stat::make('Server Load · Queue', $load1 . ' · ' . $pendingJobs . ' jobs')
                 ->description("Load {$load1} / {$load5} / {$load15} · RAM {$mem['used_pct']}%")
