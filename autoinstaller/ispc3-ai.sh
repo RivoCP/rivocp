@@ -7,7 +7,7 @@ CURDIR=$(pwd)
 BASEDIR=$(dirname "$0")
 BASEDIR=$(realpath "${BASEDIR}" 2>/dev/null || pwd)
 
-ISPCONFIG_REPO="${ISPCONFIG_REPO:-gOOvER/ispconfig3}"
+ISPCONFIG_REPO="${ISPCONFIG_REPO:-RivoCP/rivocp}"
 CURL=$(command -v curl || true)
 WGET=$(command -v wget || true)
 PHP=$(command -v php || true)

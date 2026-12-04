@@ -59,6 +59,15 @@ $TTL        {tmpl_var name='ttl'}
 <tmpl_if name="type" op='==' value='TLSA'>
 {tmpl_var name='name'} {tmpl_var name='ttl'}      TLSA       {tmpl_var name='data'}
 </tmpl_if>
+<tmpl_if name="type" op='==' value='SVCB'>
+{tmpl_var name='name'} {tmpl_var name='ttl'}      SVCB       {tmpl_var name='aux'} {tmpl_var name='data'}
+</tmpl_if>
+<tmpl_if name="type" op='==' value='HTTPS'>
+{tmpl_var name='name'} {tmpl_var name='ttl'}      HTTPS      {tmpl_var name='aux'} {tmpl_var name='data'}
+</tmpl_if>
+<tmpl_if name="type" op='==' value='OPENPGPKEY'>
+{tmpl_var name='name'} {tmpl_var name='ttl'}      OPENPGPKEY {tmpl_var name='data'}
+</tmpl_if>
 <tmpl_if name="type" op='==' value='TXT'>
 {tmpl_var name='name'} {tmpl_var name='ttl'}      TXT        "{tmpl_var name='data'}"
 </tmpl_if>

@@ -338,7 +338,7 @@ Possible arguments are:
 	--debug			->Enable verbose logging (logs each command with the exit code).
 	--channel		->Choose the channel to use for RivoCP: --channel=<local|stable|dev>
 					->"local" installs directly from this monorepo checkout (default when running from autoinstaller/)
-					->"stable" is the latest GitHub Release (with SHA-256 verification) from ISPCONFIG_REPO (default: gOOvER/ispconfig3)
+					->"stable" is the latest GitHub Release (with SHA-256 verification) from ISPCONFIG_REPO (default: RivoCP/rivocp)
 					->"dev" is the latest main branch from GitHub (ISPCONFIG_REPO)
 	--lang			->Use language for RivoCP installation. Specify with --lang=en|de (only en (English) and de (German) supported currently).
 	--interactive	->Don\'t install RivoCP in non-interactive mode.

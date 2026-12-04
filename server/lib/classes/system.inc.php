@@ -2755,18 +2755,35 @@ class system{
 			$this->mkdirpath($home_dir . '/.' . $user_home_dir, 0755, $username);
 		}
 
-		// Reconfigure the chroot home directory for the user
-		$cmd = 'usermod --home=? ? 2>/dev/null';
-		$this->exec_safe($cmd, $home_dir . '/.' . $user_home_dir, $username);
+		// Reconfigure the chroot home directory for the user without failing when PHP-FPM workers are active (#7111)
+		$this->usermod($username, 0, 0, $home_dir . '/.' . $user_home_dir);
 
 		// Add the chroot user
 		$cmd = 'jk_jailuser -n -s ? -j ? ?';
 		$this->exec_safe($cmd, $shell, $home_dir, $username);
 
-		//  We have to reconfigure the chroot home directory for the parent user
+		// Ensure host passwd has chroot home & jk_chrootsh even if jk_jailuser's internal usermod failed due to running processes
+		$this->usermod($username, 0, 0, $home_dir . '/.' . $user_home_dir, '/usr/sbin/jk_chrootsh');
+
+		// Repair an existing jail passwd entry if jk_jailuser previously wrote an empty home directory (#7111)
+		$jail_passwd = $home_dir . '/etc/passwd';
+		if(is_file($jail_passwd)) {
+			$jail_lines = file($jail_passwd);
+			if(is_array($jail_lines)) {
+				foreach($jail_lines as $jline) {
+					$jline_trimmed = trim($jline);
+					$jparts = explode(':', $jline_trimmed);
+					if(isset($jparts[0], $jparts[5]) && $jparts[0] === $username && $jparts[5] !== $user_home_dir) {
+						$jparts[5] = $user_home_dir;
+						$this->replaceLine($jail_passwd, $jline_trimmed, implode(':', $jparts), 1, 0);
+					}
+				}
+			}
+		}
+
+		// We have to reconfigure the chroot home directory for the parent user
 		if($p_user !== null) {
-			$cmd = 'usermod --home=? ? 2>/dev/null';
-			$this->exec_safe($cmd, $home_dir . '/.' . $p_user_home_dir, $p_user);
+			$this->usermod($p_user, 0, 0, $home_dir . '/.' . $p_user_home_dir);
 		}
 
 		return true;

@@ -446,6 +446,12 @@ class cronjob_quota_notify extends cronjob {
 								}
 							}
 
+							//* Optionally send quota warning directly to the affected mailbox (#6707, #7013)
+							$mail_hardening = $app->db->queryOneRecord('SELECT quota_notify_mailbox FROM rivo_mail_server_hardening WHERE server_id = ?', $conf['server_id']);
+							if((!is_array($mail_hardening) || ($mail_hardening['quota_notify_mailbox'] ?? 'y') === 'y') && !empty($rec['email']) && !in_array($rec['email'], $recipients, true)) {
+								$recipients[] = $rec['email'];
+							}
+
 							$this->_tools->send_notification_email('mail_quota_notification', $placeholders, $recipients);
 						}
 					}

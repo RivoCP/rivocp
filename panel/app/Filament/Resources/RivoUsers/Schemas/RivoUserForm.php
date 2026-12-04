@@ -35,6 +35,36 @@ class RivoUserForm
                 ->options($languages ?: ['en' => 'EN', 'de' => 'DE'])
                 ->default('en')
                 ->searchable(),
+            Select::make('otp_type')
+                ->label('2FA Method')
+                ->options([
+                    'none' => 'Disabled',
+                    'totp' => 'Authenticator App (TOTP)',
+                    'email' => 'Email OTP',
+                ])
+                ->default('none'),
+            TextInput::make('otp_data')
+                ->label('2FA Email Override (#6831, #7037)')
+                ->email()
+                ->placeholder('admin-personal@example.com')
+                ->formatStateUsing(function ($state): ?string {
+                    if (! is_string($state) || $state === '') {
+                        return null;
+                    }
+                    $decoded = json_decode($state, true);
+
+                    return is_array($decoded) ? ($decoded['otp_email_override'] ?? null) : null;
+                })
+                ->dehydrateStateUsing(function (?string $state, $record): ?string {
+                    $existing = is_string($record?->otp_data) ? (json_decode($record->otp_data, true) ?: []) : [];
+                    if (filled($state)) {
+                        $existing['otp_email_override'] = trim($state);
+                    } else {
+                        unset($existing['otp_email_override']);
+                    }
+
+                    return empty($existing) ? null : json_encode($existing, JSON_UNESCAPED_SLASHES);
+                }),
             Toggle::make('active')->label('Active')->default(true),
         ]);
     }

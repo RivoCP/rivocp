@@ -16,7 +16,7 @@ use RivoCP\Web\Models\WebSiteProfile;
 class WebVhostConfigGenerator
 {
     /**
-     * @return array{web_stack: string, web_root: string, nginx_config: ?string, apache_config: ?string}
+     * @return array{web_stack: string, web_root: string, nginx_config: ?string, apache_config: ?string, fpm_pool_extra: ?string, security_txt: ?string}
      */
     public function generate(WebDomain $domain, WebSiteProfile $profile, ?Certificate $cert = null): array
     {
@@ -26,6 +26,10 @@ class WebVhostConfigGenerator
 
         $fullchain = $cert?->fullchain_path ?: "/etc/rivocp/certs/{$domain->domain}/fullchain.pem";
         $privkey = $cert?->key_path ?: "/etc/rivocp/certs/{$domain->domain}/privkey.pem";
+        $fpmExtra = $this->renderFpmPoolExtra($domain, $profile);
+        $securityTxt = $profile->security_txt_enabled === 'y'
+            ? trim((string) ($profile->security_txt_content ?: "Contact: mailto:security@{$domain->domain}\nPreferred-Languages: en, de\n"))
+            : null;
 
         return match ($profile->web_stack) {
             'nginx_apache_proxy' => [
@@ -33,24 +37,32 @@ class WebVhostConfigGenerator
                 'web_root' => $webRoot,
                 'nginx_config' => $this->renderNginxApacheProxy($domain, $profile, $webRoot, $fullchain, $privkey),
                 'apache_config' => $this->renderApacheBackend($domain, $profile, $webRoot),
+                'fpm_pool_extra' => $fpmExtra,
+                'security_txt' => $securityTxt,
             ],
             'app_proxy' => [
                 'web_stack' => 'app_proxy',
                 'web_root' => $webRoot,
                 'nginx_config' => $this->renderAppProxy($domain, $profile, $fullchain, $privkey),
                 'apache_config' => null,
+                'fpm_pool_extra' => null,
+                'security_txt' => $securityTxt,
             ],
             'nginx' => [
                 'web_stack' => 'nginx',
                 'web_root' => $webRoot,
                 'nginx_config' => $this->renderPureNginx($domain, $profile, $webRoot, $fullchain, $privkey),
                 'apache_config' => null,
+                'fpm_pool_extra' => $fpmExtra,
+                'security_txt' => $securityTxt,
             ],
             default => [
                 'web_stack' => 'apache2',
                 'web_root' => $webRoot,
                 'nginx_config' => null,
-                'apache_config' => $this->renderApacheBackend($domain, $profile, $webRoot, 443),
+                'apache_config' => $this->renderApacheBackend($domain, $profile, $webRoot, (int) ($profile->apache_https_port ?: 443)),
+                'fpm_pool_extra' => $fpmExtra,
+                'security_txt' => $securityTxt,
             ],
         };
     }
@@ -71,11 +83,13 @@ class WebVhostConfigGenerator
             '    listen 443 ssl;',
             '    listen [::]:443 ssl;',
         ];
-        if ($profile->http2_enabled === 'y') {
-            $lines[] = '    http2 on;';
-        }
-        if ($profile->http3_quic_enabled === 'y') {
-            $lines = array_merge($lines, $this->http3QuicDirectives());
+        if ($profile->force_http1 !== 'y') {
+            if ($profile->http2_enabled === 'y') {
+                $lines[] = '    http2 on;';
+            }
+            if ($profile->http3_quic_enabled === 'y') {
+                $lines = array_merge($lines, $this->http3QuicDirectives());
+            }
         }
 
         $lines[] = "    server_name {$domain->domain} www.{$domain->domain};";
@@ -83,6 +97,26 @@ class WebVhostConfigGenerator
         $lines[] = "    ssl_certificate {$fullchain};";
         $lines[] = "    ssl_certificate_key {$privkey};";
         $lines[] = '    ssl_protocols TLSv1.2 TLSv1.3;';
+
+        if ($profile->modsecurity_enabled === 'y') {
+            $lines[] = '    modsecurity on;';
+            $lines[] = $profile->modsecurity_crs_enabled === 'y'
+                ? '    modsecurity_rules_file /etc/nginx/modsec/owasp-crs.conf;'
+                : '    modsecurity_rules_file /etc/nginx/modsec/main.conf;';
+        }
+
+        if ($profile->external_stats_dir === 'y') {
+            $siteRoot = rtrim((string) ($domain->document_root ?: '/var/www/' . $domain->domain), '/');
+            $lines[] = "    location /stats/ { alias {$siteRoot}/stats/; }";
+        }
+        if ($profile->external_error_dir === 'y') {
+            $siteRoot = rtrim((string) ($domain->document_root ?: '/var/www/' . $domain->domain), '/');
+            $lines[] = "    location /error/ { alias {$siteRoot}/error/; }";
+        }
+        if ($profile->security_txt_enabled === 'y') {
+            $siteRoot = rtrim((string) ($domain->document_root ?: '/var/www/' . $domain->domain), '/');
+            $lines[] = "    location = /.well-known/security.txt { alias {$siteRoot}/private/security.txt; default_type text/plain; }";
+        }
 
         if ($profile->security_headers_enabled === 'y') {
             $lines[] = '    add_header X-Content-Type-Options "nosniff" always;';
@@ -123,12 +157,36 @@ class WebVhostConfigGenerator
     ): string {
         $host = $overridePort ? '*' : ($profile->apache_backend_host ?: '127.0.0.1');
         $port = $overridePort ?? (int) ($profile->apache_backend_port ?: 8088);
+        $siteRoot = rtrim((string) ($domain->document_root ?: '/var/www/' . $domain->domain), '/');
 
-        return implode("\n", [
+        $lines = [
             "<VirtualHost {$host}:{$port}>",
             "    ServerName {$domain->domain}",
             "    ServerAlias www.{$domain->domain}",
             "    DocumentRoot {$webRoot}",
+        ];
+        if ($profile->force_http1 === 'y') {
+            $lines[] = '    Protocols http/1.1';
+        }
+        if ($profile->modsecurity_enabled === 'y') {
+            $lines[] = '    <IfModule mod_security2.c>';
+            $lines[] = '        SecRuleEngine On';
+            if ($profile->modsecurity_crs_enabled === 'y') {
+                $lines[] = '        IncludeOptional /etc/modsecurity/crs/crs-setup.conf';
+                $lines[] = '        IncludeOptional /etc/modsecurity/crs/rules/*.conf';
+            }
+            $lines[] = '    </IfModule>';
+        }
+        if ($profile->external_stats_dir === 'y') {
+            $lines[] = "    Alias /stats/ \"{$siteRoot}/stats/\"";
+        }
+        if ($profile->external_error_dir === 'y') {
+            $lines[] = "    Alias /error/ \"{$siteRoot}/error/\"";
+        }
+        if ($profile->security_txt_enabled === 'y') {
+            $lines[] = "    Alias /.well-known/security.txt \"{$siteRoot}/private/security.txt\"";
+        }
+        $lines = array_merge($lines, [
             '    RemoteIPHeader X-Forwarded-For',
             "    RemoteIPInternalProxy {$profile->apache_backend_host}",
             "    <Directory {$webRoot}>",
@@ -137,7 +195,9 @@ class WebVhostConfigGenerator
             '        Require all granted',
             '    </Directory>',
             '</VirtualHost>',
-        ]) . "\n";
+        ]);
+
+        return implode("\n", $lines) . "\n";
     }
 
     private function renderAppProxy(
@@ -211,6 +271,21 @@ class WebVhostConfigGenerator
         ]);
 
         return implode("\n", $lines) . "\n";
+    }
+
+    private function renderFpmPoolExtra(WebDomain $domain, WebSiteProfile $profile): ?string
+    {
+        if ($profile->fpm_slowlog_enabled !== 'y') {
+            return null;
+        }
+
+        $siteRoot = rtrim((string) ($domain->document_root ?: '/var/www/' . $domain->domain), '/');
+        $timeout = preg_replace('/[^0-9smhd]/', '', (string) ($profile->fpm_slowlog_timeout ?: '5s')) ?: '5s';
+
+        return implode("\n", [
+            "slowlog = {$siteRoot}/log/php-fpm-slow.log",
+            "request_slowlog_timeout = {$timeout}",
+        ]) . "\n";
     }
 
     /**

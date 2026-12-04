@@ -25,7 +25,8 @@ class DnsRecordForm
                 ->required(),
             Select::make('type')->options([
                 'A' => 'A', 'AAAA' => 'AAAA', 'CNAME' => 'CNAME', 'MX' => 'MX',
-                'TXT' => 'TXT', 'NS' => 'NS', 'SRV' => 'SRV', 'CAA' => 'CAA', 'PTR' => 'PTR', 'TLSA' => 'TLSA',
+                'TXT' => 'TXT', 'NS' => 'NS', 'SRV' => 'SRV', 'CAA' => 'CAA', 'PTR' => 'PTR',
+                'TLSA' => 'TLSA', 'SVCB' => 'SVCB (HTTP/3)', 'HTTPS' => 'HTTPS (HTTP/3)', 'OPENPGPKEY' => 'OPENPGPKEY (RFC 7929)',
             ])->default('A')->required(),
             TextInput::make('name')->label('Hostname / Name')->required(),
             TextInput::make('data')->label('Record Data / Target')->required()->columnSpanFull(),

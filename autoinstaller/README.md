@@ -11,7 +11,7 @@ Unlike upstream (where the autoinstaller lives in a separate GitLab repository),
 ## Installation on a Fresh Server (Non-Docker)
 
 ```bash
-git clone https://github.com/gOOvER/ispconfig3.git /opt/ispconfig3-src
+git clone https://github.com/RivoCP/rivocp.git /opt/ispconfig3-src
 cd /opt/ispconfig3-src/autoinstaller
 ./ispc3-ai.sh
 ```
@@ -32,7 +32,7 @@ Because `ispc3-ai.sh` detects the parent monorepo (`../install/install.php`), it
 
 ### Remote GitHub Channels (Optional)
 - `--channel=local` *(default in monorepo)* — installs from `../install/install.php`
-- `--channel=stable` — downloads the latest GitHub Release from `ISPCONFIG_REPO` (`gOOvER/ispconfig3`) and verifies its `.sha256` checksum
+- `--channel=stable` — downloads the latest GitHub Release from `ISPCONFIG_REPO` (`RivoCP/rivocp`) and verifies its `.sha256` checksum
 - `--channel=dev` — downloads the `main` branch archive from `ISPCONFIG_REPO`
 
 For private repositories, export `GITHUB_TOKEN=ghp_...` before running `./ispc3-ai.sh`.

@@ -26,7 +26,7 @@ exec sh "$TMP_SCRIPT" "$@"
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    const repo = env.GITHUB_REPO || 'gOOvER/ispconfig3';
+    const repo = env.GITHUB_REPO || 'RivoCP/rivocp';
     const branch = env.DEFAULT_BRANCH || 'main';
 
     if (url.pathname === '/health') {

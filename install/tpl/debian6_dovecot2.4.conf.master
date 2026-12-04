@@ -29,7 +29,7 @@ passdb sql {
  
   passdb_sql_query = SELECT email as user, password, maildir as userdb_home, maildir_format as userdb_mail_driver, \
 		CONCAT(maildir, '/', IF(maildir_format='maildir','Maildir',maildir_format)) as userdb_mail_path, uid as userdb_uid, gid as userdb_gid, \
-		CONCAT(quota, 'B') AS userdb_quota_storage_size, CONCAT(maildir, '/.sieve') as userdb_sieve, NULLIF(imap_prefix, '') as "userdb_namespace/inbox/prefix" \
+		CONCAT(quota, 'B') AS userdb_quota_storage_size, NULLIF(imap_prefix, '') as "userdb_namespace/inbox/prefix" \
 	FROM mail_user \
 	WHERE (login = '%{user}' OR email = '%{user}') \
 		AND `disable%{protocol|lower}` = 'n' \
@@ -45,7 +45,7 @@ userdb sql {
 
   userdb_sql_query = SELECT email as user, maildir as home, maildir_format as mail_driver, \
 		CONCAT(maildir, '/', IF(maildir_format='maildir','Maildir',maildir_format)) as mail_path, \
-		uid, gid, CONCAT(quota, 'B') AS quota_storage_size, CONCAT(maildir, '/.sieve') as sieve, NULLIF(imap_prefix, '') as "namespace/inbox/prefix" \
+		uid, gid, CONCAT(quota, 'B') AS quota_storage_size, NULLIF(imap_prefix, '') as "namespace/inbox/prefix" \
 	FROM mail_user \
 	WHERE (login = '%{user}' OR email = '%{user}') \
 		AND `disable%{protocol|lower}` = 'n' \
@@ -54,15 +54,19 @@ userdb sql {
   userdb_sql_iterate_query = SELECT email as user FROM mail_user WHERE disabledoveadm='n' AND server_id = '{server_id}'
 }
 
-# Sieve script storages (Dovecot 2.4 syntax)
+# Sieve script storages (Dovecot 2.4 syntax, compatible with ManageSieve #7118)
 sieve_script personal {
-  path = ~/.sieve
+  driver = file
+  path = ~/sieve
+  active_path = ~/.sieve
 }
 sieve_script ispconfig_before {
+  driver = file
   type = before
   path = ~/.ispconfig-before.sieve
 }
 sieve_script ispconfig_after {
+  driver = file
   type = after
   path = ~/.ispconfig.sieve
 }

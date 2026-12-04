@@ -27,7 +27,7 @@ class pureftpd_sni_plugin {
 	function onInstall() {
 		global $conf;
 
-		if($conf['services']['web'] == true) {
+		if(!empty($conf['services']['web']) && !empty($conf['services']['file'])) {
 			return true;
 		} else {
 			return false;
@@ -39,6 +39,11 @@ class pureftpd_sni_plugin {
 	 */
 	function ssl($event_name, $data) {
 		global $app, $conf;
+
+		// Skip when Pure-FTPd / file service is not active or installed on this node (#7112)
+		if(empty($conf['services']['file']) || (!is_dir('/etc/pure-ftpd') && !$app->system->is_installed('pure-ftpd') && !$app->system->is_installed('pure-ftpd-mysql'))) {
+			return;
+		}
 
 		if(isset($data['old']['domain']) && $data['old']['domain'] != $data['new']['domain']) $this->remove_pem($data['old']['domain']);
 

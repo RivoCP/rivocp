@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\ClusterController;
 use App\Http\Controllers\Api\V1\MonitorController;
+use App\Http\Controllers\Api\V1\OperationsController;
 use App\Services\ModuleRegistry;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,14 @@ Route::prefix('v1')->name('api.v1.')->middleware('auth:sanctum')->group(function
 
     Route::get('monitor/datalog', [MonitorController::class, 'datalog'])->name('monitor.datalog');
     Route::get('monitor/logs', [MonitorController::class, 'logs'])->name('monitor.logs');
+
+    Route::get('operations/servers', [OperationsController::class, 'serverOperations'])->name('operations.servers');
+    Route::put('operations/servers/{serverId}', [OperationsController::class, 'upsertServerOperation'])->name('operations.servers.upsert');
+    Route::get('operations/mail-hardening', [OperationsController::class, 'mailHardening'])->name('operations.mail-hardening');
+    Route::get('operations/backup-targets', [OperationsController::class, 'backupTargets'])->name('operations.backup-targets');
+    Route::post('operations/backup-targets', [OperationsController::class, 'storeBackupTarget'])->name('operations.backup-targets.store');
+    Route::get('operations/migrations', [OperationsController::class, 'clusterMigrations'])->name('operations.migrations');
+    Route::post('operations/migrations', [OperationsController::class, 'queueMigration'])->name('operations.migrations.store');
 });
 
 app(ModuleRegistry::class)->registerApiRoutes();

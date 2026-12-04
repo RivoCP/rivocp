@@ -307,7 +307,11 @@ class modules {
 		//* get the server_id of the local server
 		$server_id = intval($conf["server_id"]);
 
-		include_once SCRIPT_PATH."/lib/remote_action.inc.php";
+		$maxid_remote_action = 0;
+		if(is_file(SCRIPT_PATH."/lib/remote_action.inc.php")) {
+			include SCRIPT_PATH."/lib/remote_action.inc.php";
+		}
+		$maxid_remote_action = intval($maxid_remote_action);
 
 		//* SQL query to get all pending actions
 		$sql = "SELECT action_id, action_type, action_param " .

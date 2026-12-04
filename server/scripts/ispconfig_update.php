@@ -108,7 +108,7 @@ if (isset($cmd_opt['update-source'])) {
 	$method = simple_query('Select update source', array('stable', 'nightly', 'git-develop'), 'stable');
 }
 
-$fork_repo = (!empty($conf['fork_github_repo'])) ? $conf['fork_github_repo'] : (getenv('ISPCONFIG_REPO') ?: 'gOOvER/ispconfig3');
+$fork_repo = (!empty($conf['fork_github_repo'])) ? $conf['fork_github_repo'] : (getenv('ISPCONFIG_REPO') ?: 'RivoCP/rivocp');
 $fork_token = (!empty($conf['fork_github_token'])) ? $conf['fork_github_token'] : (getenv('GITHUB_TOKEN') ?: '');
 $version_url = (!empty($conf['fork_version_url'])) ? $conf['fork_version_url'] : (getenv('ISPCONFIG_VERSION_URL') ?: 'https://github.com/' . $fork_repo . '/releases/latest/download/ispconfig3_version.txt');
 

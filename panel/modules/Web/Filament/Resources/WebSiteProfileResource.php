@@ -121,6 +121,63 @@ class WebSiteProfileResource extends Resource
                         ->formatStateUsing(fn ($s) => $s === 'y')
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
+                    Toggle::make('force_http1')
+                        ->label('Force HTTP/1.1 (Safari 421 Fix)')
+                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
+                        ->default(false),
+                ]),
+            Section::make('WAF (ModSecurity + OWASP CRS), Ports, PHP-FPM Slowlog & security.txt')
+                ->columns(3)
+                ->collapsed()
+                ->schema([
+                    Toggle::make('modsecurity_enabled')
+                        ->label('Enable ModSecurity WAF')
+                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
+                        ->default(false),
+                    Toggle::make('modsecurity_crs_enabled')
+                        ->label('OWASP Core Rule Set (CRS)')
+                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
+                        ->default(false),
+                    TextInput::make('apache_http_port')
+                        ->label('Apache2 HTTP Port')
+                        ->numeric()
+                        ->default(80),
+                    TextInput::make('apache_https_port')
+                        ->label('Apache2 HTTPS Port')
+                        ->numeric()
+                        ->default(443),
+                    Toggle::make('fpm_slowlog_enabled')
+                        ->label('PHP-FPM Slow Request Log')
+                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
+                        ->default(false),
+                    TextInput::make('fpm_slowlog_timeout')
+                        ->label('Slowlog Timeout')
+                        ->placeholder('5s')
+                        ->default('5s'),
+                    Toggle::make('external_stats_dir')
+                        ->label('Move /stats Outside /web')
+                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
+                        ->default(false),
+                    Toggle::make('external_error_dir')
+                        ->label('Move /error Outside /web')
+                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
+                        ->default(false),
+                    Toggle::make('security_txt_enabled')
+                        ->label('Serve /.well-known/security.txt (RFC 9116)')
+                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
+                        ->default(false),
+                    Textarea::make('security_txt_content')
+                        ->label('security.txt Content')
+                        ->placeholder("Contact: mailto:security@example.com\nPreferred-Languages: en, de")
+                        ->rows(4)
+                        ->columnSpanFull(),
                 ]),
         ]);
     }

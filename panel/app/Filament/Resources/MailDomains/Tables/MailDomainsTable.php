@@ -53,6 +53,22 @@ class MailDomainsTable
                             ->success()
                             ->send();
                     }),
+                Action::make('check_dkim_dns')
+                    ->label('Check DKIM DNS')
+                    ->icon(Heroicon::OutlinedMagnifyingGlassCircle)
+                    ->color('gray')
+                    ->action(function (MailDomain $record) {
+                        $selector = $record->dkim_selector ?: 'default';
+                        $host = "{$selector}._domainkey.{$record->domain}";
+                        $records = @dns_get_record($host, DNS_TXT);
+                        $found = is_array($records) && collect($records)->contains(fn ($r) => str_contains((string) ($r['txt'] ?? ''), 'v=DKIM1'));
+
+                        if ($found) {
+                            Notification::make()->title("DKIM DNS OK ({$host})")->success()->send();
+                        } else {
+                            Notification::make()->title("DKIM DNS Missing ({$host})")->body('No valid v=DKIM1 TXT record resolved via public DNS.')->warning()->send();
+                        }
+                    }),
                 EditAction::make(),
             ]);
     }

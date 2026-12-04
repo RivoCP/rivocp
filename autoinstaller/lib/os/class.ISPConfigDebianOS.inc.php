@@ -2184,7 +2184,7 @@ SCRIPTWHITELIST=/usr/bin/lwp-request';
 			ISPConfigLog::info('Installing RivoCP from local monorepo checkout: ' . $local_repo_root, true);
 			$cmd = 'cd ' . escapeshellarg($local_repo_root . '/install') . ' && php -q install.php ' . $ai_argument . ' 2>&1';
 		} else {
-			$repo = getenv('ISPCONFIG_REPO') ?: 'gOOvER/ispconfig3';
+			$repo = getenv('ISPCONFIG_REPO') ?: 'RivoCP/rivocp';
 			$token = getenv('GITHUB_TOKEN') ?: '';
 			$auth_header = ($token !== '') ? ' --header=' . escapeshellarg('Authorization: Bearer ' . $token) : '';
 			$tmpdir = '/tmp/ispconfig3_install_' . bin2hex(random_bytes(8));

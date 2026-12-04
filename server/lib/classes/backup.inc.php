@@ -2503,6 +2503,12 @@ class backup
             './bin', './dev', './etc', './lib', './lib32', './lib64', './opt', './sys', './usr', './var', './proc', './run', './tmp',
         );
 
+        // Allow disabling web files backup completely via '*' in backup_excludes (#6586)
+        if (trim((string)$web_domain['backup_excludes']) === '*') {
+            $app->log("Skipping web files backup for {$web_domain['domain']} (backup_excludes='*').", LOGLEVEL_DEBUG);
+            return true;
+        }
+
         $b_excludes = explode(',', trim($web_domain['backup_excludes']));
         if (is_array($b_excludes) && !empty($b_excludes)) {
             foreach ($b_excludes as $b_exclude) {

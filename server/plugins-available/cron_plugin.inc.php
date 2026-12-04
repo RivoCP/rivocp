@@ -93,7 +93,7 @@ class cron_plugin {
 		}
 
 		//* get data from web
-		$parent_domain = $app->db->queryOneRecord("SELECT `domain_id`, `system_user`, `system_group`, `domain`, `document_root`, `hd_quota`, `php_cli_binary`
+		$parent_domain = $app->db->queryOneRecord("SELECT `domain_id`, `system_user`, `system_group`, `domain`, `document_root`, `web_folder`, `hd_quota`, `php_cli_binary`
 			FROM `web_domain`
 				LEFT JOIN server_php ON web_domain.server_php_id = server_php.server_php_id
 			WHERE `domain_id` = ?", $data["new"]["parent_domain_id"]);
@@ -178,7 +178,7 @@ class cron_plugin {
 		global $app;
 
 		//* get data from web
-		$parent_domain = $app->db->queryOneRecord("SELECT `domain_id`, `system_user`, `system_group`, `domain`, `document_root`, `hd_quota`, `php_cli_binary`
+		$parent_domain = $app->db->queryOneRecord("SELECT `domain_id`, `system_user`, `system_group`, `domain`, `document_root`, `web_folder`, `hd_quota`, `php_cli_binary`
 			FROM `web_domain`
 				LEFT JOIN server_php ON web_domain.server_php_id = server_php.server_php_id
 			WHERE `domain_id` = ?", $data["old"]["parent_domain_id"]);
@@ -286,7 +286,8 @@ class cron_plugin {
 						$web_docroot_client = $this->parent_domain['document_root'];
 					}
 
-					$web_root .= '/web';
+					$web_folder = (!empty($this->parent_domain['web_folder'])) ? ltrim($this->parent_domain['web_folder'], '/') : 'web';
+					$web_root .= '/' . $web_folder;
 
 					if(empty($this->parent_domain['php_cli_binary'])) {
 						// PHP cli binary not set or default was selected, fallback to "/usr/bin/php"

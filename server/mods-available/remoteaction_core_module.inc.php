@@ -96,12 +96,16 @@ class remoteaction_core_module {
 		 * stop a service, a admin stopped some days before! To avoid this, we ignore
 		 * the status (it is only for the interface to show) and use our own maxid
 		*/
-		include_once SCRIPT_PATH."/lib/remote_action.inc.php";
+		$maxid_remote_action = 0;
+		if(is_file(SCRIPT_PATH."/lib/remote_action.inc.php")) {
+			include SCRIPT_PATH."/lib/remote_action.inc.php";
+		}
+		$maxid_remote_action = intval($maxid_remote_action);
 
 		/*
 		 * Get all actions this server should execute
 		*/
-		$sql = "SELECT action_id, action_type, action_param FROM sys_remoteaction WHERE server_id = ? AND action_id > ? ORDER BY action_id";
+		$sql = "SELECT action_id, action_type, action_param FROM sys_remoteaction WHERE server_id = ? AND action_id > ? AND action_state = 'pending' ORDER BY action_id";
 		$actions = $app->dbmaster->queryAllRecords($sql, $server_id, $maxid_remote_action);
 
 		/*

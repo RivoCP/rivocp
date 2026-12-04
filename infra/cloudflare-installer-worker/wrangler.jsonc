@@ -7,7 +7,7 @@
     "enabled": true
   },
   "vars": {
-    "GITHUB_REPO": "gOOvER/ispconfig3",
+    "GITHUB_REPO": "RivoCP/rivocp",
     "DEFAULT_BRANCH": "main"
   },
   "routes": [

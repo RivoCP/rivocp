@@ -68,6 +68,7 @@ class cronjob_logfiles extends cronjob {
 
 		$sql = "SELECT domain_id, domain, type, document_root, web_folder, system_group, parent_domain_id, log_retention FROM web_domain WHERE (type = 'vhost' or type = 'vhostsubdomain' or type = 'vhostalias') AND server_id = ?";
 		$records = $app->db->queryAllRecords($sql, $conf['server_id']);
+		$cron_logfile_rotated = array();
 		foreach($records as $rec) {
 
 			//* create traffic statistics based on yesterdays access log file
@@ -121,10 +122,12 @@ class cronjob_logfiles extends cronjob {
 				$app->system->chmod($logfile . '.gz', 0640);
 			}
 
-			// Rotate logfiles in the user's 'private' folder.
+			// Rotate logfiles in the user's 'private' folder once per document_root (#6166).
 			$cron_logfiles = array('cron.log', 'cron_error.log', 'cron_wget.log');
 			foreach($cron_logfiles as $cron_logfile) {
 				$cron_logfile = $rec['document_root'].'/private/' . $cron_logfile;
+				if(isset($cron_logfile_rotated[$cron_logfile])) continue;
+				$cron_logfile_rotated[$cron_logfile] = true;
 
 				// rename older files (move up by one)
 				$num = $log_retention;

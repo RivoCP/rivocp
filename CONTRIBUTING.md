@@ -2,7 +2,7 @@
 This repository is a modernized, security-hardened GitHub fork of RivoCP.
 
 # Issues
-* Before opening a new issue on [GitHub Issues](https://github.com/gOOvER/ispconfig3/issues), check if a bug report or feature request already exists.
+* Before opening a new issue on [GitHub Issues](https://github.com/RivoCP/rivocp/issues), check if a bug report or feature request already exists.
 * If you are reporting a bug, please share your OS and PHP (CLI & Panel) version.
 * Open a separate issue for each distinct bug or feature request.
 

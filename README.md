@@ -5,9 +5,9 @@
 
   **Modern, Modular Multi-Server Linux Hosting Control Panel (Laravel 13 + Filament 5 + OpenAPI 3.1)**
 
-  [![Code Quality](https://github.com/gOOvER/ispconfig3/actions/workflows/quality.yml/badge.svg)](https://github.com/gOOvER/ispconfig3/actions/workflows/quality.yml)
-  [![Release](https://github.com/gOOvER/ispconfig3/actions/workflows/release.yml/badge.svg)](https://github.com/gOOvER/ispconfig3/actions/workflows/release.yml)
-  [![GitHub Release](https://img.shields.io/github/v/release/gOOvER/ispconfig3?include_prereleases&label=Version&color=brightgreen&logo=github)](https://github.com/gOOvER/ispconfig3/releases/latest)
+  [![Code Quality](https://github.com/RivoCP/rivocp/actions/workflows/quality.yml/badge.svg)](https://github.com/RivoCP/rivocp/actions/workflows/quality.yml)
+  [![Release](https://github.com/RivoCP/rivocp/actions/workflows/release.yml/badge.svg)](https://github.com/RivoCP/rivocp/actions/workflows/release.yml)
+  [![GitHub Release](https://img.shields.io/github/v/release/RivoCP/rivocp?include_prereleases&label=Version&color=brightgreen&logo=github)](https://github.com/RivoCP/rivocp/releases/latest)
   [![PHP](https://img.shields.io/badge/PHP-8.2%20%7C%208.3%20%7C%208.4%20%7C%208.5-777bb4?logo=php&logoColor=white)](#-supported-php-versions)
   [![License](https://img.shields.io/badge/License-BSD--3--Clause-blue.svg)](LICENSE)
   [![Support](https://img.shields.io/badge/Support-donate.goover.dev-ff69b4?logo=ko-fi&logoColor=white)](https://donate.goover.dev)
@@ -20,13 +20,14 @@
 **RivoCP** is a modern, modular, GitHub-first **Linux Hosting Control Panel** powered by **Laravel 13 + Filament 5 + OpenAPI 3.1** on top of a hardened PHP 8.5 server daemon, focused on multi-server modularity, security hardening, zero-config automation, and modern CI/CD.
 
 ### Core Capabilities
-- Manage single servers, multiserver setups, and mirrored clusters from one control panel
-- Webserver management (Apache2 & NGINX, multi-PHP-FPM)
-- Mailserver management (Postfix, Dovecot + Sieve, Rspamd)
-- DNS server management (BIND9 & PowerDNS)
-- Database management (MariaDB & MySQL)
-- Let's Encrypt automation (`acme.sh` & `certbot`)
-- Role-based access: Administrator, Reseller, Client, and Mailuser login
+- Manage single servers, multiserver setups, mirrored clusters, and live node migrations from one control panel
+- Webserver management (Apache2, NGINX, NGINX→Apache2 Reverse Proxy, App Proxy, HTTP/3 QUIC, ModSecurity + OWASP CRS, zero-config multi-PHP-FPM)
+- Mailserver management (Postfix, Dovecot + Sieve + Zlib, Rspamd, Auto-DKIM, Allowed Senders, Hardening Policies)
+- DNS server management (BIND9, PowerDNS, Cloudflare API, `SVCB`/`HTTPS`/`OPENPGPKEY`/`TLSA`)
+- Database management (MariaDB/MySQL, PostgreSQL, Valkey/Redis, MongoDB)
+- Remote BorgBackup / S3 / SFTP offsite targets with InnoDB `--single-transaction` & GFS retention
+- Let's Encrypt & Multi-ACME automation (`acme.sh` & `certbot`, HTTP-01 & DNS-01)
+- Role-based access: Administrator, Reseller, Client, TOTP/Email 2FA, and CLI single-use login links (`php artisan rivocp:user-login`)
 
 ---
 
@@ -78,7 +79,7 @@ This fork continuously strips obsolete, unmaintained subsystems to keep the code
 The AutoInstaller is integrated directly into [`autoinstaller/`](autoinstaller/README.md) with multi-server role support (`--role=master|web|ftp|db|mail|dns|all`) and automatic `--channel=local` support:
 
 ```bash
-git clone https://github.com/gOOvER/ispconfig3.git /opt/ispconfig3-src
+git clone https://github.com/RivoCP/rivocp.git /opt/ispconfig3-src
 cd /opt/ispconfig3-src/autoinstaller
 ./ispc3-ai.sh --role=all --use-php=8.2,8.3,8.4,8.5
 # Installed PHP-FPM versions are auto-discovered and registered automatically by the daemon & RivoCP UI (zero manual path entry)
@@ -106,7 +107,7 @@ bash ./docker/ispc3-docker.sh test ispc3-test
 
 ### Fork Updates & Migrations
 
-`server/scripts/update_runner.sh` pulls releases directly from GitHub (`gOOvER/ispconfig3` by default, configurable via `$conf['fork_github_repo']` / `$conf['fork_version_url']` / `$conf['fork_github_token']` in `config.inc.local.php` or environment variables). Stable releases are verified against their `.sha256` checksum before unpacking:
+`server/scripts/update_runner.sh` pulls releases directly from GitHub (`RivoCP/rivocp` by default, configurable via `$conf['fork_github_repo']` / `$conf['fork_version_url']` / `$conf['fork_github_token']` in `config.inc.local.php` or environment variables). Stable releases are verified against their `.sha256` checksum before unpacking:
 
 ```bash
 # Public repo (stable verifies SHA-256 checksum)

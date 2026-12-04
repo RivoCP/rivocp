@@ -38,7 +38,7 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-ISPCONFIG_REPO="${ISPCONFIG_REPO:-gOOvER/ispconfig3}"
+ISPCONFIG_REPO="${ISPCONFIG_REPO:-RivoCP/rivocp}"
 VERIFY_SHA256=0
 SHA256_URL=""
 ARCHIVE_NAME="ISPConfig-3.tar.gz"

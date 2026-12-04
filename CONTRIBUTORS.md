@@ -22,7 +22,7 @@ This project is a fork of **ISPConfig 3** (BSD License). Thanks to the original 
 
 We welcome bug reports, feature requests, and pull requests!
 
-1. **Report Bugs & Feature Requests:** Open an issue on [GitHub Issues](https://github.com/gOOvER/ispconfig3/issues) using the provided templates.
+1. **Report Bugs & Feature Requests:** Open an issue on [GitHub Issues](https://github.com/RivoCP/rivocp/issues) using the provided templates.
 2. **Submit Pull Requests:**
    - Fork the repository and create your branch from `main`.
    - Document your changes under `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md) and [`.github/CHANGELOG.md`](.github/CHANGELOG.md) following [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).

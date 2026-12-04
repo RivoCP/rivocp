@@ -70,6 +70,19 @@ class cronjob_monitor_hd_quota extends cronjob {
 		//* The state of the harddisk_quota.
 		$state = 'ok';
 
+		//* Skip on non-web nodes where /var/www does not exist and no websites are hosted (#6801)
+		$has_webs = $app->db->queryOneRecord('SELECT 1 FROM `web_domain` WHERE `server_id` = ? LIMIT 1', $conf['server_id']);
+		if(!is_dir('/var/www') && empty($has_webs)) {
+			$res = array(
+				'server_id' => $server_id,
+				'type' => $type,
+				'data' => $data,
+				'state' => $state,
+			);
+			$app->dbmaster->datalogSave('monitor_data', 'INSERT', 'server_id', $server_id, array(), array('server_id' => $server_id, 'type' => $type, 'created' => time(), 'data' => serialize($res['data']), 'state' => $res['state']));
+			return;
+		}
+
 		if(!$app->system->is_installed('setquota')) {
 			//* No Quota on this System ...
 

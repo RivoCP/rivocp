@@ -189,6 +189,14 @@ class web_module {
 		}
 
 		$retval = array('output' => '', 'retval' => 0);
+
+		// Prefer graceful reload over hard restart for zero-downtime web changes (#4504, #5454)
+		$ops = $app->db->queryOneRecord('SELECT graceful_reload_web FROM rivo_server_operations WHERE server_id = ?', $conf['server_id']);
+		$use_graceful = (!is_array($ops) || ($ops['graceful_reload_web'] ?? 'y') === 'y');
+		if($action == 'restart' && $use_graceful) {
+			$action = 'reload';
+		}
+
 		if($action == 'restart') {
 			$cmd = $app->system->getinitcommand($daemon, 'restart');
 		} elseif($action == 'force-reload') {
@@ -204,6 +212,13 @@ class web_module {
 				$app->log("nginx configuration ok!", LOGLEVEL_DEBUG);
 			} else {
 				$app->log("nginx config test failed, nginx not reloaded: ".implode("\n", $retval['output']), LOGLEVEL_WARN);
+				return $retval;
+			}
+		} elseif($use_graceful && $app->system->is_installed('apache2ctl')) {
+			$app->log("Checking apache2 configuration...", LOGLEVEL_DEBUG);
+			exec('apache2ctl -t 2>&1', $retval['output'], $retval['retval']);
+			if($retval['retval'] != 0) {
+				$app->log("apache2 config test failed, apache2 not reloaded: ".implode("\n", $retval['output']), LOGLEVEL_WARN);
 				return $retval;
 			}
 		}
@@ -297,11 +312,42 @@ class web_module {
                         */
 		}
 		
+		// Validate PHP-FPM configuration before reload/restart (#3654)
+		$ops = $app->db->queryOneRecord('SELECT fpm_test_before_reload FROM rivo_server_operations WHERE server_id = ?', $conf['server_id']);
+		if(!is_array($ops) || ($ops['fpm_test_before_reload'] ?? 'y') === 'y') {
+			$fpm_service = $init_script ? basename($init_script) : $web_config['php_fpm_init_script'];
+			if(preg_match('/php(\d+\.\d+)-fpm/', (string)$fpm_service, $m)) {
+				$fpm_bin = 'php-fpm' . $m[1];
+			} else {
+				$fpm_bin = 'php-fpm';
+			}
+			if($app->system->is_installed($fpm_bin)) {
+				$test_out = array();
+				$test_ret = 0;
+				exec(escapeshellcmd($fpm_bin) . ' --test 2>&1', $test_out, $test_ret);
+				if($test_ret !== 0) {
+					$app->log("PHP-FPM config test failed ($fpm_bin --test), reload aborted: " . implode("\n", $test_out), LOGLEVEL_ERROR);
+					return array('output' => $test_out, 'retval' => $test_ret);
+				}
+			}
+		}
+
 		$app->log("Restarting php-fpm: $initcommand", LOGLEVEL_DEBUG);
 		
+		$retval = array('output' => '', 'retval' => 0);
 		if($initcommand != '') {
-			$retval = array('output' => '', 'retval' => 0);
 			exec($initcommand.' 2>&1', $retval['output'], $retval['retval']);
+			// Fallback to restart if reload failed because FPM master was not running (#4958)
+			if($action == 'reload' && $retval['retval'] !== 0) {
+				$fallback_cmd = $init_script
+					? $app->system->getinitcommand(basename($init_script), 'restart', dirname($init_script))
+					: $app->system->getinitcommand($web_config['php_fpm_init_script'], 'restart');
+				if($fallback_cmd != '') {
+					$app->log("PHP-FPM reload failed, retrying with restart: $fallback_cmd", LOGLEVEL_WARN);
+					$retval = array('output' => '', 'retval' => 0);
+					exec($fallback_cmd.' 2>&1', $retval['output'], $retval['retval']);
+				}
+			}
 		} else {
 			$app->log('We got no init command, restart or reload of php-fpm service aborted.',LOGLEVEL_WARN);
 		}

@@ -1456,17 +1456,23 @@ class apache2_plugin {
 			}
 			*/
 
+			$rewrite_flags = ($data['new']['redirect_type'] == 'no') ? '' : $data['new']['redirect_type'];
+			if(strpos($rewrite_target, '#') !== false && stripos($rewrite_flags, 'NE') === false) {
+				$rewrite_flags = ($rewrite_flags === '') ? 'NE' : $rewrite_flags . ',NE';
+			}
+			$rewrite_type_str = ($rewrite_flags === '') ? '' : '[' . $rewrite_flags . ']';
+
 			switch($data['new']['subdomain']) {
 			case 'www':
 				$rewrite_rules[] = array('rewrite_domain'  => '^'.$this->_rewrite_quote($data['new']['domain']),
-					'rewrite_type'   => ($data['new']['redirect_type'] == 'no')?'':'['.$data['new']['redirect_type'].']',
+					'rewrite_type'   => $rewrite_type_str,
 					'rewrite_target'  => $rewrite_target,
 					'rewrite_target_is_ssl' => ('https://' === substr($rewrite_target, 0, 8) ? 'y' : 'n'),
 					'rewrite_target_ssl' => $rewrite_target_ssl,
 					'rewrite_is_url'    => ($this->_is_url($rewrite_target) ? 'y' : 'n'),
 					'rewrite_add_path' => (substr($rewrite_target, -1) == '/' ? 'y' : 'n'));
 				$rewrite_rules[] = array('rewrite_domain'  => '^' . $this->_rewrite_quote('www.'.$data['new']['domain']),
-					'rewrite_type'   => ($data['new']['redirect_type'] == 'no')?'':'['.$data['new']['redirect_type'].']',
+					'rewrite_type'   => $rewrite_type_str,
 					'rewrite_target'  => $rewrite_target,
 					'rewrite_target_is_ssl' => ('https://' === substr($rewrite_target, 0, 8) ? 'y' : 'n'),
 					'rewrite_target_ssl' => $rewrite_target_ssl,
@@ -1475,7 +1481,7 @@ class apache2_plugin {
 				break;
 			case '*':
 				$rewrite_wildcard_rules[] = array( 'rewrite_domain'  => '(^|\.)'.$this->_rewrite_quote($data['new']['domain']),
-					'rewrite_type'   => ($data['new']['redirect_type'] == 'no')?'':'['.$data['new']['redirect_type'].']',
+					'rewrite_type'   => $rewrite_type_str,
 					'rewrite_target'  => $rewrite_target,
 					'rewrite_target_is_ssl' => ('https://' === substr($rewrite_target, 0, 8) ? 'y' : 'n'),
 					'rewrite_target_ssl' => $rewrite_target_ssl,
@@ -1484,7 +1490,7 @@ class apache2_plugin {
 				break;
 			default:
 				$rewrite_rules[] = array( 'rewrite_domain'  => '^'.$this->_rewrite_quote($data['new']['domain']),
-					'rewrite_type'   => ($data['new']['redirect_type'] == 'no')?'':'['.$data['new']['redirect_type'].']',
+					'rewrite_type'   => $rewrite_type_str,
 					'rewrite_target'  => $rewrite_target,
 					'rewrite_target_is_ssl' => ('https://' === substr($rewrite_target, 0, 8) ? 'y' : 'n'),
 					'rewrite_target_ssl' => $rewrite_target_ssl,
@@ -1570,16 +1576,22 @@ class apache2_plugin {
 					}
 					*/
 
+					$alias_rewrite_flags = ($alias['redirect_type'] == 'no') ? '' : $alias['redirect_type'];
+					if(strpos($rewrite_target, '#') !== false && stripos($alias_rewrite_flags, 'NE') === false) {
+						$alias_rewrite_flags = ($alias_rewrite_flags === '') ? 'NE' : $alias_rewrite_flags . ',NE';
+					}
+					$alias_rewrite_type_str = ($alias_rewrite_flags === '') ? '' : '[' . $alias_rewrite_flags . ']';
+
 					switch($alias['subdomain']) {
 					case 'www':
 						$rewrite_rules[] = array( 'rewrite_domain'  => '^'.$this->_rewrite_quote($alias['domain']),
-							'rewrite_type'   => ($alias['redirect_type'] == 'no')?'':'['.$alias['redirect_type'].']',
+							'rewrite_type'   => $alias_rewrite_type_str,
 							'rewrite_target'  => $rewrite_target,
 							'rewrite_target_ssl' => $rewrite_target_ssl,
 							'rewrite_is_url'    => ($this->_is_url($rewrite_target) ? 'y' : 'n'),
 							'rewrite_add_path' => (substr($rewrite_target, -1) == '/' ? 'y' : 'n'));
 						$rewrite_rules[] = array( 'rewrite_domain'  => '^' . $this->_rewrite_quote('www.'.$alias['domain']),
-							'rewrite_type'   => ($alias['redirect_type'] == 'no')?'':'['.$alias['redirect_type'].']',
+							'rewrite_type'   => $alias_rewrite_type_str,
 							'rewrite_target'  => $rewrite_target,
 							'rewrite_target_ssl' => $rewrite_target_ssl,
 							'rewrite_is_url'    => ($this->_is_url($rewrite_target) ? 'y' : 'n'),
@@ -1587,7 +1599,7 @@ class apache2_plugin {
 						break;
 					case '*':
 						$rewrite_wildcard_rules[] = array( 'rewrite_domain'  => '(^|\.)'.$this->_rewrite_quote($alias['domain']),
-							'rewrite_type'   => ($alias['redirect_type'] == 'no')?'':'['.$alias['redirect_type'].']',
+							'rewrite_type'   => $alias_rewrite_type_str,
 							'rewrite_target'  => $rewrite_target,
 							'rewrite_target_ssl' => $rewrite_target_ssl,
 							'rewrite_is_url'    => ($this->_is_url($rewrite_target) ? 'y' : 'n'),
@@ -1597,7 +1609,7 @@ class apache2_plugin {
 						if(substr($alias['domain'], 0, 2) === '*.') $domain_rule = '(^|\.)'.$this->_rewrite_quote(substr($alias['domain'], 2));
 						else $domain_rule = '^'.$this->_rewrite_quote($alias['domain']);
 						$rewrite_rules[] = array( 'rewrite_domain'  => $domain_rule,
-							'rewrite_type'   => ($alias['redirect_type'] == 'no')?'':'['.$alias['redirect_type'].']',
+							'rewrite_type'   => $alias_rewrite_type_str,
 							'rewrite_target'  => $rewrite_target,
 							'rewrite_target_ssl' => $rewrite_target_ssl,
 							'rewrite_is_url'    => ($this->_is_url($rewrite_target) ? 'y' : 'n'),
