@@ -6,7 +6,9 @@
   **Modern, Modular Multi-Server Linux Hosting Control Panel (Laravel 13 + Filament 5 + OpenAPI 3.1)**
 
   [![Code Quality](https://github.com/RivoCP/rivocp/actions/workflows/quality.yml/badge.svg)](https://github.com/RivoCP/rivocp/actions/workflows/quality.yml)
+  [![Security Scanning](https://github.com/RivoCP/rivocp/actions/workflows/security.yml/badge.svg)](https://github.com/RivoCP/rivocp/actions/workflows/security.yml)
   [![Release](https://github.com/RivoCP/rivocp/actions/workflows/release.yml/badge.svg)](https://github.com/RivoCP/rivocp/actions/workflows/release.yml)
+  [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/RivoCP/rivocp/badge)](https://scorecard.dev/viewer/?uri=github.com/RivoCP/rivocp)
   [![GitHub Release](https://img.shields.io/github/v/release/RivoCP/rivocp?include_prereleases&label=Version&color=brightgreen&logo=github)](https://github.com/RivoCP/rivocp/releases/latest)
   [![PHP](https://img.shields.io/badge/PHP-8.2%20%7C%208.3%20%7C%208.4%20%7C%208.5-777bb4?logo=php&logoColor=white)](#-supported-php-versions)
   [![License](https://img.shields.io/badge/License-BSD--3--Clause-blue.svg)](LICENSE)
@@ -116,7 +118,8 @@ Fork-specific database migrations live in [`install/sql/fork/`](install/sql/fork
 
 ---
 
-## 📚 Documentation, Changelog & Contributors
+## 📚 Documentation, Security, Changelog & Contributors
+- **Security Policy:** [SECURITY.md](SECURITY.md) (Private Vulnerability Reporting, CodeQL, Trivy, OpenSSF Scorecard & SLSA Provenance)
 - **Changelog:** [CHANGELOG.md](CHANGELOG.md)
 - **Contributors:** [CONTRIBUTORS.md](CONTRIBUTORS.md)
 - **Contributing Guide:** [CONTRIBUTING.md](CONTRIBUTING.md)

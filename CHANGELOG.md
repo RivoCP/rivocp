@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **Comprehensive GitHub Security & Supply-Chain Hardening:**
+  - Added [`SECURITY.md`](SECURITY.md) with Private Vulnerability Reporting via GitHub Security Advisories, supported versions, and response SLA; added [`.github/CODEOWNERS`](.github/CODEOWNERS) and [`.github/dependabot.yml`](.github/dependabot.yml) (weekly grouped updates for GitHub Actions, Composer `/panel`, and npm `/panel`); updated [`.github/ISSUE_TEMPLATE/config.yml`](.github/ISSUE_TEMPLATE/config.yml) with direct private security reporting link.
+  - Added dedicated [`.github/workflows/security.yml`](.github/workflows/security.yml) using the latest action versions (`actions/checkout@v7`, `step-security/harden-runner@v2`, `github/codeql-action/*@v4` for `actions` & `javascript-typescript`, `aquasecurity/trivy-action@0.36.0` SARIF vuln/misconfig/secret scan, `actions/dependency-review-action@v5`, and `ossf/scorecard-action@v2`).
+  - Hardened [`.github/workflows/quality.yml`](.github/workflows/quality.yml) and [`.github/workflows/release.yml`](.github/workflows/release.yml) with least-privilege `permissions`, `persist-credentials: false`, `step-security/harden-runner@v2`, `actions/setup-node@v7` frontend build & `npm audit`, duplicate-release protection, and SLSA build provenance attestations (`actions/attest-build-provenance@v4`).
+  - Regenerated [`.github/assets/social-banner.png`](.github/assets/social-banner.png) (`1280×640`) with official **RivoCP** branding using `.github/assets/logo.png`, and added Security Scanning & OpenSSF Scorecard badges to [`README.md`](README.md).
+
 ### Changed
 - **Clean 3-Repository Org Split (`RivoCP/rivocp`, `RivoCP/autoinstaller`, `RivoCP/docker`):** Separated `autoinstaller/` (+ `cloudflare-worker/`) into `https://github.com/RivoCP/autoinstaller` and `docker/` (+ `compose.yaml`, `.dockerignore`) into `https://github.com/RivoCP/docker`, each with dedicated CI & security workflows (PHP 8.2–8.5 lint, ShellCheck, Hadolint, Trivy misconfig/secret scan, GHCR `docker/build-push-action@v7`), and upgraded `RivoCP/rivocp` `quality.yml` with `composer audit --locked` and fork SQL migration checks.
 - **GitHub Organization Transfer (`RivoCP/rivocp`):** Transferred the repository from `gOOvER/ispconfig3` to the dedicated **`RivoCP`** organization (`https://github.com/RivoCP/rivocp`) and updated all badges, installer URLs, Cloudflare Worker defaults, `update_runner.sh`, and documentation links.

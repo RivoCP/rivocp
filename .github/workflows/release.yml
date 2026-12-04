@@ -7,26 +7,41 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 3.3.0-fork.1)'
+        description: 'Release version (e.g. 3.3.0-rivocp.1)'
         required: true
         type: string
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build-and-release:
-    name: Build & Publish GitHub Release
+    name: Build, Attest & Publish GitHub Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
 
     steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+
       - name: Checkout repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Setup PHP 8.4
+      - name: Setup PHP 8.5
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.4'
+          php-version: '8.5'
           coverage: none
 
       - name: Syntax check before release
@@ -44,14 +59,26 @@ jobs:
           echo "version=${VER}" >> "$GITHUB_OUTPUT"
           echo "tag=v${VER}" >> "$GITHUB_OUTPUT"
 
+      - name: Prevent duplicate release publication
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.version.outputs.tag }}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "::error::Release ${TAG} already exists! Tag a new version instead of re-running."
+            exit 1
+          fi
+
       - name: Stamp version & build release archive
         shell: bash
         run: |
           VER="${{ steps.version.outputs.version }}"
           sed -i -r "s/3\.3dev/${VER}/g" install/tpl/config.inc.php.master install/sql/ispconfig3.sql
           ARCHIVE="ISPConfig-${VER}.tar.gz"
+          RIVO_ARCHIVE="RivoCP-${VER}.tar.gz"
           tar -cpzf "${ARCHIVE}" \
             --exclude "${ARCHIVE}" \
+            --exclude "${RIVO_ARCHIVE}" \
             --exclude ".git" \
             --exclude ".git*" \
             --exclude ".github" \
@@ -60,9 +87,19 @@ jobs:
             --transform 's,^\./,ispconfig3_install/,' \
             --mode='0775' \
             ./*
+          cp "${ARCHIVE}" "${RIVO_ARCHIVE}"
           sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256"
+          sha256sum "${RIVO_ARCHIVE}" > "${RIVO_ARCHIVE}.sha256"
           printf '%s' "${VER}" > ispconfig3_version.txt
-          ls -lh "${ARCHIVE}" "${ARCHIVE}.sha256" ispconfig3_version.txt
+          printf '%s' "${VER}" > rivocp_version.txt
+          ls -lh "${ARCHIVE}" "${ARCHIVE}.sha256" "${RIVO_ARCHIVE}" "${RIVO_ARCHIVE}.sha256" ispconfig3_version.txt rivocp_version.txt
+
+      - name: Generate SLSA Build Provenance Attestation
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            RivoCP-${{ steps.version.outputs.version }}.tar.gz
+            ISPConfig-${{ steps.version.outputs.version }}.tar.gz
 
       - name: Create GitHub Release
         env:
@@ -71,9 +108,13 @@ jobs:
           VER="${{ steps.version.outputs.version }}"
           TAG="${{ steps.version.outputs.tag }}"
           ARCHIVE="ISPConfig-${VER}.tar.gz"
+          RIVO_ARCHIVE="RivoCP-${VER}.tar.gz"
           gh release create "${TAG}" \
+            "${RIVO_ARCHIVE}" \
+            "${RIVO_ARCHIVE}.sha256" \
             "${ARCHIVE}" \
             "${ARCHIVE}.sha256" \
+            rivocp_version.txt \
             ispconfig3_version.txt \
-            --title "ISPConfig ${VER}" \
+            --title "RivoCP ${VER}" \
             --generate-notes

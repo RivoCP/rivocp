@@ -1,1 +1,8 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/RivoCP/rivocp/security/advisories/new
+    about: Report a security vulnerability privately via GitHub Security Advisories instead of opening a public issue.
+  - name: Discussions & Questions
+    url: https://github.com/RivoCP/rivocp/discussions
+    about: Ask questions, share ideas, or discuss multi-server architectures with the community.

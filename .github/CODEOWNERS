@@ -1,0 +1,10 @@
+# Default code owners for RivoCP
+* @gOOvER
+
+# Security-critical paths require explicit owner review
+/.github/ @gOOvER
+/SECURITY.md @gOOvER
+/security/ @gOOvER
+/install/sql/fork/ @gOOvER
+/panel/config/ @gOOvER
+/server/scripts/ @gOOvER
