@@ -15,7 +15,7 @@
         "laravel/tinker": "^3.0",
         "pragmarx/google2fa": "^9.1",
         "pxlrbt/filament-environment-indicator": "3.6",
-        "pxlrbt/filament-spotlight": "2.1",
+        "pxlrbt/filament-spotlight": "2.1.1",
         "shuvroroy/filament-spatie-laravel-health": "3.5"
     },
     "require-dev": {
