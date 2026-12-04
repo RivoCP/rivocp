@@ -1,0 +1,198 @@
+debconf: delaying package configuration, since apt-utils is not installed
+Selecting previously unselected package sensible-utils.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 12040 files and directories currently installed.)
+Preparing to unpack .../00-sensible-utils_0.0.17+nmu1_all.deb ...
+Unpacking sensible-utils (0.0.17+nmu1) ...
+Selecting previously unselected package media-types.
+Preparing to unpack .../01-media-types_10.0.0_all.deb ...
+Unpacking media-types (10.0.0) ...
+Selecting previously unselected package ucf.
+Preparing to unpack .../02-ucf_3.0043+nmu1+deb12u1_all.deb ...
+Moving old data out of the way
+Unpacking ucf (3.0043+nmu1+deb12u1) ...
+Selecting previously unselected package dialog.
+Preparing to unpack .../03-dialog_1.3-20230209-1_amd64.deb ...
+Unpacking dialog (1.3-20230209-1) ...
+Selecting previously unselected package libedit2:amd64.
+Preparing to unpack .../04-libedit2_3.1-20221030-2_amd64.deb ...
+Unpacking libedit2:amd64 (3.1-20221030-2) ...
+Selecting previously unselected package libicu72:amd64.
+Preparing to unpack .../05-libicu72_72.1-3+deb12u1_amd64.deb ...
+Unpacking libicu72:amd64 (72.1-3+deb12u1) ...
+Selecting previously unselected package libonig5:amd64.
+Preparing to unpack .../06-libonig5_6.9.8-1_amd64.deb ...
+Unpacking libonig5:amd64 (6.9.8-1) ...
+Selecting previously unselected package libsodium23:amd64.
+Preparing to unpack .../07-libsodium23_1.0.18-1+deb12u1_amd64.deb ...
+Unpacking libsodium23:amd64 (1.0.18-1+deb12u1) ...
+Selecting previously unselected package libxml2:amd64.
+Preparing to unpack .../08-libxml2_2.9.14+dfsg-1.3~deb12u6_amd64.deb ...
+Unpacking libxml2:amd64 (2.9.14+dfsg-1.3~deb12u6) ...
+Selecting previously unselected package php-common.
+Preparing to unpack .../09-php-common_2%3a93_all.deb ...
+Unpacking php-common (2:93) ...
+Selecting previously unselected package php8.2-common.
+Preparing to unpack .../10-php8.2-common_8.2.36-1~deb12u1_amd64.deb ...
+Unpacking php8.2-common (8.2.36-1~deb12u1) ...
+Selecting previously unselected package php8.2-opcache.
+Preparing to unpack .../11-php8.2-opcache_8.2.36-1~deb12u1_amd64.deb ...
+Unpacking php8.2-opcache (8.2.36-1~deb12u1) ...
+Selecting previously unselected package php8.2-readline.
+Preparing to unpack .../12-php8.2-readline_8.2.36-1~deb12u1_amd64.deb ...
+Unpacking php8.2-readline (8.2.36-1~deb12u1) ...
+Selecting previously unselected package php8.2-cli.
+Preparing to unpack .../13-php8.2-cli_8.2.36-1~deb12u1_amd64.deb ...
+Unpacking php8.2-cli (8.2.36-1~deb12u1) ...
+Selecting previously unselected package php-cli.
+Preparing to unpack .../14-php-cli_2%3a8.2+93_all.deb ...
+Unpacking php-cli (2:8.2+93) ...
+Selecting previously unselected package php8.2-mbstring.
+Preparing to unpack .../15-php8.2-mbstring_8.2.36-1~deb12u1_amd64.deb ...
+Unpacking php8.2-mbstring (8.2.36-1~deb12u1) ...
+Selecting previously unselected package php-mbstring.
+Preparing to unpack .../16-php-mbstring_2%3a8.2+93_all.deb ...
+Unpacking php-mbstring (2:8.2+93) ...
+Setting up media-types (10.0.0) ...
+Setting up php-common (2:93) ...
+Created symlink /etc/systemd/system/timers.target.wants/phpsessionclean.timer → /lib/systemd/system/phpsessionclean.timer.
+Setting up libsodium23:amd64 (1.0.18-1+deb12u1) ...
+Setting up libicu72:amd64 (72.1-3+deb12u1) ...
+Setting up libedit2:amd64 (3.1-20221030-2) ...
+Setting up dialog (1.3-20230209-1) ...
+Setting up sensible-utils (0.0.17+nmu1) ...
+Setting up libxml2:amd64 (2.9.14+dfsg-1.3~deb12u6) ...
+Setting up libonig5:amd64 (6.9.8-1) ...
+Setting up ucf (3.0043+nmu1+deb12u1) ...
+Setting up php8.2-common (8.2.36-1~deb12u1) ...
+
+Creating config file /etc/php/8.2/mods-available/calendar.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/ctype.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/exif.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/fileinfo.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/ffi.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/ftp.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/gettext.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/iconv.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/pdo.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/phar.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/posix.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/shmop.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/sockets.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/sysvmsg.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/sysvsem.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/sysvshm.ini with new version
+
+Creating config file /etc/php/8.2/mods-available/tokenizer.ini with new version
+Setting up php8.2-opcache (8.2.36-1~deb12u1) ...
+
+Creating config file /etc/php/8.2/mods-available/opcache.ini with new version
+Setting up php8.2-readline (8.2.36-1~deb12u1) ...
+
+Creating config file /etc/php/8.2/mods-available/readline.ini with new version
+Setting up php8.2-mbstring (8.2.36-1~deb12u1) ...
+
+Creating config file /etc/php/8.2/mods-available/mbstring.ini with new version
+Setting up php-mbstring (2:8.2+93) ...
+Setting up php8.2-cli (8.2.36-1~deb12u1) ...
+update-alternatives: using /usr/bin/php8.2 to provide /usr/bin/php (php) in auto mode
+update-alternatives: using /usr/bin/phar8.2 to provide /usr/bin/phar (phar) in auto mode
+update-alternatives: using /usr/bin/phar.phar8.2 to provide /usr/bin/phar.phar (phar.phar) in auto mode
+
+Creating config file /etc/php/8.2/cli/php.ini with new version
+Setting up php-cli (2:8.2+93) ...
+update-alternatives: using /usr/bin/php.default to provide /usr/bin/php (php) in auto mode
+update-alternatives: using /usr/bin/phar.default to provide /usr/bin/phar (phar) in auto mode
+update-alternatives: using /usr/bin/phar.phar.default to provide /usr/bin/phar.phar (phar.phar) in auto mode
+Processing triggers for libc-bin (2.36-9+deb12u14) ...
+Processing triggers for php8.2-cli (8.2.36-1~deb12u1) ...
+[0;0m[INFO] Starting perfect server setup for Debian GNU/Linux 12 (bookworm)
+[0m[0;0m[INFO] Checking hostname.
+[0m[0;0m[INFO] Enabling contrib and non-free repositories.
+[0m[0;0m[INFO] Updating packages
+[0m[0;0m[INFO] Updated packages
+[0m[0;0m[INFO] Installing packages ssh, openssh-server, nano, vim-nox, lsb-release, apt-transport-https, ca-certificates, wget, git, gnupg, software-properties-common, curl, cron
+[0m[0;0m[INFO] Installed packages ssh, openssh-server, nano, vim-nox, lsb-release, apt-transport-https, ca-certificates, wget, git, gnupg, software-properties-common, curl, cron
+[0m[0;0m[INFO] Activating rspamd repository.
+[0m[0;0m[INFO] Activating sury php repository.
+[0m[0;0m[INFO] Activating GoAccess repository.
+[0m[0;0m[INFO] Updating packages (after enabling 3rd party repos).
+[0m[0;0m[INFO] Updated packages
+[0m[0;0m[INFO] Installing packages dbconfig-common, postfix, postfix-mysql, mariadb-client, mariadb-server, openssl, rkhunter, binutils, sudo, getmail6, rsyslog
+[0m[0;0m[INFO] Installed packages dbconfig-common, postfix, postfix-mysql, mariadb-client, mariadb-server, openssl, rkhunter, binutils, sudo, getmail6, rsyslog
+[0m[0;0m[INFO] Installing packages dovecot-imapd, dovecot-pop3d, dovecot-mysql, dovecot-sieve, dovecot-managesieved, dovecot-lmtpd
+[0m[0;0m[INFO] Installed packages dovecot-imapd, dovecot-pop3d, dovecot-mysql, dovecot-sieve, dovecot-managesieved, dovecot-lmtpd
+[0m[0;0m[INFO] Generating MySQL password.
+[0m[0;0m[INFO] Writing MySQL config files.
+[0m[0;0m[INFO] Configuring postfix.
+[0m[0;0m[INFO] Restarting postfix
+[0m[0;0m[INFO] Configuring rkhunter.
+[0m[0;0m[INFO] Installing packages software-properties-common, update-inetd, dnsutils, resolvconf, clamav, clamav-daemon, zip, unzip, bzip2, xz-utils, lzip, borgbackup, arj, nomarch, lzop, cabextract, apt-listchanges, libnet-ldap-perl, libauthen-sasl-perl, daemon, libio-string-perl, libio-socket-ssl-perl, libnet-ident-perl, libnet-dns-perl, libdbd-mysql-perl, bind9, rspamd, redis-server, postgrey, p7zip, p7zip-full, unrar-free, lrzip
+[0m[0;0m[INFO] Installed packages software-properties-common, update-inetd, dnsutils, resolvconf, clamav, clamav-daemon, zip, unzip, bzip2, xz-utils, lzip, borgbackup, arj, nomarch, lzop, cabextract, apt-listchanges, libnet-ldap-perl, libauthen-sasl-perl, daemon, libio-string-perl, libio-socket-ssl-perl, libnet-ident-perl, libnet-dns-perl, libdbd-mysql-perl, bind9, rspamd, redis-server, postgrey, p7zip, p7zip-full, unrar-free, lrzip
+[0m[0;0m[INFO] Stopping Rspamd.
+[0m[0;0m[INFO] (Re)starting Bind.
+[0m[0;0m[INFO] Disabling spamassassin daemon.
+[0m[0;0m[INFO] Checking local dns resolver.
+[0m[0;91m[WARN][0;0m Unexpected resolver response: Server:		192.168.65.7 [0;3m(/lib/os/class.ISPConfigDebianOS.inc.php:1763)[0;0m
+[0m[0;0m[INFO] Installing packages apache2, apache2-utils, libapache2-mod-fcgid, apache2-suexec-pristine, libapache2-mod-python, libapache2-mod-passenger
+[0m[0;0m[INFO] Installed packages apache2, apache2-utils, libapache2-mod-fcgid, apache2-suexec-pristine, libapache2-mod-python, libapache2-mod-passenger
+[0m[0;0m[INFO] Installing packages php-pear, php-memcache, php-imagick, mcrypt, imagemagick, libruby, memcached, php-apcu, jailkit, php8.5, php8.5-common, php8.5-gd, php8.5-mysql, php8.5-imap, php8.5-cli, php8.5-curl, php8.5-intl, php8.5-pspell, php8.5-sqlite3, php8.5-tidy, php8.5-xsl, php8.5-zip, php8.5-mbstring, php8.5-soap, php8.5-cgi, php8.5-fpm, php8.2, php8.2-common, php8.2-gd, php8.2-mysql, php8.2-imap, php8.2-cli, php8.2-curl, php8.2-intl, php8.2-pspell, php8.2-sqlite3, php8.2-tidy, php8.2-xsl, php8.2-zip, php8.2-mbstring, php8.2-soap, php8.2-opcache, php8.2-cgi, php8.2-fpm
+[0m[0;0m[INFO] Installed packages php-pear, php-memcache, php-imagick, mcrypt, imagemagick, libruby, memcached, php-apcu, jailkit, php8.5, php8.5-common, php8.5-gd, php8.5-mysql, php8.5-imap, php8.5-cli, php8.5-curl, php8.5-intl, php8.5-pspell, php8.5-sqlite3, php8.5-tidy, php8.5-xsl, php8.5-zip, php8.5-mbstring, php8.5-soap, php8.5-cgi, php8.5-fpm, php8.2, php8.2-common, php8.2-gd, php8.2-mysql, php8.2-imap, php8.2-cli, php8.2-curl, php8.2-intl, php8.2-pspell, php8.2-sqlite3, php8.2-tidy, php8.2-xsl, php8.2-zip, php8.2-mbstring, php8.2-soap, php8.2-opcache, php8.2-cgi, php8.2-fpm
+[0m[0;0m[INFO] Disabling conflicting apache modules.
+[0m[0;0m[INFO] Enabling apache modules.
+[0m[0;0m[INFO] Enabling default PHP-FPM config.
+[0m[0;0m[INFO] Setting default system PHP version.
+[0m[0;0m[INFO] Installing phpMyAdmin
+[0m[0;0m[INFO] HTTPoxy config.
+[0m[0;0m[INFO] Installing acme.sh (Let's Encrypt).
+[0m[0;0m[INFO] acme.sh (Let's Encrypt) installed.
+[0m[0;0m[INFO] ISPConfig does not yet support mailman3 and mailman2 is no longer available in Debian 12.
+[0m[0;0m[INFO] Installing packages haveged, geoip-database, libclass-dbi-mysql-perl, libtimedate-perl, build-essential, autoconf, automake, libtool, flex, bison, debhelper, binutils
+[0m[0;0m[INFO] Installed packages haveged, geoip-database, libclass-dbi-mysql-perl, libtimedate-perl, build-essential, autoconf, automake, libtool, flex, bison, debhelper, binutils
+[0m[0;0m[INFO] Installing packages pure-ftpd-common, pure-ftpd-mysql
+[0m[0;0m[INFO] Installed packages pure-ftpd-common, pure-ftpd-mysql
+[0m[0;0m[INFO] Enabling TLS for pureftpd
+[0m[0;0m[INFO] Installing packages awstats, goaccess, awffull
+[0m[0;0m[INFO] Installed packages awstats, goaccess, awffull
+[0m[0;0m[INFO] Disabling awstats cron.
+[0m[0;0m[INFO] Installing packages fail2ban, ufw
+[0m[0;0m[INFO] Installed packages fail2ban, ufw
+[0m[0;0m[INFO] Configuring SSHd
+[0m[0;0m[INFO] Installing roundcube.
+[0m[0;0m[INFO] Installing packages roundcube, roundcube-core, roundcube-mysql, roundcube-plugins
+[0m[0;0m[INFO] Installed packages roundcube, roundcube-core, roundcube-mysql, roundcube-plugins
+[0m[0;0m[INFO] Installing ISPConfig3.
+[0m[0;0m[INFO] Installing ISPConfig from local monorepo checkout: /root/ispconfig3_src
+[0m[0;0m[INFO] Adding PHP version(s) to ISPConfig.
+[0m[0;0m[INFO] Adding PHP-FPM systemd override for ISPConfig.
+[0m[0;0m[INFO] Checking all services are running.
+[0m[0;0m[INFO] mysql: [0;32mOK[0;0m
+[0m[0;0m[INFO] clamav-daemon: [0;91mFAILED[0;0m
+[0m[0;91m[WARN][0;0m clamav-daemon seems not to be running! [0;3m(/lib/os/class.ISPConfigDebianOS.inc.php:2359)[0;0m
+[0m[0;0m[INFO] postfix: [0;32mOK[0;0m
+[0m[0;0m[INFO] bind9: [0;32mOK[0;0m
+[0m[0;0m[INFO] apache2: [0;91mFAILED[0;0m
+[0m[0;91m[WARN][0;0m apache2 seems not to be running! [0;3m(/lib/os/class.ISPConfigDebianOS.inc.php:2359)[0;0m
+[0m[0;0m[INFO] pureftpd: [0;32mOK[0;0m
+[0m[0;0m[INFO] rspamd: [0;32mOK[0;0m
+[0m[0;0m[INFO] redis-server: [0;32mOK[0;0m
+[0m[0;0m[INFO] dovecot: [0;32mOK[0;0m
+[0m[0;0m[INFO] Installation ready.
+[0m[0;0m[INFO] Your ISPConfig admin password is: 7U5nBGDr4XaT5cR
+[0m[0;0m[INFO] Your MySQL root password is: 8TJgvpTvxF4Jw5gmmY1b
+[0m[0;0m[INFO] [0;91mWarning:[0;0m Please delete the log files in /root/ispconfig-install-log/setup-* once you don't need them anymore because they contain your passwords!
+[0m

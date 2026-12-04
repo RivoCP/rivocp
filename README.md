@@ -75,34 +75,29 @@ This fork continuously strips obsolete, unmaintained subsystems to keep the code
 
 ## 🚀 Installation & Fork Updates
 
-### Fresh Server Installation (Non-Docker, Debian 12–13 / Ubuntu 22.04–26.04)
-The AutoInstaller is integrated directly into [`autoinstaller/`](autoinstaller/README.md) with multi-server role support (`--role=master|web|ftp|db|mail|dns|all`) and automatic `--channel=local` support:
+RivoCP is organized into three dedicated repositories under **[github.com/RivoCP](https://github.com/RivoCP)**:
 
+| Repository | Purpose |
+| --- | --- |
+| **[RivoCP/rivocp](https://github.com/RivoCP/rivocp)** | Core Control Panel (`panel/` Laravel 13 + Filament 5 + OpenAPI 3.1), Server Daemon (`server/`), Migrations & Tests |
+| **[RivoCP/autoinstaller](https://github.com/RivoCP/autoinstaller)** | Bare-Metal & VM Multi-Server AutoInstaller (`--role=master\|web\|ftp\|db\|mail\|dns\|all`) + `get.rivocp.com` Worker |
+| **[RivoCP/docker](https://github.com/RivoCP/docker)** | Official systemd Docker images (`ghcr.io/rivocp/*`), Compose V2 stack & E2E test harness |
+
+### Fresh Server Installation (Non-Docker, Debian 12–13 / Ubuntu 22.04–26.04)
 ```bash
-git clone https://github.com/RivoCP/rivocp.git /opt/ispconfig3-src
-cd /opt/ispconfig3-src/autoinstaller
+git clone https://github.com/RivoCP/autoinstaller.git /opt/rivocp-autoinstaller
+cd /opt/rivocp-autoinstaller
 ./ispc3-ai.sh --role=all --use-php=8.2,8.3,8.4,8.5
-# Installed PHP-FPM versions are auto-discovered and registered automatically by the daemon & RivoCP UI (zero manual path entry)
-# Or dedicated multi-server nodes:
-# ./ispc3-ai.sh --role=master | --role=web | --role=ftp | --role=db | --role=mail | --role=dns
+# Installed PHP-FPM versions are auto-discovered and registered automatically by the daemon & RivoCP UI
 ```
 
-### Local Docker Testing (`docker/` + `compose.yaml`)
-A full systemd-based Debian container environment is available in [`docker/`](docker/README.md) with a root [`compose.yaml`](compose.yaml):
-
+### Local Docker Testing
 ```bash
-# 1. Build base systemd image (one-time, ~1 min)
-bash ./docker/ispc3-docker.sh image debian12
-
-# 2. Build full RivoCP image using the local monorepo autoinstaller (one-time)
-bash ./docker/ispc3-docker.sh install debian12 apache --use-php=8.5
-
-# 3. Start container via Docker Compose (Panel: https://127.0.0.1:8080, admin / ispc3admin)
+git clone https://github.com/RivoCP/docker.git rivocp-docker
+cd rivocp-docker
+bash ./ispc3-docker.sh image debian12
+bash ./ispc3-docker.sh install debian12 apache --use-php=8.5
 docker compose up -d
-
-# 4. Sync local edits into the running container & run functional tests
-bash ./docker/ispc3-docker.sh sync ispc3-test
-bash ./docker/ispc3-docker.sh test ispc3-test
 ```
 
 ### Fork Updates & Migrations

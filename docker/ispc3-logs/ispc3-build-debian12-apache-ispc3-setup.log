@@ -1,0 +1,144 @@
+03.12.2026-09:55:35 - /lib/os/class.ISPConfigDebianOS.inc.php:1417: [INFO] Checking hostname.
+03.12.2026-09:55:35 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: hostname -f 2>&1 returned code 0
+03.12.2026-09:55:35 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: hostname 2>&1 returned code 0
+03.12.2026-09:55:35 - /lib/os/class.ISPConfigDebianOS.inc.php:530: [INFO] Enabling contrib and non-free repositories.
+03.12.2026-09:55:35 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get update -qq -y 2>&1 returned code 0
+03.12.2026-09:55:35 - /lib/os/class.ISPConfigDebianOS.inc.php:1449: [INFO] Updating packages
+03.12.2026-09:55:38 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get dist-upgrade -o Dpkg::Options::="--force-overwrite" -qq -y 2>&1 returned code 0
+03.12.2026-09:55:38 - /lib/os/class.ISPConfigDebianOS.inc.php:1453: [INFO] Updated packages
+03.12.2026-09:55:38 - /lib/os/class.ISPConfigDebianOS.inc.php:1386: [INFO] Installing packages ssh, openssh-server, nano, vim-nox, lsb-release, apt-transport-https, ca-certificates, wget, git, gnupg, software-properties-common, curl, cron
+03.12.2026-09:56:15 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get install -o Dpkg::Options::="--force-overwrite" -qq -y ssh openssh-server nano vim-nox lsb-release apt-transport-https ca-certificates wget git gnupg software-properties-common curl cron 2>&1 returned code 0
+03.12.2026-09:56:15 - /lib/os/class.ISPConfigDebianOS.inc.php:1389: [INFO] Installed packages ssh, openssh-server, nano, vim-nox, lsb-release, apt-transport-https, ca-certificates, wget, git, gnupg, software-properties-common, curl, cron
+03.12.2026-09:56:15 - /lib/os/class.ISPConfigDebianOS.inc.php:564: [INFO] Activating rspamd repository.
+03.12.2026-09:56:16 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: mkdir -p /etc/apt/keyrings ; wget -q -O- https://rspamd.com/apt-stable/gpg.key | gpg --dearmor | tee /etc/apt/keyrings/rspamd.gpg > /dev/null ; echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/rspamd.gpg] https://rspamd.com/apt-stable/ $(lsb_release -c -s) main" | tee /etc/apt/sources.list.d/rspamd.list ; echo "deb-src [arch=amd64 signed-by=/etc/apt/keyrings/rspamd.gpg] https://rspamd.com/apt-stable/ $(lsb_release -c -s) main"  | tee -a /etc/apt/sources.list.d/rspamd.list returned code 0
+03.12.2026-09:56:16 - /lib/os/class.ISPConfigDebianOS.inc.php:546: [INFO] Activating sury php repository.
+03.12.2026-09:56:16 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: wget -O /etc/apt/trusted.gpg.d/php.gpg https://packages.sury.org/php/apt.gpg >/dev/null 2>&1 ; echo "deb https://packages.sury.org/php/ $(lsb_release -c -s) main" > /etc/apt/sources.list.d/php.list returned code 0
+03.12.2026-09:56:16 - /lib/os/class.ISPConfigDebianOS.inc.php:555: [INFO] Activating GoAccess repository.
+03.12.2026-09:56:16 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: mkdir -p /etc/apt/keyrings ; wget -q -O - https://deb.goaccess.io/gnugpg.key | gpg --dearmor | tee /etc/apt/keyrings/goaccess.gpg > /dev/null ; echo "deb [signed-by=/etc/apt/keyrings/goaccess.gpg] https://deb.goaccess.io/ $(lsb_release -cs) main" | tee /etc/apt/sources.list.d/goaccess.list >/dev/null 2>&1 returned code 0
+03.12.2026-09:56:19 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get update -qq -y 2>&1 returned code 0
+03.12.2026-09:56:19 - /lib/os/class.ISPConfigDebianOS.inc.php:1481: [INFO] Updating packages (after enabling 3rd party repos).
+03.12.2026-09:56:31 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get dist-upgrade -o Dpkg::Options::="--force-overwrite" -qq -y 2>&1 returned code 0
+03.12.2026-09:56:31 - /lib/os/class.ISPConfigDebianOS.inc.php:1485: [INFO] Updated packages
+03.12.2026-09:56:31 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: echo "postfix postfix/mailname string server1.ispc3.test" | debconf-set-selections 2>&1
+echo "postfix postfix/main_mailer_type select Internet Site" | debconf-set-selections 2>&1 returned code 0
+03.12.2026-09:56:31 - /lib/os/class.ISPConfigDebianOS.inc.php:1386: [INFO] Installing packages dbconfig-common, postfix, postfix-mysql, mariadb-client, mariadb-server, openssl, rkhunter, binutils, sudo, getmail6, rsyslog
+03.12.2026-09:57:07 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get install -o Dpkg::Options::="--force-overwrite" -qq -y dbconfig-common postfix postfix-mysql mariadb-client mariadb-server openssl rkhunter binutils sudo getmail6 rsyslog 2>&1 returned code 0
+03.12.2026-09:57:07 - /lib/os/class.ISPConfigDebianOS.inc.php:1389: [INFO] Installed packages dbconfig-common, postfix, postfix-mysql, mariadb-client, mariadb-server, openssl, rkhunter, binutils, sudo, getmail6, rsyslog
+03.12.2026-09:57:07 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: rm -rf /var/log/journal returned code 0
+03.12.2026-09:57:07 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl restart 'systemd-journald' 2>&1 returned code 0
+03.12.2026-09:57:07 - /lib/os/class.ISPConfigDebianOS.inc.php:1386: [INFO] Installing packages dovecot-imapd, dovecot-pop3d, dovecot-mysql, dovecot-sieve, dovecot-managesieved, dovecot-lmtpd
+03.12.2026-09:57:18 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get install -o Dpkg::Options::="--force-overwrite" -qq -y dovecot-imapd dovecot-pop3d dovecot-mysql dovecot-sieve dovecot-managesieved dovecot-lmtpd 2>&1 returned code 0
+03.12.2026-09:57:18 - /lib/os/class.ISPConfigDebianOS.inc.php:1389: [INFO] Installed packages dovecot-imapd, dovecot-pop3d, dovecot-mysql, dovecot-sieve, dovecot-managesieved, dovecot-lmtpd
+03.12.2026-09:57:18 - /lib/os/class.ISPConfigDebianOS.inc.php:1605: [INFO] Generating MySQL password.
+03.12.2026-09:57:18 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: mysql --defaults-file=/etc/mysql/debian.cnf -e 'DELETE FROM mysql.user WHERE User='\'''\'';' 2>&1 returned code 0
+03.12.2026-09:57:18 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: mysql --defaults-file=/etc/mysql/debian.cnf -e 'DELETE FROM mysql.user WHERE User='\''root'\'' AND Host NOT IN ('\''localhost'\'', '\''127.0.0.1'\'', '\''::1'\'');' 2>&1 returned code 0
+03.12.2026-09:57:18 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: mysql --defaults-file=/etc/mysql/debian.cnf -e 'DROP DATABASE IF EXISTS test;' 2>&1 returned code 0
+03.12.2026-09:57:18 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: mysql --defaults-file=/etc/mysql/debian.cnf -e 'DELETE FROM mysql.db WHERE Db='\''test'\'' OR Db='\''test\_%'\'';' 2>&1 returned code 0
+03.12.2026-09:57:18 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: mysql --defaults-file=/etc/mysql/debian.cnf -e 'SET PASSWORD FOR '\''root'\''@'\''localhost'\'' = PASSWORD('\''cGDpJqDnM64MjzVYhXwh'\'');' 2>&1 returned code 0
+03.12.2026-09:57:18 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: mysql --defaults-file=/etc/mysql/debian.cnf -e 'FLUSH PRIVILEGES;' 2>&1 returned code 0
+03.12.2026-09:57:18 - /lib/os/class.ISPConfigDebian10OS.inc.php:9: [INFO] Writing MySQL config files.
+03.12.2026-09:57:18 - /lib/os/class.ISPConfigDebianOS.inc.php:1621: [INFO] Configuring postfix.
+03.12.2026-09:57:18 - /lib/os/class.ISPConfigDebianOS.inc.php:1682: [INFO] Restarting postfix
+03.12.2026-09:57:21 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl restart 'postfix' 2>&1 returned code 0
+03.12.2026-09:57:22 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl daemon-reload 2>&1 returned code 0
+03.12.2026-09:57:22 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl restart 'mariadb' 2>&1 returned code 0
+03.12.2026-09:57:22 - /lib/os/class.ISPConfigDebianOS.inc.php:1703: [INFO] Configuring rkhunter.
+03.12.2026-09:57:22 - /lib/os/class.ISPConfigDebianOS.inc.php:1386: [INFO] Installing packages software-properties-common, update-inetd, dnsutils, resolvconf, clamav, clamav-daemon, zip, unzip, bzip2, xz-utils, lzip, borgbackup, arj, nomarch, lzop, cabextract, apt-listchanges, libnet-ldap-perl, libauthen-sasl-perl, daemon, libio-string-perl, libio-socket-ssl-perl, libnet-ident-perl, libnet-dns-perl, libdbd-mysql-perl, bind9, rspamd, redis-server, postgrey, p7zip, p7zip-full, unrar-free, lrzip
+03.12.2026-09:57:44 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get install -o Dpkg::Options::="--force-overwrite" -qq -y software-properties-common update-inetd dnsutils resolvconf clamav clamav-daemon zip unzip bzip2 xz-utils lzip borgbackup arj nomarch lzop cabextract apt-listchanges libnet-ldap-perl libauthen-sasl-perl daemon libio-string-perl libio-socket-ssl-perl libnet-ident-perl libnet-dns-perl libdbd-mysql-perl bind9 rspamd redis-server postgrey p7zip p7zip-full unrar-free lrzip 2>&1 returned code 0
+03.12.2026-09:57:44 - /lib/os/class.ISPConfigDebianOS.inc.php:1389: [INFO] Installed packages software-properties-common, update-inetd, dnsutils, resolvconf, clamav, clamav-daemon, zip, unzip, bzip2, xz-utils, lzip, borgbackup, arj, nomarch, lzop, cabextract, apt-listchanges, libnet-ldap-perl, libauthen-sasl-perl, daemon, libio-string-perl, libio-socket-ssl-perl, libnet-ident-perl, libnet-dns-perl, libdbd-mysql-perl, bind9, rspamd, redis-server, postgrey, p7zip, p7zip-full, unrar-free, lrzip
+03.12.2026-09:57:44 - /lib/os/class.ISPConfigDebianOS.inc.php:1713: [INFO] Stopping Rspamd.
+03.12.2026-09:57:44 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl stop 'rspamd' 2>&1 returned code 0
+03.12.2026-09:57:44 - /lib/os/class.ISPConfigDebianOS.inc.php:1728: [INFO] (Re)starting Bind.
+03.12.2026-09:57:44 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl restart 'bind9' 2>&1 returned code 0
+03.12.2026-09:57:44 - /lib/os/class.ISPConfigDebianOS.inc.php:1732: [INFO] Disabling spamassassin daemon.
+03.12.2026-09:57:44 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl stop 'spamassassin' 2>&1 returned code 5
+03.12.2026-09:57:44 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl disable spamassassin 2>&1 returned code 1
+03.12.2026-09:57:44 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: resolvconf -u 2>&1 returned code 0
+03.12.2026-09:57:44 - /lib/os/class.ISPConfigDebianOS.inc.php:1757: [INFO] Checking local dns resolver.
+03.12.2026-09:57:45 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: nslookup denic.de | grep Server returned code 0
+03.12.2026-09:57:45 - /lib/os/class.ISPConfigDebianOS.inc.php:1763: [WARN] Unexpected resolver response: Server:		192.168.65.7
+03.12.2026-09:57:45 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl stop 'apache2' 2>&1 returned code 5
+03.12.2026-09:57:45 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl stop 'nginx' 2>&1 returned code 5
+03.12.2026-09:57:45 - /lib/os/class.ISPConfigDebianOS.inc.php:1386: [INFO] Installing packages apache2, apache2-utils, libapache2-mod-fcgid, apache2-suexec-pristine, libapache2-mod-python, libapache2-mod-passenger
+03.12.2026-09:57:52 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get install -o Dpkg::Options::="--force-overwrite" -qq -y apache2 apache2-utils libapache2-mod-fcgid apache2-suexec-pristine libapache2-mod-python libapache2-mod-passenger 2>&1 returned code 0
+03.12.2026-09:57:52 - /lib/os/class.ISPConfigDebianOS.inc.php:1389: [INFO] Installed packages apache2, apache2-utils, libapache2-mod-fcgid, apache2-suexec-pristine, libapache2-mod-python, libapache2-mod-passenger
+03.12.2026-09:57:52 - /lib/os/class.ISPConfigDebianOS.inc.php:1386: [INFO] Installing packages php-pear, php-memcache, php-imagick, mcrypt, imagemagick, libruby, memcached, php-apcu, jailkit, php8.5, php8.5-common, php8.5-gd, php8.5-mysql, php8.5-imap, php8.5-cli, php8.5-curl, php8.5-intl, php8.5-pspell, php8.5-sqlite3, php8.5-tidy, php8.5-xsl, php8.5-zip, php8.5-mbstring, php8.5-soap, php8.5-cgi, php8.5-fpm, php8.2, php8.2-common, php8.2-gd, php8.2-mysql, php8.2-imap, php8.2-cli, php8.2-curl, php8.2-intl, php8.2-pspell, php8.2-sqlite3, php8.2-tidy, php8.2-xsl, php8.2-zip, php8.2-mbstring, php8.2-soap, php8.2-opcache, php8.2-cgi, php8.2-fpm
+03.12.2026-09:58:47 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get install -o Dpkg::Options::="--force-overwrite" -qq -y php-pear php-memcache php-imagick mcrypt imagemagick libruby memcached php-apcu jailkit php8.5 php8.5-common php8.5-gd php8.5-mysql php8.5-imap php8.5-cli php8.5-curl php8.5-intl php8.5-pspell php8.5-sqlite3 php8.5-tidy php8.5-xsl php8.5-zip php8.5-mbstring php8.5-soap php8.5-cgi php8.5-fpm php8.2 php8.2-common php8.2-gd php8.2-mysql php8.2-imap php8.2-cli php8.2-curl php8.2-intl php8.2-pspell php8.2-sqlite3 php8.2-tidy php8.2-xsl php8.2-zip php8.2-mbstring php8.2-soap php8.2-opcache php8.2-cgi php8.2-fpm 2>&1 returned code 0
+03.12.2026-09:58:47 - /lib/os/class.ISPConfigDebianOS.inc.php:1389: [INFO] Installed packages php-pear, php-memcache, php-imagick, mcrypt, imagemagick, libruby, memcached, php-apcu, jailkit, php8.5, php8.5-common, php8.5-gd, php8.5-mysql, php8.5-imap, php8.5-cli, php8.5-curl, php8.5-intl, php8.5-pspell, php8.5-sqlite3, php8.5-tidy, php8.5-xsl, php8.5-zip, php8.5-mbstring, php8.5-soap, php8.5-cgi, php8.5-fpm, php8.2, php8.2-common, php8.2-gd, php8.2-mysql, php8.2-imap, php8.2-cli, php8.2-curl, php8.2-intl, php8.2-pspell, php8.2-sqlite3, php8.2-tidy, php8.2-xsl, php8.2-zip, php8.2-mbstring, php8.2-soap, php8.2-opcache, php8.2-cgi, php8.2-fpm
+03.12.2026-09:58:47 - /lib/os/class.ISPConfigDebianOS.inc.php:1845: [INFO] Disabling conflicting apache modules.
+03.12.2026-09:58:47 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: a2dismod mpm_prefork php8.2 2>&1 returned code 1
+03.12.2026-09:58:47 - /lib/os/class.ISPConfigDebianOS.inc.php:1853: [INFO] Enabling apache modules.
+03.12.2026-09:58:47 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: a2enmod suexec rewrite ssl actions include dav_fs dav auth_digest cgi headers proxy_fcgi proxy_http alias http2 mpm_event 2>&1 returned code 0
+03.12.2026-09:58:47 - /lib/os/class.ISPConfigDebianOS.inc.php:1861: [INFO] Enabling default PHP-FPM config.
+03.12.2026-09:58:47 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: a2enconf php8.2-fpm 2>&1 returned code 0
+03.12.2026-09:58:48 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl restart 'apache2' 2>&1 returned code 0
+03.12.2026-09:58:48 - /lib/os/class.ISPConfigDebianOS.inc.php:263: [INFO] Setting default system PHP version.
+03.12.2026-09:58:48 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: update-alternatives --set php /usr/bin/php8.2 returned code 0
+03.12.2026-09:58:48 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: update-alternatives --set php-cgi /usr/bin/php-cgi8.2 ; update-alternatives --set php-cgi-bin /usr/lib/cgi-bin/php8.2 returned code 0
+03.12.2026-09:58:48 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: update-alternatives --query 'php-fpm.sock' >/dev/null 2>&1 returned code 2
+03.12.2026-09:58:48 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl restart 'php8.5-fpm' 2>&1 returned code 0
+03.12.2026-09:58:48 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl restart 'php8.2-fpm' 2>&1 returned code 0
+03.12.2026-09:58:48 - /lib/os/class.ISPConfigDebianOS.inc.php:318: [INFO] Installing phpMyAdmin
+03.12.2026-09:58:48 - /lib/class.ISPConfig.inc.php:117: [DEBUG] Trying to autoload class file "/root/ispconfig3_src/autoinstaller/lib/class.ISPConfigHTTP.inc.php" for class "ISPConfigHTTP"
+03.12.2026-09:58:48 - /lib/class.ISPConfigHTTP.inc.php:43: [DEBUG] Calling url https://www.phpmyadmin.net/home_page/version.txt with GET and send data <none>
+03.12.2026-09:58:48 - /lib/class.ISPConfigHTTP.inc.php:63: [DEBUG] Force IPv4 www.phpmyadmin.net -> 156.146.61.130
+03.12.2026-09:58:48 - /lib/class.ISPConfig.inc.php:117: [DEBUG] Trying to autoload class file "/root/ispconfig3_src/autoinstaller/lib/class.ISPConfigHTTPResponse.inc.php" for class "ISPConfigHTTPResponse"
+03.12.2026-09:58:50 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: chown -R www-data:www-data '/var/lib/phpmyadmin' ; cd /tmp ; rm -f phpMyAdmin-5.2.3-all-languages.tar.gz ; wget https://files.phpmyadmin.net/phpMyAdmin/5.2.3/phpMyAdmin-5.2.3-all-languages.tar.gz 2>/dev/null && tar xfz  phpMyAdmin-5.2.3-all-languages.tar.gz && cp -a phpMyAdmin-5.2.3-all-languages/* /usr/share/phpmyadmin/ && rm -f phpMyAdmin-5.2.3-all-languages.tar.gz && rm -rf phpMyAdmin-5.2.3-all-languages returned code 0
+03.12.2026-09:58:50 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: a2enconf phpmyadmin returned code 0
+03.12.2026-09:58:50 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl restart 'apache2' 2>&1 returned code 0
+03.12.2026-09:58:50 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: mysql --defaults-file=/etc/mysql/debian.cnf -e 'CREATE DATABASE IF NOT EXISTS phpmyadmin;' 2>&1 returned code 0
+03.12.2026-09:58:50 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: mysql --defaults-file=/etc/mysql/debian.cnf -e 'CREATE USER IF NOT EXISTS '\''pma'\''@'\''localhost'\'';' 2>&1 returned code 0
+03.12.2026-09:58:50 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: mysql --defaults-file=/etc/mysql/debian.cnf -e 'ALTER USER '\''pma'\''@'\''localhost'\'' IDENTIFIED BY '\''KaszzXLb7b3YUL3'\'';' 2>&1 returned code 0
+03.12.2026-09:58:50 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: mysql --defaults-file=/etc/mysql/debian.cnf -e 'GRANT ALL PRIVILEGES ON phpmyadmin.* TO '\''pma'\''@'\''localhost'\'' IDENTIFIED BY '\''KaszzXLb7b3YUL3'\'' WITH GRANT OPTION;' 2>&1 returned code 0
+03.12.2026-09:58:50 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: mysql --defaults-file=/etc/mysql/debian.cnf -e 'FLUSH PRIVILEGES;' 2>&1 returned code 0
+03.12.2026-09:58:50 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: mysql --defaults-file=/etc/mysql/debian.cnf -D phpmyadmin < /usr/share/phpmyadmin/sql/create_tables.sql returned code 0
+03.12.2026-09:58:50 - /lib/os/class.ISPConfigDebianOS.inc.php:1890: [INFO] HTTPoxy config.
+03.12.2026-09:58:50 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: a2enconf httpoxy 2>&1 returned code 0
+03.12.2026-09:58:51 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl restart 'apache2' 2>&1 returned code 0
+03.12.2026-09:58:51 - /lib/os/class.ISPConfigDebianOS.inc.php:1906: [INFO] Installing acme.sh (Let's Encrypt).
+03.12.2026-09:58:54 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: cd /tmp ; wget -O -  https://get.acme.sh 2>/dev/null | sh 2>/dev/null returned code 0
+03.12.2026-09:58:54 - /lib/os/class.ISPConfigDebianOS.inc.php:1912: [INFO] acme.sh (Let's Encrypt) installed.
+03.12.2026-09:58:54 - /lib/os/class.ISPConfigDebian12OS.inc.php:67: [INFO] ISPConfig does not yet support mailman3 and mailman2 is no longer available in Debian 12.
+03.12.2026-09:58:54 - /lib/os/class.ISPConfigDebianOS.inc.php:1386: [INFO] Installing packages haveged, geoip-database, libclass-dbi-mysql-perl, libtimedate-perl, build-essential, autoconf, automake, libtool, flex, bison, debhelper, binutils
+03.12.2026-09:59:21 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get install -o Dpkg::Options::="--force-overwrite" -qq -y haveged geoip-database libclass-dbi-mysql-perl libtimedate-perl build-essential autoconf automake libtool flex bison debhelper binutils 2>&1 returned code 0
+03.12.2026-09:59:21 - /lib/os/class.ISPConfigDebianOS.inc.php:1389: [INFO] Installed packages haveged, geoip-database, libclass-dbi-mysql-perl, libtimedate-perl, build-essential, autoconf, automake, libtool, flex, bison, debhelper, binutils
+03.12.2026-09:59:21 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: echo "pure-ftpd-common pure-ftpd/standalone-or-inetd select standalone" | debconf-set-selections 2>&1
+echo "pure-ftpd-common pure-ftpd/virtualchroot boolean true" | debconf-set-selections 2>&1 returned code 0
+03.12.2026-09:59:21 - /lib/os/class.ISPConfigDebianOS.inc.php:1386: [INFO] Installing packages pure-ftpd-common, pure-ftpd-mysql
+03.12.2026-09:59:25 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get install -o Dpkg::Options::="--force-overwrite" -qq -y pure-ftpd-common pure-ftpd-mysql 2>&1 returned code 0
+03.12.2026-09:59:25 - /lib/os/class.ISPConfigDebianOS.inc.php:1389: [INFO] Installed packages pure-ftpd-common, pure-ftpd-mysql
+03.12.2026-09:59:25 - /lib/os/class.ISPConfigDebianOS.inc.php:2003: [INFO] Enabling TLS for pureftpd
+03.12.2026-09:59:25 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: openssl req -x509 -nodes -days 7300 -newkey rsa:2048 -subj '/C=DE/ST=None/L=None/O=IT/CN=server1.ispc3.test' -keyout /etc/ssl/private/pure-ftpd.pem -out /etc/ssl/private/pure-ftpd.pem > /dev/null 2>&1 returned code 0
+03.12.2026-09:59:25 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl restart 'pure-ftpd-mysql' 2>&1 returned code 0
+03.12.2026-09:59:25 - /lib/os/class.ISPConfigDebian11OS.inc.php:37: [INFO] Symlinking webalizer to use awffull.
+03.12.2026-09:59:25 - /lib/os/class.ISPConfigDebianOS.inc.php:1386: [INFO] Installing packages awstats, goaccess, awffull
+03.12.2026-09:59:30 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get install -o Dpkg::Options::="--force-overwrite" -qq -y awstats goaccess awffull 2>&1 returned code 0
+03.12.2026-09:59:30 - /lib/os/class.ISPConfigDebianOS.inc.php:1389: [INFO] Installed packages awstats, goaccess, awffull
+03.12.2026-09:59:30 - /lib/os/class.ISPConfigDebianOS.inc.php:2033: [INFO] Disabling awstats cron.
+03.12.2026-09:59:30 - /lib/os/class.ISPConfigDebianOS.inc.php:1386: [INFO] Installing packages fail2ban, ufw
+03.12.2026-09:59:37 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get install -o Dpkg::Options::="--force-overwrite" -qq -y fail2ban ufw 2>&1 returned code 0
+03.12.2026-09:59:37 - /lib/os/class.ISPConfigDebianOS.inc.php:1389: [INFO] Installed packages fail2ban, ufw
+03.12.2026-09:59:37 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl restart 'fail2ban' 2>&1 returned code 0
+03.12.2026-09:59:38 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl enable fail2ban >/dev/null 2>&1 returned code 0
+03.12.2026-09:59:38 - /lib/os/class.ISPConfigDebianOS.inc.php:457: [INFO] Fixing dbconfig-common if neccessary
+03.12.2026-09:59:38 - /lib/os/class.ISPConfigDebianOS.inc.php:1061: [INFO] Configuring SSHd
+03.12.2026-09:59:39 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get update -qq -y 2>&1 returned code 0
+03.12.2026-09:59:39 - /lib/os/class.ISPConfigDebianOS.inc.php:1340: [INFO] Installing roundcube.
+03.12.2026-09:59:39 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: ROOT_PASS="cGDpJqDnM64MjzVYhXwh"
+APP_DB_PASS="MwGgrLVvLpsZeEB"
+echo "roundcube-core roundcube/dbconfig-install boolean true" | debconf-set-selections 2>&1
+echo "roundcube-core roundcube/database-type select mysql" | debconf-set-selections 2>&1
+echo "roundcube-core roundcube/mysql/admin-user string root" | debconf-set-selections 2>&1
+echo "roundcube-core roundcube/mysql/admin-pass password $ROOT_PASS" | debconf-set-selections 2>&1
+echo "roundcube-core roundcube/mysql/app-pass password $APP_DB_PASS" | debconf-set-selections 2>&1
+echo "roundcube-core roundcube/reconfigure-webserver multiselect apache2" | debconf-set-selections 2>&1
+ returned code 0
+03.12.2026-09:59:39 - /lib/os/class.ISPConfigDebianOS.inc.php:1386: [INFO] Installing packages roundcube, roundcube-core, roundcube-mysql, roundcube-plugins
+03.12.2026-09:59:52 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: while fuser /var/lib/dpkg/lock >/dev/null 2>&1 || fuser /var/lib/apt/lists/lock >/dev/null 2>&1 ; do sleep 2; done; DEBIAN_FRONTEND="noninteractive" apt-get install -o Dpkg::Options::="--force-overwrite" -qq -y roundcube roundcube-core roundcube-mysql roundcube-plugins 2>&1 returned code 0
+03.12.2026-09:59:52 - /lib/os/class.ISPConfigDebianOS.inc.php:1389: [INFO] Installed packages roundcube, roundcube-core, roundcube-mysql, roundcube-plugins
+03.12.2026-09:59:52 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: systemctl restart 'apache2' 2>&1 returned code 0
+03.12.2026-09:59:52 - /lib/os/class.ISPConfigDebianOS.inc.php:2097: [INFO] Installing ISPConfig3.
+03.12.2026-09:59:52 - /lib/os/class.ISPConfigDebianOS.inc.php:2195: [INFO] Installing ISPConfig from local monorepo checkout: /root/ispconfig3_src
+03.12.2026-09:59:52 - /lib/os/class.ISPConfigBaseOS.inc.php:112: [DEBUG] CMD: cd '/root/ispconfig3_src/install' && php -q install.php --autoinstall='/tmp/ispconfig_ai_uR3WOx' 2>&1 returned code 1
+03.12.2026-09:59:52 - /lib/class.ISPConfig.inc.php:117: [DEBUG] Trying to autoload class file "/root/ispconfig3_src/autoinstaller/lib/exceptions/class.ISPConfigException.inc.php" for class "ISPConfigOSException"
+03.12.2026-09:59:52 - /ispconfig.ai.php:15: [ERROR] Exception occurred: ISPConfigOSException -> Command cd '/root/ispconfig3_src/install' && php -q install.php --autoinstall='/tmp/ispconfig_ai_uR3WOx' 2>&1 failed.
