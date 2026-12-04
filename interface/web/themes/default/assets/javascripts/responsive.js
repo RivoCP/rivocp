@@ -12,17 +12,30 @@ ISPConfig.loadPushyMenu = function() {
   var $addto = false;
   $($mainNavigation).find('a').each(function () {
     var $item = $(this);
-    var $activeClass = $item.hasClass('active') ? ' class="active"' : '';
-    var isactive = $activeClass != '' ? true : false;
-    
-    var capp = $item.attr('data-capp');
-    if(capp) $activeClass += ' data-capp="' + capp + '"';
-	
-	capp = $item.attr('data-load-content');
-    if(capp) $activeClass += ' data-load-content="' + capp + '"';
+    var isactive = $item.hasClass('active');
+    var $link = $('<a/>').attr('href', $item.attr('href') || '#');
+    if (isactive) {
+      $link.addClass('active');
+    }
 
-	var $newel = $('<li><a href="' + $item.attr('href') + '"' + $activeClass + '><i class="icon ' + $item.data('icon-class') + '"></i>' + $item.text() + '</a></li>');
-	if(isactive != '') $addto = $newel;
+    var capp = $item.attr('data-capp');
+    if (capp) {
+      $link.attr('data-capp', capp);
+    }
+
+    var loadContent = $item.attr('data-load-content');
+    if (loadContent) {
+      $link.attr('data-load-content', loadContent);
+    }
+
+    var iconClass = $item.data('icon-class') || '';
+    $link.append($('<i/>').addClass('icon ' + iconClass));
+    $link.append(document.createTextNode($item.text()));
+
+    var $newel = $('<li/>').append($link);
+    if (isactive) {
+      $addto = $newel;
+    }
     $responsiveNavigation.find('ul').append($newel);
   });
 
@@ -32,17 +45,23 @@ ISPConfig.loadPushyMenu = function() {
 
   $($subNavigation).find('a').each(function () {
     var $item = $(this);
-    
-    var addattr = '';
-	var capp = $item.attr('data-capp');
-    if(capp) addattr += ' data-capp="' + capp + '"';
-	
-	capp = $item.attr('data-load-content');
-    if(capp) addattr += ' data-load-content="' + capp + '"';
+    var $link = $('<a/>').attr('href', $item.attr('href') || '#');
 
-	capp = $item.hasClass('subnav-header');
-	if(capp) addattr += ' class="subnav-header"';
-	
-    $responsiveNavigation.find('ul.subnavi').append($('<li><a href="' + $item.attr('href') + '"' + addattr + '>' + $item.text() + '</a></li>'));
+    var capp = $item.attr('data-capp');
+    if (capp) {
+      $link.attr('data-capp', capp);
+    }
+
+    var loadContent = $item.attr('data-load-content');
+    if (loadContent) {
+      $link.attr('data-load-content', loadContent);
+    }
+
+    if ($item.hasClass('subnav-header')) {
+      $link.addClass('subnav-header');
+    }
+
+    $link.text($item.text());
+    $responsiveNavigation.find('ul.subnavi').append($('<li/>').append($link));
   });
 };

@@ -202,34 +202,35 @@ var ISPConfig = {
 				response = responseStr;
 			}
 			var $response = $('<div></div>').html(response);
-			var msg = '';
-			var okmsg = $response.find('#OKMsg').html();
-			if(okmsg){
-				msg = '<div id="OKMsg">'+okmsg+'</div>';
+			var $fragment = $(document.createDocumentFragment());
+			var $okEl = $response.find('#OKMsg');
+			if($okEl.length){
+				$fragment.append($('<div id="OKMsg"></div>').text($okEl.text()));
 			}
-			var errormsg = $response.find('#errorMsg').html();
-			if(errormsg){
-				msg = msg+'<div id="errorMsg">'+errormsg+'</div>';
+			var $errEl = $response.find('#errorMsg');
+			if($errEl.length){
+				$fragment.append($('<div id="errorMsg"></div>').text($errEl.text()));
 			}
 
-			var csrf_key = $response.find('input[name="_csrf_key"]').val();
-			var csrf_id = $response.find('input[name="_csrf_id"]').val();
+			var csrf_key = $response.find('input[name="_csrf_key"]').val() || '';
+			var csrf_id = $response.find('input[name="_csrf_id"]').val() || '';
 
-			msg = msg + '<input type="hidden" name="_csrf_id" value="' + csrf_id + '" /><input type="hidden" name="_csrf_key" value="' + csrf_key + '" />';
+			$fragment.append($('<input type="hidden" name="_csrf_id" />').val(csrf_id));
+			$fragment.append($('<input type="hidden" name="_csrf_key" />').val(csrf_key));
 
-			return msg;
+			return $fragment;
 
 		};
 
 		var frame_id = 'ajaxUploader-iframe-' + Math.round(new Date().getTime() / 1000);
-		$('body').append('<iframe width="0" height="0" style="display:none;" name="'+frame_id+'" id="'+frame_id+'"/>');
+		$('body').append($('<iframe width="0" height="0" style="display:none;" />').attr({name: frame_id, id: frame_id}));
 		$('#'+frame_id).on("load", function() {
-			var msg = handleResponse(this);
+			var $msg = handleResponse(this);
 			$('#errorMsg').remove();
 			$('#OKMsg').remove();
 			$('input[name="_csrf_key"]').remove();
 			$('input[name="_csrf_id"]').remove();
-			$('input[name="id"]').before(msg);
+			$('input[name="id"]').before($msg);
 			$(this).remove();
 		  });
 		$('input[type="file"]').closest("form").attr({target: frame_id, action: target}).submit();
@@ -545,7 +546,7 @@ var ISPConfig = {
 				ISPConfig.delAdditionalTemplate($(this).parent().attr('rel'));
 			});
 			newVal[newVal.length] = 'n' + ISPConfig.new_tpl_add_id + ':' + addTplId;
-			$('<li>' + addTplText + '</li>').attr('rel', 'n' + ISPConfig.new_tpl_add_id).append(delbtn).appendTo('#template_additional_list ul');
+			$('<li/>').text(addTplText).attr('rel', 'n' + ISPConfig.new_tpl_add_id).append(delbtn).appendTo('#template_additional_list ul');
 			$('#template_additional').val(newVal.join('/'));
 			//alert('additional template ' + addTplText + ' added to customer');
 		} else {

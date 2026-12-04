@@ -53,10 +53,13 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 		
 		$(this).attr('autocomplete', 'off');
 		if($(this).val() == '') $(this).val(settings.searchFieldWatermark);
-		$(this).wrap('<div class="'+settings.cssPrefix+'container" />');
-		$(this).after('<ul id="'+settings.resultBox+'" class="'+settings.cssPrefix+'resultbox" style="display:none;"></ul>');
+		$(this).wrap($('<div/>').addClass(settings.cssPrefix + 'container'));
+		var resultBox = $('<ul/>')
+			.attr('id', settings.resultBox)
+			.addClass(settings.cssPrefix + 'resultbox')
+			.hide();
+		$(this).after(resultBox);
 		var searchField = $(this);
-		var resultBox = $('#'+settings.resultBox);
 
 		var timeout = null;
 		searchField.keyup(function(event) {
@@ -82,9 +85,9 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 						if(settings.dataSrc.indexOf('?') != -1){
 							queryStringCombinator = '&';
 						}
-						$.getJSON(settings.dataSrc+queryStringCombinator+"q="+q, function(data, textStatus){
+						$.getJSON(settings.dataSrc+queryStringCombinator+"q="+encodeURIComponent(q), function(data, textStatus){
 							if (textStatus == 'success'){
-								var output = '';
+								var $items = $(document.createDocumentFragment());
 								var resultsFound = false;
 
 								if($.isEmptyObject(data) === false){
@@ -96,31 +99,76 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 								}
 
 								if (!resultsFound){
-									output += '<li class="'+settings.cssPrefix+'cheader"><p class="'+settings.cssPrefix+'cheader-title">'+(settings.ResultsTextPrefix == '' ? '' : settings.ResultsTextPrefix+': ')+settings.noResultsText+'</p><p class="'+settings.cssPrefix+'cheader-limit">'+settings.noResultsLimit+'</p></li>';
+									var $emptyLi = $('<li/>').addClass(settings.cssPrefix + 'cheader');
+									$emptyLi.append(
+										$('<p/>')
+											.addClass(settings.cssPrefix + 'cheader-title')
+											.text((settings.ResultsTextPrefix == '' ? '' : settings.ResultsTextPrefix + ': ') + settings.noResultsText)
+									);
+									$emptyLi.append(
+										$('<p/>')
+											.addClass(settings.cssPrefix + 'cheader-limit')
+											.text(settings.noResultsLimit)
+									);
+									$items.append($emptyLi);
 								} else {
-								
 									$.each(data, function(i, category){
-										
 										if (settings.displayEmptyCategories || (!settings.displayEmptyCategories && category['cdata'].length != 0)){
 											var limit = category['cheader']['limit'];
 											var cnt = 0;
+											var shownCount = (category['cheader']['limit'] < category['cdata'].length ? category['cheader']['limit'] : category['cdata'].length);
+											var limitText = String(settings.resultsLimit)
+												.replace(/%/g, String(category['cheader']['total']))
+												.replace(/\$/g, String(shownCount));
 
-											output += '<li class="'+settings.cssPrefix+'cheader"><p class="'+settings.cssPrefix+'cheader-title">'+(settings.ResultsTextPrefix == '' ? '' : settings.ResultsTextPrefix+': ')+category['cheader']['title']+'</p><p class="'+settings.cssPrefix+'cheader-limit">'+settings.resultsLimit.replace("%", category['cheader']['total']).replace("$", (category['cheader']['limit'] < category['cdata'].length ? category['cheader']['limit'] : category['cdata'].length))+'</p></li>';
+											var $headerLi = $('<li/>').addClass(settings.cssPrefix + 'cheader');
+											$headerLi.append(
+												$('<p/>')
+													.addClass(settings.cssPrefix + 'cheader-title')
+													.text((settings.ResultsTextPrefix == '' ? '' : settings.ResultsTextPrefix + ': ') + category['cheader']['title'])
+											);
+											$headerLi.append(
+												$('<p/>')
+													.addClass(settings.cssPrefix + 'cheader-limit')
+													.text(limitText)
+											);
+											$items.append($headerLi);
 
-											var fillSearchFieldCode = (settings.fillSearchField) ? 'document.getElementById(\''+searchField.attr('id')+'\').value = \'%\';' : '';
-											//var fillSearchFieldCode = 'document.getElementById(\''+searchField.attr('id')+'\').value = \'%\';';
-											
 											$.each(category['cdata'], function (j, item){
 												if (cnt < limit){
-													//var link = '<a href="'+((item['url'] != undefined) ? item['url'] : 'javascript:void(0);')+'" '+((item['onclick'] != undefined) ? ' onclick="'+fillSearchFieldCode.replace("%", ((settings.fillSearchField) ? item[settings.fillSearchFieldWith] : ''))+(settings.runJS ? item['onclick'] : '')+'"' : '')+((item['target'] != undefined) ? ' target="'+item['target']+'"' : '')+'>';
-													var link = '<a href="'+((item['url'] != undefined) ? item['url'] : 'javascript:void(0);')+'" '+((item['onclick'] != undefined) ? ' onclick="'+fillSearchFieldCode.replace("%", item[settings.fillSearchFieldWith])+(settings.runJS ? item['onclick'] : '')+'"' : '')+((item['target'] != undefined) ? ' target="'+item['target']+'"' : '')+'>';
+													var $li = $('<li/>').addClass(settings.cssPrefix + 'cdata');
+													var href = (item['url'] != undefined && !/^\s*javascript:/i.test(String(item['url']))) ? String(item['url']) : '#';
+													var $link = $('<a/>').attr('href', href);
+													if (item['target'] != undefined) {
+														$link.attr('target', String(item['target']));
+													}
+													if (item['onclick'] != undefined || settings.fillSearchField) {
+														$link.on('click', function(e) {
+															if (href === '#') {
+																e.preventDefault();
+															}
+															if (settings.fillSearchField && item[settings.fillSearchFieldWith] != undefined) {
+																searchField.val(String(item[settings.fillSearchFieldWith]));
+															}
+															if (settings.runJS && typeof item['onclick'] === 'string' && typeof ISPConfig !== 'undefined' && typeof ISPConfig.loadContent === 'function') {
+																var m = item['onclick'].match(/ISPConfig\.loadContent\(['"]([^'"]+)['"]\)/);
+																if (m) {
+																	ISPConfig.loadContent(m[1]);
+																}
+															}
+														});
+													}
 
-													output += '<li class="'+settings.cssPrefix+'cdata">'+link+"\n";
-													output += '<p>';
-													output += (item['title'] != undefined) ? '<span class="'+settings.cssPrefix+'cdata-title">'+item['title']+"</span>\n": '';
-													output += (item['description'] != undefined) ? ''+item['description']+''+"\n" : '';
-													output += '</p>'+"\n";
-													output += '</a></li>'+"\n";
+													var $p = $('<p/>');
+													if (item['title'] != undefined) {
+														$p.append($('<span/>').addClass(settings.cssPrefix + 'cdata-title').text(String(item['title'])));
+													}
+													if (item['description'] != undefined) {
+														$p.append(document.createTextNode(' ' + String(item['description'])));
+													}
+													$link.append($p);
+													$li.append($link);
+													$items.append($li);
 												}
 												cnt++;
 											});
@@ -128,17 +176,17 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 									});
 								}
 
-								//resultBox.html(output).css({'position' : 'absolute', 'top' : searchField.position().top+searchField.outerHeight(), 'right' : '0'}).fadeIn();
+								resultBox.empty().append($items);
 								if(settings.resultBoxPosition == 'n'){
-									resultBox.html(output).css({'position' : 'absolute', 'top' : searchField.position().top-resultBox.outerHeight(), 'left' : searchField.position().left+searchField.outerWidth()-resultBox.outerWidth()}).fadeIn();
+									resultBox.css({'position' : 'absolute', 'top' : searchField.position().top-resultBox.outerHeight(), 'left' : searchField.position().left+searchField.outerWidth()-resultBox.outerWidth()}).fadeIn();
 								} else if(settings.resultBoxPosition == 'e'){
-									resultBox.html(output).css({'position' : 'absolute', 'top' : searchField.position().top, 'left' : searchField.position().left+searchField.outerWidth()}).fadeIn();
+									resultBox.css({'position' : 'absolute', 'top' : searchField.position().top, 'left' : searchField.position().left+searchField.outerWidth()}).fadeIn();
 								} else if(settings.resultBoxPosition == 's'){
-									resultBox.html(output).css({'position' : 'absolute', 'top' : searchField.position().top+searchField.outerHeight(), 'left' : searchField.position().left+searchField.outerWidth()-resultBox.outerWidth()}).fadeIn();
+									resultBox.css({'position' : 'absolute', 'top' : searchField.position().top+searchField.outerHeight(), 'left' : searchField.position().left+searchField.outerWidth()-resultBox.outerWidth()}).fadeIn();
 								} else if(settings.resultBoxPosition == 'w'){
-									resultBox.html(output).css({'position' : 'absolute', 'top' : searchField.position().top, 'left' : searchField.position().left-resultBox.outerWidth()}).fadeIn();
+									resultBox.css({'position' : 'absolute', 'top' : searchField.position().top, 'left' : searchField.position().left-resultBox.outerWidth()}).fadeIn();
 								} else {
-									resultBox.html(output).fadeIn();
+									resultBox.fadeIn();
 								}
 
 								searchField.removeClass(settings.cssPrefix+'loading');

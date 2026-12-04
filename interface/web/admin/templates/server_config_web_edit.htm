@@ -473,7 +473,10 @@
         </div></div>
 <script language="JavaScript" type="text/javascript">
     var serverType = jQuery('#server_type').val();
-    jQuery('#server_type').replaceWith('<p>'+serverType+'</p><input type="hidden" name="server_type" value="'+serverType+'">');
+    var $stFragment = jQuery(document.createDocumentFragment());
+    $stFragment.append(jQuery('<p/>').text(serverType));
+    $stFragment.append(jQuery('<input/>', { type: 'hidden', name: 'server_type' }).val(serverType));
+    jQuery('#server_type').replaceWith($stFragment);
     adjustForm();
     jQuery('#server_type').change(function(){
         serverType = $(this).val();

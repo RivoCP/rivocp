@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- **CodeQL DOM XSS & OpenSSF Scorecard Remediation (56 Code Scanning Alerts Fixed):**
+  - Eliminated all 28 CodeQL JavaScript alerts (`js/xss-through-dom`, `js/html-constructed-from-input`, `js/incomplete-sanitization`) across `interface/web/js/jquery.ispconfigsearch.js`, `interface/web/themes/default/assets/javascripts/ispconfig.js`, `interface/web/themes/default/assets/javascripts/responsive.js`, and `interface/web/admin/templates/server_config_web_edit.htm` by replacing raw HTML string concatenation with safe jQuery DOM node construction (`.text()`, `.attr()`, `.val()`, `encodeURIComponent()`) and global regex escaping.
+  - Pinned all GitHub Actions across `.github/workflows/*.yml` to immutable 40-character commit SHAs (with `# vX.Y.Z` version comments for Dependabot), resolving all 28 OpenSSF Scorecard `Pinned-Dependencies` alerts.
 - **Comprehensive GitHub Security & Supply-Chain Hardening:**
   - Added [`SECURITY.md`](SECURITY.md) with Private Vulnerability Reporting via GitHub Security Advisories, supported versions, and response SLA; added [`.github/CODEOWNERS`](.github/CODEOWNERS) and [`.github/dependabot.yml`](.github/dependabot.yml) (weekly grouped updates for GitHub Actions, Composer `/panel`, and npm `/panel`); updated [`.github/ISSUE_TEMPLATE/config.yml`](.github/ISSUE_TEMPLATE/config.yml) with direct private security reporting link.
   - Added dedicated [`.github/workflows/security.yml`](.github/workflows/security.yml) using the latest action versions (`actions/checkout@v7`, `step-security/harden-runner@v2`, `github/codeql-action/*@v4` for `actions` & `javascript-typescript`, `aquasecurity/trivy-action@0.36.0` SARIF vuln/misconfig/secret scan, `actions/dependency-review-action@v5`, and `ossf/scorecard-action@v2`).
