@@ -104,14 +104,16 @@
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-3">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;">
                         <a href="{{ $deepLink }}" target="_blank" rel="noopener noreferrer"
-                           class="inline-flex items-center gap-2 rounded-lg bg-amber-500 hover:bg-amber-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition">
-                            {{ $isDe ? 'API-Token jetzt bei Cloudflare erstellen ↗' : 'Create API Token at Cloudflare ↗' }}
+                           style="display:inline-flex;align-items:center;gap:0.5rem;border-radius:0.5rem;background:#f38020;color:#ffffff;padding:0.5rem 1rem;font-size:0.875rem;font-weight:600;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,0.08);">
+                            {{ $isDe ? 'API-Token jetzt bei Cloudflare erstellen' : 'Create API Token at Cloudflare' }}
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:14px;height:14px;flex-shrink:0;"><path fill-rule="evenodd" d="M5.22 14.78a.75.75 0 0 0 1.06 0l7.22-7.22v5.69a.75.75 0 0 0 1.5 0v-7.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0 0 1.5h5.69l-7.22 7.22a.75.75 0 0 0 0 1.06Z" clip-rule="evenodd" /></svg>
                         </a>
                         <a href="{{ \RivoCP\Dns\Support\CloudflareTokenLinkGenerator::DASHBOARD_BASE_URL }}" target="_blank" rel="noopener noreferrer"
-                           class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 dark:border-white/15 px-3 py-2 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5">
-                            {{ $isDe ? 'Cloudflare Token-Übersicht ↗' : 'Cloudflare Token Overview ↗' }}
+                           style="display:inline-flex;align-items:center;gap:0.375rem;border-radius:0.5rem;border:1px solid rgba(128,128,128,0.3);padding:0.45rem 0.85rem;font-size:0.8125rem;font-weight:500;text-decoration:none;">
+                            {{ $isDe ? 'Cloudflare Token-Übersicht' : 'Cloudflare Token Overview' }}
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:14px;height:14px;flex-shrink:0;"><path fill-rule="evenodd" d="M5.22 14.78a.75.75 0 0 0 1.06 0l7.22-7.22v5.69a.75.75 0 0 0 1.5 0v-7.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0 0 1.5h5.69l-7.22 7.22a.75.75 0 0 0 0 1.06Z" clip-rule="evenodd" /></svg>
                         </a>
                     </div>
 

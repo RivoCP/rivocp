@@ -144,29 +144,35 @@ class DnsProviderResource extends Resource
                             $url = CloudflareTokenLinkGenerator::buildUrl($selected, $tokenName, $accountId, $zoneScope);
                             $escapedUrl = e($url);
                             $baseUrl = e(CloudflareTokenLinkGenerator::DASHBOARD_BASE_URL);
-                            $btnLabel = e(RivoLang::label('API-Token jetzt bei Cloudflare erstellen ↗', 'Create API Token at Cloudflare ↗'));
-                            $manageLabel = e(RivoLang::label('Cloudflare Token-Übersicht öffnen ↗', 'Open Cloudflare Token Overview ↗'));
+                            $btnLabel = e(RivoLang::label('API-Token jetzt bei Cloudflare erstellen', 'Create API Token at Cloudflare'));
+                            $manageLabel = e(RivoLang::label('Cloudflare Token-Übersicht', 'Cloudflare Token Overview'));
+                            $showUrlLabel = e(RivoLang::label('Generierte URL anzeigen', 'Show generated URL'));
                             $hint = e(RivoLang::label(
                                 '1. Button klicken → 2. Bei Cloudflare auf „Continue to summary“ & „Create Token“ klicken → 3. Token oben im Feld „API Token“ einfügen und speichern.',
                                 '1. Click button → 2. Click "Continue to summary" & "Create Token" in Cloudflare → 3. Paste token into the "API Token" field above and save.'
                             ));
+                            $arrowSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:14px;height:14px;flex-shrink:0;"><path fill-rule="evenodd" d="M5.22 14.78a.75.75 0 0 0 1.06 0l7.22-7.22v5.69a.75.75 0 0 0 1.5 0v-7.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0 0 1.5h5.69l-7.22 7.22a.75.75 0 0 0 0 1.06Z" clip-rule="evenodd" /></svg>';
 
                             return new HtmlString(
-                                '<div class="space-y-3">'
-                                . '<div class="flex flex-wrap items-center gap-3">'
+                                '<div style="display:flex;flex-direction:column;gap:0.75rem;">'
+                                . '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;">'
                                 . '<a href="' . $escapedUrl . '" target="_blank" rel="noopener noreferrer" '
-                                . 'class="inline-flex items-center gap-2 rounded-lg bg-amber-500 hover:bg-amber-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition">'
-                                . $btnLabel
+                                . 'style="display:inline-flex;align-items:center;gap:0.5rem;border-radius:0.5rem;background:#f38020;color:#ffffff;padding:0.5rem 1rem;font-size:0.875rem;font-weight:600;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,0.08);">'
+                                . $btnLabel . $arrowSvg
                                 . '</a>'
                                 . '<a href="' . $baseUrl . '" target="_blank" rel="noopener noreferrer" '
-                                . 'class="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 dark:border-white/15 px-3 py-2 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5 transition">'
-                                . $manageLabel
+                                . 'class="fi-btn fi-size-sm fi-color-gray" '
+                                . 'style="display:inline-flex;align-items:center;gap:0.375rem;border-radius:0.5rem;border:1px solid rgba(128,128,128,0.3);padding:0.45rem 0.85rem;font-size:0.8125rem;font-weight:500;text-decoration:none;">'
+                                . $manageLabel . $arrowSvg
                                 . '</a>'
                                 . '</div>'
                                 . '<p class="text-xs text-gray-500 dark:text-gray-400">' . $hint . '</p>'
-                                . '<div class="rounded-lg bg-gray-100 dark:bg-gray-900/80 border border-gray-200 dark:border-white/10 p-2.5 font-mono text-[11px] break-all text-gray-600 dark:text-gray-300">'
+                                . '<details style="font-size:0.75rem;">'
+                                . '<summary class="cursor-pointer text-gray-500 dark:text-gray-400 hover:underline">' . $showUrlLabel . '</summary>'
+                                . '<div class="mt-2 rounded-lg bg-gray-100 dark:bg-gray-900/80 border border-gray-200 dark:border-white/10 p-2.5 font-mono text-[11px] break-all text-gray-600 dark:text-gray-300">'
                                 . $escapedUrl
                                 . '</div>'
+                                . '</details>'
                                 . '</div>'
                             );
                         }),
