@@ -62,14 +62,11 @@ define('INSTALLER_RUN', true);
 
 //** The banner on the command line
 echo "\n\n".str_repeat('-', 80)."\n";
-echo " _____ ___________   _____              __ _         ____
-|_   _/  ___| ___ \ /  __ \            / _(_)       /__  \
-  | | \ `--.| |_/ / | /  \/ ___  _ __ | |_ _  __ _    _/ /
-  | |  `--. \  __/  | |    / _ \| '_ \|  _| |/ _` |  |_ |
- _| |_/\__/ / |     | \__/\ (_) | | | | | | | (_| | ___\ \
- \___/\____/\_|      \____/\___/|_| |_|_| |_|\__, | \____/
-                                              __/ |
-                                             |___/ ";
+echo "  ____  _             ____ ____  \n"
+   . " |  _ \\(_)_   _____  / ___|  _ \\ \n"
+   . " | |_) | \\ \\ / / _ \\| |   | |_) |\n"
+   . " |  _ <| |\\ V / (_) | |___|  __/ \n"
+   . " |_| \\_\\_| \\_/ \\___/ \\____|_|    ";
 echo "\n".str_repeat('-', 80)."\n";
 echo "\n\n>> Initial configuration  \n\n";
 
@@ -177,8 +174,8 @@ if(is_dir('/root/ispconfig') || is_dir('/home/admispconfig')) {
 	}
 }
 
-if(is_dir('/usr/local/ispconfig')) {
-	die('ISPConfig 3 installation found. Please use update.php instead if install.php to update the installation.');
+if(is_file('/usr/local/ispconfig/server/lib/config.inc.php')) {
+	die('RivoCP installation found. Please use rivocp-update or update.php instead of install.php to update the installation.');
 }
 
 //** Detect the installed applications
