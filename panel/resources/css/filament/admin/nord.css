@@ -5,3 +5,68 @@
 @source '../../../../app/Filament/**/*';
 @source '../../../../modules/**/*';
 @source '../../../../resources/views/filament/**/*';
+
+/* ============================================================================
+   Nord Arctic Theme — Distinct Snow Storm (Light) & Polar Night (Dark)
+   ============================================================================ */
+
+.fi-body {
+    background-color: #eceff4 !important;
+}
+
+.dark .fi-body {
+    background-color: #2e3440 !important;
+}
+
+.fi-sidebar {
+    background-color: #e5e9f0 !important;
+    border-inline-end: 1px solid #d8dee9 !important;
+}
+
+.dark .fi-sidebar {
+    background-color: #242933 !important;
+    border-inline-end: 1px solid #3b4252 !important;
+}
+
+.fi-topbar > nav {
+    background-color: #eceff4 !important;
+    border-bottom: 1px solid #d8dee9 !important;
+    box-shadow: none !important;
+}
+
+.dark .fi-topbar > nav {
+    background-color: #2e3440 !important;
+    border-bottom: 1px solid #3b4252 !important;
+}
+
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat {
+    background-color: #f8fafc !important;
+    border: 1px solid #d8dee9 !important;
+    border-radius: 0.65rem !important;
+    box-shadow: none !important;
+}
+
+.dark .fi-section,
+.dark .fi-ta-ctn,
+.dark .fi-wi-stats-overview-stat {
+    background-color: #3b4252 !important;
+    border: 1px solid #4c566a !important;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: rgba(94, 129, 172, 0.18) !important;
+    border-radius: 0.5rem !important;
+}
+
+.fi-sidebar-item.fi-active .fi-sidebar-item-label,
+.fi-sidebar-item.fi-active .fi-sidebar-item-icon {
+    color: #5e81ac !important;
+    font-weight: 600 !important;
+}
+
+.dark .fi-sidebar-item.fi-active .fi-sidebar-item-label,
+.dark .fi-sidebar-item.fi-active .fi-sidebar-item-icon {
+    color: #88c0d0 !important;
+}

@@ -197,10 +197,10 @@
 
                 <div class="space-y-3">
                     @foreach([
-                        ['key' => 'admin_2fa', 'url' => '/admin/user-profile#two-factor', 'btn_de' => '2FA & Profil öffnen', 'btn_en' => 'Open 2FA & Profile'],
-                        ['key' => 'beszel_monitoring', 'url' => '/admin/integrated-services', 'btn_de' => 'Beszel & SnappyMail SSO', 'btn_en' => 'Beszel & SnappyMail SSO'],
-                        ['key' => 'turnstile', 'url' => '/admin/system-config', 'btn_de' => 'Turnstile konfigurieren', 'btn_en' => 'Configure Turnstile'],
-                        ['key' => 'backups', 'url' => '/admin/backup-targets', 'btn_de' => 'Backup-Ziele öffnen', 'btn_en' => 'Open Backup Targets'],
+                        ['key' => 'admin_2fa', 'url' => \App\Filament\Pages\UserProfile::getUrl() . '#two-factor', 'btn_de' => '2FA & Profil öffnen', 'btn_en' => 'Open 2FA & Profile'],
+                        ['key' => 'beszel_monitoring', 'url' => \App\Filament\Pages\IntegratedServicesPage::getUrl(), 'btn_de' => 'Beszel & SnappyMail SSO', 'btn_en' => 'Beszel & SnappyMail SSO'],
+                        ['key' => 'turnstile', 'url' => \App\Filament\Pages\SystemConfig::getUrl(), 'btn_de' => 'Turnstile konfigurieren', 'btn_en' => 'Configure Turnstile'],
+                        ['key' => 'backups', 'url' => \App\Filament\Resources\BackupTargets\BackupTargetResource::getUrl(), 'btn_de' => 'Backup-Ziele öffnen', 'btn_en' => 'Open Backup Targets'],
                     ] as $item)
                         @php $c = $summary['checks'][$item['key']]; @endphp
                         <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 dark:border-white/10 p-4">

@@ -4,3 +4,118 @@
 @source '../../../../app/Filament/**/*';
 @source '../../../../modules/**/*';
 @source '../../../../resources/views/filament/**/*';
+
+/* ============================================================================
+   RivoCP Cloud Theme — Distinct Dark-Sidebar Control Panel + Compact Tables
+   ============================================================================ */
+
+/* Light canvas & crisp dark slate sidebar */
+.fi-body {
+    background-color: #f3f5f9 !important;
+}
+
+.dark .fi-body {
+    background-color: #070b14 !important;
+}
+
+.fi-sidebar {
+    background: linear-gradient(180deg, #0b1220 0%, #0f172a 100%) !important;
+    border-inline-end: 1px solid rgba(148, 163, 184, 0.14) !important;
+    color: #e2e8f0 !important;
+}
+
+.fi-sidebar-header {
+    background-color: transparent !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12) !important;
+    box-shadow: none !important;
+}
+
+.fi-sidebar .fi-logo,
+.fi-sidebar .fi-logo span {
+    color: #f8fafc !important;
+}
+
+.fi-sidebar-group-label {
+    color: #64748b !important;
+    font-size: 0.68rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+}
+
+.fi-sidebar-group-collapse-button,
+.fi-sidebar-item-label,
+.fi-sidebar-item-icon {
+    color: #cbd5e1 !important;
+}
+
+.fi-sidebar-item-btn:hover {
+    background-color: rgba(255, 255, 255, 0.07) !important;
+}
+
+.fi-sidebar-item-btn:hover .fi-sidebar-item-label,
+.fi-sidebar-item-btn:hover .fi-sidebar-item-icon {
+    color: #ffffff !important;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background: linear-gradient(90deg, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0.08) 100%) !important;
+    border-inline-start: 3px solid #10b981 !important;
+    border-radius: 0.45rem !important;
+}
+
+.fi-sidebar-item.fi-active .fi-sidebar-item-label,
+.fi-sidebar-item.fi-active .fi-sidebar-item-icon {
+    color: #34d399 !important;
+    font-weight: 600 !important;
+}
+
+/* Crisp topbar */
+.fi-topbar > nav {
+    background-color: rgba(255, 255, 255, 0.92) !important;
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid #e2e8f0 !important;
+    box-shadow: none !important;
+}
+
+.dark .fi-topbar > nav {
+    background-color: rgba(11, 18, 32, 0.88) !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+}
+
+/* Elevated clean cards & stat widgets */
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat {
+    border-radius: 0.75rem !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.05) !important;
+}
+
+.dark .fi-section,
+.dark .fi-ta-ctn,
+.dark .fi-wi-stats-overview-stat {
+    background-color: #0f172a !important;
+    border: 1px solid rgba(148, 163, 184, 0.14) !important;
+}
+
+.fi-wi-stats-overview-stat {
+    border-top: 3px solid #10b981 !important;
+}
+
+/* Compact, scannable table rows */
+.fi-ta-cell {
+    padding-top: 0.55rem !important;
+    padding-bottom: 0.55rem !important;
+}
+
+.fi-ta-header-cell {
+    background-color: #f8fafc !important;
+    font-size: 0.75rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.04em !important;
+}
+
+.dark .fi-ta-header-cell {
+    background-color: #131c31 !important;
+}

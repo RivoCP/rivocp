@@ -5,32 +5,72 @@
 @source '../../../../modules/**/*';
 @source '../../../../resources/views/filament/**/*';
 
+/* ============================================================================
+   Shadcn Minimal Theme — Monochrome Hairline Borders, Flat Zero-Shadow UI
+   ============================================================================ */
+
+.fi-body {
+    background-color: #ffffff !important;
+}
+
+.dark .fi-body {
+    background-color: #09090b !important;
+}
+
 .fi-section,
 .fi-ta-ctn,
 .fi-wi-stats-overview-stat,
 .fi-simple-main {
-    border-radius: 0.625rem !important;
-    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04) !important;
+    border-radius: 0.5rem !important;
+    border: 1px solid #e4e4e7 !important;
+    box-shadow: none !important;
+}
+
+.dark .fi-section,
+.dark .fi-ta-ctn,
+.dark .fi-wi-stats-overview-stat,
+.dark .fi-simple-main {
+    background-color: #09090b !important;
+    border: 1px solid #27272a !important;
 }
 
 .fi-sidebar {
-    border-inline-end: 1px solid rgb(228 228 231 / 0.85);
-    background-color: rgb(250 250 250);
+    border-inline-end: 1px solid #e4e4e7 !important;
+    background-color: #fafafa !important;
 }
 
 .dark .fi-sidebar {
-    border-inline-end: 1px solid rgb(39 39 42 / 0.9);
-    background-color: rgb(9 9 11);
+    border-inline-end: 1px solid #27272a !important;
+    background-color: #09090b !important;
 }
 
 .fi-topbar > nav {
     backdrop-filter: blur(10px);
-    background-color: rgb(255 255 255 / 0.82);
-    border-bottom: 1px solid rgb(228 228 231 / 0.85);
+    background-color: rgba(255, 255, 255, 0.85) !important;
+    border-bottom: 1px solid #e4e4e7 !important;
     box-shadow: none !important;
 }
 
 .dark .fi-topbar > nav {
-    background-color: rgb(9 9 11 / 0.82);
-    border-bottom: 1px solid rgb(39 39 42 / 0.9);
+    background-color: rgba(9, 9, 11, 0.85) !important;
+    border-bottom: 1px solid #27272a !important;
+}
+
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: #18181b !important;
+    border-radius: 0.45rem !important;
+}
+
+.fi-sidebar-item.fi-active .fi-sidebar-item-label,
+.fi-sidebar-item.fi-active .fi-sidebar-item-icon {
+    color: #ffffff !important;
+}
+
+.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: #fafafa !important;
+}
+
+.dark .fi-sidebar-item.fi-active .fi-sidebar-item-label,
+.dark .fi-sidebar-item.fi-active .fi-sidebar-item-icon {
+    color: #09090b !important;
 }

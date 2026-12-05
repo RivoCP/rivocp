@@ -23,12 +23,12 @@ final class PanelTheme
     {
         return [
             'brisk' => [
-                'label' => 'Brisk',
-                'description' => 'Modern & Friendly SaaS UI (Filafly Brisk)',
+                'label' => 'RivoCP Cloud',
+                'description' => 'Dark-Sidebar Cloud Control Panel (Compact & Modern)',
                 'css' => 'resources/css/filament/admin/brisk.css',
                 'font' => 'Inter',
                 'colors' => [
-                    'primary' => Color::Blue,
+                    'primary' => Color::Emerald,
                     'gray' => Color::Slate,
                 ],
             ],
