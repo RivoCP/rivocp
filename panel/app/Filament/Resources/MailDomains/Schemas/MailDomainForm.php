@@ -9,6 +9,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -27,27 +28,39 @@ class MailDomainForm
             TextInput::make('domain')->label('Mail Domain')->required()->maxLength(255),
             Select::make('dkim')->label('DKIM Signing (Rspamd)')->options(['y' => 'Enabled', 'n' => 'Disabled'])->default('y'),
             TextInput::make('dkim_selector')->label('DKIM Selector')->default('default')->maxLength(63),
+            Select::make('dkim_key_bits')
+                ->label(RivoLang::label('DKIM Schlüssellänge', 'DKIM Key Size'))
+                ->options([
+                    1024 => RivoLang::label('1024 Bit (Legacy-DNS)', '1024-bit (Legacy DNS)'),
+                    2048 => RivoLang::label('2048 Bit (Empfohlen / Standard)', '2048-bit (Recommended / Default)'),
+                    4096 => RivoLang::label('4096 Bit (Maximale Sicherheit)', '4096-bit (Maximum Security)'),
+                ])
+                ->default(2048)
+                ->live()
+                ->dehydrated(true),
+            Select::make('active')->label('Active')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
             Textarea::make('dkim_public')
                 ->label('DKIM Public Key')
                 ->rows(5)
                 ->extraInputAttributes(['class' => 'font-mono text-xs'])
                 ->helperText(RivoLang::label(
-                    'Wird beim Erstellen automatisch als 2048-Bit RSA-Schlüssel generiert. Falls leer, über „DKIM-Schlüssel generieren“ erzeugen.',
-                    'Automatically generated as a 2048-bit RSA keypair on create. If empty, click "Generate DKIM Key" to create one.'
+                    'Wird beim Erstellen automatisch in der gewählten Schlüssellänge generiert. Falls leer oder zur Rotation auf „DKIM-Schlüssel generieren“ klicken.',
+                    'Automatically generated with the chosen key size on create. If empty or to rotate, click "Generate DKIM Key".'
                 ))
                 ->hintAction(
                     Action::make('generate_dkim_key')
                         ->label(RivoLang::label('DKIM-Schlüssel generieren', 'Generate DKIM Key'))
                         ->icon(Heroicon::OutlinedKey)
                         ->visible(fn (?MailDomain $record): bool => $record !== null)
-                        ->action(function (?MailDomain $record, Set $set): void {
+                        ->action(function (?MailDomain $record, Get $get, Set $set): void {
                             if (! $record instanceof MailDomain) {
                                 return;
                             }
 
+                            $bits = (int) ($get('dkim_key_bits') ?: 2048);
                             $record->dkim_private = '';
                             $record->dkim_public = '';
-                            $res = app(AutoMailDnsProvisioner::class)->ensureDkimKeypair($record);
+                            $res = app(AutoMailDnsProvisioner::class)->ensureDkimKeypair($record, $bits);
                             $record->refresh();
 
                             $set('dkim', 'y');
@@ -55,14 +68,13 @@ class MailDomainForm
                             $set('dkim_public', (string) $record->dkim_public);
 
                             Notification::make()
-                                ->title(RivoLang::label('2048-Bit DKIM-Schlüssel generiert', '2048-bit DKIM Key Generated'))
+                                ->title(RivoLang::label("{$res['bits']}-Bit DKIM-Schlüssel generiert", "{$res['bits']}-bit DKIM Key Generated"))
                                 ->body("Selector: {$res['selector']}._domainkey.{$record->domain}")
                                 ->success()
                                 ->send();
                         })
                 )
                 ->columnSpanFull(),
-            Select::make('active')->label('Active')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
         ]);
     }
 }

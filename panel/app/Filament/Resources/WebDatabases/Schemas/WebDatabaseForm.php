@@ -27,14 +27,9 @@ class WebDatabaseForm
                 ->label('Database Type')
                 ->options([
                     'mysql' => 'MariaDB / MySQL',
-                    'postgresql' => 'PostgreSQL',
-                    'valkey' => 'Valkey (Redis-compatible)',
-                    'redis' => 'Redis',
-                    'dragonfly' => 'Dragonfly',
-                    'keydb' => 'KeyDB',
-                    'mongodb' => 'MongoDB',
                 ])
                 ->default('mysql')
+                ->helperText('Für PostgreSQL, Valkey, Redis, Dragonfly, KeyDB & MongoDB bitte den Menüpunkt „PostgreSQL, Redis & MongoDB“ nutzen.')
                 ->required(),
             TextInput::make('database_name')->label('Database Name')->required()->maxLength(64),
             Select::make('database_user_id')

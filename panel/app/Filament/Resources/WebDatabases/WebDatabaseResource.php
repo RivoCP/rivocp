@@ -42,7 +42,7 @@ class WebDatabaseResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('Datenbanken', 'Databases');
+        return \App\Support\RivoLang::label('SQL-Datenbanken (MariaDB)', 'SQL Databases (MariaDB)');
     }
 
 

@@ -11,13 +11,23 @@ class CreateMailDomain extends CreateRecord
 {
     protected static string $resource = MailDomainResource::class;
 
+    protected int $dkimKeyBits = 2048;
+
+    protected function mutateFormDataBeforeCreate(array $data): array
+    {
+        $this->dkimKeyBits = (int) ($data['dkim_key_bits'] ?? 2048);
+        unset($data['dkim_key_bits']);
+
+        return $data;
+    }
+
     protected function afterCreate(): void
     {
         /** @var MailDomain $record */
         $record = $this->record;
 
         if ($record->dkim === 'y' && trim((string) $record->dkim_public) === '') {
-            app(AutoMailDnsProvisioner::class)->ensureDkimKeypair($record);
+            app(AutoMailDnsProvisioner::class)->ensureDkimKeypair($record, $this->dkimKeyBits);
         }
     }
 }

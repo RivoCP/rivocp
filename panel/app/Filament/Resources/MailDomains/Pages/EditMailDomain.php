@@ -10,6 +10,13 @@ class EditMailDomain extends EditRecord
 {
     protected static string $resource = MailDomainResource::class;
 
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        unset($data['dkim_key_bits']);
+
+        return $data;
+    }
+
     protected function getHeaderActions(): array
     {
         return [

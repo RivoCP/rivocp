@@ -32,6 +32,22 @@ class DatabaseEngineProvisioner
     }
 
     /**
+     * Official Debian/Ubuntu APT installation command for each supported database engine.
+     */
+    public static function installCommand(string $engine): string
+    {
+        return match ($engine) {
+            'dragonfly' => 'curl -fsSLo /usr/share/keyrings/dragonfly-keyring.public https://packages.dragonflydb.io/pgp-key.public && curl -fsSLo /etc/apt/sources.list.d/dragonfly.sources https://packages.dragonflydb.io/dragonfly.sources && apt-get update && apt-get install -y dragonfly && systemctl enable --now dragonfly',
+            'valkey' => 'apt-get update && apt-get install -y valkey && systemctl enable --now valkey-server',
+            'redis' => 'apt-get update && apt-get install -y redis-server && systemctl enable --now redis-server',
+            'keydb' => 'apt-get update && apt-get install -y keydb-server && systemctl enable --now keydb-server',
+            'postgresql' => 'apt-get update && apt-get install -y postgresql postgresql-contrib && systemctl enable --now postgresql',
+            'mongodb' => 'apt-get update && apt-get install -y mongodb-org && systemctl enable --now mongod',
+            default => 'apt-get update && apt-get install -y mariadb-server && systemctl enable --now mariadb',
+        };
+    }
+
+    /**
      * Build connection details & engine-specific provisioning commands (without exposing plaintext passwords).
      *
      * @return array{

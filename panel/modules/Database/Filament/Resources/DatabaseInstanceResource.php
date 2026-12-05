@@ -51,7 +51,7 @@ class DatabaseInstanceResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('Multi-Engine-Datenbanken', 'Multi-Engine Databases');
+        return \App\Support\RivoLang::label('PostgreSQL, Redis & MongoDB', 'PostgreSQL, Redis & MongoDB');
     }
 
     public static function form(Schema $schema): Schema

@@ -26,16 +26,17 @@ class AutoMailDnsProvisioner
     /**
      * Ensure the MailDomain has a valid DKIM keypair & selector, generating one if missing.
      *
-     * @return array{generated: bool, selector: string, public_key_b64: string}
+     * @return array{generated: bool, selector: string, public_key_b64: string, bits: int}
      */
-    public function ensureDkimKeypair(MailDomain $domain): array
+    public function ensureDkimKeypair(MailDomain $domain, int $keyBits = 2048): array
     {
         $selector = trim((string) ($domain->dkim_selector ?: 'default'));
+        $bits = in_array($keyBits, [1024, 2048, 4096], true) ? $keyBits : 2048;
         $generated = false;
 
         if (empty($domain->dkim_private) || empty($domain->dkim_public)) {
             $opts = [
-                'private_key_bits' => 2048,
+                'private_key_bits' => $bits,
                 'private_key_type' => OPENSSL_KEYTYPE_RSA,
             ];
 
@@ -80,6 +81,7 @@ class AutoMailDnsProvisioner
             'generated' => $generated,
             'selector' => $selector,
             'public_key_b64' => (string) $b64,
+            'bits' => $bits,
         ];
     }
 
