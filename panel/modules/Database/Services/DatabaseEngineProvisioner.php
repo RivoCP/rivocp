@@ -21,6 +21,170 @@ class DatabaseEngineProvisioner
         'mongodb' => 'MongoDB',
     ];
 
+    /**
+     * Officially supported MariaDB releases (LTS & Standard/Rolling).
+     *
+     * @return array{lts: array<string, string>, rolling: array<string, string>}
+     */
+    public static function mariaDbVersions(): array
+    {
+        return [
+            'lts' => [
+                '12.3' => 'MariaDB 12.3 LTS (Flagship · EOL 06/2029)',
+                '11.8' => 'MariaDB 11.8 LTS (EOL 06/2028)',
+                '11.4' => 'MariaDB 11.4 LTS (EOL 05/2029)',
+                '10.11' => 'MariaDB 10.11 LTS (EOL 02/2028)',
+            ],
+            'rolling' => [
+                '13.0' => 'MariaDB 13.0 (Standard / Rolling)',
+                '12.2' => 'MariaDB 12.2 (Standard / Rolling)',
+                '12.1' => 'MariaDB 12.1 (Standard / Rolling)',
+                '12.0' => 'MariaDB 12.0 (Standard / Rolling)',
+            ],
+        ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function allowedMariaDbVersionKeys(): array
+    {
+        $versions = self::mariaDbVersions();
+
+        return array_values(array_merge(
+            array_keys($versions['lts']),
+            array_keys($versions['rolling']),
+        ));
+    }
+
+    /**
+     * Build the official Debian/Ubuntu MariaDB repository & upgrade command for a target version.
+     */
+    public static function mariaDbSwitchCommand(string $version): string
+    {
+        if (! in_array($version, self::allowedMariaDbVersionKeys(), true)) {
+            $version = '11.8';
+        }
+
+        return sprintf(
+            'curl -LsS https://r.mariadb.com/downloads/mariadb_repo_setup | bash -s -- --mariadb-server-version="mariadb-%s" && apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y mariadb-server mariadb-client && systemctl restart mariadb && mariadb-upgrade --force',
+            $version
+        );
+    }
+
+    /**
+     * Detect the currently installed local MariaDB/MySQL version string (best-effort).
+     */
+    public static function detectInstalledMariaDbVersion(): ?string
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            return null;
+        }
+
+        foreach (['/usr/bin/mariadb', '/usr/sbin/mariadbd', '/usr/bin/mysql'] as $bin) {
+            if (is_executable($bin)) {
+                $out = @shell_exec(escapeshellarg($bin) . ' --version 2>/dev/null');
+                if (is_string($out) && preg_match('/(\d+\.\d+\.\d+)-MariaDB/i', $out, $m)) {
+                    return 'MariaDB ' . $m[1];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Detect which database engines are installed on the local Linux host.
+     *
+     * @return list<string>
+     */
+    public static function detectInstalledEngines(?string $rootPrefix = null): array
+    {
+        $prefix = $rootPrefix !== null ? rtrim($rootPrefix, '/\\') : '';
+        $checks = [
+            'mariadb' => ['/usr/sbin/mariadbd', '/usr/bin/mariadbd', '/usr/bin/mariadb'],
+            'mysql' => ['/usr/sbin/mysqld'],
+            'postgresql' => ['/usr/bin/postgres', '/usr/lib/postgresql'],
+            'valkey' => ['/usr/bin/valkey-server', '/usr/sbin/valkey-server'],
+            'redis' => ['/usr/bin/redis-server', '/usr/sbin/redis-server'],
+            'dragonfly' => ['/usr/bin/dragonfly', '/usr/local/bin/dragonfly'],
+            'keydb' => ['/usr/bin/keydb-server', '/usr/sbin/keydb-server'],
+            'mongodb' => ['/usr/bin/mongod', '/usr/sbin/mongod'],
+        ];
+
+        $installed = [];
+        foreach ($checks as $engine => $paths) {
+            foreach ($paths as $path) {
+                $full = $prefix . $path;
+                if ($engine === 'postgresql' && str_ends_with($path, '/postgresql')) {
+                    if (is_dir($full) && count(glob($full . '/*/bin/postgres') ?: []) > 0) {
+                        $installed[] = $engine;
+                        break;
+                    }
+                } elseif (is_file($full) || is_link($full)) {
+                    // Avoid reporting MySQL when /usr/sbin/mysqld is just a MariaDB symlink
+                    if ($engine === 'mysql' && in_array('mariadb', $installed, true) && is_link($full)) {
+                        $target = (string) @readlink($full);
+                        if (str_contains(strtolower($target), 'mariadb')) {
+                            continue;
+                        }
+                    }
+                    $installed[] = $engine;
+                    break;
+                }
+            }
+        }
+
+        return $installed;
+    }
+
+    /**
+     * Return dropdown options containing ONLY installed engines (plus an optional currently-selected engine on edit).
+     *
+     * @return array<string, string>
+     */
+    public static function installedEngineOptions(?string $alwaysInclude = null, ?string $rootPrefix = null): array
+    {
+        $installed = self::detectInstalledEngines($rootPrefix);
+
+        if ($alwaysInclude !== null && isset(self::SUPPORTED_ENGINES[$alwaysInclude]) && ! in_array($alwaysInclude, $installed, true)) {
+            $installed[] = $alwaysInclude;
+        }
+
+        // On non-Linux dev/test hosts where no Linux binaries exist, keep MariaDB as safe default
+        if ($installed === []) {
+            $installed = ['mariadb'];
+        }
+
+        $options = [];
+        foreach (self::SUPPORTED_ENGINES as $key => $label) {
+            if (in_array($key, $installed, true)) {
+                $options[$key] = $label;
+            }
+        }
+
+        return $options;
+    }
+
+    /**
+     * Return engines that are supported by RivoCP but NOT yet installed locally.
+     *
+     * @return array<string, string>
+     */
+    public static function missingEngineOptions(?string $rootPrefix = null): array
+    {
+        $installed = self::detectInstalledEngines($rootPrefix);
+        $missing = [];
+
+        foreach (self::SUPPORTED_ENGINES as $key => $label) {
+            if (! in_array($key, $installed, true)) {
+                $missing[$key] = $label;
+            }
+        }
+
+        return $missing;
+    }
+
     public static function defaultPort(string $engine): int
     {
         return match ($engine) {

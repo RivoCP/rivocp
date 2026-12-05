@@ -59,8 +59,11 @@ class DatabaseInstanceResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Database Engine & Node')
-                ->description('Run MariaDB/MySQL, PostgreSQL, Valkey, Redis, Dragonfly, KeyDB, and MongoDB side-by-side on the same website or on dedicated db_server nodes.')
+            Section::make(RivoLang::label('Datenbank-Engine & Server', 'Database Engine & Node'))
+                ->description(RivoLang::label(
+                    'Es werden nur auf dem Server installierte Engines angezeigt. Weitere Engines (PostgreSQL, Valkey, Redis, Dragonfly, KeyDB, MongoDB) kannst du in der Übersicht über „Engines installieren“ hinzufügen.',
+                    'Only engines currently installed on this server are listed. Install additional engines (PostgreSQL, Valkey, Redis, Dragonfly, KeyDB, MongoDB) from the overview via "Install Engines".'
+                ))
                 ->columns(2)
                 ->schema([
                     Select::make('server_id')
@@ -74,9 +77,9 @@ class DatabaseInstanceResource extends Resource
                         ->searchable()
                         ->default(0),
                     Select::make('engine')
-                        ->label('Database Engine')
-                        ->options(DatabaseEngineProvisioner::SUPPORTED_ENGINES)
-                        ->default('mariadb')
+                        ->label(RivoLang::label('Installierte Datenbank-Engine', 'Installed Database Engine'))
+                        ->options(fn (?DatabaseInstance $record): array => DatabaseEngineProvisioner::installedEngineOptions($record?->engine))
+                        ->default(fn (): string => array_key_first(DatabaseEngineProvisioner::installedEngineOptions()) ?: 'mariadb')
                         ->live()
                         ->afterStateUpdated(fn ($state, callable $set) => $set('port', DatabaseEngineProvisioner::defaultPort((string) $state)))
                         ->required(),
@@ -197,7 +200,7 @@ class DatabaseInstanceResource extends Resource
             ->filters([
                 SelectFilter::make('engine')
                     ->label('Engine')
-                    ->options(DatabaseEngineProvisioner::SUPPORTED_ENGINES),
+                    ->options(fn (): array => DatabaseEngineProvisioner::installedEngineOptions()),
             ])
             ->recordActions([
                 Action::make('connection_info')
