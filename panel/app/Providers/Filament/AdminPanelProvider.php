@@ -62,6 +62,8 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 NavigationGroup::make()->label(fn () => RivoLang::group('clients')),
                 NavigationGroup::make()->label(fn () => RivoLang::group('sites')),
+                NavigationGroup::make()->label(fn () => RivoLang::group('databases')),
+                NavigationGroup::make()->label(fn () => RivoLang::group('docker')),
                 NavigationGroup::make()->label(fn () => RivoLang::group('email')),
                 NavigationGroup::make()->label(fn () => RivoLang::group('dns')),
                 NavigationGroup::make()->label(fn () => RivoLang::group('security')),
@@ -70,9 +72,13 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->userMenuItems([
                 'profile' => Action::make('profile')
-                    ->label(fn () => RivoLang::t('Password and Language', 'Profile, 2FA & Language'))
+                    ->label(fn () => RivoLang::label('Profil, Sprache & Design', 'Profile, Language & Theme'))
                     ->url(fn () => UserProfile::getUrl())
                     ->icon(Heroicon::OutlinedUserCircle),
+                'security_2fa' => Action::make('security_2fa')
+                    ->label(fn () => RivoLang::label('Passwort & 2FA', 'Password & 2FA'))
+                    ->url(fn () => UserProfile::getUrl() . '#two-factor')
+                    ->icon(Heroicon::OutlinedShieldCheck),
             ])
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
@@ -84,14 +90,6 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
                 fn () => view('filament.components.impersonation-banner'),
-            )
-            ->renderHook(
-                PanelsRenderHook::USER_MENU_BEFORE,
-                fn () => view('filament.components.theme-switcher'),
-            )
-            ->renderHook(
-                PanelsRenderHook::USER_MENU_BEFORE,
-                fn () => view('filament.components.locale-switcher'),
             )
             ->plugins(array_merge(
                 app(ModuleRegistry::class)->enabled()->values()->all(),
@@ -113,7 +111,7 @@ class AdminPanelProvider extends PanelProvider
                         ->authorizeRunChecks(fn (): bool => (bool) auth()->user()?->isAdmin())
                         ->navigationGroup(fn () => RivoLang::group('monitor'))
                         ->navigationLabel('System Health')
-                        ->navigationSort(4),
+                        ->navigationSort(2),
                 ]
             ))
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')

@@ -23,7 +23,7 @@ class RemoteUserResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
 
-    protected static ?int $navigationSort = 9;
+    protected static ?int $navigationSort = 13;
 
     public static function getNavigationGroup(): ?string
     {

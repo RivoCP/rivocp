@@ -29,7 +29,7 @@ class DockerStackResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCubeTransparent;
 
-    protected static ?int $navigationSort = 26;
+    protected static ?int $navigationSort = 1;
 
     public static function canAccess(): bool
     {
@@ -38,7 +38,7 @@ class DockerStackResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return RivoLang::nav('sites', 'Websites', 'Sites');
+        return RivoLang::group('docker');
     }
 
     public static function getNavigationLabel(): string

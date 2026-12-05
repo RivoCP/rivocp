@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\Client;
 use App\Models\RivoUser;
 use App\Services\TotpService;
+use App\Support\PanelTheme;
 use App\Support\RivoLang;
 use BackedEnum;
 use Filament\Forms\Components\Select;
@@ -17,6 +18,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Hash;
 use UnitEnum;
 
@@ -37,7 +39,12 @@ class UserProfile extends Page implements HasForms
 
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Password and Language', 'Profile & Language');
+        return RivoLang::label('Profil, Sprache & Design', 'Profile, Language & Theme');
+    }
+
+    public function getTitle(): string
+    {
+        return RivoLang::label('Benutzereinstellungen — Profil, Sprache, Design & 2FA', 'User Settings — Profile, Language, Theme & 2FA');
     }
 
     protected string $view = 'filament.pages.user-profile';
@@ -98,6 +105,7 @@ class UserProfile extends Page implements HasForms
         $this->form->fill([
             'username' => $user->username,
             'language' => $user->language ?: 'en',
+            'theme' => PanelTheme::resolve(),
             'new_password' => '',
             'new_password_confirmation' => '',
         ]);
@@ -107,16 +115,22 @@ class UserProfile extends Page implements HasForms
     {
         return $schema
             ->components([
-                Section::make('Language & Interface')
-                    ->columns(2)
+                Section::make(RivoLang::label('Sprache & Design', 'Language & Appearance'))
+                    ->columns(3)
                     ->schema([
                         TextInput::make('username')
-                            ->label('Username')
+                            ->label(RivoLang::label('Benutzername', 'Username'))
                             ->disabled(),
                         Select::make('language')
-                            ->label('Interface Language (28 locales)')
+                            ->label(RivoLang::label('Sprache (28 Locales)', 'Interface Language (28 locales)'))
                             ->options(self::availableLanguages())
                             ->searchable()
+                            ->required(),
+                        Select::make('theme')
+                            ->label(RivoLang::label('UI-Theme', 'UI Theme'))
+                            ->options(collect(PanelTheme::themes())->mapWithKeys(fn (array $meta, string $key): array => [
+                                $key => $meta['label'] . ' — ' . $meta['description'],
+                            ])->all())
                             ->required(),
                     ]),
                 Section::make('Change Password')
@@ -161,13 +175,29 @@ class UserProfile extends Page implements HasForms
         session()->put('rivocp_locale', $user->language);
         app()->setLocale($user->language);
 
+        $theme = (string) ($state['theme'] ?? PanelTheme::DEFAULT_THEME);
+        if (in_array($theme, PanelTheme::keys(), true)) {
+            session()->put(PanelTheme::COOKIE_NAME, $theme);
+            Cookie::queue(cookie(
+                name: PanelTheme::COOKIE_NAME,
+                value: $theme,
+                minutes: 60 * 24 * 365,
+                path: '/',
+                domain: null,
+                secure: request()->isSecure(),
+                httpOnly: true,
+                raw: false,
+                sameSite: 'lax',
+            ));
+        }
+
         Notification::make()
-            ->title('Profile updated')
-            ->body('Language preference and account settings have been saved.')
+            ->title(RivoLang::label('Einstellungen gespeichert', 'Profile updated'))
+            ->body(RivoLang::label('Sprache, UI-Theme und Kontoeinstellungen wurden übernommen.', 'Language, UI theme, and account settings have been saved.'))
             ->success()
             ->send();
 
-        $this->redirect(static::getUrl());
+        $this->redirect(static::getUrl(), navigate: false);
     }
 
     public function startTotpSetup(): void

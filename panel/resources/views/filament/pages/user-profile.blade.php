@@ -10,7 +10,7 @@
             </div>
         </form>
 
-        <x-filament::section>
+        <x-filament::section id="two-factor">
             <x-slot name="heading">
                 Two-Factor Authentication (TOTP)
             </x-slot>

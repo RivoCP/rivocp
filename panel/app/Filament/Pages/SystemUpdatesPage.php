@@ -17,7 +17,7 @@ class SystemUpdatesPage extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedArrowPath;
 
-    protected static ?int $navigationSort = 60;
+    protected static ?int $navigationSort = 8;
 
     protected string $view = 'filament.pages.system-updates';
 

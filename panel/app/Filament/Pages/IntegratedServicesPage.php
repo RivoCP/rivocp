@@ -25,7 +25,7 @@ class IntegratedServicesPage extends Page implements HasForms
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSquaresPlus;
 
-    protected static ?int $navigationSort = 65;
+    protected static ?int $navigationSort = 9;
 
     protected string $view = 'filament.pages.integrated-services';
 

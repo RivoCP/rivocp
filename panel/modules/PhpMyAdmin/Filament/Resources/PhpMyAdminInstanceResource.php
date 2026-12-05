@@ -30,7 +30,7 @@ class PhpMyAdminInstanceResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCircleStack;
 
-    protected static ?int $navigationSort = 7;
+    protected static ?int $navigationSort = 4;
 
     public static function canAccess(): bool
     {
@@ -39,7 +39,7 @@ class PhpMyAdminInstanceResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return \App\Support\RivoLang::group('sites');
+        return \App\Support\RivoLang::group('databases');
     }
 
     public static function getModelLabel(): string

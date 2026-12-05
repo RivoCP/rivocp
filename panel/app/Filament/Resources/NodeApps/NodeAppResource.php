@@ -29,11 +29,11 @@ class NodeAppResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCommandLine;
 
-    protected static ?int $navigationSort = 25;
+    protected static ?int $navigationSort = 2;
 
     public static function getNavigationGroup(): ?string
     {
-        return RivoLang::nav('sites', 'Websites', 'Sites');
+        return RivoLang::group('docker');
     }
 
     public static function getNavigationLabel(): string
