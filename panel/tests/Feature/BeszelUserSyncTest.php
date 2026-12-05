@@ -83,23 +83,26 @@ class BeszelUserSyncTest extends TestCase
         $svc->setPlainSecret(bin2hex(random_bytes(32)));
         $svc->save();
 
-        Http::fake([
-            'http://127.0.0.1:8090/api/collections/_superusers/auth-with-password' => Http::response([
-                'token' => 'pb-super-token',
-            ], 200),
-            'http://127.0.0.1:8090/api/collections/users' => Http::response([
-                'id' => 'users',
-                'createRule' => null,
-            ], 200),
-            'http://127.0.0.1:8090/api/collections/users/records*' => Http::sequence()
-                ->push([
-                    'items' => [
-                        ['id' => 'ext_99', 'email' => 'stranger@outside.test'],
-                    ],
-                ], 200)
-                ->push(['id' => 'new_1', 'email' => 'admin@localhost'], 200)
-                ->push('', 204),
-        ]);
+        Http::fake(function ($request) {
+            $url = $request->url();
+            if (str_ends_with($url, '/api/collections/_superusers/auth-with-password')) {
+                return Http::response(['token' => 'pb-super-token'], 200);
+            }
+            if ($request->method() === 'PATCH' && str_ends_with($url, '/api/collections/users')) {
+                return Http::response(['id' => 'users', 'createRule' => null], 200);
+            }
+            if ($request->method() === 'GET' && str_contains($url, '/api/collections/users/records')) {
+                return Http::response(['items' => [['id' => 'ext_99', 'email' => 'stranger@outside.test']]], 200);
+            }
+            if ($request->method() === 'POST' && str_ends_with($url, '/api/collections/users/records')) {
+                return Http::response(['id' => 'new_1', 'email' => 'admin@localhost'], 200);
+            }
+            if ($request->method() === 'DELETE' && str_ends_with($url, '/api/collections/users/records/ext_99')) {
+                return Http::response('', 204);
+            }
+
+            return Http::response([], 404);
+        });
 
         $result = app(BeszelUserSyncService::class)->sync($svc, true, true);
 
