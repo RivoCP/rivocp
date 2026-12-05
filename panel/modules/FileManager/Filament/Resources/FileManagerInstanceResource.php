@@ -119,37 +119,37 @@ class FileManagerInstanceResource extends Resource
                         ->default('exe,bat,cmd,com,msi,scr'),
                     Toggle::make('sso_enabled')
                         ->label('Enable 1-Click SSO from Websites')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('force_ssl')
                         ->label('Force HTTPS / SSL')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('allow_upload')
                         ->label('Allow File Uploads & Editing')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('allow_download')
                         ->label('Allow Downloads & Batch Downloads')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('allow_archive')
                         ->label('Allow ZIP Archive / Extract')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('allow_chmod')
                         ->label('Allow chmod (Not Recommended for Shared Hosting)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('active')
                         ->label('Active')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Textarea::make('ip_allowlist')

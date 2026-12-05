@@ -80,7 +80,7 @@ class DnsZoneBindingResource extends Resource
                 ->required(),
             Toggle::make('proxied_default')
                 ->label('Proxy A/AAAA/CNAME via Cloudflare by default')
-                ->formatStateUsing(fn ($s) => $s === 'y')
+                ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                 ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n'),
         ]);
     }

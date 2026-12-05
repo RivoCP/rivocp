@@ -125,17 +125,17 @@ class FileTransferAccountResource extends Resource
                         ->columnSpan(2),
                     Toggle::make('require_tls')
                         ->label('Force TLS (No Plaintext FTP)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('password_auth_enabled')
                         ->label('Allow Password Auth (SFTP)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('active')
                         ->label('Active')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                 ]),

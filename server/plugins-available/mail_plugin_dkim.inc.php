@@ -197,14 +197,19 @@ class mail_plugin_dkim {
 	 */
 	private function add_dkim($data) {
 		global $app, $conf;
-		if ($data['new']['active'] == 'y') {
+		if (($data['new']['active'] ?? '') == 'y') {
+			$dkimPrivate = trim((string) ($data['new']['dkim_private'] ?? ''));
+			if ($dkimPrivate === '') {
+				$app->log('Skipping DKIM write for ' . ($data['new']['domain'] ?? 'unknown') . ' - dkim_private is empty.', LOGLEVEL_DEBUG);
+				return;
+			}
 			$mail_config = $app->getconf->get_server_config($conf['server_id'], 'mail');
 			if ( substr($mail_config['dkim_path'], strlen($mail_config['dkim_path'])-1) == '/' ) {
 				$mail_config['dkim_path'] = substr($mail_config['dkim_path'], 0, strlen($mail_config['dkim_path'])-1);
 			}
-			if ($this->write_dkim_key($mail_config['dkim_path']."/".$data['new']['domain'], $data['new']['dkim_private'], $data['new']['domain'])) {
+			if ($this->write_dkim_key($mail_config['dkim_path']."/".$data['new']['domain'], $dkimPrivate, $data['new']['domain'])) {
 				$app->system->replaceLine('/etc/rspamd/local.d/dkim_domains.map', 'REGEX:/^' . preg_quote($data['new']['domain'], '/') . ' /', $data['new']['domain'] . ' ' . $mail_config['dkim_path']."/".$data['new']['domain'] . '.private');
-				$app->system->replaceLine('/etc/rspamd/local.d/dkim_selectors.map', 'REGEX:/^' . preg_quote($data['new']['domain'], '/') . ' /', $data['new']['domain'] . ' ' . $data['new']['dkim_selector']);
+				$app->system->replaceLine('/etc/rspamd/local.d/dkim_selectors.map', 'REGEX:/^' . preg_quote($data['new']['domain'], '/') . ' /', $data['new']['domain'] . ' ' . ($data['new']['dkim_selector'] ?? 'default'));
 				$app->services->restartServiceDelayed('rspamd', 'reload');
 			} else {
 				$app->log('Error saving the DKIM Private-key for '.$data['new']['domain'].' - DKIM is not enabled for the domain.', LOGLEVEL_DEBUG);

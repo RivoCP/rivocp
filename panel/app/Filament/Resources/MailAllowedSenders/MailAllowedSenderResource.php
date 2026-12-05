@@ -77,7 +77,7 @@ class MailAllowedSenderResource extends Resource
                         ->maxLength(255),
                     Toggle::make('active')
                         ->label('Active')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                 ]),

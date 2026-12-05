@@ -68,17 +68,17 @@ class MailServerHardeningResource extends Resource
                         ->required(),
                     Toggle::make('disable_plaintext_auth')
                         ->label('Disable Plaintext IMAP/POP3 Logins (#6340)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('disable_smtp_auth_port25')
                         ->label('Disable SMTP AUTH on Port 25 (#6341)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('postfix_address_verify')
                         ->label('Postfix Per-Recipient SMTP Probing for Relays (#6912)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                 ]),
@@ -87,27 +87,27 @@ class MailServerHardeningResource extends Resource
                 ->schema([
                     Toggle::make('dovecot_zlib_enabled')
                         ->label('Dovecot GZIP Mail Compression (zlib) (#6728)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('quota_notify_mailbox')
                         ->label('Send Quota Warnings Directly to Affected Mailbox (#6707)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('inherit_alias_spam_policy')
                         ->label('Inherit Destination Mailbox Spam Policy for Aliases (#5441)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('recursive_forwarding_cte')
                         ->label('Multi-Level Mail Forwarding via Recursive SQL CTE (#7001)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('mail_borg_backup_enabled')
                         ->label('Enable BorgBackup Deduplication for Mailboxes (#6402)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     TextInput::make('dkim_auto_rotate_days')

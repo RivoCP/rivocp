@@ -76,22 +76,22 @@ class ServerOperationResource extends Resource
                         ->default(0),
                     Toggle::make('graceful_reload_web')
                         ->label('Graceful Webserver Reload (Zero-Downtime)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('fpm_test_before_reload')
                         ->label('Validate PHP-FPM Config (--test) Before Reload')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('unified_fpm_socket_dir')
                         ->label('Unified PHP-FPM Socket Dir (/var/lib/php-fpm)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('harden_www_perms_0751')
                         ->label('Harden /var/www & /var/www/clients to 0751')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                 ]),
@@ -106,22 +106,22 @@ class ServerOperationResource extends Resource
                         ->default(15),
                     Toggle::make('bind_recursion_local_only')
                         ->label('BIND9 Restrict Recursion to Localhost Only')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('bind_dnssec_auto_policy')
                         ->label('BIND9 dnssec-policy default (Auto CDS/CDNSKEY)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('cron_profiling_enabled')
                         ->label('Enable server.sh Cronjob Profiling')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('hide_docroot_for_clients')
                         ->label('Hide Document Root Field for Clients (#7004)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     CheckboxList::make('disabled_monitor_crons')

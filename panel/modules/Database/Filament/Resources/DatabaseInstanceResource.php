@@ -154,12 +154,12 @@ class DatabaseInstanceResource extends Resource
                     Toggle::make('require_tls')
                         ->label(RivoLang::label('TLS erzwingen', 'Require TLS'))
                         ->live()
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n'),
                     Toggle::make('remote_access')
                         ->label(RivoLang::label('Externen Zugriff erlauben', 'Allow Remote Access'))
                         ->live()
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n'),
                     TextInput::make('remote_ips')
                         ->label(RivoLang::label('Erlaubte Remote-IPs (kommagetrennt)', 'Allowed Remote IPs (comma-separated)'))
@@ -168,12 +168,12 @@ class DatabaseInstanceResource extends Resource
                         ->columnSpanFull(),
                     Toggle::make('backup_enabled')
                         ->label(RivoLang::label('Automatische Backups', 'Automated Backups'))
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('active')
                         ->label(RivoLang::label('Aktiv', 'Active'))
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                 ]),

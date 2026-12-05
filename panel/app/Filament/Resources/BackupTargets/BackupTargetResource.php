@@ -97,17 +97,17 @@ class BackupTargetResource extends Resource
                 ->schema([
                     Toggle::make('innodb_single_transaction')
                         ->label('InnoDB --single-transaction (#6261)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('async_execution')
                         ->label('Run Backups Asynchronously (#6513)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('mail_backup_enabled')
                         ->label('Include Mailboxes in BorgBackup (#6402)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     TextInput::make('retention_daily')->label('Keep Daily')->numeric()->default(7),
@@ -115,7 +115,7 @@ class BackupTargetResource extends Resource
                     TextInput::make('retention_monthly')->label('Keep Monthly')->numeric()->default(3),
                     Toggle::make('active')
                         ->label('Active')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                 ]),

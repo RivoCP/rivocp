@@ -110,22 +110,22 @@ class CertificateResource extends Resource
                 ->schema([
                     Toggle::make('bind_web')
                         ->label('Web (Apache / NGINX)')
-                        ->formatStateUsing(fn ($state) => $state === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($state) => $state ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('bind_mail')
                         ->label('Mail (SMTP / IMAP / DANE)')
-                        ->formatStateUsing(fn ($state) => $state === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($state) => $state ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('bind_ftp')
                         ->label('FTP (Pure-FTPd TLS)')
-                        ->formatStateUsing(fn ($state) => $state === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($state) => $state ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('auto_renew')
                         ->label('Auto-Renew (acme.sh)')
-                        ->formatStateUsing(fn ($state) => $state === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($state) => $state ? 'y' : 'n')
                         ->default(true),
                 ]),

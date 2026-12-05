@@ -110,11 +110,11 @@ class CrowdSecNodeResource extends Resource
                         ->columnSpanFull(),
                     Toggle::make('console_enrolled')
                         ->label('Enrolled in CrowdSec Console')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n'),
                     Toggle::make('active')
                         ->label('Active')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                 ]),

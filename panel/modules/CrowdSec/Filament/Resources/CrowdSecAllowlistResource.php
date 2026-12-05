@@ -70,7 +70,7 @@ class CrowdSecAllowlistResource extends Resource
                 ->required(),
             Toggle::make('active')
                 ->label('Active')
-                ->formatStateUsing(fn ($s) => $s === 'y')
+                ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                 ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                 ->default(true),
         ]);

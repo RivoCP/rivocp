@@ -85,12 +85,12 @@ class MailDomainSecurityResource extends Resource
                         ->nullable(),
                     Toggle::make('arc_enabled')
                         ->label('ARC Signing (RFC 8617)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('dane_enabled')
                         ->label('DANE TLSA (Central PTR)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n'),
                 ]),
             Section::make('MTA-STS, TLS-RPT, BIMI & Modern Protocols')
@@ -121,16 +121,16 @@ class MailDomainSecurityResource extends Resource
                         ->url(),
                     Toggle::make('fts_enabled')
                         ->label('FTS Flatcurve (Full-Text Search)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('jmap_enabled')
                         ->label('JMAP Protocol')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n'),
                     Toggle::make('caldav_enabled')
                         ->label('CalDAV / CardDAV')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n'),
                 ]),
         ]);

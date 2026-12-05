@@ -85,7 +85,7 @@ class WebSiteProfileResource extends Resource
                         ->visible(fn ($get): bool => $get('web_stack') === 'app_proxy'),
                     Toggle::make('websocket_enabled')
                         ->label('WebSocket Upgrade')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->visible(fn ($get): bool => $get('web_stack') === 'app_proxy'),
                     Select::make('certificate_id')
@@ -119,32 +119,32 @@ class WebSiteProfileResource extends Resource
                         ->default('30d'),
                     Toggle::make('http2_enabled')
                         ->label('HTTP/2')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('http3_quic_enabled')
                         ->label('HTTP/3 (QUIC · UDP 443)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('static_cache_enabled')
                         ->label('NGINX Static Asset Cache')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('hsts_enabled')
                         ->label('HSTS')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('security_headers_enabled')
                         ->label('Security-Header')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('force_http1')
                         ->label('Force HTTP/1.1 (Safari 421 Fix)')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                 ]),
@@ -155,13 +155,13 @@ class WebSiteProfileResource extends Resource
                     Toggle::make('modsecurity_enabled')
                         ->label(\App\Support\RivoLang::label('ModSecurity WAF aktivieren', 'Enable ModSecurity WAF'))
                         ->helperText(fn () => self::modSecurityHelperText())
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('modsecurity_crs_enabled')
                         ->label('OWASP Core Rule Set (CRS)')
                         ->helperText(fn () => self::modSecurityCrsHelperText())
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                 ]),
@@ -183,17 +183,17 @@ class WebSiteProfileResource extends Resource
                         ->default('5s'),
                     Toggle::make('fpm_slowlog_enabled')
                         ->label('PHP-FPM Slow Request Log')
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('external_stats_dir')
                         ->label(\App\Support\RivoLang::label('/stats außerhalb von /web', 'Move /stats Outside /web'))
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('external_error_dir')
                         ->label(\App\Support\RivoLang::label('/error außerhalb von /web', 'Move /error Outside /web'))
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                 ]),
@@ -203,7 +203,7 @@ class WebSiteProfileResource extends Resource
                 ->schema([
                     Toggle::make('security_txt_enabled')
                         ->label(\App\Support\RivoLang::label('/.well-known/security.txt ausliefern (RFC 9116)', 'Serve /.well-known/security.txt (RFC 9116)'))
-                        ->formatStateUsing(fn ($s) => $s === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->live()
                         ->default(false),
