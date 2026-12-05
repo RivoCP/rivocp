@@ -18,6 +18,7 @@ class IntegratedService extends Model
         'sso_secret_encrypted',
         'enabled',
         'embed_in_panel',
+        'config_json',
     ];
 
     protected $hidden = [
