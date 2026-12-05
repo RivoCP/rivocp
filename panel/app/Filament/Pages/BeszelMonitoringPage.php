@@ -4,9 +4,11 @@ namespace App\Filament\Pages;
 
 use App\Models\IntegratedService;
 use App\Models\RivoUser;
+use App\Services\BeszelUserSyncService;
 use App\Services\IntegratedServiceSso;
 use App\Support\RivoLang;
 use BackedEnum;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
@@ -59,6 +61,35 @@ class BeszelMonitoringPage extends Page
             } catch (\Throwable) {
                 $this->isConfigured = false;
             }
+        }
+    }
+
+    public function syncUsers(): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $svc = IntegratedService::forService('beszel');
+        if (! $svc) {
+            return;
+        }
+        $cfg = is_array($svc->config_json) ? $svc->config_json : [];
+        $res = app(BeszelUserSyncService::class)->sync(
+            $svc,
+            (bool) ($cfg['disable_registration'] ?? true),
+            (bool) ($cfg['prune_non_rivo_users'] ?? true),
+        );
+
+        if ($res['ok']) {
+            Notification::make()
+                ->title('Beszel-Nutzer mit RivoCP synchronisiert')
+                ->body("Neu: {$res['created']} • Aktiv: {$res['kept']} • Entfernt: {$res['removed']} • Registrierung gesperrt: " . ($res['registration_locked'] ? 'Ja' : 'Nein'))
+                ->success()
+                ->send();
+        } else {
+            Notification::make()
+                ->title('Beszel-Sync fehlgeschlagen')
+                ->body((string) $res['error'])
+                ->danger()
+                ->send();
         }
     }
 }

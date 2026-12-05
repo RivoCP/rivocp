@@ -29,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Filament 5 Table Closure Parameter Injection (`PhpMyAdminInstanceResource` & `FileManagerInstanceResource`):** Fixed `IconColumn::getStateUsing` / `TextColumn::url` closures to use Filament's required `$record` parameter name (with null-safe `$record?->...`), verified via live UI smoke tests across all 10 Panel/Module/OpenAPI routes (`200 OK`).
 
 ### Added
+- **Beszel Registration Lock-Down & RivoCP-Only User Sync (`BeszelUserSyncService`, `IntegratedServicesPage`, `BeszelMonitoringPage`, `BeszelUserSyncTest`):**
+  - Disables public Beszel/PocketBase user registration (`createRule: null`) and synchronizes only active RivoCP administrators (`sys_user.typ = 'admin'`) into Beszel while pruning external accounts, with 1-click UI sync buttons and toggles under **System → SnappyMail & Beszel SSO** and **Monitor → Beszel Monitoring**.
 - **Docker & Compose Stack Management with Traefik v3 / NGINX Routing & GitHub Auto-Deploy (`0016_docker_stacks.sql`, `DockerStack`, `DockerStackResource`, `GitHubWebhookController`):**
   - Added Admin-only **Sites → Docker & Compose** Filament 5 resource with `compose.yaml` editor, encrypted `.env` & webhook secrets, CPU/RAM limits, Traefik v3 / NGINX / internal proxy mode selector, 1-click Start/Stop actions, and HMAC-SHA256 verified GitHub Auto-Deploy webhook (`POST /api/v1/webhooks/github/docker/{stackName}`), covered by `DockerStacksTest`.
 - **Native Node.js Apps Module (`0015_node_apps.sql`, `NodeApp`, `NodeAppResource`, `NodeAppsTest`):**

@@ -1,12 +1,17 @@
 <x-filament-panels::page>
     @if ($isConfigured && $ssoUrl)
-        <div class="mb-4 flex items-center justify-between gap-4">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
             <p class="text-sm text-gray-500 dark:text-gray-400">
-                Verbunden mit Beszel Monitoring Hub über signiertes Admin-SSO.
+                Verbunden mit Beszel Monitoring Hub • Öffentliche Registrierung deaktiviert (nur RivoCP-Admins).
             </p>
-            <x-filament::button tag="a" :href="$ssoUrl" target="_blank" rel="noopener noreferrer" icon="heroicon-o-arrow-top-right-on-square">
-                In neuem Tab öffnen (SSO)
-            </x-filament::button>
+            <div class="flex items-center gap-2">
+                <x-filament::button type="button" color="gray" wire:click="syncUsers" icon="heroicon-o-arrow-path">
+                    RivoCP-Nutzer synchronisieren
+                </x-filament::button>
+                <x-filament::button tag="a" :href="$ssoUrl" target="_blank" rel="noopener noreferrer" icon="heroicon-o-arrow-top-right-on-square">
+                    In neuem Tab öffnen (SSO)
+                </x-filament::button>
+            </div>
         </div>
 
         @if ($embedEnabled)

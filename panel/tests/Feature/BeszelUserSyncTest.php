@@ -1,0 +1,87 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\IntegratedService;
+use App\Models\RivoUser;
+use App\Services\BeszelUserSyncService;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class BeszelUserSyncTest extends TestCase
+{
+    public function test_beszel_user_sync_locks_registration_syncs_rivo_admins_and_prunes_external_users(): void
+    {
+        $admin = RivoUser::query()->forceCreate([
+            'username' => 'admin',
+            'passwort' => 'secret',
+            'typ' => 'admin',
+            'active' => 1,
+            'default_group' => 1,
+            'groups' => '1',
+        ]);
+
+        // Non-admin user must NOT be synced into Beszel
+        RivoUser::query()->forceCreate([
+            'username' => 'client1',
+            'passwort' => 'secret',
+            'typ' => 'user',
+            'active' => 1,
+            'default_group' => 2,
+            'groups' => '2',
+        ]);
+
+        $svc = new IntegratedService([
+            'server_id' => 1,
+            'service_key' => 'beszel',
+            'base_url' => 'http://127.0.0.1:8090',
+            'enabled' => 'y',
+            'embed_in_panel' => 'y',
+            'config_json' => [
+                'superuser_email' => 'rivocp-sync@panel.local',
+                'superuser_password_encrypted' => Crypt::encryptString('SuperSecret123!'),
+                'disable_registration' => true,
+                'prune_non_rivo_users' => true,
+            ],
+        ]);
+        $svc->setPlainSecret(bin2hex(random_bytes(32)));
+        $svc->save();
+
+        Http::fake([
+            'http://127.0.0.1:8090/api/collections/_superusers/auth-with-password' => Http::response([
+                'token' => 'pb-super-token',
+            ], 200),
+            'http://127.0.0.1:8090/api/collections/users' => Http::response([
+                'id' => 'users',
+                'createRule' => null,
+            ], 200),
+            'http://127.0.0.1:8090/api/collections/users/records*' => Http::sequence()
+                ->push([
+                    'items' => [
+                        ['id' => 'ext_99', 'email' => 'stranger@outside.test'],
+                    ],
+                ], 200)
+                ->push(['id' => 'new_1', 'email' => 'admin@localhost'], 200)
+                ->push('', 204),
+        ]);
+
+        $result = app(BeszelUserSyncService::class)->sync($svc, true, true);
+
+        $this->assertTrue($result['ok']);
+        $this->assertTrue($result['registration_locked']);
+        $this->assertSame(1, $result['created']);
+        $this->assertSame(0, $result['kept']);
+        $this->assertSame(1, $result['removed']);
+
+        Http::assertSent(fn ($req) => $req->method() === 'PATCH'
+            && str_ends_with($req->url(), '/api/collections/users')
+            && array_key_exists('createRule', $req->data())
+            && $req->data()['createRule'] === null);
+
+        Http::assertSent(fn ($req) => $req->method() === 'DELETE'
+            && str_ends_with($req->url(), '/api/collections/users/records/ext_99'));
+
+        $admin->delete();
+    }
+}
