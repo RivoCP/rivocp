@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Filament 5 Table Closure Parameter Injection (`PhpMyAdminInstanceResource` & `FileManagerInstanceResource`):** Fixed `IconColumn::getStateUsing` / `TextColumn::url` closures to use Filament's required `$record` parameter name (with null-safe `$record?->...`), verified via live UI smoke tests across all 10 Panel/Module/OpenAPI routes (`200 OK`).
 
 ### Added
+- **Cloudflare & Local DNS Health-Check + 1-Click Auto-Fix (`DnsHealthCheckerService`, `DnsZonesTable`, `DnsHealthCheckTest`):**
+  - Audits local `dns_rr` records and live Cloudflare v4 API zones for invalid IPv4/IPv6 addresses, apex CNAME collisions, duplicate `v=spf1` records, invalid TTLs, missing `_dmarc` & `CAA` records, and Cloudflare Orange-Cloud proxy (`proxied=true`) on mail/FTP hosts (`mail.*`, `mx.*`, `smtp.*`, `imap.*`, `ftp.*`, `mta-sts.*`).
+  - Added 1-click **`DNS Check`** and **`Auto-Fix`** actions directly on every zone in `DnsZonesTable` (automatically patches Cloudflare `proxied: false`, deduplicates SPF, clamps TTLs, adds DMARC/CAA, and syncs Cloudflare), covered by `DnsHealthCheckTest`.
 - **1-Click System Updates & SHA-256 Signed Micro-Patches / Hotfixes (`0014_system_updates_and_patches.sql`, `UpdateCatalogService`, `SystemUpdatesPage`):**
   - Added Admin-only **System → System-Updates & Hotfixes** page with `stable`/`dev` (`0.x.x`) channel selection, 1-click Full-Update, live `RivoCP/registry/patches.json` hotfix sync, strict HTTPS + SHA-256 validation, and 1-click hotfix rollback, covered by `SystemUpdatesAndPatchesTest`.
 - **Open-Source Security Audit Suite (`0013_security_audits.sql`, `SecurityAudit`, `SecurityAuditPage`, `/api/v1/agent/security-audits/{id}`):**
