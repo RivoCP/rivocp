@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Filament 5 Table Closure Parameter Injection (`PhpMyAdminInstanceResource` & `FileManagerInstanceResource`):** Fixed `IconColumn::getStateUsing` / `TextColumn::url` closures to use Filament's required `$record` parameter name (with null-safe `$record?->...`), verified via live UI smoke tests across all 10 Panel/Module/OpenAPI routes (`200 OK`).
 
 ### Added
+- **SnappyMail Webmail & Beszel Monitoring Native Panel Integration with HMAC-SHA256 SSO (`0012_snappymail_beszel_sso.sql`):**
+  - Added `IntegratedService` model (encrypted SSO secrets at rest, hidden from serialization) and `IntegratedServiceSso` service issuing short-lived, single-use HMAC-SHA256 SSO launch URLs for SnappyMail (per mailbox) and Beszel Monitoring Hub (strictly Admin-only).
+  - Added Admin-only **System → SnappyMail & Beszel SSO** (`IntegratedServicesPage`), Admin-only **Monitor → Beszel Monitoring** (`BeszelMonitoringPage` with live iframe embed + 1-click SSO launch), and 1-click **`Webmail (SSO)`** button on every mailbox row in `MailUsersTable`, covered by `IntegratedServicesSsoTest`.
 - **1-Click Zero-Config MTA-STS & TLS-RPT Support (RFC 8461 & RFC 8460):**
   - Added `AutoMailDnsProvisioner::enableMtaSts()` and `MailSecurityDnsGenerator::mtaStsRecords()` (including mandatory `mta-sts.<domain>` CNAME, `_mta-sts.<domain>` TXT with auto-rotated policy ID, and `_smtp._tls.<domain>` TLS-RPT TXT) with automatic local DNS upsert and Cloudflare sync.
   - Added a live **MTA-STS** status badge and **1-Click `MTA-STS`** modal action directly in `MailDomainsTable` (defaults to `testing` + `postmaster@<domain>`, zero manual DNS/MX entry required), covered by `MtaStsTest`.
