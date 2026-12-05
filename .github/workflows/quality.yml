@@ -103,6 +103,17 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup PHP 8.5 (for Filament theme vendor CSS)
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: mbstring, intl, fileinfo, zip
+          coverage: none
+
+      - name: Install Composer dependencies (no-dev)
+        working-directory: panel
+        run: composer install --no-dev --no-interaction --prefer-dist
+
       - name: Setup Node.js 24
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

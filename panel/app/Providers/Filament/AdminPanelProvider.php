@@ -7,8 +7,10 @@ use App\Filament\Pages\UserProfile;
 use App\Filament\Resources\SysDatalogs\SysDatalogResource;
 use App\Filament\Resources\SysLogs\SysLogResource;
 use App\Filament\Widgets\RivoStatsOverview;
+use App\Http\Middleware\ApplyUserTheme;
 use App\Http\Middleware\SetUserLocale;
 use App\Services\ModuleRegistry;
+use App\Support\PanelTheme;
 use App\Support\RivoLang;
 use Awcodes\QuickCreate\QuickCreatePlugin;
 use Filament\Actions\Action;
@@ -21,11 +23,9 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Schemas\Components\Section;
-use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
-use Openplain\FilamentShadcnTheme\Color as ShadcnColor;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -79,13 +79,15 @@ class AdminPanelProvider extends PanelProvider
                 fn () => view('filament.components.panel-polish'),
             )
             ->login(Login::class)
-            ->colors([
-                'primary' => ShadcnColor::Default,
-                'gray' => Color::Zinc,
-            ])
+            ->colors(PanelTheme::themes()[PanelTheme::DEFAULT_THEME]['colors'])
+            ->font(PanelTheme::themes()[PanelTheme::DEFAULT_THEME]['font'])
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
                 fn () => view('filament.components.impersonation-banner'),
+            )
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                fn () => view('filament.components.theme-switcher'),
             )
             ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,
@@ -130,6 +132,7 @@ class AdminPanelProvider extends PanelProvider
                 PreventRequestForgery::class,
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
+                ApplyUserTheme::class,
                 DispatchServingFilamentEvent::class,
                 SetUserLocale::class,
             ])

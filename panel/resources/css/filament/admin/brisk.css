@@ -1,0 +1,5 @@
+@import '../../../../vendor/filafly/brisk/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../modules/**/*';
+@source '../../../../resources/views/filament/**/*';

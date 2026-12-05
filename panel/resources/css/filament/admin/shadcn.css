@@ -1,0 +1,35 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../modules/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
+.fi-simple-main {
+    border-radius: 0.625rem !important;
+    box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.04) !important;
+}
+
+.fi-sidebar {
+    border-inline-end: 1px solid rgb(228 228 231 / 0.85);
+    background-color: rgb(250 250 250);
+}
+
+.dark .fi-sidebar {
+    border-inline-end: 1px solid rgb(39 39 42 / 0.9);
+    background-color: rgb(9 9 11);
+}
+
+.fi-topbar > nav {
+    backdrop-filter: blur(10px);
+    background-color: rgb(255 255 255 / 0.82);
+    border-bottom: 1px solid rgb(228 228 231 / 0.85);
+    box-shadow: none !important;
+}
+
+.dark .fi-topbar > nav {
+    background-color: rgb(9 9 11 / 0.82);
+    border-bottom: 1px solid rgb(39 39 42 / 0.9);
+}
