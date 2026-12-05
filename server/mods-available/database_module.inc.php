@@ -37,7 +37,9 @@ class database_module {
 		'database_delete',
 		'database_user_insert',
 		'database_user_update',
-		'database_user_delete'
+		'database_user_delete',
+		'rivo_database_engine_ops_insert',
+		'rivo_database_engine_ops_update'
 	);
 
 	//* This function is called during ispconfig installation to determine
@@ -79,6 +81,7 @@ class database_module {
 
 		$app->modules->registerTableHook('web_database', 'database_module', 'process');
 		$app->modules->registerTableHook('web_database_user', 'database_module', 'process');
+		$app->modules->registerTableHook('rivo_database_engine_ops', 'database_module', 'process');
 
 		// Register service
 		//$app->services->registerService('httpd','web_module','restartHttpd');
@@ -104,6 +107,11 @@ class database_module {
 			if($action == 'i') $app->plugins->raiseEvent('database_user_insert', $data);
 			if($action == 'u') $app->plugins->raiseEvent('database_user_update', $data);
 			if($action == 'd') $app->plugins->raiseEvent('database_user_delete', $data);
+			break;
+
+		case 'rivo_database_engine_ops':
+			if($action == 'i') $app->plugins->raiseEvent('rivo_database_engine_ops_insert', $data);
+			if($action == 'u') $app->plugins->raiseEvent('rivo_database_engine_ops_update', $data);
 			break;
 
 		} // end switch

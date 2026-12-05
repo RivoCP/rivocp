@@ -38,11 +38,12 @@ class ListDatabaseInstances extends ListRecords
                 ->icon(Heroicon::OutlinedArrowPathRoundedSquare)
                 ->color('warning')
                 ->visible(fn (): bool => (bool) auth()->user()?->isAdmin())
-                ->modalHeading(RivoLang::label('MariaDB Version Switcher (LTS & Standard)', 'MariaDB Version Switcher (LTS & Standard)'))
+                ->modalHeading(RivoLang::label('MariaDB Version wechseln (LTS & Standard)', 'Switch MariaDB Version (LTS & Standard)'))
                 ->modalDescription(RivoLang::label(
-                    'Wähle eine offiziell unterstützte MariaDB-Version (LTS für Produktion empfohlen, oder Standard/Rolling). Der Wechsel wird über das offizielle MariaDB-APT-Repository eingeplant.',
-                    'Choose an officially supported MariaDB release (LTS recommended for production, or Standard/Rolling). The switch is queued via the official MariaDB APT repository.'
+                    'Wähle eine offiziell unterstützte MariaDB-Version. RivoCP führt das Upgrade nach Bestätigung automatisch im Hintergrund über das offizielle MariaDB-APT-Repository aus.',
+                    'Choose an officially supported MariaDB release. RivoCP automatically runs the upgrade in the background via the official MariaDB APT repository.'
                 ))
+                ->modalSubmitActionLabel(RivoLang::label('Jetzt automatisch wechseln', 'Switch Automatically Now'))
                 ->form([
                     Select::make('server_id')
                         ->label(RivoLang::label('Datenbank-Server', 'Database Server'))
@@ -60,20 +61,17 @@ class ListDatabaseInstances extends ListRecords
                             ];
                         })
                         ->default('11.8')
-                        ->live()
                         ->required(),
-                    Placeholder::make('command_preview')
-                        ->label(RivoLang::label('Offizieller APT-Upgrade-Befehl (Vorschau)', 'Official APT Upgrade Command (Preview)'))
-                        ->content(function (Get $get): HtmlString {
-                            $ver = (string) ($get('version') ?: '11.8');
-                            $cmd = e(DatabaseEngineProvisioner::mariaDbSwitchCommand($ver));
-
-                            return new HtmlString(
-                                '<div class="rounded-lg bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-white/10 p-3 font-mono text-xs break-all text-gray-700 dark:text-gray-200">'
-                                . $cmd
-                                . '</div>'
-                            );
-                        }),
+                    Placeholder::make('auto_info')
+                        ->label(RivoLang::label('Automatische Ausführung', 'Automatic Execution'))
+                        ->content(fn (): HtmlString => new HtmlString(
+                            '<p class="text-xs text-gray-600 dark:text-gray-300">'
+                            . e(RivoLang::label(
+                                'Kein manueller Terminal-Befehl nötig: Der RivoCP-Daemon richtet das offizielle MariaDB-Repository ein, aktualisiert die Pakete, startet MariaDB neu und führt mariadb-upgrade aus. Protokoll: /var/log/rivocp/db-engine-ops.log.',
+                                'No manual terminal command required: the RivoCP daemon configures the official MariaDB repository, installs the target version, restarts MariaDB, and runs mariadb-upgrade. Log: /var/log/rivocp/db-engine-ops.log.'
+                            ))
+                            . '</p>'
+                        )),
                 ])
                 ->action(function (array $data): void {
                     abort_unless((bool) auth()->user()?->isAdmin(), 403);
@@ -111,34 +109,40 @@ class ListDatabaseInstances extends ListRecords
                 ->visible(fn (): bool => (bool) auth()->user()?->isAdmin() && count(DatabaseEngineProvisioner::missingEngineOptions()) > 0)
                 ->modalHeading(RivoLang::label('Weitere Datenbank-Engine installieren', 'Install Additional Database Engine'))
                 ->modalDescription(RivoLang::label(
-                    'Installiere zusätzliche Engines (PostgreSQL, Valkey, Redis, Dragonfly, KeyDB, MongoDB) direkt per APT auf deinem Datenbank-Server.',
-                    'Install additional engines (PostgreSQL, Valkey, Redis, Dragonfly, KeyDB, MongoDB) via official APT repositories.'
+                    'RivoCP installiert die gewählte Engine nach Bestätigung vollautomatisch über APT und startet den Dienst.',
+                    'RivoCP automatically installs the chosen engine via APT and enables its service upon confirmation.'
                 ))
+                ->modalSubmitActionLabel(RivoLang::label('Jetzt automatisch installieren', 'Install Automatically Now'))
                 ->form([
+                    Placeholder::make('already_installed')
+                        ->label(RivoLang::label('Bereits auf diesem Server installiert', 'Already installed on this server'))
+                        ->content(function (): HtmlString {
+                            $installed = DatabaseEngineProvisioner::installedEngineOptions();
+                            $badges = collect($installed)
+                                ->map(fn (string $label): string => '<span class="inline-flex items-center rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">' . e($label) . '</span>')
+                                ->implode(' ');
+
+                            return new HtmlString('<div class="flex flex-wrap gap-2">' . $badges . '</div>');
+                        }),
                     Select::make('server_id')
                         ->label(RivoLang::label('Datenbank-Server', 'Database Server'))
                         ->options(fn (): array => app(ModuleRegistry::class)->serverOptionsForModule('database'))
                         ->default(1)
                         ->required(),
                     Select::make('engine')
-                        ->label(RivoLang::label('Noch nicht installierte Engine', 'Not-yet-installed Engine'))
+                        ->label(RivoLang::label('Zusätzliche Engine installieren', 'Install Additional Engine'))
                         ->options(fn (): array => DatabaseEngineProvisioner::missingEngineOptions())
-                        ->live()
                         ->required(),
-                    Placeholder::make('install_preview')
-                        ->label(RivoLang::label('APT-Installationsbefehl', 'APT Install Command'))
-                        ->content(function (Get $get): HtmlString {
-                            $eng = (string) ($get('engine') ?: '');
-                            if ($eng === '') {
-                                return new HtmlString('<span class="text-xs text-gray-500">—</span>');
-                            }
-
-                            return new HtmlString(
-                                '<div class="rounded-lg bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-white/10 p-3 font-mono text-xs break-all text-gray-700 dark:text-gray-200">'
-                                . e(DatabaseEngineProvisioner::installCommand($eng))
-                                . '</div>'
-                            );
-                        }),
+                    Placeholder::make('install_auto_info')
+                        ->label(RivoLang::label('Automatische Ausführung', 'Automatic Execution'))
+                        ->content(fn (): HtmlString => new HtmlString(
+                            '<p class="text-xs text-gray-600 dark:text-gray-300">'
+                            . e(RivoLang::label(
+                                'Wird automatisch vom RivoCP-Daemon per APT installiert & aktiviert (Fortschritt unter Monitoring → Job-Warteschlange & /var/log/rivocp/db-engine-ops.log). Nach Abschluss erscheint die Engine sofort im Datenbank-Dropdown.',
+                                'Automatically installed & enabled via APT by the RivoCP daemon (progress under Monitoring → Job Queue & /var/log/rivocp/db-engine-ops.log). Once installed, the engine immediately appears in the database dropdown.'
+                            ))
+                            . '</p>'
+                        )),
                 ])
                 ->action(function (array $data): void {
                     abort_unless((bool) auth()->user()?->isAdmin(), 403);
