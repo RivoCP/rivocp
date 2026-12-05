@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use RivoCP\Database\Services\DatabaseAdminAppCatalog;
 use RivoCP\Database\Services\DatabaseEngineProvisioner;
 use Tests\TestCase;
 
@@ -62,5 +63,33 @@ class MariaDbSwitcherAndEngineDetectionTest extends TestCase
         // Dragonfly official APT command
         $dfCmd = DatabaseEngineProvisioner::installCommand('dragonfly');
         $this->assertStringContainsString('packages.dragonflydb.io/dragonfly.sources', $dfCmd);
+    }
+
+    public function test_database_admin_app_catalog_detects_installed_open_source_web_uis(): void
+    {
+        $this->assertSame(['adminer', 'redis-commander', 'mongo-express', 'pgadmin4'], DatabaseAdminAppCatalog::keys());
+
+        $tmpRoot = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'rivocp-db-apps-' . uniqid('', true);
+        @mkdir($tmpRoot . '/usr/local/rivocp/apps/adminer', 0755, true);
+        file_put_contents($tmpRoot . '/usr/local/rivocp/apps/adminer/index.php', '<?php');
+
+        try {
+            $this->assertTrue(DatabaseAdminAppCatalog::isInstalled('adminer', $tmpRoot));
+            $this->assertFalse(DatabaseAdminAppCatalog::isInstalled('redis-commander', $tmpRoot));
+            $this->assertFalse(DatabaseAdminAppCatalog::isInstalled('mongo-express', $tmpRoot));
+            $this->assertFalse(DatabaseAdminAppCatalog::isInstalled('pgadmin4', $tmpRoot));
+
+            $installed = DatabaseAdminAppCatalog::installedApps($tmpRoot);
+            $this->assertCount(1, $installed);
+            $this->assertSame('adminer', $installed[0]['id']);
+        } finally {
+            @unlink($tmpRoot . '/usr/local/rivocp/apps/adminer/index.php');
+            @rmdir($tmpRoot . '/usr/local/rivocp/apps/adminer');
+            @rmdir($tmpRoot . '/usr/local/rivocp/apps');
+            @rmdir($tmpRoot . '/usr/local/rivocp');
+            @rmdir($tmpRoot . '/usr/local');
+            @rmdir($tmpRoot . '/usr');
+            @rmdir($tmpRoot);
+        }
     }
 }

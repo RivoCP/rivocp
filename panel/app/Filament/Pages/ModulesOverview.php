@@ -9,6 +9,7 @@ use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use RivoCP\Database\Services\DatabaseAdminAppCatalog;
 use RivoCP\Database\Services\DatabaseEngineProvisioner;
 
 class ModulesOverview extends Page
@@ -159,6 +160,38 @@ class ModulesOverview extends Page
             ->send();
     }
 
+    public function installDatabaseAdminApp(string $appId): void
+    {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
+
+        $catalog = DatabaseAdminAppCatalog::catalog();
+        if (! isset($catalog[$appId])) {
+            return;
+        }
+
+        app(DatalogService::class)->record(
+            dbtable: 'rivo_database_engine_ops',
+            dbidx: "app:{$appId}:1",
+            action: 'i',
+            serverId: 1,
+            newData: [
+                'operation' => 'install_database_admin_app',
+                'app_id' => $appId,
+                'requested_by' => auth()->user()?->username ?? 'admin',
+            ],
+        );
+
+        $name = $catalog[$appId]['name'];
+        Notification::make()
+            ->title(RivoLang::label("Installation von {$name} gestartet", "{$name} installation queued"))
+            ->body(RivoLang::label(
+                "Der RivoCP-Daemon installiert {$name} automatisch. Nach Abschluss erscheint der Schnellzugriff direkt unter Datenbanken.",
+                "The RivoCP daemon is installing {$name} automatically. Once complete, its shortcut appears directly under Databases."
+            ))
+            ->success()
+            ->send();
+    }
+
     protected function getViewData(): array
     {
         $all = app(ExtensionCatalogService::class)->listAll(1);
@@ -187,6 +220,7 @@ class ModulesOverview extends Page
             'categories' => $categories,
             'selectedCategory' => $this->selectedCategory,
             'dbEngines' => $dbEngines,
+            'dbAdminApps' => DatabaseAdminAppCatalog::listAll(),
             'mariaDbVersion' => DatabaseEngineProvisioner::detectInstalledMariaDbVersion(),
             'mariaDbVersions' => DatabaseEngineProvisioner::mariaDbVersions(),
         ];

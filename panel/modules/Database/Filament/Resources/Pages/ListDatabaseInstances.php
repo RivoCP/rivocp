@@ -11,6 +11,7 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
 use RivoCP\Database\Filament\Resources\DatabaseInstanceResource;
 use RivoCP\Database\Models\DatabaseInstance;
+use RivoCP\Database\Services\DatabaseAdminAppCatalog;
 use RivoCP\Database\Services\DatabaseEngineProvisioner;
 
 class ListDatabaseInstances extends ListRecords
@@ -62,7 +63,7 @@ class ListDatabaseInstances extends ListRecords
     {
         $detected = DatabaseEngineProvisioner::detectInstalledMariaDbVersion();
 
-        return [
+        $actions = [
             CreateAction::make(),
             Action::make('phpmyadmin_shortcut')
                 ->label('phpMyAdmin')
@@ -70,16 +71,29 @@ class ListDatabaseInstances extends ListRecords
                 ->color('gray')
                 ->url('/admin/php-my-admin-instances')
                 ->visible(fn (): bool => (bool) auth()->user()?->isAdmin()),
-            Action::make('engine_status_pill')
-                ->label($detected ?: 'MariaDB')
-                ->icon(Heroicon::OutlinedCheckCircle)
-                ->color('gray')
-                ->tooltip(RivoLang::label(
-                    'Version wechseln & weitere Datenbank-Engines im App Store verwalten',
-                    'Switch version & manage additional database engines in App Store'
-                ))
-                ->url('/admin/modules-overview')
-                ->visible(fn (): bool => (bool) auth()->user()?->isAdmin()),
         ];
+
+        // Dynamically add toolbar shortcuts for any installed Open-Source DB Web UIs (Adminer, Redis Commander, Mongo Express, pgAdmin 4)
+        foreach (DatabaseAdminAppCatalog::installedApps() as $app) {
+            $actions[] = Action::make('db_app_' . $app['id'])
+                ->label($app['name'])
+                ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                ->color('gray')
+                ->url($app['url'], shouldOpenInNewTab: true)
+                ->visible(fn (): bool => (bool) auth()->user()?->isAdmin());
+        }
+
+        $actions[] = Action::make('engine_status_pill')
+            ->label($detected ?: 'MariaDB')
+            ->icon(Heroicon::OutlinedCheckCircle)
+            ->color('gray')
+            ->tooltip(RivoLang::label(
+                'Version wechseln, weitere Datenbank-Engines & Web-UIs im App Store verwalten',
+                'Switch version, manage database engines & open-source web UIs in App Store'
+            ))
+            ->url('/admin/modules-overview')
+            ->visible(fn (): bool => (bool) auth()->user()?->isAdmin());
+
+        return $actions;
     }
 }

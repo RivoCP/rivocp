@@ -75,6 +75,68 @@
             </div>
         </x-filament::section>
 
+        {{-- Open-Source Database Management Web UIs --}}
+        <x-filament::section>
+            <x-slot name="heading">
+                {{ app()->getLocale() === 'de' ? 'Datenbank-Verwaltungs-Apps (Open Source)' : 'Database Management Web UIs (Open Source)' }}
+            </x-slot>
+            <x-slot name="description">
+                {{ app()->getLocale() === 'de'
+                    ? 'Installiere schlanke Open-Source-Web-Oberflächen für deine Datenbank-Engines. Installierte Apps werden automatisch als Schnellzugriff in der Datenbanken-Leiste eingebunden.'
+                    : 'Install lightweight open-source web UIs for your database engines. Installed apps automatically appear as toolbar shortcuts under Databases.' }}
+            </x-slot>
+
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                @foreach($dbAdminApps as $app)
+                    <div class="flex flex-col justify-between rounded-xl border border-gray-200 dark:border-white/10 p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h4 class="text-sm font-semibold text-gray-900 dark:text-white">{{ $app['name'] }}</h4>
+                                    <span class="rounded border border-gray-200 dark:border-white/10 px-1.5 py-0.5 text-[10px] font-medium text-gray-500 dark:text-gray-400">
+                                        {{ $app['license'] }}
+                                    </span>
+                                </div>
+                                <p class="mt-1 text-xs text-gray-600 dark:text-gray-300">
+                                    {{ app()->getLocale() === 'de' ? $app['summary_de'] : $app['summary_en'] }}
+                                </p>
+                                <p class="mt-1 text-[11px] text-gray-400">
+                                    Engines: <code>{{ implode(', ', $app['engines']) }}</code>
+                                </p>
+                            </div>
+                            <span @class([
+                                'shrink-0 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                                'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' => $app['installed'],
+                                'bg-gray-500/10 text-gray-500 dark:text-gray-400' => ! $app['installed'],
+                            ])>
+                                {{ $app['installed']
+                                    ? (app()->getLocale() === 'de' ? 'Installiert' : 'Installed')
+                                    : (app()->getLocale() === 'de' ? 'Verfügbar' : 'Available') }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            @if($app['installed'])
+                                <a href="{{ $app['url'] }}" target="_blank" rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-500">
+                                    {{ app()->getLocale() === 'de' ? 'Öffnen ↗' : 'Open ↗' }}
+                                </a>
+                            @else
+                                <button
+                                    type="button"
+                                    wire:click="installDatabaseAdminApp('{{ $app['id'] }}')"
+                                    wire:confirm="{{ app()->getLocale() === 'de' ? $app['name'] . ' jetzt automatisch installieren?' : 'Install ' . $app['name'] . ' automatically now?' }}"
+                                    class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 cursor-pointer"
+                                >
+                                    {{ app()->getLocale() === 'de' ? 'Installieren' : 'Install' }}
+                                </button>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </x-filament::section>
+
         <x-filament::section>
             <x-slot name="heading">
                 RivoCP Extension Store & OpenAPI 3.1 Control Plane
