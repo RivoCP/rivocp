@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use Filament\Facades\Filament;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Panel;
 use Filament\Support\Colors\Color;
 use Filament\Support\Facades\FilamentColor;
@@ -25,7 +26,7 @@ final class PanelTheme
                 'label' => 'Brisk',
                 'description' => 'Modern & Friendly SaaS UI (Filafly Brisk)',
                 'css' => 'resources/css/filament/admin/brisk.css',
-                'font' => 'Kumbh Sans',
+                'font' => 'Inter',
                 'colors' => [
                     'primary' => Color::Blue,
                     'gray' => Color::Slate,
@@ -112,8 +113,9 @@ final class PanelTheme
 
         $config = $themes[$key];
 
+        // 100% DSGVO-compliant: use locally self-hosted Inter font (zero external CDN requests)
         $panel
-            ->font($config['font'])
+            ->font($config['font'], provider: LocalFontProvider::class)
             ->colors($config['colors']);
 
         if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot'))) {

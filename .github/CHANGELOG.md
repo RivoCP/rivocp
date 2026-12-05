@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- **100% DSGVO / GDPR Zero-External-CDN Compliance (`LocalInitialsAvatarProvider`, `LocalFontProvider`, `@fortawesome/fontawesome-free`):**
+  - Replaced Filament's default external `ui-avatars.com` avatar provider with a 100% local inline-SVG `LocalInitialsAvatarProvider` (zero usernames/IPs leaked to third parties).
+  - Switched all panel themes to `Filament\FontProviders\LocalFontProvider` (eliminating external `fonts.bunny.net` / `fonts.googleapis.com` requests) and bundled `@fortawesome/fontawesome-free` WOFF2 webfonts & CSS locally via Vite (`public/build/assets/`).
 - **CodeQL DOM XSS & OpenSSF Scorecard Remediation (56 Code Scanning Alerts Fixed):**
   - Eliminated all 28 CodeQL JavaScript alerts (`js/xss-through-dom`, `js/html-constructed-from-input`, `js/incomplete-sanitization`) across `interface/web/js/jquery.ispconfigsearch.js`, `interface/web/themes/default/assets/javascripts/ispconfig.js`, `interface/web/themes/default/assets/javascripts/responsive.js`, and `interface/web/admin/templates/server_config_web_edit.htm` by replacing raw HTML string concatenation with safe jQuery DOM node construction (`.text()`, `.attr()`, `.val()`, `encodeURIComponent()`) and global regex escaping.
   - Pinned all GitHub Actions across `.github/workflows/*.yml` to immutable 40-character commit SHAs (with `# vX.Y.Z` version comments for Dependabot), resolving all 28 OpenSSF Scorecard `Pinned-Dependencies` alerts.
@@ -40,6 +43,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Filament 5 Table Closure Parameter Injection (`PhpMyAdminInstanceResource` & `FileManagerInstanceResource`):** Fixed `IconColumn::getStateUsing` / `TextColumn::url` closures to use Filament's required `$record` parameter name (with null-safe `$record?->...`), verified via live UI smoke tests across all 10 Panel/Module/OpenAPI routes (`200 OK`).
 
 ### Added
+- **Phase 3 & 4 — Cloudflare Zone-ID Auto-Detect, 1-Click Docker App Templates & 3-Tab App Store (`DnsZoneBindingResource`, `DockerAppTemplateCatalog`, `DockerStackResource`, `ModulesOverview`):**
+  - Added 1-click **Auto-Detect Zone ID** directly on `DnsZoneBindingResource` (`external_zone_id`), looking up the selected local DNS zone automatically via the Cloudflare API.
+  - Added 6 curated, loopback-hardened 1-click Docker Compose templates (**Keycloak**, **Uptime Kuma**, **Vaultwarden**, **n8n**, **WordPress + MariaDB 11.8**, **Nextcloud**) directly in **Docker & Apps → Erstellen**.
+  - Organized **System → App Store & Software** into 3 clean tabs: **Server-Software**, **Verwaltungs-Apps (Open Source)**, and **RivoCP Module & Registry**.
 - **Phase 2 — Unified 1-Screen Website Creation (`WebDomainForm`, `CreateWebDomain`):** Added 1-click **Enable Let's Encrypt SSL & HTTPS Redirect** (default ON) and **Automatically create MariaDB Database** toggles right alongside **Automatically create Mail Domain (2048-bit DKIM)** on the Website creation screen.
 - **Installed-Only Database Engine Detection & Server Software Manager in App Store (`DatabaseEngineProvisioner`, `DatabaseInstanceResource`, `ListDatabaseInstances`, `ModulesOverview`, `rivo_database_engine_ops_plugin.inc.php`, `MariaDbSwitcherAndEngineDetectionTest`):**
   - Dynamically detects installed local database binaries so the **Datenbanken** dropdown only shows engines actually installed on the server, while keeping the Databases toolbar clean (`Datenbank erstellen`, `phpMyAdmin` shortcut, subtle `MariaDB <version>` status pill).

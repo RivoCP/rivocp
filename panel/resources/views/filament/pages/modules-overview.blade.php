@@ -1,6 +1,24 @@
 <x-filament-panels::page>
     <div class="space-y-6">
-        {{-- Server Software: Database Engines & MariaDB Version Switcher --}}
+        {{-- Clean 3-Tab App Store Switcher --}}
+        <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 dark:border-white/10 pb-3">
+            @foreach([
+                'software' => app()->getLocale() === 'de' ? 'Server-Software (DB-Engines & MariaDB)' : 'Server Software (DB Engines & MariaDB)',
+                'apps' => app()->getLocale() === 'de' ? 'Verwaltungs-Apps (Open Source)' : 'Management Web UIs (Open Source)',
+                'modules' => app()->getLocale() === 'de' ? 'RivoCP Module & Registry' : 'RivoCP Modules & Registry',
+            ] as $tabKey => $tabLabel)
+                <button
+                    type="button"
+                    wire:click="setTab('{{ $tabKey }}')"
+                    class="rounded-lg px-4 py-2 text-xs font-semibold transition cursor-pointer {{ $activeTab === $tabKey ? 'bg-primary-600 text-white shadow-sm' : 'border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5' }}"
+                >
+                    {{ $tabLabel }}
+                </button>
+            @endforeach
+        </div>
+
+        {{-- TAB 1: Server Software (Database Engines & MariaDB Version Switcher) --}}
+        @if($activeTab === 'software')
         <x-filament::section>
             <x-slot name="heading">
                 {{ app()->getLocale() === 'de' ? 'Server-Software: Datenbank-Engines & Versionen' : 'Server Software: Database Engines & Versions' }}
@@ -74,8 +92,10 @@
                 @endforeach
             </div>
         </x-filament::section>
+        @endif
 
-        {{-- Open-Source Database Management Web UIs --}}
+        {{-- TAB 2: Open-Source Database Management Web UIs --}}
+        @if($activeTab === 'apps')
         <x-filament::section>
             <x-slot name="heading">
                 {{ app()->getLocale() === 'de' ? 'Datenbank-Verwaltungs-Apps (Open Source)' : 'Database Management Web UIs (Open Source)' }}
@@ -136,7 +156,10 @@
                 @endforeach
             </div>
         </x-filament::section>
+        @endif
 
+        {{-- TAB 3: RivoCP Modules & Extension Registry --}}
+        @if($activeTab === 'modules')
         <x-filament::section>
             <x-slot name="heading">
                 RivoCP Extension Store & OpenAPI 3.1 Control Plane
@@ -256,5 +279,6 @@
                 </x-filament::section>
             @endforeach
         </div>
+        @endif
     </div>
 </x-filament-panels::page>

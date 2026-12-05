@@ -12,6 +12,8 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -59,14 +61,51 @@ class DnsZoneBindingResource extends Resource
                 ->label('Local DNS Zone')
                 ->options(fn () => DnsZone::query()->pluck('origin', 'id'))
                 ->searchable()
+                ->live()
                 ->required(),
             Select::make('provider_id')
                 ->label('DNS Provider')
                 ->options(fn () => DnsProvider::query()->where('active', 'y')->pluck('name', 'id'))
                 ->searchable()
+                ->live()
                 ->required(),
             TextInput::make('external_zone_id')
                 ->label('External Zone ID (e.g. Cloudflare Zone ID)')
+                ->hintAction(
+                    Action::make('detect_cf_zone_id')
+                        ->label(RivoLang::label('Zone-ID automatisch ermitteln', 'Auto-Detect Zone ID'))
+                        ->icon(Heroicon::OutlinedMagnifyingGlass)
+                        ->action(function (Get $get, Set $set): void {
+                            $zone = DnsZone::query()->find((int) ($get('zone_id') ?: 0));
+                            $provider = DnsProvider::query()->find((int) ($get('provider_id') ?: 0));
+                            if (! $zone || ! $provider || $provider->driver !== 'cloudflare') {
+                                Notification::make()
+                                    ->title(RivoLang::label('Bitte zuerst lokale Zone & Cloudflare-Anbieter wählen', 'Select local zone & Cloudflare provider first'))
+                                    ->warning()
+                                    ->send();
+
+                                return;
+                            }
+
+                            $domain = rtrim(strtolower((string) $zone->origin), '.');
+                            $zones = app(CloudflareDnsDriver::class)->listZones($provider);
+                            $match = collect($zones)->first(fn (array $z): bool => strtolower((string) ($z['name'] ?? '')) === $domain);
+
+                            if (is_array($match) && ! empty($match['id'])) {
+                                $set('external_zone_id', (string) $match['id']);
+                                Notification::make()
+                                    ->title(RivoLang::label("Cloudflare Zone-ID gefunden ({$domain})", "Cloudflare Zone ID found ({$domain})"))
+                                    ->body((string) $match['id'])
+                                    ->success()
+                                    ->send();
+                            } else {
+                                Notification::make()
+                                    ->title(RivoLang::label("Zone {$domain} nicht bei Cloudflare gefunden", "Zone {$domain} not found in Cloudflare"))
+                                    ->warning()
+                                    ->send();
+                            }
+                        })
+                )
                 ->required()
                 ->maxLength(128),
             Select::make('sync_mode')

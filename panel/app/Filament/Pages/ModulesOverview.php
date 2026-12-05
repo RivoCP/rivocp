@@ -20,6 +20,8 @@ class ModulesOverview extends Page
 
     protected static ?int $navigationSort = 10;
 
+    public string $activeTab = 'software';
+
     public string $selectedCategory = 'All';
 
     public string $targetMariaDbVersion = '11.8';
@@ -42,6 +44,13 @@ class ModulesOverview extends Page
     public function getTitle(): string
     {
         return RivoLang::label('App Store, Server-Software & Module', 'App Store, Server Software & Modules');
+    }
+
+    public function setTab(string $tab): void
+    {
+        if (in_array($tab, ['software', 'apps', 'modules'], true)) {
+            $this->activeTab = $tab;
+        }
     }
 
     public function setCategory(string $category): void
@@ -216,6 +225,7 @@ class ModulesOverview extends Page
         }
 
         return [
+            'activeTab' => $this->activeTab,
             'extensions' => $filtered,
             'categories' => $categories,
             'selectedCategory' => $this->selectedCategory,

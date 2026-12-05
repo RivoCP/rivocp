@@ -10,10 +10,12 @@ use App\Filament\Widgets\RivoStatsOverview;
 use App\Http\Middleware\ApplyUserTheme;
 use App\Http\Middleware\SetUserLocale;
 use App\Services\ModuleRegistry;
+use App\Support\LocalInitialsAvatarProvider;
 use App\Support\PanelTheme;
 use App\Support\RivoLang;
 use Awcodes\QuickCreate\QuickCreatePlugin;
 use Filament\Actions\Action;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Navigation\NavigationGroup;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -85,8 +87,9 @@ class AdminPanelProvider extends PanelProvider
                 fn () => view('filament.components.panel-polish'),
             )
             ->login(Login::class)
+            ->defaultAvatarProvider(LocalInitialsAvatarProvider::class)
             ->colors(PanelTheme::themes()[PanelTheme::DEFAULT_THEME]['colors'])
-            ->font(PanelTheme::themes()[PanelTheme::DEFAULT_THEME]['font'])
+            ->font(PanelTheme::themes()[PanelTheme::DEFAULT_THEME]['font'], provider: LocalFontProvider::class)
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
                 fn () => view('filament.components.impersonation-banner'),

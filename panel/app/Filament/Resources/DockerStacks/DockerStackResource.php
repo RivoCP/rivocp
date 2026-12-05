@@ -7,6 +7,7 @@ use App\Filament\Resources\DockerStacks\Pages\EditDockerStack;
 use App\Filament\Resources\DockerStacks\Pages\ListDockerStacks;
 use App\Models\DockerStack;
 use App\Services\ModuleRegistry;
+use App\Support\DockerAppTemplateCatalog;
 use App\Support\RivoLang;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -17,6 +18,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -61,6 +63,28 @@ class DockerStackResource extends Resource
         return $schema->components([
             Section::make('Stack & Routing')
                 ->schema([
+                    Select::make('app_template')
+                        ->label(RivoLang::label('1-Klick App-Vorlage (optional)', '1-Click App Template (optional)'))
+                        ->placeholder(RivoLang::label('Benutzerdefiniertes compose.yaml', 'Custom compose.yaml'))
+                        ->options(DockerAppTemplateCatalog::options())
+                        ->live()
+                        ->dehydrated(false)
+                        ->visibleOn('create')
+                        ->afterStateUpdated(function (?string $state, Set $set): void {
+                            if ($state === null || $state === '') {
+                                return;
+                            }
+                            $tpl = DockerAppTemplateCatalog::templates()[$state] ?? null;
+                            if (! is_array($tpl)) {
+                                return;
+                            }
+                            $set('stack_name', $tpl['stack_name']);
+                            $set('internal_port', $tpl['port']);
+                            $set('memory_limit', $tpl['memory']);
+                            $set('compose_yaml', $tpl['compose']);
+                            $set('env_vars_plain', $tpl['env']);
+                        })
+                        ->columnSpanFull(),
                     Select::make('server_id')
                         ->label('Docker Node')
                         ->options(fn () => app(ModuleRegistry::class)->serverOptionsForModule('web'))
