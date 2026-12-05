@@ -148,8 +148,8 @@ class DnsProviderResource extends Resource
                             $manageLabel = e(RivoLang::label('Cloudflare Token-Übersicht', 'Cloudflare Token Overview'));
                             $showUrlLabel = e(RivoLang::label('Generierte URL anzeigen', 'Show generated URL'));
                             $hint = e(RivoLang::label(
-                                '1. Button klicken → 2. Bei Cloudflare auf „Continue to summary“ & „Create Token“ klicken → 3. Token oben im Feld „API Token“ einfügen und speichern.',
-                                '1. Click button → 2. Click "Continue to summary" & "Create Token" in Cloudflare → 3. Paste token into the "API Token" field above and save.'
+                                '1. Button klicken → 2. Bei Cloudflare sind alle gewählten Rechte bereits unter „Richtlinien“ eingetragen — direkt unten rechts auf „Weiter zur Zusammenfassung“ & „Token erstellen“ klicken → 3. Token oben im Feld „API Token“ einfügen und speichern.',
+                                '1. Click button → 2. All selected permissions are already pre-filled under "Policies" in Cloudflare — click "Continue to summary" & "Create Token" → 3. Paste token into the "API Token" field above and save.'
                             ));
                             $arrowSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:14px;height:14px;flex-shrink:0;"><path fill-rule="evenodd" d="M5.22 14.78a.75.75 0 0 0 1.06 0l7.22-7.22v5.69a.75.75 0 0 0 1.5 0v-7.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0 0 1.5h5.69l-7.22 7.22a.75.75 0 0 0 0 1.06Z" clip-rule="evenodd" /></svg>';
 
