@@ -28,8 +28,8 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-require "/usr/local/ispconfig/server/lib/config.inc.php";
-require "/usr/local/ispconfig/server/lib/app.inc.php";
+require "/usr/local/rivocp/server/lib/config.inc.php";
+require "/usr/local/rivocp/server/lib/app.inc.php";
 
 set_time_limit(0);
 ini_set('error_reporting', E_ALL & ~E_NOTICE);
@@ -45,7 +45,7 @@ $app->uses('ini_parser,file,services,getconf,system');
 $security_config = $app->getconf->get_security_config('systemcheck');
 
 $alert = '';
-$data_dir = '/usr/local/ispconfig/security/data';
+$data_dir = '/usr/local/rivocp/security/data';
 
 
 // Check if a new ispconfig user has been added (only where the local database is the master database)

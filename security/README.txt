@@ -2,7 +2,7 @@
 Description for security_settings.ini values.
 
 An update keeps the values of security_settings.ini. When the file
-/usr/local/ispconfig/server/conf-custom/install/security_settings.ini.master exists,
+/usr/local/rivocp/server/conf-custom/install/security_settings.ini.master exists,
 the update writes that file instead and does not keep the old values.
 
 The option "superadmin" means that a setting is only available to the admin user with userid 1 in the interface.
@@ -77,15 +77,15 @@ Description: Disables the password reset function.
 
 Setting:     ids_log_level
 Options:     1 (number, default = 1)
-Description: IDS score that triggers the log in /usr/local/ispconfig/interface/temp/ids.log
+Description: IDS score that triggers the log in /usr/local/rivocp/interface/temp/ids.log
              This log can be used to feed the whitelist.
 
 			 Example:
 
-			 cat /usr/local/ispconfig/interface/temp/ids.log >> /usr/local/ispconfig/security/ids.whitelist
-			 rm -f /usr/local/ispconfig/interface/temp/ids.log
+			 cat /usr/local/rivocp/interface/temp/ids.log >> /usr/local/rivocp/security/ids.whitelist
+			 rm -f /usr/local/rivocp/interface/temp/ids.log
 
-			 If you want to use a custom whitelist, then store it as /usr/local/ispconfig/security/ids.whitelist.custom
+			 If you want to use a custom whitelist, then store it as /usr/local/rivocp/security/ids.whitelist.custom
 
 Setting:     ids_warn_level
 Options:     5 (number, default = 5)
@@ -107,8 +107,8 @@ Description: warn = write errot message to log only. Block = block user action a
 Setting:     apache_directives_scan_enabled
 Options:     yes/no
 Description: Scan apache directives field for potentially malicious directives. This function uses the regex
-             list from /usr/local/ispconfig/security/apache_directives.blacklist file.
-			 If you want to use a custom blacklist, then store it as /usr/local/ispconfig/security/apache_directives.blacklist.custom
+             list from /usr/local/rivocp/security/apache_directives.blacklist file.
+			 If you want to use a custom blacklist, then store it as /usr/local/rivocp/security/apache_directives.blacklist.custom
 
 Setting:     security_admin_email
 Options:     email address
