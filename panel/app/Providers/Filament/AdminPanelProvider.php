@@ -25,6 +25,7 @@ use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 use Filament\View\PanelsRenderHook;
+use Openplain\FilamentShadcnTheme\Color as ShadcnColor;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -56,7 +57,8 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(fn () => view('filament.components.brand-logo'))
             ->brandLogoHeight('2rem')
             ->maxContentWidth(Width::Full)
-            ->topNavigation()
+            ->sidebarCollapsibleOnDesktop()
+            ->sidebarWidth('16.5rem')
             ->navigationGroups([
                 NavigationGroup::make()->label(fn () => RivoLang::group('clients')),
                 NavigationGroup::make()->label(fn () => RivoLang::group('sites')),
@@ -78,7 +80,8 @@ class AdminPanelProvider extends PanelProvider
             )
             ->login(Login::class)
             ->colors([
-                'primary' => Color::Sky,
+                'primary' => ShadcnColor::Default,
+                'gray' => Color::Zinc,
             ])
             ->renderHook(
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,

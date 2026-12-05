@@ -13,6 +13,7 @@
         "laravel/framework": "^13.17",
         "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.0",
+        "openplain/filament-shadcn-theme": "^1.1",
         "pragmarx/google2fa": "^9.1",
         "pxlrbt/filament-environment-indicator": "3.6.1",
         "pxlrbt/filament-spotlight": "2.1.1",
