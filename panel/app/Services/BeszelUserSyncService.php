@@ -78,7 +78,7 @@ class BeszelUserSyncService
 
             // 3. Synchronize active RivoCP admins
             $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'rivocp.local';
-            $secret = $service->getPlainSecret() ?: (string) config('app.key');
+            $secret = $service->getDecryptedSecret() ?: (string) config('app.key');
             $rivoAdmins = RivoUser::query()
                 ->where('typ', 'admin')
                 ->where('active', 1)
