@@ -34,6 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Filament 5 Table Closure Parameter Injection (`PhpMyAdminInstanceResource` & `FileManagerInstanceResource`):** Fixed `IconColumn::getStateUsing` / `TextColumn::url` closures to use Filament's required `$record` parameter name (with null-safe `$record?->...`), verified via live UI smoke tests across all 10 Panel/Module/OpenAPI routes (`200 OK`).
 
 ### Added
+- **Auto-Create Mail Domain on Website Creation & Cloudflare API Token Permission Generator (`WebDomainForm`, `CreateWebDomain`, `CloudflareTokenLinkGenerator`, `DnsProviderResource`, `WebDomainMailAndCloudflareTokenTest`):**
+  - Added an opt-in **Automatically create Mail Domain** toggle (plus Mail Server selector) directly on the Website creation form that provisions a matching DKIM-enabled `MailDomain` automatically (safely skipping duplicates).
+  - Added an interactive **Cloudflare API Token Permission Generator** inside **DNS → DNS Providers** with selectable RivoCP permission presets (`Zone:Read`, `DNS:Edit`, `Zone Settings:Read`, `SSL:Edit`, `Firewall Services:Edit`, `Account Settings:Read`), token name & zone scope options, and a 1-click pre-filled direct deep link to `https://dash.cloudflare.com/profile/api-tokens`.
 - **Beszel Registration Lock-Down & RivoCP-Only User Sync (`BeszelUserSyncService`, `IntegratedServicesPage`, `BeszelMonitoringPage`, `BeszelUserSyncTest`):**
   - Disables public Beszel/PocketBase user registration (`createRule: null`) and synchronizes only active RivoCP administrators (`sys_user.typ = 'admin'`) into Beszel while pruning external accounts, with 1-click UI sync buttons and toggles under **System → SnappyMail & Beszel SSO** and **Monitor → Beszel Monitoring**.
 - **Docker & Compose Stack Management with Traefik v3 / NGINX Routing & GitHub Auto-Deploy (`0016_docker_stacks.sql`, `DockerStack`, `DockerStackResource`, `GitHubWebhookController`):**

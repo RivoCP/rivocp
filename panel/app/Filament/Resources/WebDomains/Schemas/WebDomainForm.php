@@ -4,9 +4,11 @@ namespace App\Filament\Resources\WebDomains\Schemas;
 
 use App\Models\Server;
 use App\Models\ServerPhp;
+use App\Support\RivoLang;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
@@ -82,6 +84,25 @@ class WebDomainForm
                                 ->label('Active')
                                 ->options(['y' => 'Yes', 'n' => 'No'])
                                 ->default('y'),
+                            Toggle::make('create_mail_domain')
+                                ->label(RivoLang::label('E-Mail-Domain automatisch mit anlegen', 'Automatically create Mail Domain'))
+                                ->helperText(RivoLang::label(
+                                    'Legt nach dem Erstellen der Website direkt die passende E-Mail-Domain (inkl. DKIM) an.',
+                                    'Automatically provisions a matching Mail Domain (with DKIM enabled) for this domain.'
+                                ))
+                                ->default(false)
+                                ->live()
+                                ->visibleOn('create'),
+                            Select::make('mail_server_id')
+                                ->label(RivoLang::label('Mail-Server für E-Mail-Domain', 'Mail Server for Mail Domain'))
+                                ->options(fn () => app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('mail'))
+                                ->default(function () {
+                                    $options = app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('mail');
+                                    $firstKey = array_key_first($options);
+
+                                    return $firstKey !== null ? (int) $firstKey : 1;
+                                })
+                                ->visible(fn (Get $get, string $operation): bool => $operation === 'create' && (bool) $get('create_mail_domain')),
                         ]),
                     Tab::make("SSL & Let's Encrypt")
                         ->columns(2)
