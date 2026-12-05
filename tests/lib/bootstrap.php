@@ -147,7 +147,7 @@ class TestContext {
 		return $out;
 	}
 
-	// ---- the ISPConfig database (dbispconfig of this server) ----------------------------------
+	// ---- the ISPConfig database (dbrivocp of this server) ----------------------------------
 
 	public function db() {
 		if(!$this->db) {

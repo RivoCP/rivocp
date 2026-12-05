@@ -13,7 +13,7 @@ SQL files in the right place; the framework runs them.
 
 An extension is installed **locally on every server** of an ISPConfig setup
 (single server, master and every slave). Each server has its own local ISPConfig
-database (`dbispconfig`), and the master server additionally holds the master
+database (`dbrivocp`), and the master server additionally holds the master
 database that the panel works on. On a single server or on the master server,
 the local database and the master database are the same database.
 

@@ -8,7 +8,7 @@
  *    cleanly by the real server.sh daemon (Apache2 vhost, Dovecot Maildir, BIND9 zone).
  */
 
-test('all RivoCP fork schema tables (migrations 0001..0008) exist in dbispconfig', function (TestContext $t) {
+test('all RivoCP fork schema tables (migrations 0001..0008) exist in dbrivocp', function (TestContext $t) {
 	$requiredTables = array(
 		'personal_access_tokens',
 		'rivo_certificates',

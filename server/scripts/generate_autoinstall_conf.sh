@@ -119,9 +119,9 @@ if [ "$IS_MULTISERVER" = "y" ]; then
     read -rs master_root_password
     echo ""
 
-    echo -n "Master MySQL database [dbispconfig]: "
+    echo -n "Master MySQL database [dbrivocp]: "
     read -r master_database
-    master_database=${master_database:-dbispconfig}
+    master_database=${master_database:-dbrivocp}
 fi
 
 # Reconfiguration options

@@ -5,7 +5,7 @@ use Spatie\Health\ResultStores\JsonFileHealthResultStore;
 return [
     /*
      * Store health check results as JSON in storage/app/private/health.json so
-     * no extra database table migration is required on dbispconfig.
+     * no extra database table migration is required on dbrivocp.
      */
     'result_stores' => [
         JsonFileHealthResultStore::class => [

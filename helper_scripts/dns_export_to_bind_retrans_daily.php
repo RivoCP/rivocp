@@ -3,7 +3,7 @@ $host="IP_ADDRESS";
 $user="USERNAME";
 $password="PASSWORD";
 mysql_connect($host, $user, $password) or die(mysql_error());
-mysql_select_db("dbispconfig");
+mysql_select_db("dbrivocp");
 $result = "";
 $result = mysql_query("SELECT origin FROM dns_soa ORDER BY origin ASC;");
 while($row = mysql_fetch_array($result))

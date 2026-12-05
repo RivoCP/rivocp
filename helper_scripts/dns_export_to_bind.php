@@ -3,7 +3,7 @@ $host="IP_ADDRESS";
 $user="USERNAME";
 $password="PASSWORD";
 mysql_connect($host, $user, $password) or die(mysql_error());
-mysql_select_db("dbispconfig");
+mysql_select_db("dbrivocp");
 $result = "";
 $result = mysql_query("SELECT id,origin,ns,ttl,mbox,serial,refresh,retry,expire,minimum FROM dns_soa;");
 function hostname2ipfunktion($tmp1, $timeout = 1)

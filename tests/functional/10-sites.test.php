@@ -185,7 +185,7 @@ test('FTP user can log in and upload into the website', function (TestContext $t
 		'quota_files' => -1, 'ul_ratio' => -1, 'dl_ratio' => -1, 'ul_bandwidth' => -1, 'dl_bandwidth' => -1)));
 	$t->processDatalog();
 
-	// pure-ftpd reads its users from ftp_user of dbispconfig
+	// pure-ftpd reads its users from ftp_user of dbrivocp
 	$row = $t->sqlRow('SELECT active, dir, uid FROM ftp_user WHERE username = ?', $user);
 	$t->assertEquals(array('active' => 'y', 'dir' => $web['document_root'], 'uid' => $web['system_user']), $row, 'ftp_user record');
 

@@ -35,7 +35,7 @@ if [[ ! -f "${DEST_DIR}/.env" ]]; then
         if (is_file($argv[1])) { require $argv[1]; }
         $dbHost = $conf["db_host"] ?? "127.0.0.1";
         $dbPort = $conf["db_port"] ?? 3306;
-        $dbName = $conf["db_database"] ?? "dbispconfig";
+        $dbName = $conf["db_database"] ?? "dbrivocp";
         $dbUser = $conf["db_user"] ?? "ispconfig";
         $dbPass = $conf["db_password"] ?? "";
         $key = "base64:" . base64_encode(random_bytes(32));

@@ -36,7 +36,7 @@ $iface_base_path = realpath(dirname(__FILE__) . '/../../interface');
 require $path . '/lib/mysql_clientdb.conf';
 
 if(isset($argv[1])) $dbname = $argv[1];
-else $dbname = 'dbispconfig';
+else $dbname = 'dbrivocp';
 if(!preg_match('/^[a-zA-Z0-9]+$/', $dbname)) die("Invalid database name\n");
 
 $link = mysqli_init();

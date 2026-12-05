@@ -49,7 +49,7 @@ $autoupdate['mysql_master_hostname'] = 'master.example.com';
 $autoupdate['mysql_master_port'] = '3306';           // default: 3306
 $autoupdate['mysql_master_root_user'] = 'root';
 $autoupdate['mysql_master_root_password'] = 'master_password';
-$autoupdate['mysql_master_database'] = 'dbispconfig';
+$autoupdate['mysql_master_database'] = 'dbrivocp';
 
 /* Reconfiguration options */
 $autoupdate['reconfigure_permissions_in_master_database'] = 'no';  // no (default), yes
@@ -85,7 +85,7 @@ $autoupdate['svc_detect_change_db_server'] = 'yes';
 | `mysql_master_port` | string | 3306 | Master DB port (multiserver only) |
 | `mysql_master_root_user` | string | root | Master DB root username |
 | `mysql_master_root_password` | string | - | Master DB root password |
-| `mysql_master_database` | string | dbispconfig | Master DB database name |
+| `mysql_master_database` | string | dbrivocp | Master DB database name |
 | `reconfigure_permissions_in_master_database` | yes, no | no | Reconfigure DB permissions |
 | `reconfigure_services` | yes, no, selected | yes | Reconfigure all services |
 | `ispconfig_port` | number | 8080 | RivoCP web interface port |
