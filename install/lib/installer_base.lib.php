@@ -3959,7 +3959,7 @@ class installer_base extends stdClass {
 		$command = 'groupadd rivocp';
 		if(!is_group('rivocp')) caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
 
-		$command = 'useradd -g rivocp -d '.$install_dir.' ispconfig';
+		$command = 'useradd -g rivocp -d '.$install_dir.' rivocp';
 		if(!is_user('rivocp')) caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
 
 		//* copy the ISPConfig interface part
@@ -4236,7 +4236,7 @@ class installer_base extends stdClass {
 		if($conf['apache']['installed'] == true){
 			$ispc_groupinfo = posix_getgrnam('rivocp');
 			if(!in_array($conf['apache']['user'],$ispc_groupinfo['members'])) {
-				$command = 'adduser '.$conf['apache']['user'].' ispconfig';
+				$command = 'adduser '.$conf['apache']['user'].' rivocp';
 				caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
 			}
 			if(is_group('rivoapps')){
@@ -4250,7 +4250,7 @@ class installer_base extends stdClass {
 		if($conf['nginx']['installed'] == true){
 			$ispc_groupinfo = posix_getgrnam('rivocp');
 			if(!in_array($conf['nginx']['user'],$ispc_groupinfo['members'])) {
-				$command = 'adduser '.$conf['nginx']['user'].' ispconfig';
+				$command = 'adduser '.$conf['nginx']['user'].' rivocp';
 				caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
 			}
 			if(is_group('rivoapps')){
