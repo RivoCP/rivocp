@@ -7,6 +7,10 @@ use App\Models\MailDomain;
 use App\Support\RivoLang;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use RivoCP\Database\Models\DatabaseInstance;
 use RivoCP\Mail\Services\AutoMailDnsProvisioner;
 
 class CreateWebDomain extends CreateRecord
@@ -15,28 +19,67 @@ class CreateWebDomain extends CreateRecord
 
     protected bool $shouldCreateMailDomain = false;
 
+    protected bool $shouldCreateDatabase = false;
+
     protected ?int $mailServerId = null;
 
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $this->shouldCreateMailDomain = (bool) ($data['create_mail_domain'] ?? false);
+        $this->shouldCreateDatabase = (bool) ($data['create_database'] ?? false);
         $this->mailServerId = isset($data['mail_server_id']) && $data['mail_server_id'] !== ''
             ? (int) $data['mail_server_id']
             : null;
 
-        unset($data['create_mail_domain'], $data['mail_server_id']);
+        if (! empty($data['enable_auto_ssl'])) {
+            $data['ssl'] = 'y';
+            $data['ssl_letsencrypt'] = 'y';
+            $data['rewrite_to_https'] = 'y';
+        }
+
+        unset($data['create_mail_domain'], $data['create_database'], $data['enable_auto_ssl'], $data['mail_server_id']);
 
         return $data;
     }
 
     protected function afterCreate(): void
     {
-        if (! $this->shouldCreateMailDomain) {
+        $domain = strtolower(trim((string) ($this->record->domain ?? '')));
+        if ($domain === '') {
             return;
         }
 
-        $domain = strtolower(trim((string) ($this->record->domain ?? '')));
-        if ($domain === '') {
+        if ($this->shouldCreateDatabase && Schema::hasTable('rivo_database_instances')) {
+            $slug = substr(preg_replace('/[^a-z0-9]+/', '_', $domain), 0, 24);
+            $dbName = 'db_' . trim($slug, '_');
+            $dbUser = 'u_' . trim($slug, '_');
+
+            if (! DatabaseInstance::query()->where('name', $dbName)->where('engine', 'mariadb')->exists()) {
+                $plainPassword = Str::password(20, symbols: false);
+                DatabaseInstance::query()->create([
+                    'server_id' => (int) ($this->record->server_id ?: 1),
+                    'parent_domain_id' => (int) $this->record->domain_id,
+                    'engine' => 'mariadb',
+                    'port' => 3306,
+                    'name' => $dbName,
+                    'username' => $dbUser,
+                    'password_hash' => Hash::make($plainPassword),
+                    'backup_enabled' => 'y',
+                    'active' => 'y',
+                ]);
+
+                Notification::make()
+                    ->title(RivoLang::label('Datenbank mit angelegt', 'Database created'))
+                    ->body(RivoLang::label(
+                        "MariaDB-Datenbank {$dbName} (User: {$dbUser}) wurde angelegt.",
+                        "MariaDB database {$dbName} (user: {$dbUser}) was automatically created."
+                    ))
+                    ->success()
+                    ->send();
+            }
+        }
+
+        if (! $this->shouldCreateMailDomain) {
             return;
         }
 
@@ -71,8 +114,8 @@ class CreateWebDomain extends CreateRecord
         Notification::make()
             ->title(RivoLang::label('E-Mail-Domain mit angelegt', 'Mail Domain created'))
             ->body(RivoLang::label(
-                "Die E-Mail-Domain {$domain} wurde automatisch mit DKIM angelegt.",
-                "Mail domain {$domain} was automatically created with DKIM enabled."
+                "Die E-Mail-Domain {$domain} wurde automatisch mit 2048-Bit DKIM angelegt.",
+                "Mail domain {$domain} was automatically created with 2048-bit DKIM."
             ))
             ->success()
             ->send();

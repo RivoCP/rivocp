@@ -84,11 +84,27 @@ class WebDomainForm
                                 ->label('Active')
                                 ->options(['y' => 'Yes', 'n' => 'No'])
                                 ->default('y'),
+                            Toggle::make('enable_auto_ssl')
+                                ->label(RivoLang::label("Let's Encrypt SSL & HTTPS-Redirect aktivieren", "Enable Let's Encrypt SSL & HTTPS Redirect"))
+                                ->helperText(RivoLang::label(
+                                    "Aktiviert SSL, Let's Encrypt und automatische HTTP→HTTPS-Weiterleitung direkt beim Erstellen.",
+                                    "Enables SSL, Let's Encrypt, and automatic HTTP→HTTPS redirect right on creation."
+                                ))
+                                ->default(true)
+                                ->visibleOn('create'),
+                            Toggle::make('create_database')
+                                ->label(RivoLang::label('Datenbank automatisch mit anlegen (MariaDB)', 'Automatically create Database (MariaDB)'))
+                                ->helperText(RivoLang::label(
+                                    'Legt automatisch eine passende MariaDB-Datenbank inkl. Benutzer & sicherem Passwort für diese Website an.',
+                                    'Automatically provisions a matching MariaDB database with user & random password for this website.'
+                                ))
+                                ->default(false)
+                                ->visibleOn('create'),
                             Toggle::make('create_mail_domain')
                                 ->label(RivoLang::label('E-Mail-Domain automatisch mit anlegen', 'Automatically create Mail Domain'))
                                 ->helperText(RivoLang::label(
-                                    'Legt nach dem Erstellen der Website direkt die passende E-Mail-Domain (inkl. DKIM) an.',
-                                    'Automatically provisions a matching Mail Domain (with DKIM enabled) for this domain.'
+                                    'Legt nach dem Erstellen der Website direkt die passende E-Mail-Domain (inkl. 2048-Bit DKIM) an.',
+                                    'Automatically provisions a matching Mail Domain (with 2048-bit DKIM) for this domain.'
                                 ))
                                 ->default(false)
                                 ->live()
