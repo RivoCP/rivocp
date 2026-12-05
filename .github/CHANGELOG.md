@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Filament 5 Table Closure Parameter Injection (`PhpMyAdminInstanceResource` & `FileManagerInstanceResource`):** Fixed `IconColumn::getStateUsing` / `TextColumn::url` closures to use Filament's required `$record` parameter name (with null-safe `$record?->...`), verified via live UI smoke tests across all 10 Panel/Module/OpenAPI routes (`200 OK`).
 
 ### Added
+- **Native Node.js Apps Module (`0015_node_apps.sql`, `NodeApp`, `NodeAppResource`, `NodeAppsTest`):**
+  - Added full tenant-scoped **Sites → Node.js Apps** Filament 5 resource supporting Node.js 20/22/24 (`fnm`), automatic loopback port allocation (`127.0.0.1:3001+`), Git repo/branch & build/start commands, encrypted `.env` variables (never leaked in API/serialization), SSL/ACME toggle, and 1-click Redeploy.
 - **Cloudflare & Local DNS Health-Check + 1-Click Auto-Fix (`DnsHealthCheckerService`, `DnsZonesTable`, `DnsHealthCheckTest`):**
   - Audits local `dns_rr` records and live Cloudflare v4 API zones for invalid IPv4/IPv6 addresses, apex CNAME collisions, duplicate `v=spf1` records, invalid TTLs, missing `_dmarc` & `CAA` records, and Cloudflare Orange-Cloud proxy (`proxied=true`) on mail/FTP hosts (`mail.*`, `mx.*`, `smtp.*`, `imap.*`, `ftp.*`, `mta-sts.*`).
   - Added 1-click **`DNS Check`** and **`Auto-Fix`** actions directly on every zone in `DnsZonesTable` (automatically patches Cloudflare `proxied: false`, deduplicates SPF, clamps TTLs, adds DMARC/CAA, and syncs Cloudflare), covered by `DnsHealthCheckTest`.

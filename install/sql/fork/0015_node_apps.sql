@@ -1,0 +1,28 @@
+-- RivoCP Fork Migration 0015: Native Node.js Applications (fnm + systemd + NGINX WebSocket Reverse Proxy)
+CREATE TABLE IF NOT EXISTS `rivo_node_apps` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `sys_userid` int(11) unsigned NOT NULL DEFAULT 1,
+  `sys_groupid` int(11) unsigned NOT NULL DEFAULT 1,
+  `sys_perm_user` varchar(5) NOT NULL DEFAULT 'riud',
+  `sys_perm_group` varchar(5) NOT NULL DEFAULT 'riud',
+  `sys_perm_other` varchar(5) NOT NULL DEFAULT '',
+  `server_id` int(11) unsigned NOT NULL DEFAULT 1,
+  `app_name` varchar(64) NOT NULL,
+  `domain` varchar(255) NOT NULL,
+  `node_version` varchar(16) NOT NULL DEFAULT '22',
+  `app_root` varchar(255) NOT NULL DEFAULT '',
+  `git_repo` varchar(255) DEFAULT NULL,
+  `git_branch` varchar(64) NOT NULL DEFAULT 'main',
+  `build_command` varchar(255) NOT NULL DEFAULT 'npm ci && npm run build',
+  `start_command` varchar(255) NOT NULL DEFAULT 'npm start',
+  `listen_port` int(11) unsigned NOT NULL DEFAULT 3001,
+  `env_vars_encrypted` text DEFAULT NULL,
+  `ssl_enabled` enum('y','n') NOT NULL DEFAULT 'y',
+  `active` enum('y','n') NOT NULL DEFAULT 'y',
+  `status` varchar(24) NOT NULL DEFAULT 'pending',
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_rivo_node_app_name` (`server_id`, `app_name`),
+  UNIQUE KEY `uniq_rivo_node_app_port` (`server_id`, `listen_port`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
