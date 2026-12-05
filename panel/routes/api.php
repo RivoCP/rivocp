@@ -36,6 +36,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('auth:sanctum')->group(function
     Route::get('agent/jobs', [AgentController::class, 'jobs'])->name('agent.jobs');
     Route::post('agent/jobs/{datalogId}/ack', [AgentController::class, 'ackJob'])->name('agent.jobs.ack');
     Route::post('agent/monitor', [AgentController::class, 'ingestMonitor'])->name('agent.monitor');
+    Route::post('agent/security-audits/{auditId}', [AgentController::class, 'ingestSecurityAudit'])->name('agent.security-audits.ingest');
 
     Route::get('operations/servers', [OperationsController::class, 'serverOperations'])->name('operations.servers');
     Route::put('operations/servers/{serverId}', [OperationsController::class, 'upsertServerOperation'])->name('operations.servers.upsert');

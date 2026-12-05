@@ -177,6 +177,52 @@ class AgentController extends Controller
         ]);
     }
 
+    /**
+     * POST /api/v1/agent/security-audits/{auditId}
+     * Receives parsed Lynis, Trivy, or testssl.sh results from rivocpd.
+     */
+    public function ingestSecurityAudit(Request $request, int $auditId): JsonResponse
+    {
+        $this->authorizeAdmin($request);
+
+        $data = $request->validate([
+            'status' => ['required', 'string', 'in:running,completed,failed'],
+            'score' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'grade' => ['nullable', 'string', 'max:8'],
+            'critical_count' => ['sometimes', 'integer', 'min:0'],
+            'high_count' => ['sometimes', 'integer', 'min:0'],
+            'medium_count' => ['sometimes', 'integer', 'min:0'],
+            'low_count' => ['sometimes', 'integer', 'min:0'],
+            'summary' => ['sometimes', 'string', 'max:512'],
+            'findings' => ['sometimes', 'array'],
+        ]);
+
+        $updated = DB::table('rivo_security_audits')
+            ->where('id', $auditId)
+            ->update([
+                'status' => $data['status'],
+                'score' => $data['score'] ?? null,
+                'grade' => $data['grade'] ?? null,
+                'critical_count' => (int) ($data['critical_count'] ?? 0),
+                'high_count' => (int) ($data['high_count'] ?? 0),
+                'medium_count' => (int) ($data['medium_count'] ?? 0),
+                'low_count' => (int) ($data['low_count'] ?? 0),
+                'summary' => (string) ($data['summary'] ?? ''),
+                'findings_json' => isset($data['findings']) ? json_encode($data['findings'], JSON_UNESCAPED_SLASHES) : null,
+                'completed_at' => in_array($data['status'], ['completed', 'failed'], true) ? now() : null,
+            ]);
+
+        if ($updated === 0) {
+            return response()->json(['message' => 'Security audit not found.'], 404);
+        }
+
+        return response()->json([
+            'updated' => true,
+            'audit_id' => $auditId,
+            'status' => $data['status'],
+        ]);
+    }
+
     private function authorizeAdmin(Request $request): void
     {
         abort_unless((bool) $request->user()?->isAdmin(), 403, 'Admin or Agent token required.');
