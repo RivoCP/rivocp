@@ -26,6 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Filament 5 Table Closure Parameter Injection (`PhpMyAdminInstanceResource` & `FileManagerInstanceResource`):** Fixed `IconColumn::getStateUsing` / `TextColumn::url` closures to use Filament's required `$record` parameter name (with null-safe `$record?->...`), verified via live UI smoke tests across all 10 Panel/Module/OpenAPI routes (`200 OK`).
 
 ### Added
+- **1-Click Zero-Config MTA-STS & TLS-RPT Support (RFC 8461 & RFC 8460):**
+  - Added `AutoMailDnsProvisioner::enableMtaSts()` and `MailSecurityDnsGenerator::mtaStsRecords()` (including mandatory `mta-sts.<domain>` CNAME, `_mta-sts.<domain>` TXT with auto-rotated policy ID, and `_smtp._tls.<domain>` TLS-RPT TXT) with automatic local DNS upsert and Cloudflare sync.
+  - Added a live **MTA-STS** status badge and **1-Click `MTA-STS`** modal action directly in `MailDomainsTable` (defaults to `testing` + `postmaster@<domain>`, zero manual DNS/MX entry required), covered by `MtaStsTest`.
 - **Go Agent (`rivocpd`) Control-Plane API (`AgentController`, `/api/v1/agent/*`, `AgentApiTest`):**
   - Added Admin-only Sanctum API endpoints (`GET /api/v1/agent/jobs`, `POST /api/v1/agent/jobs/{datalogId}/ack`, `POST /api/v1/agent/monitor`) enabling the zero-dependency Go daemon [`RivoCP/agent`](https://github.com/RivoCP/agent) (`rivocpd`) to poll `sys_datalog` jobs, safely decode payloads (`unserialize(..., ['allowed_classes' => false])`), acknowledge job execution into `server.updated` and `sys_log`, and push realtime `/proc` & `systemd` telemetry into `monitor_data`.
   - Added `AgentApiTest` verifying strict Admin RBAC (`403` for non-admin accounts), job polling, acknowledgment, and monitoring ingestion.

@@ -5,6 +5,8 @@ namespace App\Filament\Resources\MailDomains\Tables;
 use App\Models\MailDomain;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -26,6 +28,15 @@ class MailDomainsTable
                     ->label('DKIM')
                     ->boolean()
                     ->getStateUsing(fn ($record): bool => $record->dkim === 'y'),
+                TextColumn::make('mta_sts')
+                    ->label('MTA-STS')
+                    ->badge()
+                    ->getStateUsing(fn ($record): string => (string) ($record?->security?->mta_sts_mode ?: 'off'))
+                    ->color(fn (string $state): string => match ($state) {
+                        'enforce' => 'success',
+                        'testing' => 'warning',
+                        default => 'gray',
+                    }),
                 TextColumn::make('dkim_selector')
                     ->label('DKIM Selector')
                     ->toggleable(),
@@ -38,6 +49,41 @@ class MailDomainsTable
                     ->sortable(),
             ])
             ->recordActions([
+                Action::make('enable_mta_sts')
+                    ->label('MTA-STS')
+                    ->icon(Heroicon::OutlinedShieldCheck)
+                    ->color('success')
+                    ->modalHeading('1-Klick MTA-STS & TLS-RPT (RFC 8461)')
+                    ->modalDescription('Erstellt automatisch DNS-Records (mta-sts CNAME, _mta-sts TXT, _smtp._tls TXT), synchronisiert Cloudflare (falls gebunden) und provisioniert https://mta-sts.<domain>/.well-known/mta-sts.txt inkl. SSL via rivocpd.')
+                    ->form([
+                        Select::make('mode')
+                            ->label('MTA-STS Modus')
+                            ->options([
+                                'testing' => 'Testing (Empfohlen zum Start — nur Reporting)',
+                                'enforce' => 'Enforce (Striktes TLS erzwingen)',
+                                'none' => 'Deaktivieren (none)',
+                            ])
+                            ->default(fn (MailDomain $record): string => (string) ($record->security?->mta_sts_mode ?: 'testing'))
+                            ->required(),
+                        TextInput::make('tls_rpt_email')
+                            ->label('TLS-RPT Report-E-Mail (optional)')
+                            ->placeholder(fn (MailDomain $record): string => 'postmaster@' . $record->domain)
+                            ->default(fn (MailDomain $record): ?string => $record->security?->tls_rpt_email)
+                            ->email(),
+                    ])
+                    ->action(function (MailDomain $record, array $data) {
+                        $res = app(AutoMailDnsProvisioner::class)->enableMtaSts(
+                            domain: $record,
+                            mode: (string) ($data['mode'] ?? 'testing'),
+                            reportEmail: $data['tls_rpt_email'] ?? null,
+                        );
+
+                        Notification::make()
+                            ->title("MTA-STS ({$res['mode']}) aktiviert")
+                            ->body("Policy: {$res['policy_url']} · DNS: {$res['local_dns_upserted']} · Cloudflare: {$res['cloudflare_synced']}")
+                            ->success()
+                            ->send();
+                    }),
                 Action::make('auto_provision_dns')
                     ->label('Auto DKIM & DNS')
                     ->icon(Heroicon::OutlinedSparkles)

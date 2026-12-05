@@ -183,4 +183,105 @@ class AutoMailDnsProvisioner
             'cloudflare_errors' => $cfErrors,
         ];
     }
+
+    /**
+     * 1-Click Zero-Config MTA-STS & TLS-RPT enablement (RFC 8461 & RFC 8460):
+     * auto-resolves MX/PTR & postmaster report address, persists rivo_mail_domain_security
+     * (triggering rivocpd HTTPS policy & ACME cert provisioning), upserts DNS records,
+     * and syncs Cloudflare automatically if bound.
+     *
+     * @return array{
+     *   domain: string,
+     *   mode: string,
+     *   policy_id: string,
+     *   policy_url: string,
+     *   policy_text: string,
+     *   mail_server_ptr: string,
+     *   local_dns_upserted: int,
+     *   cloudflare_synced: int
+     * }
+     */
+    public function enableMtaSts(
+        MailDomain $domain,
+        string $mode = 'testing',
+        int $maxAge = 604800,
+        ?string $reportEmail = null,
+    ): array {
+        $domainName = rtrim(strtolower(trim((string) $domain->domain)), '.');
+        $safeMode = in_array($mode, ['testing', 'enforce', 'none'], true) ? $mode : 'testing';
+        $safeMaxAge = max(86400, $maxAge);
+
+        $server = Server::query()->where('server_id', $domain->server_id)->first();
+        $mailServerPtr = rtrim(strtolower((string) ($server?->server_name ?: ('mail.' . $domainName))), '.');
+        $effectiveReportEmail = trim((string) $reportEmail) !== ''
+            ? trim((string) $reportEmail)
+            : ('postmaster@' . $domainName);
+
+        $policyId = date('YmdHis');
+
+        MailDomainSecurity::query()->updateOrCreate(
+            ['mail_domain_id' => $domain->domain_id],
+            [
+                'sys_userid' => (int) ($domain->sys_userid ?? 1),
+                'sys_groupid' => (int) ($domain->sys_groupid ?? 1),
+                'mta_sts_mode' => $safeMode,
+                'mta_sts_max_age' => $safeMaxAge,
+                'tls_rpt_email' => $effectiveReportEmail,
+            ]
+        );
+
+        $records = $this->dnsGenerator->mtaStsRecords($domainName, $mailServerPtr, $effectiveReportEmail, $policyId);
+        $zone = DnsZone::query()
+            ->where('origin', $domainName . '.')
+            ->orWhere('origin', $domainName)
+            ->first();
+
+        $localUpserted = 0;
+        $cfSynced = 0;
+
+        if ($zone) {
+            foreach ($records as $rec) {
+                DnsRecord::query()->updateOrCreate(
+                    [
+                        'zone' => $zone->id,
+                        'name' => $rec['name'],
+                        'type' => $rec['type'],
+                    ],
+                    [
+                        'server_id' => $zone->server_id,
+                        'data' => $rec['data'],
+                        'aux' => 0,
+                        'ttl' => (int) ($rec['ttl'] ?? 3600),
+                        'active' => $safeMode === 'none' ? 'N' : 'Y',
+                    ]
+                );
+                $localUpserted++;
+            }
+
+            $binding = DnsZoneBinding::query()->where('zone_id', $zone->id)->first();
+            if ($binding) {
+                $provider = DnsProvider::query()
+                    ->where('id', $binding->provider_id)
+                    ->where('driver', 'cloudflare')
+                    ->where('active', 'y')
+                    ->first();
+
+                if ($provider) {
+                    $syncRes = $this->cloudflare->syncZone($provider, $zone, $binding);
+                    $cfSynced = $syncRes['synced'];
+                }
+            }
+        }
+
+        return [
+            'domain' => $domainName,
+            'mode' => $safeMode,
+            'policy_id' => $policyId,
+            'policy_url' => "https://mta-sts.{$domainName}/.well-known/mta-sts.txt",
+            'policy_text' => $this->dnsGenerator->mtaStsPolicyFile($mailServerPtr, $safeMode, $safeMaxAge),
+            'mail_server_ptr' => $mailServerPtr,
+            'local_dns_upserted' => $localUpserted,
+            'cloudflare_synced' => $cfSynced,
+        ];
+    }
 }

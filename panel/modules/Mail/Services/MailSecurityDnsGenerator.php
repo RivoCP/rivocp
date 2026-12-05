@@ -57,6 +57,12 @@ class MailSecurityDnsGenerator
                 'ttl' => 3600,
             ],
             [
+                'name' => 'mta-sts.' . $domain . '.',
+                'type' => 'CNAME',
+                'data' => $ptr . '.',
+                'ttl' => 3600,
+            ],
+            [
                 'name' => '_smtp._tls.' . $domain . '.',
                 'type' => 'TXT',
                 'data' => "v=TLSRPTv1; rua=mailto:{$reportEmail}",
@@ -78,6 +84,39 @@ class MailSecurityDnsGenerator
         }
 
         return $records;
+    }
+
+    /**
+     * Generates only the 3 zero-config MTA-STS & TLS-RPT DNS records (RFC 8461 & RFC 8460).
+     *
+     * @return array<int, array{name: string, type: string, data: string, ttl: int}>
+     */
+    public function mtaStsRecords(string $domain, string $mailServerPtr, string $reportEmail, ?string $policyId = null): array
+    {
+        $domain = rtrim(strtolower(trim($domain)), '.');
+        $ptr = rtrim(strtolower(trim($mailServerPtr)), '.');
+        $stsId = $policyId ?: date('YmdHis');
+
+        return [
+            [
+                'name' => 'mta-sts.' . $domain . '.',
+                'type' => 'CNAME',
+                'data' => $ptr . '.',
+                'ttl' => 3600,
+            ],
+            [
+                'name' => '_mta-sts.' . $domain . '.',
+                'type' => 'TXT',
+                'data' => "v=STSv1; id={$stsId}",
+                'ttl' => 3600,
+            ],
+            [
+                'name' => '_smtp._tls.' . $domain . '.',
+                'type' => 'TXT',
+                'data' => "v=TLSRPTv1; rua=mailto:{$reportEmail}",
+                'ttl' => 3600,
+            ],
+        ];
     }
 
     /**
