@@ -1,0 +1,180 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Services\OnboardingStatusService;
+use App\Support\RivoLang;
+use BackedEnum;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Schema;
+use RivoCP\Dns\Drivers\CloudflareDnsDriver;
+use RivoCP\Dns\Models\DnsProvider;
+use RivoCP\Dns\Support\CloudflareTokenLinkGenerator;
+use RivoCP\Web\Services\PhpVersionAutoConfigService;
+
+class OnboardingWizardPage extends Page
+{
+    protected string $view = 'filament.pages.onboarding-wizard';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRocketLaunch;
+
+    protected static ?string $slug = 'onboarding';
+
+    protected static ?int $navigationSort = 0;
+
+    public int $step = 1;
+
+    // Step 1: Cloudflare DNS + Token Generator
+    public string $cfProviderName = 'Cloudflare Production';
+
+    public string $cfApiToken = '';
+
+    public string $cfAccountId = '';
+
+    public bool $cfDefaultProxied = false;
+
+    public string $cfTokenName = 'RivoCP DNS';
+
+    public string $cfZoneScope = 'all';
+
+    /** @var list<string> */
+    public array $cfPermissions = ['zone_read', 'dns_edit'];
+
+    public static function canAccess(): bool
+    {
+        return (bool) auth()->user()?->isAdmin();
+    }
+
+    public static function getNavigationGroup(): ?string
+    {
+        return RivoLang::group('system');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return RivoLang::label('Ersteinrichtung (Onboarding)', 'Setup Wizard (Onboarding)');
+    }
+
+    public function getTitle(): string
+    {
+        return RivoLang::label('RivoCP Ersteinrichtung (Onboarding)', 'RivoCP Initial Setup (Onboarding)');
+    }
+
+    public function mount(): void
+    {
+        $this->cfPermissions = CloudflareTokenLinkGenerator::defaultSelection();
+    }
+
+    public function setStep(int $step): void
+    {
+        $this->step = max(1, min(4, $step));
+    }
+
+    public function getCloudflareDeepLinkProperty(): string
+    {
+        return CloudflareTokenLinkGenerator::buildUrl(
+            $this->cfPermissions,
+            $this->cfTokenName,
+            $this->cfAccountId !== '' ? $this->cfAccountId : '*',
+            $this->cfZoneScope
+        );
+    }
+
+    public function getSummaryProperty(): array
+    {
+        return app(OnboardingStatusService::class)->summary();
+    }
+
+    public function saveCloudflareProvider(): void
+    {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
+
+        $token = trim($this->cfApiToken);
+        if ($token === '') {
+            Notification::make()
+                ->title(RivoLang::label('API-Token fehlt', 'API Token missing'))
+                ->body(RivoLang::label('Bitte füge zuerst dein Cloudflare-API-Token ein.', 'Please paste your Cloudflare API token first.'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        if (! Schema::hasTable('rivo_dns_providers')) {
+            Notification::make()
+                ->title('rivo_dns_providers table missing')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $provider = DnsProvider::query()->updateOrCreate(
+            ['driver' => 'cloudflare', 'name' => trim($this->cfProviderName) ?: 'Cloudflare Production'],
+            [
+                'plain_api_token' => $token,
+                'account_id' => trim($this->cfAccountId) !== '' ? trim($this->cfAccountId) : null,
+                'default_proxied' => $this->cfDefaultProxied ? 'y' : 'n',
+                'active' => 'y',
+            ]
+        );
+
+        $this->cfApiToken = '';
+
+        $verify = app(CloudflareDnsDriver::class)->verify($provider);
+
+        Notification::make()
+            ->title($verify['ok']
+                ? RivoLang::label('Cloudflare gespeichert & verifiziert', 'Cloudflare saved & verified')
+                : RivoLang::label('Cloudflare gespeichert (Verifizierung fehlgeschlagen)', 'Cloudflare saved (verification failed)'))
+            ->body($verify['message'])
+            ->status($verify['ok'] ? 'success' : 'warning')
+            ->send();
+    }
+
+    public function detectPhpVersions(): void
+    {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
+
+        $result = app(PhpVersionAutoConfigService::class)->autoDetectAndSync(1);
+        $count = count($result['created'] ?? []) + count($result['updated'] ?? []);
+
+        Notification::make()
+            ->title(RivoLang::label('PHP-FPM Erkennung abgeschlossen', 'PHP-FPM Discovery Complete'))
+            ->body(RivoLang::label(
+                "{$count} PHP-Version(en) erkannt bzw. aktualisiert.",
+                "{$count} PHP version(s) discovered or updated."
+            ))
+            ->success()
+            ->send();
+    }
+
+    public function completeOnboarding(): void
+    {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
+
+        app(OnboardingStatusService::class)->markCompleted(auth()->user()?->username);
+
+        Notification::make()
+            ->title(RivoLang::label('Ersteinrichtung abgeschlossen', 'Onboarding complete'))
+            ->body(RivoLang::label('Du kannst den Assistenten jederzeit unter System → Ersteinrichtung erneut öffnen.', 'You can re-open the wizard anytime under System → Setup Wizard.'))
+            ->success()
+            ->send();
+
+        $this->redirect('/admin');
+    }
+
+    public function resetOnboarding(): void
+    {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
+
+        app(OnboardingStatusService::class)->reset();
+
+        Notification::make()
+            ->title(RivoLang::label('Onboarding-Banner wieder aktiviert', 'Onboarding banner re-enabled'))
+            ->info()
+            ->send();
+    }
+}
