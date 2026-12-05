@@ -94,14 +94,14 @@ class DnsProviderResource extends Resource
                         ->maxLength(128),
                     Toggle::make('default_proxied')
                         ->label('Proxy A/AAAA/CNAME through Cloudflare by default')
-                        ->formatStateUsing(fn ($state) => $state === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($state) => $state ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('active')
                         ->label('Active')
-                        ->formatStateUsing(fn ($state) => $state === 'y')
+                        ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($state) => $state ? 'y' : 'n')
-                        ->default(true),
+                        ->default('y'),
                 ]),
             Section::make(RivoLang::label('Cloudflare API-Token Rechte-Generator', 'Cloudflare API Token Permission Generator'))
                 ->description(RivoLang::label(
@@ -203,6 +203,11 @@ class DnsProviderResource extends Resource
                             ? app(CloudflareDnsDriver::class)
                             : new LocalDatalogDnsDriver((string) $record->driver);
                         $res = $driver->verify($record);
+
+                        if ($res['ok'] && $record->active !== 'y') {
+                            $record->active = 'y';
+                            $record->save();
+                        }
 
                         Notification::make()
                             ->title($res['ok'] ? 'Provider Verified' : 'Verification Failed')
