@@ -59,7 +59,7 @@ if(realpath(dirname(__FILE__)) != $cur_dir) die("Please run installation/update 
 //** Get distribution identifier
 $dist = get_distname();
 
-include_once "/usr/local/ispconfig/server/lib/config.inc.php";
+include_once "/usr/local/rivocp/server/lib/config.inc.php";
 $conf_old = $conf;
 unset($conf);
 
@@ -87,7 +87,7 @@ if($conf["mysql"]["master_host"] != '' && $conf["mysql"]["host"] != $conf["mysql
 $clientdb_host   = '';
 $clientdb_user   = '';
 $clientdb_password  = '';
-include_once "/usr/local/ispconfig/server/lib/mysql_clientdb.conf";
+include_once "/usr/local/rivocp/server/lib/mysql_clientdb.conf";
 $conf["mysql"]["admin_user"] = $clientdb_user;
 $conf["mysql"]["admin_password"] = $clientdb_password;
 $clientdb_host   = '';

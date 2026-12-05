@@ -213,7 +213,7 @@ function updateDbAndIni() {
 				if(in_array($next_db_version,explode(',',$silent_update_versions))) {
 					$cmd .= ' > /dev/null 2> /dev/null';
 				} else {
-					$cmd .= ' >> /var/log/ispconfig_install.log 2>> /var/log/ispconfig_install.log';
+					$cmd .= ' >> /var/log/rivocp_install.log 2>> /var/log/rivocp_install.log';
 				}
 				system($cmd);
 
@@ -243,7 +243,7 @@ function updateDbAndIni() {
 		//* tables the utf8mb4 conversion could not convert
 		$tables = $inst->db->queryAllRecords("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_TYPE = 'BASE TABLE' AND TABLE_COLLATION NOT LIKE 'utf8mb4%'", $conf['mysql']['database']);
 		if(is_array($tables) && !empty($tables)) {
-			swriteln('WARNING: these tables of the database '.$conf['mysql']['database'].' are not utf8mb4, the conversion failed (see /var/log/ispconfig_install.log): '.implode(', ', array_column($tables, 'TABLE_NAME')));
+			swriteln('WARNING: these tables of the database '.$conf['mysql']['database'].' are not utf8mb4, the conversion failed (see /var/log/rivocp_install.log): '.implode(', ', array_column($tables, 'TABLE_NAME')));
 		}
 
 		//* Run collision-free fork-specific database migrations
@@ -367,7 +367,7 @@ function updateDbAndIni() {
 		//* 3.3.3 linked the Let's Encrypt files of the website named like the host name to the server certificate, such a server keeps that;
 		//* server files that link back to the website were set up by the admin, 3.3.3 turned them into a loop
 		if(!isset($old_ini_array['web']['le_server_hostname_cert'])) {
-			$tmp_server_key = $conf['ispconfig_install_dir'] . '/interface/ssl/ispserver.key';
+			$tmp_server_key = $conf['ispconfig_install_dir'] . '/interface/ssl/rivoserver.key';
 			$tmp_recs = $inst->db->queryAllRecords("SELECT document_root FROM ?? WHERE server_id = ? AND domain = ? AND ssl_letsencrypt = 'y'", $conf['mysql']['database'] . '.web_domain', $conf['server_id'], strtolower($tpl_ini_array['server']['hostname']));
 			foreach(is_array($tmp_recs) ? $tmp_recs : [] as $tmp_rec) {
 				foreach(glob($tmp_rec['document_root'] . '/ssl/*-le.key') ?: [] as $tmp_file) {
@@ -506,8 +506,8 @@ function checkAndRenameCustomTemplates($default_prompt='no') {
 	$default_prompt = ($default_prompt == 'yes') ? 'yes' : 'no';
 
 	$template_directories = array(
-		'/usr/local/ispconfig/server/conf-custom',
-		'/usr/local/ispconfig/server/conf-custom/install',
+		'/usr/local/rivocp/server/conf-custom',
+		'/usr/local/rivocp/server/conf-custom/install',
 	);
 
 	$override_templates = array(

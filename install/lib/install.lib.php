@@ -453,7 +453,7 @@ function swriteln($text = '') {
 }
 
 function ilog($msg){
-	$logline = date('Y-m-d H:i:s') . ' - [ISPConfig] - ' . $msg . "\n";
+	$logline = date('Y-m-d H:i:s') . ' - [rivocp] - ' . $msg . "\n";
 	file_put_contents(ISPC_LOG_FILE, $logline, FILE_APPEND);
 }
 
@@ -902,13 +902,13 @@ function is_installed($appname) {
 * Get the port number of the ISPConfig controlpanel vhost
 */
 
-function get_ispconfig_port_number() {
+function get_rivocp_port_number() {
 	global $conf;
-	if(is_file($conf['nginx']['vhost_conf_dir'].'/ispconfig.vhost')) {
-		$ispconfig_vhost_file = $conf['nginx']['vhost_conf_dir'].'/ispconfig.vhost';
+	if(is_file($conf['nginx']['vhost_conf_dir'].'/rivocp.vhost')) {
+		$ispconfig_vhost_file = $conf['nginx']['vhost_conf_dir'].'/rivocp.vhost';
 		$regex = '/listen (\d+)/';
 	} else {
-		$ispconfig_vhost_file = $conf['apache']['vhost_conf_dir'].'/ispconfig.vhost';
+		$ispconfig_vhost_file = $conf['apache']['vhost_conf_dir'].'/rivocp.vhost';
 		$regex = '/\<VirtualHost.*\:(\d{1,})\>/';
 	}
 
@@ -955,7 +955,7 @@ function get_apps_vhost_port_number() {
  */
 function is_ispconfig_ssl_enabled() {
 	global $conf;
-	$ispconfig_vhost_file = $conf['apache']['vhost_conf_dir'].'/ispconfig.vhost';
+	$ispconfig_vhost_file = $conf['apache']['vhost_conf_dir'].'/rivocp.vhost';
 
 	if(is_file($ispconfig_vhost_file)) {
 		$tmp = file_get_contents($ispconfig_vhost_file);
@@ -968,18 +968,18 @@ function is_ispconfig_ssl_enabled() {
 }
 
 /*
-* Is anonymization enabled in ispconfig.conf file
+* Is anonymization enabled in rivocp.conf file
 */
 
 function get_logging_state() {
 	global $conf;
-	$ispconfig_conf_file = $conf['apache']['vhost_conf_dir'].'/ispconfig.conf';
+	$ispconfig_conf_file = $conf['apache']['vhost_conf_dir'].'/rivocp.conf';
 
 	if(is_file($ispconfig_conf_file)) {
 		$tmp = file_get_contents($ispconfig_conf_file);
-		if(stristr($tmp, '/usr/local/ispconfig/server/scripts/vlogger -p -s access.log')) {
+		if(stristr($tmp, '/usr/local/rivocp/server/scripts/vlogger -p -s access.log')) {
 			return 'anon';
-		} elseif(stristr($tmp, '/usr/local/ispconfig/server/scripts/vlogger -s access.log')) {
+		} elseif(stristr($tmp, '/usr/local/rivocp/server/scripts/vlogger -s access.log')) {
 			return 'yes';
 		} else {
 			return 'no';

@@ -72,7 +72,7 @@ function simple_query($query, $answers, $default)
 	return $answer;
 }
 
-require_once '/usr/local/ispconfig/server/lib/config.inc.php';
+require_once '/usr/local/rivocp/server/lib/config.inc.php';
 
 //** Get commandline options
 $cmd_opt = getopt('', array('autoinstall::', 'update-source:', 'force'));
@@ -150,5 +150,5 @@ putenv('ISPCONFIG_REPO=' . $fork_repo);
 if($fork_token !== '') {
 	putenv('GITHUB_TOKEN=' . $fork_token);
 }
-passthru('/usr/local/ispconfig/server/scripts/update_runner.sh ' . escapeshellarg($method) . $extra_args);
+passthru('/usr/local/rivocp/server/scripts/update_runner.sh ' . escapeshellarg($method) . $extra_args);
 exit;

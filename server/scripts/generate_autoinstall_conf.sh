@@ -16,8 +16,8 @@ YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
 # Default output path
-OUTPUT_FILE="/usr/local/ispconfig/server/lib/autoinstall.conf.php"
-SAMPLE_FILE="/usr/local/ispconfig/server/lib/config.inc.php"
+OUTPUT_FILE="/usr/local/rivocp/server/lib/autoinstall.conf.php"
+SAMPLE_FILE="/usr/local/rivocp/server/lib/config.inc.php"
 
 echo ""
 echo "=============================================="
@@ -137,8 +137,8 @@ read -r reconfigure_services
 reconfigure_services=${reconfigure_services:-yes}
 
 echo -n "ISPConfig port [8080]: "
-read -r ispconfig_port
-ispconfig_port=${ispconfig_port:-8080}
+read -r rivocp_port
+rivocp_port=${rivocp_port:-8080}
 
 echo -n "Create new ISPConfig SSL certificate? (yes/no) [no]: "
 read -r create_ssl_cert
@@ -159,7 +159,7 @@ cat > "$OUTPUT_FILE" << EOF
  * Generated on: $(date)
  *
  * Usage:
- *   ispconfig_update.sh --autoinstall=$OUTPUT_FILE [--update-source=git-develop]
+ *   rivocp_update.sh --autoinstall=$OUTPUT_FILE [--update-source=git-develop]
  *   or
  *   ispc update --autoinstall=$OUTPUT_FILE [--update-source=git-develop]
  */
@@ -189,15 +189,15 @@ cat >> "$OUTPUT_FILE" << EOF
 /* Reconfiguration options */
 \$autoupdate['reconfigure_permissions_in_master_database'] = '$reconfigure_permissions';
 \$autoupdate['reconfigure_services'] = '$reconfigure_services';
-\$autoupdate['ispconfig_port'] = '$ispconfig_port';
-\$autoupdate['create_new_ispconfig_ssl_cert'] = '$create_ssl_cert';
+\$autoupdate['rivocp_port'] = '$rivocp_port';
+\$autoupdate['create_new_rivocp_ssl_cert'] = '$create_ssl_cert';
 \$autoupdate['reconfigure_crontab'] = '$reconfigure_crontab';
 
 /* SSL settings */
 \$autoupdate['create_ssl_server_certs'] = 'y';
 \$autoupdate['ignore_hostname_dns'] = 'n';
-\$autoupdate['ispconfig_postfix_ssl_symlink'] = 'y';
-\$autoupdate['ispconfig_pureftpd_ssl_symlink'] = 'y';
+\$autoupdate['rivocp_postfix_ssl_symlink'] = 'y';
+\$autoupdate['rivocp_pureftpd_ssl_symlink'] = 'y';
 
 /* Service detection - automatically accept detected changes */
 \$autoupdate['svc_detect_change_mail_server'] = 'yes';
@@ -224,7 +224,7 @@ echo "File: $OUTPUT_FILE"
 echo "Permissions: 600 (root only)"
 echo ""
 echo "To run an unattended update:"
-echo -e "  ${YELLOW}ispconfig_update.sh --autoinstall=$OUTPUT_FILE${NC}"
+echo -e "  ${YELLOW}rivocp_update.sh --autoinstall=$OUTPUT_FILE${NC}"
 echo ""
 echo "Or using the CLI:"
 echo -e "  ${YELLOW}ispc update --autoinstall=$OUTPUT_FILE${NC}"

@@ -8,4 +8,4 @@ exec {fastcgi_bin} \
     -d disable_functions= \
     -d magic_quotes_gpc=off \
     -d open_basedir= \
-    -d session.save_path=/usr/local/ispconfig/interface/temp
+    -d session.save_path=/usr/local/rivocp/interface/temp

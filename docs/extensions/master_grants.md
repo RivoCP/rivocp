@@ -65,7 +65,7 @@ users):
    removing a line from the file removes the stored declaration on the next
    update.
 2. If the MySQL root credentials in
-   `/usr/local/ispconfig/server/lib/mysql_clientdb.conf` are available (the
+   `/usr/local/rivocp/server/lib/mysql_clientdb.conf` are available (the
    installer writes that file on every server), the grants are applied
    right away for every existing `ispcsrv` user. Otherwise the installer logs a
    hint and the grants are applied by the next step.
@@ -96,7 +96,7 @@ php setrights.php
 - Stored declarations: `SELECT * FROM sys_extension_grant;` in the master
   database.
 - Effective rights of a slave: `SHOW GRANTS FOR 'ispcsrv2'@'slave-host';`
-- Log lines in `/var/log/ispconfig/ispconfig.log` of the master server:
+- Log lines in `/var/log/rivocp/rivocp.log` of the master server:
   `Registered N master database grant(s) for extension ...`, `Applied master
   database grants of extension ... for N server user(s)`, or the hint that the
   root credentials are missing.

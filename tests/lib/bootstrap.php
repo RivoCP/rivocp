@@ -34,7 +34,7 @@ function test_config($key) {
 		'ISPC_URL' => 'https://localhost:8080',
 		'ISPC_ADMIN_USER' => 'admin',
 		'ISPC_ADMIN_PASSWORD' => 'ispc3admin',
-		'ISPC_DIR' => '/usr/local/ispconfig',
+		'ISPC_DIR' => '/usr/local/rivocp',
 	);
 	$value = getenv($key);
 	return ($value === false || $value === '') ? $defaults[$key] : $value;

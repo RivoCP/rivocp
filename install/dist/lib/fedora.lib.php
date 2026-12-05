@@ -493,7 +493,7 @@ class installer_dist extends installer_base {
 		}
 
 		//* Create the logging directory for the vhost logfiles
-		exec('mkdir -p /var/log/ispconfig/httpd');
+		exec('mkdir -p /var/log/rivocp/httpd');
 
 		// Sites enabled and avaulable dirs
 		exec('mkdir -p '.$conf['apache']['vhost_conf_enabled_dir']);
@@ -509,7 +509,7 @@ class installer_dist extends installer_base {
 		$vhost_conf_dir = $conf['apache']['vhost_conf_dir'];
 		$vhost_conf_enabled_dir = $conf['apache']['vhost_conf_enabled_dir'];
 
-		$tpl = new tpl('apache_ispconfig.conf.master');
+		$tpl = new tpl('apache_rivocp.conf.master');
 		$tpl->setVar('apache_version',getapacheversion());
 
 		if($this->is_update == true) {
@@ -542,11 +542,11 @@ class installer_dist extends installer_base {
 
 		if(count($ip_addresses) > 0) $tpl->setLoop('ip_adresses',$ip_addresses);
 
-		wf($vhost_conf_dir.'/ispconfig.conf', $tpl->grab());
+		wf($vhost_conf_dir.'/rivocp.conf', $tpl->grab());
 		unset($tpl);
 
-		if(!@is_link($vhost_conf_enabled_dir."/000-ispconfig.conf")) {
-			exec("ln -s ".$vhost_conf_dir."/ispconfig.conf ".$vhost_conf_enabled_dir."/000-ispconfig.conf");
+		if(!@is_link($vhost_conf_enabled_dir."/000-rivocp.conf")) {
+			exec("ln -s ".$vhost_conf_dir."/rivocp.conf ".$vhost_conf_enabled_dir."/000-rivocp.conf");
 		}
 
 		//* make sure that webalizer finds its config file when it is directly in /etc
@@ -689,11 +689,11 @@ class installer_dist extends installer_base {
 		}
 
 		//* Create a ISPConfig user and group
-		$command = 'groupadd ispconfig';
-		if(!is_group('ispconfig')) caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
+		$command = 'groupadd rivocp';
+		if(!is_group('rivocp')) caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
 
-		$command = "useradd -g ispconfig -d $install_dir ispconfig";
-		if(!is_user('ispconfig')) caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
+		$command = "useradd -g rivocp -d $install_dir rivocp";
+		if(!is_user('rivocp')) caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
 
 		//* copy the ISPConfig interface part
 		$command = "cp -rf ../interface $install_dir";
@@ -704,7 +704,7 @@ class installer_dist extends installer_base {
 		caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
 
 		//* Make a backup of the security settings
-		if(is_file('/usr/local/ispconfig/security/security_settings.ini')) copy('/usr/local/ispconfig/security/security_settings.ini','/usr/local/ispconfig/security/security_settings.ini~');
+		if(is_file('/usr/local/rivocp/security/security_settings.ini')) copy('/usr/local/rivocp/security/security_settings.ini','/usr/local/rivocp/security/security_settings.ini~');
 
 		//* copy the ISPConfig security part
 		$command = 'cp -rf ../security '.$install_dir;
@@ -720,7 +720,7 @@ class installer_dist extends installer_base {
 
 		//* Create a symlink, so ISPConfig is accessible via web
 		// Replaced by a separate vhost definition for port 8080
-		// $command = "ln -s $install_dir/interface/web/ /var/www/ispconfig";
+		// $command = "ln -s $install_dir/interface/web/ /var/www/rivocp";
 		// caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
 
 		//* Create the config file for ISPConfig interface
@@ -859,11 +859,11 @@ class installer_dist extends installer_base {
 		caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
 
 		//* chown the interface files to the ispconfig user and group
-		$command = 'chown -R ispconfig:ispconfig '.$install_dir.'/interface';
+		$command = 'chown -R rivocp:rivocp '.$install_dir.'/interface';
 		caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
 
 		//* chown the extensions directory to the ispconfig user and group
-		$command = 'chown ispconfig:ispconfig '.$install_dir.'/extensions';
+		$command = 'chown rivocp:rivocp '.$install_dir.'/extensions';
 		caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
 
 		//* chown the server files to the root user and group
@@ -874,14 +874,14 @@ class installer_dist extends installer_base {
 		$command = 'chown -R root:root '.$install_dir.'/security';
 		caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
 
-		//* chown the security directory and security_settings.ini to root:ispconfig
-		$command = 'chown root:ispconfig '.$install_dir.'/security/security_settings.ini';
+		//* chown the security directory and security_settings.ini to root:rivocp
+		$command = 'chown root:rivocp '.$install_dir.'/security/security_settings.ini';
 		caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
-		$command = 'chown root:ispconfig '.$install_dir.'/security';
+		$command = 'chown root:rivocp '.$install_dir.'/security';
 		caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
-		$command = 'chown root:ispconfig '.$install_dir.'/security/apache_directives.blacklist';
+		$command = 'chown root:rivocp '.$install_dir.'/security/apache_directives.blacklist';
 		caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
-		$command = 'chown root:ispconfig '.$install_dir.'/security/nginx_directives.blacklist';
+		$command = 'chown root:rivocp '.$install_dir.'/security/nginx_directives.blacklist';
 		caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
 
 		//* Make the global language file directory group writable
@@ -913,8 +913,8 @@ class installer_dist extends installer_base {
 
 		//* Make sure thet the interface config file is readable by user ispconfig only
 		chmod($install_dir.'/interface/lib/config.inc.php', 0600);
-		chown($install_dir.'/interface/lib/config.inc.php', 'ispconfig');
-		chgrp($install_dir.'/interface/lib/config.inc.php', 'ispconfig');
+		chown($install_dir.'/interface/lib/config.inc.php', 'rivocp');
+		chgrp($install_dir.'/interface/lib/config.inc.php', 'rivocp');
 
 		if(@is_file("$install_dir/server/lib/mysql_clientdb.conf")) {
 			exec("chmod 600 $install_dir/server/lib/mysql_clientdb.conf");
@@ -928,27 +928,27 @@ class installer_dist extends installer_base {
 
 		if(is_dir($install_dir.'/interface/invoices')) {
 			exec('chmod -R 770 '.escapeshellarg($install_dir.'/interface/invoices'));
-			exec('chown -R ispconfig:ispconfig '.escapeshellarg($install_dir.'/interface/invoices'));
+			exec('chown -R rivocp:rivocp '.escapeshellarg($install_dir.'/interface/invoices'));
 		}
 
-		exec('chown -R root:root /usr/local/ispconfig/interface/ssl');
+		exec('chown -R root:root /usr/local/rivocp/interface/ssl');
 
 		// TODO: FIXME: add the www-data user to the ispconfig group. This is just for testing
 		// and must be fixed as this will allow the apache user to read the ispconfig files.
 		// Later this must run as own apache server or via suexec!
 		if($conf['apache']['installed'] == true){
-			$command = 'usermod -a -G ispconfig '.$conf['apache']['user'];
+			$command = 'usermod -a -G rivocp '.$conf['apache']['user'];
 			caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
-			if(is_group('ispapps')){
-				$command = 'usermod -a -G ispapps '.$conf['apache']['user'];
+			if(is_group('rivoapps')){
+				$command = 'usermod -a -G rivoapps '.$conf['apache']['user'];
 				caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
 			}
 		}
 		if($conf['nginx']['installed'] == true){
-			$command = 'usermod -a -G ispconfig '.$conf['nginx']['user'];
+			$command = 'usermod -a -G rivocp '.$conf['nginx']['user'];
 			caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
-			if(is_group('ispapps')){
-				$command = 'usermod -a -G ispapps '.$conf['nginx']['user'];
+			if(is_group('rivoapps')){
+				$command = 'usermod -a -G rivoapps '.$conf['nginx']['user'];
 				caselog($command.' > /dev/null 2>&1', __FILE__, __LINE__, "EXECUTED: $command", "Failed to execute the command $command");
 			}
 		}
@@ -970,7 +970,7 @@ class installer_dist extends installer_base {
 
 
 			// Dont just copy over the virtualhost template but add some custom settings
-			$tpl = new tpl('apache_ispconfig.vhost.master');
+			$tpl = new tpl('apache_rivocp.vhost.master');
 			$tpl->setVar('vhost_port',$conf['apache']['vhost_port']);
 
 			// comment out the listen directive if port is 80 or 443
@@ -980,12 +980,12 @@ class installer_dist extends installer_base {
 				$tpl->setVar('vhost_port_listen','');
 			}
 
-			if(is_file($install_dir.'/interface/ssl/ispserver.crt') && is_file($install_dir.'/interface/ssl/ispserver.key')) {
+			if(is_file($install_dir.'/interface/ssl/rivoserver.crt') && is_file($install_dir.'/interface/ssl/rivoserver.key')) {
 				$tpl->setVar('ssl_comment','');
 			} else {
 				$tpl->setVar('ssl_comment','#');
 			}
-			if(is_file($install_dir.'/interface/ssl/ispserver.crt') && is_file($install_dir.'/interface/ssl/ispserver.key') && is_file($install_dir.'/interface/ssl/ispserver.bundle')) {
+			if(is_file($install_dir.'/interface/ssl/rivoserver.crt') && is_file($install_dir.'/interface/ssl/rivoserver.key') && is_file($install_dir.'/interface/ssl/rivoserver.bundle')) {
 				$tpl->setVar('ssl_bundle_comment','');
 			} else {
 				$tpl->setVar('ssl_bundle_comment','#');
@@ -993,26 +993,26 @@ class installer_dist extends installer_base {
 
 			$tpl->setVar('apache_version',getapacheversion());
 
-			wf($vhost_conf_dir.'/ispconfig.vhost', $tpl->grab());
+			wf($vhost_conf_dir.'/rivocp.vhost', $tpl->grab());
 
-			//copy('tpl/apache_ispconfig.vhost.master', "$vhost_conf_dir/ispconfig.vhost");
+			//copy('tpl/apache_rivocp.vhost.master', "$vhost_conf_dir/rivocp.vhost");
 			//* and create the symlink
 			//if($this->is_update == false) {
-			if(@is_link("$vhost_conf_enabled_dir/ispconfig.vhost")) unlink("$vhost_conf_enabled_dir/ispconfig.vhost");
-			if(!@is_link("$vhost_conf_enabled_dir/000-ispconfig.vhost")) {
-				exec("ln -s $vhost_conf_dir/ispconfig.vhost $vhost_conf_enabled_dir/000-ispconfig.vhost");
+			if(@is_link("$vhost_conf_enabled_dir/rivocp.vhost")) unlink("$vhost_conf_enabled_dir/rivocp.vhost");
+			if(!@is_link("$vhost_conf_enabled_dir/000-rivocp.vhost")) {
+				exec("ln -s $vhost_conf_dir/rivocp.vhost $vhost_conf_enabled_dir/000-rivocp.vhost");
 			}
 
-			$content = rfsel($conf['ispconfig_install_dir'].'/server/conf-custom/install/apache_ispconfig_fcgi_starter.master', 'tpl/apache_ispconfig_fcgi_starter.master');
+			$content = rfsel($conf['ispconfig_install_dir'].'/server/conf-custom/install/apache_rivocp_fcgi_starter.master', 'tpl/apache_rivocp_fcgi_starter.master');
 			$content = str_replace('{fastcgi_bin}', $conf['fastcgi']['fastcgi_bin'], $content);
 			$content = str_replace('{fastcgi_phpini_path}', $conf['fastcgi']['fastcgi_phpini_path'], $content);
-			if(!is_dir('/var/www/php-fcgi-scripts/ispconfig')) exec('mkdir -p /var/www/php-fcgi-scripts/ispconfig');
-			$this->set_immutable('/var/www/php-fcgi-scripts/ispconfig/.php-fcgi-starter', false);
-			wf('/var/www/php-fcgi-scripts/ispconfig/.php-fcgi-starter', $content);
-			exec('chmod +x /var/www/php-fcgi-scripts/ispconfig/.php-fcgi-starter');
-			if(!is_link('/var/www/ispconfig')) exec('ln -s /usr/local/ispconfig/interface/web /var/www/ispconfig');
-			exec('chown -R ispconfig:ispconfig /var/www/php-fcgi-scripts/ispconfig');
-			$this->set_immutable('/var/www/php-fcgi-scripts/ispconfig/.php-fcgi-starter', true);
+			if(!is_dir('/var/www/php-fcgi-scripts/rivocp')) exec('mkdir -p /var/www/php-fcgi-scripts/rivocp');
+			$this->set_immutable('/var/www/php-fcgi-scripts/rivocp/.php-fcgi-starter', false);
+			wf('/var/www/php-fcgi-scripts/rivocp/.php-fcgi-starter', $content);
+			exec('chmod +x /var/www/php-fcgi-scripts/rivocp/.php-fcgi-starter');
+			if(!is_link('/var/www/rivocp')) exec('ln -s /usr/local/rivocp/interface/web /var/www/rivocp');
+			exec('chown -R rivocp:rivocp /var/www/php-fcgi-scripts/rivocp');
+			$this->set_immutable('/var/www/php-fcgi-scripts/rivocp/.php-fcgi-starter', true);
 			//}
 			//}
 		}
@@ -1023,10 +1023,10 @@ class installer_dist extends installer_base {
 			$vhost_conf_enabled_dir = $conf['nginx']['vhost_conf_enabled_dir'];
 
 			// Dont just copy over the virtualhost template but add some custom settings
-			$content = rfsel($conf['ispconfig_install_dir'].'/server/conf-custom/install/nginx_ispconfig.vhost.master', 'tpl/nginx_ispconfig.vhost.master');
+			$content = rfsel($conf['ispconfig_install_dir'].'/server/conf-custom/install/nginx_rivocp.vhost.master', 'tpl/nginx_rivocp.vhost.master');
 			$content = str_replace('{vhost_port}', $conf['nginx']['vhost_port'], $content);
 
-			if(is_file($install_dir.'/interface/ssl/ispserver.crt') && is_file($install_dir.'/interface/ssl/ispserver.key')) {
+			if(is_file($install_dir.'/interface/ssl/rivoserver.crt') && is_file($install_dir.'/interface/ssl/rivoserver.key')) {
 				$content = str_replace('{ssl_on}', 'ssl', $content);
 				$content = str_replace('{ssl_comment}', '', $content);
 				$content = str_replace('{fastcgi_ssl}', 'on', $content);
@@ -1039,31 +1039,31 @@ class installer_dist extends installer_base {
 			$socket_dir = escapeshellcmd($conf['nginx']['php_fpm_socket_dir']);
 			if(substr($socket_dir, -1) != '/') $socket_dir .= '/';
 			if(!is_dir($socket_dir)) exec('mkdir -p '.$socket_dir);
-			$fpm_socket = $socket_dir.'ispconfig.sock';
+			$fpm_socket = $socket_dir.'rivocp.sock';
 
 			//$content = str_replace('{fpm_port}', $conf['nginx']['php_fpm_start_port'], $content);
 			$content = str_replace('{fpm_socket}', $fpm_socket, $content);
 
-			wf($vhost_conf_dir.'/ispconfig.vhost', $content);
+			wf($vhost_conf_dir.'/rivocp.vhost', $content);
 
 			unset($content);
 
 			// PHP-FPM
 			// Dont just copy over the php-fpm pool template but add some custom settings
 			$content = rfsel($conf['ispconfig_install_dir'].'/server/conf-custom/install/php_fpm_pool.conf.master', 'tpl/php_fpm_pool.conf.master');
-			$content = str_replace('{fpm_pool}', 'ispconfig', $content);
+			$content = str_replace('{fpm_pool}', 'rivocp', $content);
 			//$content = str_replace('{fpm_port}', $conf['nginx']['php_fpm_start_port'], $content);
 			$content = str_replace('{fpm_socket}', $fpm_socket, $content);
-			$content = str_replace('{fpm_user}', 'ispconfig', $content);
-			$content = str_replace('{fpm_group}', 'ispconfig', $content);
-			wf($conf['nginx']['php_fpm_pool_dir'].'/ispconfig.conf', $content);
+			$content = str_replace('{fpm_user}', 'rivocp', $content);
+			$content = str_replace('{fpm_group}', 'rivocp', $content);
+			wf($conf['nginx']['php_fpm_pool_dir'].'/rivocp.conf', $content);
 
-			//copy('tpl/nginx_ispconfig.vhost.master', $vhost_conf_dir.'/ispconfig.vhost');
+			//copy('tpl/nginx_rivocp.vhost.master', $vhost_conf_dir.'/rivocp.vhost');
 			//* and create the symlink
 			if($this->is_update == false) {
-				if(@is_link($vhost_conf_enabled_dir.'/ispconfig.vhost')) unlink($vhost_conf_enabled_dir.'/ispconfig.vhost');
-				if(!@is_link($vhost_conf_enabled_dir.'/000-ispconfig.vhost')) {
-					symlink($vhost_conf_dir.'/ispconfig.vhost', $vhost_conf_enabled_dir.'/000-ispconfig.vhost');
+				if(@is_link($vhost_conf_enabled_dir.'/rivocp.vhost')) unlink($vhost_conf_enabled_dir.'/rivocp.vhost');
+				if(!@is_link($vhost_conf_enabled_dir.'/000-rivocp.vhost')) {
+					symlink($vhost_conf_dir.'/rivocp.vhost', $vhost_conf_enabled_dir.'/000-rivocp.vhost');
 				}
 			}
 
@@ -1077,14 +1077,14 @@ class installer_dist extends installer_base {
 
 		//* Install the update script
 		if(is_file('/usr/local/bin/ispconfig_update_from_dev.sh')) unlink('/usr/local/bin/ispconfig_update_from_dev.sh');
-		exec('chown root /usr/local/ispconfig/server/scripts/update_from_dev.sh');
-		exec('chmod 700 /usr/local/ispconfig/server/scripts/update_from_dev.sh');
-		exec('chown root /usr/local/ispconfig/server/scripts/update_stable.sh');
-		exec('chmod 700 /usr/local/ispconfig/server/scripts/update_stable.sh');
-		exec('chown root /usr/local/ispconfig/server/scripts/ispconfig_update.sh');
-		exec('chmod 700 /usr/local/ispconfig/server/scripts/ispconfig_update.sh');
-		if(!is_link('/usr/local/bin/ispconfig_update_from_dev.sh')) exec('ln -s /usr/local/ispconfig/server/scripts/ispconfig_update.sh /usr/local/bin/ispconfig_update_from_dev.sh');
-		if(!is_link('/usr/local/bin/ispconfig_update.sh')) exec('ln -s /usr/local/ispconfig/server/scripts/ispconfig_update.sh /usr/local/bin/ispconfig_update.sh');
+		exec('chown root /usr/local/rivocp/server/scripts/update_from_dev.sh');
+		exec('chmod 700 /usr/local/rivocp/server/scripts/update_from_dev.sh');
+		exec('chown root /usr/local/rivocp/server/scripts/update_stable.sh');
+		exec('chmod 700 /usr/local/rivocp/server/scripts/update_stable.sh');
+		exec('chown root /usr/local/rivocp/server/scripts/rivocp_update.sh');
+		exec('chmod 700 /usr/local/rivocp/server/scripts/rivocp_update.sh');
+		if(!is_link('/usr/local/bin/ispconfig_update_from_dev.sh')) exec('ln -s /usr/local/rivocp/server/scripts/rivocp_update.sh /usr/local/bin/ispconfig_update_from_dev.sh');
+		if(!is_link('/usr/local/bin/rivocp_update.sh')) exec('ln -s /usr/local/rivocp/server/scripts/rivocp_update.sh /usr/local/bin/rivocp_update.sh');
 
 		// Install ISPConfig cli command
 		if(is_file('/usr/local/bin/ispc')) unlink('/usr/local/bin/ispc');
@@ -1096,18 +1096,18 @@ class installer_dist extends installer_base {
 		// exec('chmod 755 '.$install_dir.'/interface/bin/php-fcgi');
 
 		//To enable apache to read the directories
-		// exec('chmod a+rx /usr/local/ispconfig');
-		// exec('chmod -R 751 /usr/local/ispconfig/interface');
-		// exec('chmod a+rx /usr/local/ispconfig/interface/web');
+		// exec('chmod a+rx /usr/local/rivocp');
+		// exec('chmod -R 751 /usr/local/rivocp/interface');
+		// exec('chmod a+rx /usr/local/rivocp/interface/web');
 
 		//* Create the ispconfig log directory
 		if(!is_dir($conf['ispconfig_log_dir'])) mkdir($conf['ispconfig_log_dir']);
-		if(!is_file($conf['ispconfig_log_dir'].'/ispconfig.log')) exec('touch '.$conf['ispconfig_log_dir'].'/ispconfig.log');
-		chmod($conf['ispconfig_log_dir'].'/ispconfig.log', 0600);
-		if(is_dir('/var/log/ispconfig')) exec('chmod o-rw /var/log/ispconfig/*.gz /var/log/ispconfig/*.log 2>/dev/null');
+		if(!is_file($conf['ispconfig_log_dir'].'/rivocp.log')) exec('touch '.$conf['ispconfig_log_dir'].'/rivocp.log');
+		chmod($conf['ispconfig_log_dir'].'/rivocp.log', 0600);
+		if(is_dir('/var/log/rivocp')) exec('chmod o-rw /var/log/rivocp/*.gz /var/log/rivocp/*.log 2>/dev/null');
 
 		if(is_user('getmail')) {
-			exec('mv /usr/local/ispconfig/server/scripts/run-getmail.sh /usr/local/bin/run-getmail.sh');
+			exec('mv /usr/local/rivocp/server/scripts/run-getmail.sh /usr/local/bin/run-getmail.sh');
 			exec('chown getmail /usr/local/bin/run-getmail.sh');
 			exec('chmod 744 /usr/local/bin/run-getmail.sh');
 		}
@@ -1117,21 +1117,21 @@ class installer_dist extends installer_base {
 
 		if(is_dir($install_dir.'/interface/invoices')) {
 			exec('chmod -R 770 '.escapeshellarg($install_dir.'/interface/invoices'));
-			exec('chown -R ispconfig:ispconfig '.escapeshellarg($install_dir.'/interface/invoices'));
+			exec('chown -R rivocp:rivocp '.escapeshellarg($install_dir.'/interface/invoices'));
 		}
 
 		//* Create the ispconfig auth log file and set uid/gid
 		if(!is_file($conf['ispconfig_log_dir'].'/auth.log')) {
 			touch($conf['ispconfig_log_dir'].'/auth.log');
 		}
-		exec('chown ispconfig:ispconfig '. $conf['ispconfig_log_dir'].'/auth.log');
+		exec('chown rivocp:rivocp '. $conf['ispconfig_log_dir'].'/auth.log');
 		exec('chmod 660 '. $conf['ispconfig_log_dir'].'/auth.log');
 
 		//* Remove Domain module as its functions are available in the client module now
-		if(@is_dir('/usr/local/ispconfig/interface/web/domain')) exec('rm -rf /usr/local/ispconfig/interface/web/domain');
+		if(@is_dir('/usr/local/rivocp/interface/web/domain')) exec('rm -rf /usr/local/rivocp/interface/web/domain');
 
 		// Add symlink for patch tool
-		if(!is_link('/usr/local/bin/ispconfig_patch')) exec('ln -s /usr/local/ispconfig/server/scripts/ispconfig_patch /usr/local/bin/ispconfig_patch');
+		if(!is_link('/usr/local/bin/rivocp_patch')) exec('ln -s /usr/local/rivocp/server/scripts/rivocp_patch /usr/local/bin/rivocp_patch');
 
 		// Change mode of a few files from amavisd
 		if(is_file($conf['amavis']['config_dir'].'/conf.d/50-user')) chmod($conf['amavis']['config_dir'].'/conf.d/50-user', 0640);

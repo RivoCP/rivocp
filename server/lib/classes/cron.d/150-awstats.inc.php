@@ -128,7 +128,7 @@ class cronjob_awstats extends cronjob {
 					$include_file = $awstats_conf_dir."/awstats.model.conf";
 				}
 				$awstats_conf_file_content = 'Include "'.$include_file.'"
-        LogFile="/var/log/ispconfig/httpd/'.$domain.'/yesterday-access.log"
+        LogFile="/var/log/rivocp/httpd/'.$domain.'/yesterday-access.log"
         SiteDomain="'.$domain.'"
         HostAliases="www.'.$domain.' localhost 127.0.0.1'.$aliasdomain.'"';
 				if (array_key_exists('Lang',$existing_awstats_conf_array)) $awstats_conf_file_content .='
@@ -143,8 +143,8 @@ class cronjob_awstats extends cronjob {
 			if(!@is_dir($statsdir)) $app->system->mkdir($statsdir);
 			$app->system->chown($statsdir, $username);
 			$app->system->chgrp($statsdir, $groupname);
-			if(is_link('/var/log/ispconfig/httpd/'.$domain.'/yesterday-access.log')) unlink('/var/log/ispconfig/httpd/'.$domain.'/yesterday-access.log');
-			symlink($logfile, '/var/log/ispconfig/httpd/'.$domain.'/yesterday-access.log');
+			if(is_link('/var/log/rivocp/httpd/'.$domain.'/yesterday-access.log')) unlink('/var/log/rivocp/httpd/'.$domain.'/yesterday-access.log');
+			symlink($logfile, '/var/log/rivocp/httpd/'.$domain.'/yesterday-access.log');
 
 			$awmonth = date("n");
 			$awyear = date("Y");
@@ -193,10 +193,10 @@ class cronjob_awstats extends cronjob {
 				exec($command);
 				if(is_file($tmpdir.'/awstats.'.$domain.'.html')) rename($tmpdir.'/awstats.'.$domain.'.html', $tmpdir.'/awsindex.html');
 				if(!is_file($statsdir.'/index.php')) {
-					if(file_exists("/usr/local/ispconfig/server/conf-custom/awstats_index.php.master")) {
-						copy("/usr/local/ispconfig/server/conf-custom/awstats_index.php.master", $tmpdir.'/index.php');
+					if(file_exists("/usr/local/rivocp/server/conf-custom/awstats_index.php.master")) {
+						copy("/usr/local/rivocp/server/conf-custom/awstats_index.php.master", $tmpdir.'/index.php');
 					} else {
-						copy("/usr/local/ispconfig/server/conf/awstats_index.php.master", $tmpdir.'/index.php');
+						copy("/usr/local/rivocp/server/conf/awstats_index.php.master", $tmpdir.'/index.php');
 					}
 				}
 				$app->system->exec_safe('chown -R ?:? ?', $username, $groupname, $tmpdir);

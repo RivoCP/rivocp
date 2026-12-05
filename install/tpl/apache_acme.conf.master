@@ -1,5 +1,5 @@
-Alias /.well-known/acme-challenge /usr/local/ispconfig/interface/acme/.well-known/acme-challenge
-<Directory /usr/local/ispconfig/interface/acme/.well-known/acme-challenge>
+Alias /.well-known/acme-challenge /usr/local/rivocp/interface/acme/.well-known/acme-challenge
+<Directory /usr/local/rivocp/interface/acme/.well-known/acme-challenge>
 		<tmpl_if name='apache_version' op='>' value='2.2' format='version'>
 		Require all granted
 		<tmpl_else>
@@ -7,7 +7,7 @@ Alias /.well-known/acme-challenge /usr/local/ispconfig/interface/acme/.well-know
         Allow from all
 		</tmpl_if>
         <IfModule mpm_itk_module>
-           AssignUserId ispconfig ispconfig
+           AssignUserid rivocp ispconfig
         </IfModule>
 </Directory>
 

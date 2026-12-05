@@ -10,29 +10,29 @@ NameVirtualHost *:<tmpl_var name="vhost_port">
 <VirtualHost _default_:<tmpl_var name="vhost_port">>
   ServerAdmin webmaster@localhost
 
-  Alias /mail /var/www/ispconfig/mail
+  Alias /mail /var/www/rivocp/mail
   
-  <Directory /var/www/ispconfig/>
+  <Directory /var/www/rivocp/>
     <FilesMatch "\.ph(p3?|tml)$">
       SetHandler None
     </FilesMatch>
   </Directory>
-  <Directory /usr/local/ispconfig/interface/web/>
+  <Directory /usr/local/rivocp/interface/web/>
     <FilesMatch "\.ph(p3?|tml)$">
       SetHandler None
     </FilesMatch>
   </Directory>
   
   <IfModule mod_fcgid.c>
-    DocumentRoot /var/www/ispconfig/
-    SuexecUserGroup ispconfig ispconfig
-    <Directory /var/www/ispconfig/>
+    DocumentRoot /var/www/rivocp/
+    SuexecUserGroup rivocp rivocp
+    <Directory /var/www/rivocp/>
       Options -Indexes +FollowSymLinks +MultiViews +ExecCGI
       AllowOverride AuthConfig Indexes Limit Options FileInfo
       <FilesMatch "\.php$">
            SetHandler fcgid-script
       </FilesMatch>
-      FCGIWrapper /var/www/php-fcgi-scripts/ispconfig/.php-fcgi-starter .php
+      FCGIWrapper /var/www/php-fcgi-scripts/rivocp/.php-fcgi-starter .php
       <tmpl_if name='apache_version' op='>' value='2.2' format='version'>
       Require all granted
       <tmpl_else>
@@ -46,11 +46,11 @@ NameVirtualHost *:<tmpl_var name="vhost_port">
   </IfModule>
   
   <IfModule mod_proxy_fcgi.c>
-    DocumentRoot /usr/local/ispconfig/interface/web
-    SuexecUserGroup ispconfig ispconfig
+    DocumentRoot /usr/local/rivocp/interface/web
+    SuexecUserGroup rivocp rivocp
     DirectoryIndex index.php
 
-    <Directory /usr/local/ispconfig/interface/web>
+    <Directory /usr/local/rivocp/interface/web>
       Options -Indexes +FollowSymLinks +MultiViews +ExecCGI
       AllowOverride AuthConfig Indexes Limit Options FileInfo
       <tmpl_if name='apache_version' op='>' value='2.2' format='version'>
@@ -60,18 +60,18 @@ NameVirtualHost *:<tmpl_var name="vhost_port">
       Allow from all
       </tmpl_if>
       <FilesMatch \.php$>
-         #SetHandler "proxy:unix:/var/lib/php5-fpm/ispconfig.sock|fcgi://localhost"
+         #SetHandler "proxy:unix:/var/lib/php5-fpm/rivocp.sock|fcgi://localhost"
          SetHandler "proxy:fcgi://127.0.0.1:9000"
       </FilesMatch>
     </Directory>
   </IfModule>
 
   <IfModule mpm_itk_module>
-    DocumentRoot /usr/local/ispconfig/interface/web/
-    AssignUserId ispconfig ispconfig
+    DocumentRoot /usr/local/rivocp/interface/web/
+    AssignUserid rivocp ispconfig
     AddType application/x-httpd-php .php
-    <Directory /usr/local/ispconfig/interface/web>
-      # php_admin_value open_basedir "/usr/local/ispconfig/interface:/usr/share:/tmp"
+    <Directory /usr/local/rivocp/interface/web>
+      # php_admin_value open_basedir "/usr/local/rivocp/interface:/usr/share:/tmp"
       Options +FollowSymLinks
       AllowOverride None
       <tmpl_if name='apache_version' op='>' value='2.2' format='version'>
@@ -100,9 +100,9 @@ NameVirtualHost *:<tmpl_var name="vhost_port">
   <tmpl_else>
   <tmpl_var name="ssl_comment">SSLProtocol All -SSLv2 -SSLv3
   </tmpl_if>
-  <tmpl_var name="ssl_comment">SSLCertificateFile /usr/local/ispconfig/interface/ssl/ispserver.crt
-  <tmpl_var name="ssl_comment">SSLCertificateKeyFile /usr/local/ispconfig/interface/ssl/ispserver.key
-  <tmpl_var name="ssl_bundle_comment">SSLCACertificateFile /usr/local/ispconfig/interface/ssl/ispserver.bundle
+  <tmpl_var name="ssl_comment">SSLCertificateFile /usr/local/rivocp/interface/ssl/rivoserver.crt
+  <tmpl_var name="ssl_comment">SSLCertificateKeyFile /usr/local/rivocp/interface/ssl/rivoserver.key
+  <tmpl_var name="ssl_bundle_comment">SSLCACertificateFile /usr/local/rivocp/interface/ssl/rivoserver.bundle
 
   <tmpl_var name="ssl_comment">SSLCipherSuite ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384
   <tmpl_var name="ssl_comment">SSLHonorCipherOrder On

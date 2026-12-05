@@ -117,17 +117,17 @@ class cronjob_goaccess extends cronjob {
 					$goaccess_conf = $rec['document_root'].'/log/goaccess.conf';
 
 					/*
-					 In case that you use a different log format, you should use a custom goaccess.conf which you'll have to put into /usr/local/ispconfig/server/conf-custom/.
+					 In case that you use a different log format, you should use a custom goaccess.conf which you'll have to put into /usr/local/rivocp/server/conf-custom/.
 					 By default the originally, with GoAccess shipped goaccess.conf from /etc/ or /etc/goaccess will be used along with the log-format value COMBINED. 
 					*/
 
-					if(file_exists("/usr/local/ispconfig/server/conf-custom/goaccess.conf.master") && (!file_exists($goaccess_conf))) {
-						$app->system->copy("/usr/local/ispconfig/server/conf-custom/goaccess.conf.master", $goaccess_conf);
+					if(file_exists("/usr/local/rivocp/server/conf-custom/goaccess.conf.master") && (!file_exists($goaccess_conf))) {
+						$app->system->copy("/usr/local/rivocp/server/conf-custom/goaccess.conf.master", $goaccess_conf);
 					} elseif(!file_exists($goaccess_conf)) {
 
 						/*
 						 By default the goaccess.conf should get copied by the webserver plugin but in case it wasn't, or it got deleted by accident we gonna copy it again to the destination dir.
-						 Also there was no /usr/local/ispconfig/server/conf-custom/goaccess.conf.master, so we gonna use /etc/goaccess.conf or /etc/goaccess/goaccess.conf as the base conf.
+						 Also there was no /usr/local/rivocp/server/conf-custom/goaccess.conf.master, so we gonna use /etc/goaccess.conf or /etc/goaccess/goaccess.conf as the base conf.
 						*/
 
 						$app->system->copy($goaccess_conf_main, $goaccess_conf);
@@ -153,9 +153,9 @@ class cronjob_goaccess extends cronjob {
 					$output_html = $tmpdir.'/goaindex.html';
 		                        if(!@is_dir($goa_db_dir)) $app->system->mkdirpath($goa_db_dir);
 	
-		                        if(is_link('/var/log/ispconfig/httpd/'.$domain.'/yesterday-access.log')) $app->system->unlink('/var/log/ispconfig/httpd/'.$domain.'/yesterday-access.log');
+		                        if(is_link('/var/log/rivocp/httpd/'.$domain.'/yesterday-access.log')) $app->system->unlink('/var/log/rivocp/httpd/'.$domain.'/yesterday-access.log');
 
-					symlink($logfile, '/var/log/ispconfig/httpd/'.$domain.'/yesterday-access.log');
+					symlink($logfile, '/var/log/rivocp/httpd/'.$domain.'/yesterday-access.log');
 	
 					$goamonth = date("n");
 					$goayear = date("Y");
@@ -271,10 +271,10 @@ class cronjob_goaccess extends cronjob {
 					unset($lang_user);
 	
 					if(!is_file($statsdir.'/index.php')) {
-						if(file_exists("/usr/local/ispconfig/server/conf-custom/goaccess_index.php.master")) {
-							copy("/usr/local/ispconfig/server/conf-custom/goaccess_index.php.master", $tmpdir.'/index.php');
+						if(file_exists("/usr/local/rivocp/server/conf-custom/goaccess_index.php.master")) {
+							copy("/usr/local/rivocp/server/conf-custom/goaccess_index.php.master", $tmpdir.'/index.php');
 						} else {
-							copy("/usr/local/ispconfig/server/conf/goaccess_index.php.master", $tmpdir.'/index.php');
+							copy("/usr/local/rivocp/server/conf/goaccess_index.php.master", $tmpdir.'/index.php');
 						}
 					}
 					$app->system->exec_safe('chown -R ?:? ?', $username, $groupname, $tmpdir);

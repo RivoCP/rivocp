@@ -95,7 +95,7 @@ $conf['dbmaster_client_flags'] 	= {mysql_master_server_client_flags};
 
 
 //** Paths
-$conf['ispconfig_log_dir'] = '/var/log/ispconfig';
+$conf['ispconfig_log_dir'] = '/var/log/rivocp';
 define('ISPC_ROOT_PATH', realpath(dirname(__FILE__).'/../')); // Main ROOT is the parent directory to this file, ie interface/ or server/. NO trailing slashes.
 define('ISPC_LIB_PATH', ISPC_ROOT_PATH.'/lib');
 define('ISPC_CLASS_PATH', ISPC_ROOT_PATH.'/lib/classes');
@@ -141,12 +141,12 @@ $conf['demo_mode'] = false;
 
 
 //** Logging
-$conf['log_file'] = $conf['ispconfig_log_dir'].$conf['fs_div'].'ispconfig.log';
+$conf['log_file'] = $conf['ispconfig_log_dir'].$conf['fs_div'].'rivocp.log';
 $conf['log_priority'] = {ispconfig_log_priority}; // 0 = Debug, 1 = Warning, 2 = Error
 $conf['db_log_message_max_length'] = 32768;
 
 //** Admin IP whitelist files
-$conf['admin_ip_whitelist_file'] = '/usr/local/ispconfig/security/admin_ip.whitelist';
+$conf['admin_ip_whitelist_file'] = '/usr/local/rivocp/security/admin_ip.whitelist';
 
 //** Themes
 $conf['theme'] = '{theme}';

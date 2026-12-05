@@ -40,7 +40,7 @@ class update_cli extends cli {
         global $conf;
         
         // Build command with optional --autoinstall argument
-        $cmd = '/usr/local/bin/ispconfig_update.sh';
+        $cmd = '/usr/local/bin/rivocp_update.sh';
 
         // Check for optional arguments:
         //  --autoinstall=/path/to/file.php

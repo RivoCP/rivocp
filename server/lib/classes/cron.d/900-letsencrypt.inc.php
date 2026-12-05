@@ -74,7 +74,7 @@ class cronjob_letsencrypt extends cronjob {
 						exec($letsencrypt . ' -n renew');
 						$app->services->restartServiceDelayed('httpd', 'force-reload');
 					} else {
-						$marker_file = '/usr/local/ispconfig/server/le.restart';
+						$marker_file = '/usr/local/rivocp/server/le.restart';
 						$cmd = "echo '1' > " . $marker_file;
 						$app->system->exec_safe($letsencrypt . ' -n renew --post-hook ?', $cmd);
 						if(file_exists($marker_file) && trim(file_get_contents($marker_file)) == '1') {
@@ -88,7 +88,7 @@ class cronjob_letsencrypt extends cronjob {
 				}
 
 				//* reload also when a certificate was renewed outside of this job (e.g. by a certbot timer) since the last run
-				$state_file = '/usr/local/ispconfig/server/temp/letsencrypt_renew.ts';
+				$state_file = '/usr/local/rivocp/server/temp/letsencrypt_renew.ts';
 				$now = time();
 				if(is_file($state_file)) {
 					$last_run = filemtime($state_file);

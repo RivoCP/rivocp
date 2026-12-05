@@ -79,7 +79,7 @@ if(!function_exists('runForkMigrations')) {
 				. ' --default-character-set=' . escapeshellarg($conf['mysql']['charset'])
 				. ' --force ' . escapeshellarg($conf['mysql']['database'])
 				. ' < ' . escapeshellarg($sql_file)
-				. ' >> /var/log/ispconfig_install.log 2>> /var/log/ispconfig_install.log';
+				. ' >> /var/log/rivocp_install.log 2>> /var/log/rivocp_install.log';
 			system($cmd, $ret);
 
 			swriteln('Loaded fork SQL migration: ' . $migration_name);

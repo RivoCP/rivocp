@@ -45,7 +45,7 @@ class nginx_plugin {
 	function onInstall() {
 		global $conf;
 
-		if($conf['services']['web'] == true && !@is_link('/usr/local/ispconfig/server/plugins-enabled/apache2_plugin.inc.php')) {
+		if($conf['services']['web'] == true && !@is_link('/usr/local/rivocp/server/plugins-enabled/apache2_plugin.inc.php')) {
 			return true;
 		} else {
 			return false;
@@ -366,7 +366,7 @@ class nginx_plugin {
 		elseif($data['new']['ip_address'] == '*') $listen .= "\tlisten [::]:80;\n";
 		$file = $web_config['nginx_vhost_conf_enabled_dir'].'/999-acme-challenge.vhost';
 		$app->system->file_put_contents($file, "server {\n".$listen."\tserver_name ".implode(' ', $names).";\n"
-			."\tlocation ^~ /.well-known/acme-challenge/ {\n\t\troot /usr/local/ispconfig/interface/acme/;\n\t\ttry_files \$uri =404;\n\t}\n"
+			."\tlocation ^~ /.well-known/acme-challenge/ {\n\t\troot /usr/local/rivocp/interface/acme/;\n\t\ttry_files \$uri =404;\n\t}\n"
 			."\tlocation / {\n\t\treturn 404;\n\t}\n}\n");
 		exec('nginx -t 2>&1', $output, $retval);
 		if($retval != 0) {
@@ -384,7 +384,7 @@ class nginx_plugin {
 		global $app, $conf;
 
 		//* Check if the apache plugin is enabled
-		if(@is_link('/usr/local/ispconfig/server/plugins-enabled/apache2_plugin.inc.php')) {
+		if(@is_link('/usr/local/rivocp/server/plugins-enabled/apache2_plugin.inc.php')) {
 			$app->log('The nginx plugin cannot be used together with the apache2 plugin.', LOGLEVEL_WARN);
 			return 0;
 		}
@@ -535,7 +535,7 @@ class nginx_plugin {
 				$app->system->exec_safe('groupadd --gid ? ispconfigend', $connect_userid_to_webid_start + 10000);
 			}
 			if(!$app->system->is_user('ispconfigend')) {
-				$app->system->exec_safe('useradd -M -g ispconfigend -d /usr/local/ispconfig --uid ? ispconfigend', $connect_userid_to_webid_start + 10000);
+				$app->system->exec_safe('useradd -M -g ispconfigend -d /usr/local/rivocp --uid ? ispconfigend', $connect_userid_to_webid_start + 10000);
 			}
 		} else {
 			$fixed_uid_param = '';
@@ -651,17 +651,17 @@ class nginx_plugin {
 			}
 
 			//* Change the log mount
-			$fstab_line_old = '/var/log/ispconfig/httpd/'.$data['old']['domain'].' '.$data['old']['document_root'].'/'.$old_log_folder.'    none    bind';
+			$fstab_line_old = '/var/log/rivocp/httpd/'.$data['old']['domain'].' '.$data['old']['document_root'].'/'.$old_log_folder.'    none    bind';
 
 			if($web_config['network_filesystem'] == 'y') {
-				$fstab_line = '/var/log/ispconfig/httpd/'.$data['new']['domain'].' '.$data['new']['document_root'].'/'.$log_folder.'    none    bind,nofail,_netdev    0 0';
+				$fstab_line = '/var/log/rivocp/httpd/'.$data['new']['domain'].' '.$data['new']['document_root'].'/'.$log_folder.'    none    bind,nofail,_netdev    0 0';
 				$app->system->replaceLine('/etc/fstab', $fstab_line_old, $fstab_line, 0, 1);
 			} else {
-				$fstab_line = '/var/log/ispconfig/httpd/'.$data['new']['domain'].' '.$data['new']['document_root'].'/'.$log_folder.'    none    bind,nofail    0 0';
+				$fstab_line = '/var/log/rivocp/httpd/'.$data['new']['domain'].' '.$data['new']['document_root'].'/'.$log_folder.'    none    bind,nofail    0 0';
 				$app->system->replaceLine('/etc/fstab', $fstab_line_old, $fstab_line, 0, 1);
 			}
 
-			$app->system->exec_safe('mountpoint -q ? || mount --bind ? ?', $data['new']['document_root'].'/'.$log_folder, '/var/log/ispconfig/httpd/'.$data['new']['domain'], $data['new']['document_root'].'/'.$log_folder);
+			$app->system->exec_safe('mountpoint -q ? || mount --bind ? ?', $data['new']['document_root'].'/'.$log_folder, '/var/log/rivocp/httpd/'.$data['new']['domain'], $data['new']['document_root'].'/'.$log_folder);
 
 		} elseif($this->action == 'update' && $data['new']['type'] == 'vhost' && $data['new']['system_group'] != $data['old']['system_group']) {
 			//* Same document root with a new client: change the group of the website files and of the website user
@@ -780,11 +780,11 @@ class nginx_plugin {
 
 		// Remove the symlink for the site, if site is renamed
 		if($this->action == 'update' && $data['old']['domain'] != '' && $data['new']['domain'] != $data['old']['domain']) {
-			if(is_dir('/var/log/ispconfig/httpd/'.$data['old']['domain'])) $app->system->exec_safe('rm -rf ?', '/var/log/ispconfig/httpd/'.$data['old']['domain']);
+			if(is_dir('/var/log/rivocp/httpd/'.$data['old']['domain'])) $app->system->exec_safe('rm -rf ?', '/var/log/rivocp/httpd/'.$data['old']['domain']);
 			if(is_link($data['old']['document_root'].'/'.$old_log_folder)) $app->system->unlink($data['old']['document_root'].'/'.$old_log_folder);
 
 			//* remove old log mount
-			$fstab_line = '/var/log/ispconfig/httpd/'.$data['old']['domain'].' '.$data['old']['document_root'].'/'.$old_log_folder.'    none    bind';
+			$fstab_line = '/var/log/rivocp/httpd/'.$data['old']['domain'].' '.$data['old']['document_root'].'/'.$old_log_folder.'    none    bind';
 			$app->system->removeLine('/etc/fstab', $fstab_line);
 
 			//* Unmount log directory
@@ -792,18 +792,18 @@ class nginx_plugin {
 		}
 
 		//* Create the log dir if nescessary and mount it
-		if(!is_dir($data['new']['document_root'].'/'.$log_folder) || !is_dir('/var/log/ispconfig/httpd/'.$data['new']['domain']) || is_link($data['new']['document_root'].'/'.$log_folder)) {
+		if(!is_dir($data['new']['document_root'].'/'.$log_folder) || !is_dir('/var/log/rivocp/httpd/'.$data['new']['domain']) || is_link($data['new']['document_root'].'/'.$log_folder)) {
 			if(is_link($data['new']['document_root'].'/'.$log_folder)) unlink($data['new']['document_root'].'/'.$log_folder);
-			if(!is_dir('/var/log/ispconfig/httpd/'.$data['new']['domain'])) $app->system->exec_safe('mkdir -p ?', '/var/log/ispconfig/httpd/'.$data['new']['domain']);
-			$app->system->chgrp('/var/log/ispconfig/httpd/'.$data['new']['domain'], $data['new']['system_group']);
-			$app->system->chmod('/var/log/ispconfig/httpd/'.$data['new']['domain'], 0750);
+			if(!is_dir('/var/log/rivocp/httpd/'.$data['new']['domain'])) $app->system->exec_safe('mkdir -p ?', '/var/log/rivocp/httpd/'.$data['new']['domain']);
+			$app->system->chgrp('/var/log/rivocp/httpd/'.$data['new']['domain'], $data['new']['system_group']);
+			$app->system->chmod('/var/log/rivocp/httpd/'.$data['new']['domain'], 0750);
 			$app->system->mkdirpath($data['new']['document_root'].'/'.$log_folder);
 			$app->system->chown($data['new']['document_root'].'/'.$log_folder, 'root');
 			$app->system->chgrp($data['new']['document_root'].'/'.$log_folder, $data['new']['system_group']);
 			$app->system->chmod($data['new']['document_root'].'/'.$log_folder, 0750);
-			$app->system->exec_safe('mountpoint -q ? || mount --bind ? ?', $data['new']['document_root'].'/'.$log_folder, '/var/log/ispconfig/httpd/'.$data['new']['domain'], $data['new']['document_root'].'/'.$log_folder);
+			$app->system->exec_safe('mountpoint -q ? || mount --bind ? ?', $data['new']['document_root'].'/'.$log_folder, '/var/log/rivocp/httpd/'.$data['new']['domain'], $data['new']['document_root'].'/'.$log_folder);
 			//* add mountpoint to fstab
-			$fstab_line = '/var/log/ispconfig/httpd/'.$data['new']['domain'].' '.$data['new']['document_root'].'/'.$log_folder.'    none    bind,nofail';
+			$fstab_line = '/var/log/rivocp/httpd/'.$data['new']['domain'].' '.$data['new']['document_root'].'/'.$log_folder.'    none    bind,nofail';
 			$fstab_line .= @($web_config['network_filesystem'] == 'y')?',_netdev    0 0':'    0 0';
 			$app->system->replaceLine('/etc/fstab', $fstab_line, $fstab_line, 1, 1);
 		}
@@ -864,11 +864,11 @@ class nginx_plugin {
 
 
 		// Install the Standard or Custom Error, Index and other related files
-		// /usr/local/ispconfig/server/conf is for the standard files
-		// /usr/local/ispconfig/server/conf-custom is for the custom files
+		// /usr/local/rivocp/server/conf is for the standard files
+		// /usr/local/rivocp/server/conf-custom is for the custom files
 		// setting a local var here
 
-		// normally $conf['templates'] = "/usr/local/ispconfig/server/conf";
+		// normally $conf['templates'] = "/usr/local/rivocp/server/conf";
 		if($this->action == 'insert' && ($data['new']['type'] == 'vhost' || $data['new']['type'] == 'vhostsubdomain' || $data['new']['type'] == 'vhostalias')) {
 
 			// Copy the error pages
@@ -1012,7 +1012,7 @@ class nginx_plugin {
 				$app->system->chmod($data['new']['document_root'].'/tmp', 0770);
 
 				// Set Log directory to 750 to make the logs accessible by the FTP user via the client group
-				if(realpath($data['new']['document_root'].'/'.$log_folder . '/error.log') == '/var/log/ispconfig/httpd/'.$data['new']['domain'].'/error.log') {
+				if(realpath($data['new']['document_root'].'/'.$log_folder . '/error.log') == '/var/log/rivocp/httpd/'.$data['new']['domain'].'/error.log') {
 					$app->system->chmod($data['new']['document_root'].'/'.$log_folder, 0750);
 				}
 
@@ -1039,7 +1039,7 @@ class nginx_plugin {
 				$app->system->chgrp($data['new']['document_root'], 'root');
 				$app->system->chown($data['new']['document_root'].'/cgi-bin', $username);
 				$app->system->chgrp($data['new']['document_root'].'/cgi-bin', $groupname);
-				if(realpath($data['new']['document_root'].'/'.$log_folder . '/error.log') == '/var/log/ispconfig/httpd/'.$data['new']['domain'].'/error.log') {
+				if(realpath($data['new']['document_root'].'/'.$log_folder . '/error.log') == '/var/log/rivocp/httpd/'.$data['new']['domain'].'/error.log') {
 					$app->system->chown($data['new']['document_root'].'/'.$log_folder, 'root', false);
 					$app->system->chgrp($data['new']['document_root'].'/'.$log_folder, $groupname, false);
 				}
@@ -1079,7 +1079,7 @@ class nginx_plugin {
 				$app->system->chmod($data['new']['document_root'].'/tmp', 0770);
 
 				// Set Log directory to 750 to make the logs accessible by the FTP user via the client group
-				if(realpath($data['new']['document_root'].'/'.$log_folder . '/error.log') == '/var/log/ispconfig/httpd/'.$data['new']['domain'].'/error.log') {
+				if(realpath($data['new']['document_root'].'/'.$log_folder . '/error.log') == '/var/log/rivocp/httpd/'.$data['new']['domain'].'/error.log') {
 					$app->system->chmod($data['new']['document_root'].'/'.$log_folder, 0750);
 				}
 
@@ -1087,7 +1087,7 @@ class nginx_plugin {
 				$app->system->chgrp($data['new']['document_root'], 'root');
 				$app->system->chown($data['new']['document_root'].'/cgi-bin', $username);
 				$app->system->chgrp($data['new']['document_root'].'/cgi-bin', $groupname);
-				if(realpath($data['new']['document_root'].'/'.$log_folder . '/error.log') == '/var/log/ispconfig/httpd/'.$data['new']['domain'].'/error.log') {
+				if(realpath($data['new']['document_root'].'/'.$log_folder . '/error.log') == '/var/log/rivocp/httpd/'.$data['new']['domain'].'/error.log') {
 					$app->system->chown($data['new']['document_root'].'/'.$log_folder, 'root', false);
 					$app->system->chgrp($data['new']['document_root'].'/'.$log_folder, $groupname, false);
 				}
@@ -1143,12 +1143,12 @@ class nginx_plugin {
 
 		if($data['new']['type'] == 'vhost') {
 			// Change the ownership of the error log to the root user, with the client group.
-			if(!@is_file('/var/log/ispconfig/httpd/'.$data['new']['domain'].'/error.log')) {
-				$app->system->exec_safe('touch ?', '/var/log/ispconfig/httpd/'.$data['new']['domain'].'/error.log');
+			if(!@is_file('/var/log/rivocp/httpd/'.$data['new']['domain'].'/error.log')) {
+				$app->system->exec_safe('touch ?', '/var/log/rivocp/httpd/'.$data['new']['domain'].'/error.log');
 			}
-			$app->system->chown('/var/log/ispconfig/httpd/'.$data['new']['domain'].'/error.log', 'root');
-			$app->system->chgrp('/var/log/ispconfig/httpd/'.$data['new']['domain'].'/error.log', $groupname);
-			$app->system->chmod('/var/log/ispconfig/httpd/'.$data['new']['domain'].'/error.log', 0640);
+			$app->system->chown('/var/log/rivocp/httpd/'.$data['new']['domain'].'/error.log', 'root');
+			$app->system->chgrp('/var/log/rivocp/httpd/'.$data['new']['domain'].'/error.log', $groupname);
+			$app->system->chmod('/var/log/rivocp/httpd/'.$data['new']['domain'].'/error.log', 0640);
 		}
 
 
@@ -2187,7 +2187,7 @@ class nginx_plugin {
 						$bind_mount_line = preg_replace('/\s+/', ' ', $bind_mount_line);
 						$bind_mount_parts = explode(' ', $bind_mount_line);
 						if(is_array($bind_mount_parts) && !empty($bind_mount_parts)){
-							if($bind_mount_parts[0] == '/var/log/ispconfig/httpd/'.$data['old']['domain'] && $bind_mount_parts[2] == 'none' && strpos($bind_mount_parts[3], 'bind') !== false){
+							if($bind_mount_parts[0] == '/var/log/rivocp/httpd/'.$data['old']['domain'] && $bind_mount_parts[2] == 'none' && strpos($bind_mount_parts[3], 'bind') !== false){
 								$subdomain_host = str_replace($data['old']['document_root'].'/log/', '', $bind_mount_parts[1]);
 							}
 						}
@@ -2250,11 +2250,11 @@ class nginx_plugin {
 		//* remove mountpoint from fstab
 		if(is_array($log_folders) && !empty($log_folders)){
 			foreach($log_folders as $log_folder){
-				$fstab_line = '/var/log/ispconfig/httpd/'.$data['old']['domain'].' '.$data['old']['document_root'].'/'.$log_folder.'    none    bind';
+				$fstab_line = '/var/log/rivocp/httpd/'.$data['old']['domain'].' '.$data['old']['document_root'].'/'.$log_folder.'    none    bind';
 				$app->system->removeLine('/etc/fstab', $fstab_line);
 			}
 		} else {
-			$fstab_line = '/var/log/ispconfig/httpd/'.$data['old']['domain'].' '.$data['old']['document_root'].'/'.$log_folder.'    none    bind';
+			$fstab_line = '/var/log/rivocp/httpd/'.$data['old']['domain'].' '.$data['old']['document_root'].'/'.$log_folder.'    none    bind';
 			$app->system->removeLine('/etc/fstab', $fstab_line);
 		}
 		unset($log_folders);
@@ -2436,7 +2436,7 @@ class nginx_plugin {
 			}
 
 			// Delete the log file directory
-			$vhost_logfile_dir = '/var/log/ispconfig/httpd/'.$data['old']['domain'];
+			$vhost_logfile_dir = '/var/log/rivocp/httpd/'.$data['old']['domain'];
 			if($data['old']['domain'] != '' && !stristr($vhost_logfile_dir, '..')) $app->system->exec_safe('rm -rf ?', $vhost_logfile_dir);
 			$app->log('Removing website logfile directory: '.$vhost_logfile_dir, LOGLEVEL_DEBUG);
 
@@ -2743,16 +2743,16 @@ class nginx_plugin {
 		$goaccess_conf = $data['new']['document_root'].'/log/goaccess.conf';
 
 		/*
-		In case that you use a different log format, you should use a custom goaccess.conf which you'll have to put into /usr/local/ispconfig/server/conf-custom/.
+		In case that you use a different log format, you should use a custom goaccess.conf which you'll have to put into /usr/local/rivocp/server/conf-custom/.
 		By default the originaly with GoAccess shipped goaccess.conf from /etc/ will be used along with the log-format value COMBINED.
 		*/
 
-		if(file_exists("/usr/local/ispconfig/server/conf-custom/goaccess.conf.master")) {
-			$app->system->copy("/usr/local/ispconfig/server/conf-custom/goaccess_index.php.master", $goaccess_conf);
+		if(file_exists("/usr/local/rivocp/server/conf-custom/goaccess.conf.master")) {
+			$app->system->copy("/usr/local/rivocp/server/conf-custom/goaccess_index.php.master", $goaccess_conf);
 		} elseif(!file_exists($goaccess_conf)) {
 			/*
 			By default the goaccess.conf should get copied by the webserver plugin but in case it wasn't, or it got deleted by accident we gonna copy it again to the destination dir.
-			Also there was no /usr/local/ispconfig/server/conf-custom/goaccess.conf.master, so we gonna use /etc/goaccess.conf as the base conf.
+			Also there was no /usr/local/rivocp/server/conf-custom/goaccess.conf.master, so we gonna use /etc/goaccess.conf as the base conf.
 			*/
             $goaccess_conf_main = '/etc/goaccess.conf';
             if(file_exists($goaccess_conf_main)) {
@@ -2777,10 +2777,10 @@ class nginx_plugin {
 		}
 
 		if(is_file($data['new']['document_root']."/" . $web_folder . "/stats/index.html")) $app->system->exec_safe('sudo -u ? rm -f -- ?', $data['new']['system_user'], $data['new']['document_root']."/" . $web_folder . "/stats/index.html");
-		if(file_exists("/usr/local/ispconfig/server/conf-custom/goaccess_index.php.master")) {
-			$app->system->copy("/usr/local/ispconfig/server/conf-custom/goaccess_index.php.master", $data['new']['document_root']."/" . $web_folder . "/stats/index.php", false, $data['new']['system_user']);
+		if(file_exists("/usr/local/rivocp/server/conf-custom/goaccess_index.php.master")) {
+			$app->system->copy("/usr/local/rivocp/server/conf-custom/goaccess_index.php.master", $data['new']['document_root']."/" . $web_folder . "/stats/index.php", false, $data['new']['system_user']);
 		} else {
-			$app->system->copy("/usr/local/ispconfig/server/conf/goaccess_index.php.master", $data['new']['document_root']."/" . $web_folder . "/stats/index.php", false, $data['new']['system_user']);
+			$app->system->copy("/usr/local/rivocp/server/conf/goaccess_index.php.master", $data['new']['document_root']."/" . $web_folder . "/stats/index.php", false, $data['new']['system_user']);
 		}
 	}
 
@@ -2817,7 +2817,7 @@ class nginx_plugin {
 				$include_file = $awstats_conf_dir."/awstats.model.conf";
 			}
 			$content .= "Include \"".$include_file."\"\n";
-			$content .= "LogFile=\"/var/log/ispconfig/httpd/".$data['new']['domain']."/access.log\"\n";
+			$content .= "LogFile=\"/var/log/rivocp/httpd/".$data['new']['domain']."/access.log\"\n";
 			$content .= "SiteDomain=\"".$data['new']['domain']."\"\n";
 			$content .= "HostAliases=\"www.".$data['new']['domain']."  localhost 127.0.0.1\"\n";
 
@@ -2830,10 +2830,10 @@ class nginx_plugin {
 		}
 
 		if(is_file($data['new']['document_root']."/" . $web_folder . "/stats/index.html")) $app->system->exec_safe('sudo -u ? rm -f -- ?', $data['new']['system_user'], $data['new']['document_root']."/" . $web_folder . "/stats/index.html");
-		if(file_exists("/usr/local/ispconfig/server/conf-custom/awstats_index.php.master")) {
-			$app->system->copy("/usr/local/ispconfig/server/conf-custom/awstats_index.php.master", $data['new']['document_root']."/" . $web_folder . "/stats/index.php", false, $data['new']['system_user']);
+		if(file_exists("/usr/local/rivocp/server/conf-custom/awstats_index.php.master")) {
+			$app->system->copy("/usr/local/rivocp/server/conf-custom/awstats_index.php.master", $data['new']['document_root']."/" . $web_folder . "/stats/index.php", false, $data['new']['system_user']);
 		} else {
-			$app->system->copy("/usr/local/ispconfig/server/conf/awstats_index.php.master", $data['new']['document_root']."/" . $web_folder . "/stats/index.php", false, $data['new']['system_user']);
+			$app->system->copy("/usr/local/rivocp/server/conf/awstats_index.php.master", $data['new']['document_root']."/" . $web_folder . "/stats/index.php", false, $data['new']['system_user']);
 		}
 	}
 

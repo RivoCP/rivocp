@@ -201,7 +201,7 @@ class nginx_reverseproxy_plugin {
 			$app->log('Removing symlink: '.$vhost_symlink.'->'.$vhost_file, LOGLEVEL_DEBUG);
 		}
 
-		if(!is_dir('/var/log/ispconfig/nginx/'.$data['new']['domain'])) $app->system->exec_safe('mkdir -p ?', '/var/log/ispconfig/nginx/'.$data['new']['domain']);
+		if(!is_dir('/var/log/rivocp/nginx/'.$data['new']['domain'])) $app->system->exec_safe('mkdir -p ?', '/var/log/rivocp/nginx/'.$data['new']['domain']);
 
 		// remove old symlink and vhost file, if domain name of the site has changed
 		if($this->action == 'update' && $data['old']['domain'] != '' && $data['new']['domain'] != $data['old']['domain']) {
@@ -212,7 +212,7 @@ class nginx_reverseproxy_plugin {
 			unlink($vhost_file);
 			$app->log('Removing file: '.$vhost_file, LOGLEVEL_DEBUG);
 
-			if(is_dir('/var/log/ispconfig/nginx/'.$data['old']['domain'])) $app->system->exec_safe('rm -rf ?', '/var/log/ispconfig/nginx/'.$data['old']['domain']);
+			if(is_dir('/var/log/rivocp/nginx/'.$data['old']['domain'])) $app->system->exec_safe('rm -rf ?', '/var/log/rivocp/nginx/'.$data['old']['domain']);
 		}
 
 		// request a httpd reload when all records have been processed
@@ -297,7 +297,7 @@ class nginx_reverseproxy_plugin {
 
 
 			// Delete the log file directory
-			$vhost_logfile_dir = '/var/log/ispconfig/nginx/'.$data['old']['domain'];
+			$vhost_logfile_dir = '/var/log/rivocp/nginx/'.$data['old']['domain'];
 			if($data['old']['domain'] != '' && !stristr($vhost_logfile_dir, '..')) $app->system->exec_safe('rm -rf ?', $vhost_logfile_dir);
 			$app->log('Removing website logfile directory: '.$vhost_logfile_dir, LOGLEVEL_DEBUG);
 

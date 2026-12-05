@@ -13,7 +13,7 @@
   
   <IfModule mod_fcgid.c>
     DocumentRoot {apps_vhost_dir}
-    SuexecUserGroup ispapps ispapps
+    SuexecUserGroup rivoapps rivoapps
     <Directory {apps_vhost_dir}>
       Options +Indexes +FollowSymLinks +MultiViews +ExecCGI
       AllowOverride AuthConfig Indexes Limit Options FileInfo

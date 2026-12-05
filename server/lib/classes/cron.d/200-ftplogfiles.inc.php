@@ -85,7 +85,7 @@ class cronjob_ftplogfiles extends cronjob {
 		}
 		
 		//* the log is rotated weekly or not at all, so only the lines after those of the last run are counted
-		$state_file = '/usr/local/ispconfig/server/temp/ftplogfiles.state';
+		$state_file = '/usr/local/rivocp/server/temp/ftplogfiles.state';
 		$state = @json_decode((string)@file_get_contents($state_file), true);
 		$fp = @fopen($logfile, 'r');
 		$ftp_traffic = array();

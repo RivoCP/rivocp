@@ -284,10 +284,10 @@ class upd_0108 extends installer_patch_update {
 		$c = 0;
 		foreach($delete as $file) {
 			if(strpos($file, '..') !== false) continue; // security!
-			if(@is_file('/usr/local/ispconfig/' . $file) && !@is_file($curpath . '/' . $file)) {
+			if(@is_file('/usr/local/rivocp/' . $file) && !@is_file($curpath . '/' . $file)) {
 				// be sure this is not a file contained in installation!
-				@unlink('/usr/local/ispconfig/' . $file);
-				ilog('Deleted obsolete file /usr/local/ispconfig/' . $file);
+				@unlink('/usr/local/rivocp/' . $file);
+				ilog('Deleted obsolete file /usr/local/rivocp/' . $file);
 				$c++;
 			}
 		}

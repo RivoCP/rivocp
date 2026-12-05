@@ -1394,7 +1394,7 @@ class upd_0065 extends installer_patch_update {
 			'server/conf/ufw.before.rules.master',
 			'server/conf/ufw.conf.master',
 			'server/conf/ufw.default.master',
-			'server/ispconfig.log',
+			'server/rivocp.log',
 			'server/lib/classes/aps_installer.inc.php.bak',
 			'server/lib/config.inc.php',
 			'server/mods-available/mail.module.php',
@@ -1408,10 +1408,10 @@ class upd_0065 extends installer_patch_update {
 		$c = 0;
 		foreach($delete as $file) {
 			if(strpos($file, '..') !== false) continue; // security!
-			if(@is_file('/usr/local/ispconfig/' . $file) && !@is_file($curpath . '/' . $file)) {
+			if(@is_file('/usr/local/rivocp/' . $file) && !@is_file($curpath . '/' . $file)) {
 				// be sure this is not a file contained in installation!
-				@unlink('/usr/local/ispconfig/' . $file);
-				ilog('Deleted obsolete file /usr/local/ispconfig/' . $file);
+				@unlink('/usr/local/rivocp/' . $file);
+				ilog('Deleted obsolete file /usr/local/rivocp/' . $file);
 				$c++;
 			}
 		}

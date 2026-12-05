@@ -22,8 +22,8 @@
 #   - Set the dom_cert=,dv_cert=,pf_cert=,dv_file=, and pf_file= variables          #
 #                                                                                   #
 # In my case, I ran:                                                                #
-#   certbot certonly -webroot /usr/local/ispconfig/interface/acme -d dc.hrst.xyz    #
-#   certbot certonly -webroot /usr/local/ispconfig/interface/acme -d pf.hrst.xyz    #
+#   certbot certonly -webroot /usr/local/rivocp/interface/acme -d dc.hrst.xyz    #
+#   certbot certonly -webroot /usr/local/rivocp/interface/acme -d pf.hrst.xyz    #
 #   to create the separate Dovecot and Postscript certificates, then edited and     #
 #   ran the script to extend those certificate, once per hosted domain              #
 #                                                                                   #
@@ -57,7 +57,7 @@ dv_file="dc.hrst.xyz"
 pf_file="pf.hrst.xyz"
 
 # Writeable webroot for certbot (I use ISPConfig,
-wr_file="/usr/local/ispconfig/interface/acme"
+wr_file="/usr/local/rivocp/interface/acme"
 
 new_cert=""
 nanobot=""

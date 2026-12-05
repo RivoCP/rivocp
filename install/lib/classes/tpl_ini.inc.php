@@ -49,7 +49,7 @@ if (!defined('vlibIniClassLoaded')) {
 			global $conf;
 
 			$tpl_dir = ISPC_INSTALL_ROOT."/install/tpl";
-			$include_paths = array('/usr/local/ispconfig/server/conf-custom/install');
+			$include_paths = array('/usr/local/rivocp/server/conf-custom/install');
 
 			return array(
 

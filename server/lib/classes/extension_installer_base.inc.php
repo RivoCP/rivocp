@@ -2,8 +2,8 @@
 
 class extension_installer_base {
 
-    protected $extension_basedir = '/usr/local/ispconfig/extensions';
-    protected $ispconfig_dir = '/usr/local/ispconfig';
+    protected $extension_basedir = '/usr/local/rivocp/extensions';
+    protected $ispconfig_dir = '/usr/local/rivocp';
 
 	public function __construct() {
 		

@@ -2,7 +2,7 @@
 
 Documents for developers who write extensions for ISPConfig. Extensions are
 packages that are installed from the ISPConfig extension repository into
-`/usr/local/ispconfig/extensions/<name>/` on every server, through the panel
+`/usr/local/rivocp/extensions/<name>/` on every server, through the panel
 (System > Extension Installer) or the command line (`ispc extension ...`).
 
 | Document | Content |

@@ -217,8 +217,8 @@ class remoteaction_core_module {
 		chdir("/tmp");
 
 		/* delete the old files (if there are any...) */
-		$app->system->exec_safe("rm ?", "/tmp/ISPConfig-" . $new_version . ".tar.gz");
-		exec("rm /tmp/ispconfig3_install -R");
+		$app->system->exec_safe("rm ?", "/tmp/rivocp-" . $new_version . ".tar.gz");
+		exec("rm /tmp/rivocp3_install -R");
 
 		/* get the newest version */
 		$app->system->exec_safe("wget ?", "https://www.ispconfig.org/downloads/ISPConfig-" . $new_version . ".tar.gz");
@@ -230,13 +230,13 @@ class remoteaction_core_module {
 		 * Initialize the automated update
 		 * (the update is then done next start of server.sh
 		 */
-		chdir("/tmp/ispconfig3_install/install");
+		chdir("/tmp/rivocp3_install/install");
 		exec("touch autoupdate");
 
 		/*
 		 * do some clean-up
 		 */
-		$app->system->exec_safe("rm ?", "/tmp/ISPConfig-" . $new_version . ".tar.gz");
+		$app->system->exec_safe("rm ?", "/tmp/rivocp-" . $new_version . ".tar.gz");
 
 		/*
 		 * go back to the "old path"

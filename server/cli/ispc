@@ -4,19 +4,19 @@ PATH=/sbin:/usr/sbin:/bin:/usr/bin:/usr/local/sbin:/usr/local/bin:/usr/X11R6/bin
 
 . /etc/profile
 
-if [ -f /usr/local/ispconfig/server/lib/php.ini ]; then
-        PHPINIOWNER=`stat -c %U /usr/local/ispconfig/server/lib/php.ini`
+if [ -f /usr/local/rivocp/server/lib/php.ini ]; then
+        PHPINIOWNER=`stat -c %U /usr/local/rivocp/server/lib/php.ini`
         if [ $PHPINIOWNER == 'root' ] || [ $PHPINIOWNER == 'ispconfig'  ]; then
-                export PHPRC=/usr/local/ispconfig/server/lib
+                export PHPRC=/usr/local/rivocp/server/lib
         fi
 fi
 
-cd /usr/local/ispconfig/server/cli
+cd /usr/local/rivocp/server/cli
 $(which php) -q \
     -d disable_classes= \
     -d disable_functions= \
     -d open_basedir= \
-    /usr/local/ispconfig/server/cli/ispc.php "$@";
+    /usr/local/rivocp/server/cli/ispc.php "$@";
 RET=$? ;
 
 exit $RET ;

@@ -28,8 +28,8 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,
 EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-require "/usr/local/ispconfig/interface/lib/config.inc.php";
-require "/usr/local/ispconfig/interface/lib/app.inc.php";
+require "/usr/local/rivocp/interface/lib/config.inc.php";
+require "/usr/local/rivocp/interface/lib/app.inc.php";
 
 set_time_limit(0);
 ini_set('error_reporting', E_ALL & ~E_NOTICE);
@@ -41,13 +41,13 @@ if(isset($cmd_opt['lng']) && is_file($cmd_opt['lng'])) {
 	// Language file that shall be imported
 	$lang_file = $cmd_opt['lng'];
 } else {
-	die('Usage example: php import_langfile.php --lng=de.lng --isppath=/usr/local/ispconfig'."\n");
+	die('Usage example: php import_langfile.php --lng=de.lng --isppath=/usr/local/rivocp'."\n");
 }
 
 if(isset($cmd_opt['isppath']) && is_dir($cmd_opt['isppath'])) {
 	$ispconfig_path = $cmd_opt['isppath'];
 } else {
-	$ispconfig_path = '/usr/local/ispconfig';
+	$ispconfig_path = '/usr/local/rivocp';
 }
 
 function normalize_string($string, $quote, $allow_special = false) {

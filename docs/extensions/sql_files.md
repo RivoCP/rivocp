@@ -33,7 +33,7 @@ rights the slave servers need for that are declared in
 
 All SQL files run through the `mysql` command line client against the local
 ISPConfig database (`$conf['db_database']`) with the MySQL root credentials from
-`/usr/local/ispconfig/server/lib/mysql_clientdb.conf`, like the SQL files of the
+`/usr/local/rivocp/server/lib/mysql_clientdb.conf`, like the SQL files of the
 ISPConfig updater, so `CREATE TABLE`, `ALTER TABLE` and `DROP TABLE` work. The
 ISPConfig database user itself has only SELECT, INSERT, UPDATE and DELETE on
 that database; it is used as a fallback (with a warning in the log) when the
@@ -48,7 +48,7 @@ All SQL files live in the `install/` directory of the extension:
 <extension>/
   install/
     installer.php                 required, <name>_installer class
-    file.list                     files to copy / symlink into /usr/local/ispconfig
+    file.list                     files to copy / symlink into /usr/local/rivocp
     install_node.sql              full schema, node scope (optional)
     install_master.sql            full schema, master scope (optional)
     uninstall_node.sql            drops the node scope tables (optional)
@@ -128,7 +128,7 @@ the highest number found, and treats a missing file of a scope as "nothing to do
 for this scope in this step".
 
 The applied schema version is stored in the file `dbversion` in the extension
-directory (`/usr/local/ispconfig/extensions/<name>/dbversion`), as a plain
+directory (`/usr/local/rivocp/extensions/<name>/dbversion`), as a plain
 integer:
 
 - The framework owns this file. Do not ship a file with this name in the
@@ -203,9 +203,9 @@ DROP TABLE IF EXISTS `myext_findings`;
 
 ## 7. Checking what happened
 
-- The applied version: `cat /usr/local/ispconfig/extensions/<name>/dbversion`
+- The applied version: `cat /usr/local/rivocp/extensions/<name>/dbversion`
 - Log lines: the installer logs every SQL file it runs, skips or fails to
-  `/var/log/ispconfig/ispconfig.log` (`Loaded install_node.sql for extension
+  `/var/log/rivocp/rivocp.log` (`Loaded install_node.sql for extension
   ...`, `Skipping install_master.sql of extension ..., the master database is not
   on this server`, `Failed to run upd_0002_node.sql for extension ...`). Set the
   server log level to debug to see the skip and "no pending migrations"

@@ -142,7 +142,7 @@ class backup
 
     /**
      * Unmounts the log bind mount for a website before restore.
-     * The log directory is bind-mounted from /var/log/ispconfig/httpd/$domain to $web_root/log.
+     * The log directory is bind-mounted from /var/log/rivocp/httpd/$domain to $web_root/log.
      * @param string $web_root The document root of the website
      * @return bool true if unmounted or was not mounted
      */
@@ -177,7 +177,7 @@ class backup
         global $app;
 
         $log_dir = $web_root . '/log';
-        $log_source = '/var/log/ispconfig/httpd/' . $domain;
+        $log_source = '/var/log/rivocp/httpd/' . $domain;
 
         if (!is_dir($log_dir) || !is_dir($log_source)) {
             return false;
@@ -664,7 +664,7 @@ class backup
                 //* Security: Use borg mount + rsync with --safe-links to restore safely
                 //* This avoids quota issues (no temp extraction) and prevents symlink attacks
                 //* Use ISPConfig's secure temp directory instead of /tmp for security
-                $tmp_mount_dir = '/usr/local/ispconfig/server/temp/.borg_mount_' . uniqid();
+                $tmp_mount_dir = '/usr/local/rivocp/server/temp/.borg_mount_' . uniqid();
 
                 if (mkdir($tmp_mount_dir, 0700)) {
                     $success = false;
@@ -2297,7 +2297,7 @@ class backup
 
         self::prepare_backup_dir($server_id, $web_domain);
 
-        include '/usr/local/ispconfig/server/lib/mysql_clientdb.conf';
+        include '/usr/local/rivocp/server/lib/mysql_clientdb.conf';
         /** @var string $clientdb_host */
         /** @var string $clientdb_user */
         /** @var string $clientdb_password */

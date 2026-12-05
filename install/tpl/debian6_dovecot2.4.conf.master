@@ -1,6 +1,6 @@
 # Do not change this file, as changes will be overwritten by any RivoCP update.
-# Put your custom settings in /usr/local/ispconfig/server/conf-custom/install/dovecot_custom.conf.master.
-# To start using those changes, do a force upgrade and let it reconfigure your services. (ispconfig_update.sh --force)
+# Put your custom settings in /usr/local/rivocp/server/conf-custom/install/dovecot_custom.conf.master.
+# To start using those changes, do a force upgrade and let it reconfigure your services. (rivocp_update.sh --force)
 
 dovecot_config_version = 2.4.1
 dovecot_storage_version = 2.4.1

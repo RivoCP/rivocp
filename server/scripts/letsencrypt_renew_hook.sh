@@ -1,14 +1,14 @@
 #!/bin/bash
 
 # Short-Description: LETSENCRYPT RENEW HOOK SCRIPT
-# Description:  Taken from LE4ISPC code. To be used to update ispserver.pem automatically after ISPConfig LE SSL certs are renewed and to reload / restart important ISPConfig server services
+# Description:  Taken from LE4ISPC code. To be used to update rivoserver.pem automatically after ISPConfig LE SSL certs are renewed and to reload / restart important ISPConfig server services
 
 ## If you need a custom hook file, create a file with the same name in
-## /usr/local/ispconfig/server/conf-custom/scripts/
+## /usr/local/rivocp/server/conf-custom/scripts/
 ##
 ## End the file with 'return 124' to signal that this script should not terminate.
-if [ -e "/usr/local/ispconfig/server/conf-custom/scripts/letsencrypt_renew_hook.sh" ]; then
-  . /usr/local/ispconfig/server/conf-custom/scripts/letsencrypt_renew_hook.sh
+if [ -e "/usr/local/rivocp/server/conf-custom/scripts/letsencrypt_renew_hook.sh" ]; then
+  . /usr/local/rivocp/server/conf-custom/scripts/letsencrypt_renew_hook.sh
   ret=$?
   if [ $ret != 124 ]; then exit $ret; fi
 fi
@@ -25,22 +25,22 @@ SUCCESS=${SUCCESS:-}
 # for all hooks
 if [ -f "$CERT_KEY_PATH" ] && [[ "${Le_Domain:-}" == "$hostname" ]]; then
   SUCCESS=acme.sh
-  echo "$(/bin/date)" "Reconfigure and reload services after $hostname certificate issuing/renewal via acme.sh" >>/var/log/ispconfig/ispconfig.log
+  echo "$(/bin/date)" "Reconfigure and reload services after $hostname certificate issuing/renewal via acme.sh" >>/var/log/rivocp/rivocp.log
 # certbot defines/exports the environment variables
 # RENEWED_DOMAINS (all cert domains space separated) and RENEWED_LINEAGE (directory in /etc/letsencrypt/live)
 # for the renew/deploy hook
 elif [ -d "$RENEWED_LINEAGE" ] && [[ "$RENEWED_DOMAINS " == "$hostname "* ]]; then
   SUCCESS=certbot
-  echo "$(/bin/date)" "Reconfigure and reload services after $hostname certificate issuing/renewal via certbot" >>/var/log/ispconfig/ispconfig.log
+  echo "$(/bin/date)" "Reconfigure and reload services after $hostname certificate issuing/renewal via certbot" >>/var/log/rivocp/rivocp.log
 fi
 
 if [ -n "$SUCCESS" ]; then
-  if cd /usr/local/ispconfig/interface/ssl; then
-    ipem=ispserver.pem
-    icrt=ispserver.crt
-    ikey=ispserver.key
-    if ls ispserver.*.bak &>/dev/null; then
-      rm ispserver.*.bak
+  if cd /usr/local/rivocp/interface/ssl; then
+    ipem=rivoserver.pem
+    icrt=rivoserver.crt
+    ikey=rivoserver.key
+    if ls rivoserver.*.bak &>/dev/null; then
+      rm rivoserver.*.bak
     fi
     if [ -e "$ipem" ]; then
       mv $ipem "$ipem-$(date +"%y%m%d%H%M%S").bak"
@@ -73,5 +73,5 @@ if [ -n "$SUCCESS" ]; then
     if [ "$(dpkg-query -W -f='${Status}' apache2 2>/dev/null | grep -c "ok installed")" -eq 1 ]; then service apache2 restart; fi
   fi
 else
-  echo "$(/bin/date)" "Your Lets Encrypt SSL certs path for your ISPConfig server FQDN is missing." >>/var/log/ispconfig/ispconfig.log
+  echo "$(/bin/date)" "Your Lets Encrypt SSL certs path for your ISPConfig server FQDN is missing." >>/var/log/rivocp/rivocp.log
 fi

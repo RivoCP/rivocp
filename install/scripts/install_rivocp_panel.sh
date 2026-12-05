@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # RivoCP (Laravel 13 + Filament 5) Panel Installer / Updater
-# Deploys panel/ to /usr/local/ispconfig/panel and configures Apache2 or NGINX
+# Deploys panel/ to /usr/local/rivocp/panel and configures Apache2 or NGINX
 # on port 8090 alongside the legacy :8080 interface.
 # ==============================================================================
 set -euo pipefail
 
 SRC_DIR="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/panel}"
-DEST_DIR="${RIVOCP_PANEL_DIR:-/usr/local/ispconfig/panel}"
+DEST_DIR="${RIVOCP_PANEL_DIR:-/usr/local/rivocp/panel}"
 PORT="${RIVOCP_PANEL_PORT:-8090}"
-ISPC_CONF="/usr/local/ispconfig/interface/lib/config.inc.php"
+ISPC_CONF="/usr/local/rivocp/interface/lib/config.inc.php"
 
 if [[ ! -f "${SRC_DIR}/artisan" ]]; then
     echo "ERROR: RivoCP panel source not found at ${SRC_DIR}" >&2
@@ -36,7 +36,7 @@ if [[ ! -f "${DEST_DIR}/.env" ]]; then
         $dbHost = $conf["db_host"] ?? "127.0.0.1";
         $dbPort = $conf["db_port"] ?? 3306;
         $dbName = $conf["db_database"] ?? "dbrivocp";
-        $dbUser = $conf["db_user"] ?? "ispconfig";
+        $dbUser = $conf["db_user"] ?? "rivocp";
         $dbPass = $conf["db_password"] ?? "";
         $key = "base64:" . base64_encode(random_bytes(32));
         $env = <<<ENV
@@ -74,8 +74,8 @@ fi
 
 # Ensure writable storage & cache directories
 mkdir -p "${DEST_DIR}/storage/framework/"{cache,sessions,views} "${DEST_DIR}/storage/logs" "${DEST_DIR}/bootstrap/cache"
-if id ispconfig >/dev/null 2>&1; then
-    chown -R ispconfig:ispconfig "${DEST_DIR}"
+if id rivocp >/dev/null 2>&1; then
+    chown -R rivocp:rivocp "${DEST_DIR}"
 elif id www-data >/dev/null 2>&1; then
     chown -R www-data:www-data "${DEST_DIR}"
 fi

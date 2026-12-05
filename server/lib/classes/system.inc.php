@@ -2169,7 +2169,7 @@ class system{
 		return $return_var == 0 ? true : false;
 	}
 
-	function mount_backup_dir($backup_dir, $mount_cmd = '/usr/local/ispconfig/server/scripts/backup_dir_mount.sh'){
+	function mount_backup_dir($backup_dir, $mount_cmd = '/usr/local/rivocp/server/scripts/backup_dir_mount.sh'){
 		global $app, $conf;
 
 		if(self::$_backup_dir_lock === null) {
@@ -2211,7 +2211,7 @@ class system{
 		return $mounted;
 	}
 
-	function umount_backup_dir($backup_dir, $mount_cmd = '/usr/local/ispconfig/server/scripts/backup_dir_umount.sh'){
+	function umount_backup_dir($backup_dir, $mount_cmd = '/usr/local/rivocp/server/scripts/backup_dir_umount.sh'){
 		global $app, $conf;
 
 		//* Initialize $unmounted status variable

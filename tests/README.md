@@ -43,7 +43,7 @@ passed. Settings come from environment variables:
 | `ISPC_URL` | `https://localhost:8080` (panel and remote API) |
 | `ISPC_ADMIN_USER` | `admin` |
 | `ISPC_ADMIN_PASSWORD` | `ispc3admin` (the password of the Docker test system) |
-| `ISPC_DIR` | `/usr/local/ispconfig` |
+| `ISPC_DIR` | `/usr/local/rivocp` |
 | `ISPC_TEST_VERBOSE` | empty; `1` lists the PHP warnings and notices that tests only count |
 
 The database is accessed with the credentials of `server/lib/config.inc.php`.

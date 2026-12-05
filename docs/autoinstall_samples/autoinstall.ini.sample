@@ -9,13 +9,13 @@ mysql_root_password=ispconfig
 mysql_database=dbrivocp
 mysql_charset=utf8mb4
 http_server=apache
-ispconfig_port=8080
-ispconfig_use_ssl=y
-ispconfig_admin_password=
+rivocp_port=8080
+rivocp_use_ssl=y
+rivocp_admin_password=
 create_ssl_server_certs=y
 ignore_hostname_dns=n
-ispconfig_postfix_ssl_symlink=y
-ispconfig_pureftpd_ssl_symlink=y
+rivocp_postfix_ssl_symlink=y
+rivocp_pureftpd_ssl_symlink=y
 
 [ssl_cert]
 ssl_cert_country=AU
@@ -27,8 +27,8 @@ ssl_cert_common_name=server1.example.com
 ssl_cert_email=hostmaster@example.com
 
 [expert]
-mysql_ispconfig_user=ispconfig
-mysql_ispconfig_password=afStEratXBsgatRtsa42CadwhQ
+mysql_rivocp_user=ispconfig
+mysql_rivocp_password=afStEratXBsgatRtsa42CadwhQ
 join_multiserver_setup=n
 mysql_master_hostname=master.example.com
 mysql_master_root_user=root
@@ -42,7 +42,7 @@ configure_dns=y
 configure_apache=y
 configure_nginx=y
 configure_firewall=y
-install_ispconfig_web_interface=y
+install_rivocp_web_interface=y
 
 [update]
 do_backup=yes
@@ -54,13 +54,13 @@ mysql_master_root_password=ispconfig
 mysql_master_database=dbrivocp
 reconfigure_permissions_in_master_database=no
 reconfigure_services=yes
-ispconfig_port=8080
-create_new_ispconfig_ssl_cert=no
+rivocp_port=8080
+create_new_rivocp_ssl_cert=no
 reconfigure_crontab=yes
 create_ssl_server_certs=y
 ignore_hostname_dns=n
-ispconfig_postfix_ssl_symlink=y
-ispconfig_pureftpd_ssl_symlink=y
+rivocp_postfix_ssl_symlink=y
+rivocp_pureftpd_ssl_symlink=y
 
 ; These are for service-detection (defaulting to old behaviour where all changes were automatically accepted)
 svc_detect_change_mail_server=yes

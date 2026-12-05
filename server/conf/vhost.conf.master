@@ -60,10 +60,10 @@
 </tmpl_if>
 
 <tmpl_if name='logging' op='==' value='anon'>
-		ErrorLog "|/usr/local/ispconfig/server/scripts/vlogger -e -n -P -t \"error.log\" /var/log/ispconfig/httpd/<tmpl_var name='domain'>"
+		ErrorLog "|/usr/local/rivocp/server/scripts/vlogger -e -n -P -t \"error.log\" /var/log/rivocp/httpd/<tmpl_var name='domain'>"
 </tmpl_if>
 <tmpl_if name='logging' op='==' value='yes'>
-		ErrorLog /var/log/ispconfig/httpd/<tmpl_var name='domain'>/error.log
+		ErrorLog /var/log/rivocp/httpd/<tmpl_var name='domain'>/error.log
 </tmpl_if>
 
 <tmpl_if name='errordocs'>

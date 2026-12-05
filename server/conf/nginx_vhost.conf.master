@@ -100,7 +100,7 @@ server {
         location ^~ /.well-known/acme-challenge/ {
             access_log off;
             log_not_found off;
-            root /usr/local/ispconfig/interface/acme/;
+            root /usr/local/rivocp/interface/acme/;
             autoindex off;
             index index.html;
             try_files $uri $uri/ =404;
@@ -181,12 +181,12 @@ server {
 </tmpl_if>
 
 <tmpl_if name='logging' op='==' value='yes'>
-        error_log /var/log/ispconfig/httpd/<tmpl_var name='domain'>/error.log;
-        access_log /var/log/ispconfig/httpd/<tmpl_var name='domain'>/access.log combined;
+        error_log /var/log/rivocp/httpd/<tmpl_var name='domain'>/error.log;
+        access_log /var/log/rivocp/httpd/<tmpl_var name='domain'>/access.log combined;
 </tmpl_if>
 <tmpl_if name='logging' op='==' value='anon'>
-        error_log /var/log/ispconfig/httpd/<tmpl_var name='domain'>/error.log;
-        access_log /var/log/ispconfig/httpd/<tmpl_var name='domain'>/access.log anonymized;
+        error_log /var/log/rivocp/httpd/<tmpl_var name='domain'>/error.log;
+        access_log /var/log/rivocp/httpd/<tmpl_var name='domain'>/access.log anonymized;
 </tmpl_if>
 
         ## Disable .htaccess and other hidden files
@@ -199,7 +199,7 @@ server {
 			access_log off;
 			log_not_found off;
 			auth_basic off;
-			root /usr/local/ispconfig/interface/acme/;
+			root /usr/local/rivocp/interface/acme/;
 			autoindex off;
 			index index.html;
 			try_files $uri $uri/ =404;
@@ -452,7 +452,7 @@ server {
 		location ^~ /.well-known/acme-challenge/ {
 			access_log off;
 			log_not_found off;
-			root /usr/local/ispconfig/interface/acme/;
+			root /usr/local/rivocp/interface/acme/;
 			autoindex off;
 			index index.html;
 			try_files $uri $uri/ =404;

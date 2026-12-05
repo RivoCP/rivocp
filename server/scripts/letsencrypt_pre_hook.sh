@@ -4,14 +4,14 @@
 # Description:  To force open http port 80 to be used by letsencrypt client standlone command
 
 ## If you need a custom hook file, create a file with the same name in
-## /usr/local/ispconfig/server/conf-custom/scripts/
+## /usr/local/rivocp/server/conf-custom/scripts/
 ##
 ## End the file with 'return 124' to signal that this script should not terminate.
 ##
 ## Eg. you can override the ispc_letsencrypt_firewall_enable() function then 'return 124'
 ## to customize the firewall setup.
-if [ -e "/usr/local/ispconfig/server/conf-custom/scripts/letsencrypt_pre_hook.sh" ]; then
-  . /usr/local/ispconfig/server/conf-custom/scripts/letsencrypt_pre_hook.sh
+if [ -e "/usr/local/rivocp/server/conf-custom/scripts/letsencrypt_pre_hook.sh" ]; then
+  . /usr/local/rivocp/server/conf-custom/scripts/letsencrypt_pre_hook.sh
   ret=$?
   if [ $ret != 124 ]; then exit $ret; fi
 fi

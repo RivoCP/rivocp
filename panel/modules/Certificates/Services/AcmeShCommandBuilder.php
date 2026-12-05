@@ -13,7 +13,7 @@ use RivoCP\Dns\Models\DnsProvider;
 class AcmeShCommandBuilder
 {
     public const ACME_SH_BIN = '/root/.acme.sh/acme.sh';
-    public const WEBROOT = '/usr/local/ispconfig/interface/acme';
+    public const WEBROOT = '/usr/local/rivocp/interface/acme';
     public const CERT_STORE = '/etc/rivocp/certs';
 
     /**

@@ -108,12 +108,12 @@ class apps_vhost_plugin {
 			$tpl->setVar('vhost_port_listen', $vhost_port_listen);
 
 			/* Check if SSL should be enabled: */
-			if(is_file('/usr/local/ispconfig/interface/ssl/ispserver.crt') && is_file('/usr/local/ispconfig/interface/ssl/ispserver.key')) {
+			if(is_file('/usr/local/rivocp/interface/ssl/rivoserver.crt') && is_file('/usr/local/rivocp/interface/ssl/rivoserver.key')) {
 				$tpl->setVar('ssl_comment','');
 			} else {
 				$tpl->setVar('ssl_comment','#');
 			}
-			if(is_file('/usr/local/ispconfig/interface/ssl/ispserver.crt') && is_file('/usr/local/ispconfig/interface/ssl/ispserver.key') && is_file('/usr/local/ispconfig/interface/ssl/ispserver.bundle')) {
+			if(is_file('/usr/local/rivocp/interface/ssl/rivoserver.crt') && is_file('/usr/local/rivocp/interface/ssl/rivoserver.key') && is_file('/usr/local/rivocp/interface/ssl/rivoserver.bundle')) {
 				$tpl->setVar('ssl_bundle_comment','');
 			} else {
 				$tpl->setVar('ssl_bundle_comment','#');
@@ -166,8 +166,8 @@ class apps_vhost_plugin {
 			$vhost_conf_enabled_dir = $web_config['nginx_vhost_conf_enabled_dir'];
 			$apps_vhost_servername = ($web_config['apps_vhost_servername'] == '')?'_':$web_config['apps_vhost_servername'];
 
-			$apps_vhost_user = 'ispapps';
-			$apps_vhost_group = 'ispapps';
+			$apps_vhost_user = 'rivoapps';
+			$apps_vhost_group = 'rivoapps';
 
 			$web_config['apps_vhost_port'] = (empty($web_config['apps_vhost_port']))?8081:$web_config['apps_vhost_port'];
 			$web_config['apps_vhost_ip'] = (empty($web_config['apps_vhost_ip']))?'_default_':$web_config['apps_vhost_ip'];
@@ -208,7 +208,7 @@ class apps_vhost_plugin {
 			}
 
             /* Check if SSL should be enabled: */
-            if(is_file('/usr/local/ispconfig/interface/ssl/ispserver.crt') && is_file('/usr/local/ispconfig/interface/ssl/ispserver.key')) {
+            if(is_file('/usr/local/rivocp/interface/ssl/rivoserver.crt') && is_file('/usr/local/rivocp/interface/ssl/rivoserver.key')) {
 				$content = str_replace('{ssl_comment}', '', $content);
 				$content = str_replace('{ssl_on}', 'ssl http2', $content);
             } else {

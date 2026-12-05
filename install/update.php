@@ -116,7 +116,7 @@ if(is_installed('amavisd-new') && !is_installed('patch')) die('The patch command
 //** Get distribution identifier
 $dist = get_distname();
 
-include_once "/usr/local/ispconfig/server/lib/config.inc.php";
+include_once "/usr/local/rivocp/server/lib/config.inc.php";
 $conf_old = $conf;
 unset($conf);
 define('ISPC_LOG_FILE', $conf_old['ispconfig_log_dir'] . '/update.log');
@@ -133,10 +133,10 @@ $cmd_opt = getopt('', array('autoinstall::'));
 if(isset($cmd_opt['autoinstall'])) {
 	if (empty($cmd_opt['autoinstall'])) { // Meaning --autoinstall was passed without a value.
 		// Set default
-		$cmd_opt['autoinstall'] = "/usr/local/ispconfig/server/lib/autoinstall.conf.php";
+		$cmd_opt['autoinstall'] = "/usr/local/rivocp/server/lib/autoinstall.conf.php";
 	}
 	if (!is_file($cmd_opt['autoinstall']) || !in_array(pathinfo($cmd_opt['autoinstall'], PATHINFO_EXTENSION), array('php', 'ini'))) {
-		echo "Autoinstall config file not found or not a .php or .ini file. (default is /usr/local/ispconfig/server/lib/autoinstall.conf.php)\n";
+		echo "Autoinstall config file not found or not a .php or .ini file. (default is /usr/local/rivocp/server/lib/autoinstall.conf.php)\n";
 		exit(1);
 	}
 	$path_parts = pathinfo($cmd_opt['autoinstall']);
@@ -230,8 +230,8 @@ if($do_backup == 'yes') {
 	exec("chmod 700 $esc_backup_path");
 
 	//* Do the backup
-	swriteln('Creating backup of "/usr/local/ispconfig" directory...');
-	exec("tar pcfz ".escapeshellarg($backup_path.'/ispconfig_software.tar.gz')." /usr/local/ispconfig 2> /dev/null", $out, $returnvar);
+	swriteln('Creating backup of "/usr/local/rivocp" directory...');
+	exec("tar pcfz ".escapeshellarg($backup_path.'/ispconfig_software.tar.gz')." /usr/local/rivocp 2> /dev/null", $out, $returnvar);
 	if($returnvar != 0) die("Backup failed. We stop here...\n");
 
 	swriteln('Creating backup of "/etc" directory...');
@@ -263,7 +263,7 @@ include_once 'lib/mysql.lib.php';
 $clientdb_host   = '';
 $clientdb_user   = '';
 $clientdb_password  = '';
-include_once "/usr/local/ispconfig/server/lib/mysql_clientdb.conf";
+include_once "/usr/local/rivocp/server/lib/mysql_clientdb.conf";
 $conf["mysql"]["admin_user"] = $clientdb_user;
 $conf["mysql"]["admin_password"] = $clientdb_password;
 $clientdb_host   = '';
@@ -449,10 +449,10 @@ if($conf['mysql']['master_slave_setup'] == 'y') {
 
 //** Is the ISPConfg Panel installed on this host? This might partially override user's preferences later.
 if($conf['apache']['installed'] == true){
-	if(!is_file($conf['apache']['vhost_conf_dir'].'/ispconfig.vhost')) $inst->install_ispconfig_interface = false;
+	if(!is_file($conf['apache']['vhost_conf_dir'].'/rivocp.vhost')) $inst->install_ispconfig_interface = false;
 }
 elseif($conf['nginx']['installed'] == true){
-	if(!is_file($conf['nginx']['vhost_conf_dir'].'/ispconfig.vhost')) $inst->install_ispconfig_interface = false;
+	if(!is_file($conf['nginx']['vhost_conf_dir'].'/rivocp.vhost')) $inst->install_ispconfig_interface = false;
 }
 else {
 	// If neither webserver is installed then this can't be the server that hosts the ispconfig interface.
@@ -606,17 +606,17 @@ if($conf['apache']['installed'] == true) {
 
 if ($inst->install_ispconfig_interface) {
 	//** Customise the port ISPConfig runs on
-	$ispconfig_port_number = get_ispconfig_port_number();
-	if(isset($autoupdate['ispconfig_port']) && $autoupdate['ispconfig_port'] == 'default') $autoupdate['ispconfig_port'] = $ispconfig_port_number;
+	$rivocp_port_number = get_rivocp_port_number();
+	if(isset($autoupdate['rivocp_port']) && $autoupdate['rivocp_port'] == 'default') $autoupdate['rivocp_port'] = $rivocp_port_number;
 	if($conf['webserver']['server_type'] == 'nginx'){
-		$conf['nginx']['vhost_port'] = $inst->free_query('ISPConfig Port', $ispconfig_port_number,'ispconfig_port');
+		$conf['nginx']['vhost_port'] = $inst->free_query('ISPConfig Port', $rivocp_port_number,'rivocp_port');
 	} else {
-		$conf['apache']['vhost_port'] = $inst->free_query('ISPConfig Port', $ispconfig_port_number,'ispconfig_port');
+		$conf['apache']['vhost_port'] = $inst->free_query('ISPConfig Port', $rivocp_port_number,'rivocp_port');
 	}
 
 
 	// $ispconfig_ssl_default = (is_ispconfig_ssl_enabled() == true)?'y':'n';
-	if(strtolower($inst->simple_query('Create new ISPConfig SSL certificate', array('yes', 'no'), 'no','create_new_ispconfig_ssl_cert')) == 'yes') {
+	if(strtolower($inst->simple_query('Create new ISPConfig SSL certificate', array('yes', 'no'), 'no','create_new_rivocp_ssl_cert')) == 'yes') {
 		$inst->make_ispconfig_ssl_cert();
 		$issue_tried = true;
 	}
@@ -625,7 +625,7 @@ if ($inst->install_ispconfig_interface) {
 
 // Create SSL certs for non-webserver(s)?
 if(!$issue_asked) {
-    if(!file_exists('/usr/local/ispconfig/interface/ssl/ispserver.crt')) {
+    if(!file_exists('/usr/local/rivocp/interface/ssl/rivoserver.crt')) {
         if(!$issue_tried && strtolower($inst->simple_query('Do you want to create SSL certs for your server?', array('y', 'n'), 'y','create_ssl_server_certs')) == 'y') {
             $inst->make_ispconfig_ssl_cert();
 	    }
@@ -703,8 +703,8 @@ setDefaultServers();
 $inst->create_mount_script();
 
 //* Create md5 filelist
-$md5_filename = '/usr/local/ispconfig/security/data/file_checksums_'.date('Y-m-d_H-i').'.md5';
-exec('find /usr/local/ispconfig -type f -print0 | xargs -0 md5sum > '.$md5_filename . ' 2>/dev/null');
+$md5_filename = '/usr/local/rivocp/security/data/file_checksums_'.date('Y-m-d_H-i').'.md5';
+exec('find /usr/local/rivocp -type f -print0 | xargs -0 md5sum > '.$md5_filename . ' 2>/dev/null');
 chmod($md5_filename,0600);
 
 //* Panel and remote users with a password hash that is not encrypted with crypt can not log in

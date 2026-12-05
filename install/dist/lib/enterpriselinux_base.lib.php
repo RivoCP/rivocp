@@ -148,14 +148,14 @@ class installer_enterpriselinux extends installer_dist {
 
 		$install_dir = $conf['ispconfig_install_dir'];
 		$dropin_dir = '/etc/systemd/system/httpd.service.d';
-		$dropin_file = $dropin_dir.'/ispconfig.conf';
+		$dropin_file = $dropin_dir.'/rivocp.conf';
 
 		// Create drop-in directory if it doesn't exist
 		if(!is_dir($dropin_dir)) {
 			mkdir($dropin_dir, 0755, true);
 		}
 
-		// Directories that Apache needs write access to under /usr/local/ispconfig
+		// Directories that Apache needs write access to under /usr/local/rivocp
 		$writable_paths = array(
 			$install_dir.'/interface/temp',
 			$install_dir.'/interface/web/temp',

@@ -33,7 +33,7 @@ class letsencrypt {
 	private $renew_config_path = '/etc/letsencrypt/renewal';
 
 	public function get_acme_script() {
-		$acme = explode("\n", shell_exec('which acme.sh /usr/local/ispconfig/server/scripts/acme.sh /root/.acme.sh/acme.sh 2> /dev/null') ?: '');
+		$acme = explode("\n", shell_exec('which acme.sh /usr/local/rivocp/server/scripts/acme.sh /root/.acme.sh/acme.sh 2> /dev/null') ?: '');
 		$acme = reset($acme);
 		if(is_executable($acme)) {
 			return $acme;
@@ -85,7 +85,7 @@ class letsencrypt {
 
 		$commands = [
 			'R=0 ; C=0',
-			$acme_sh . ' --issue ' . $domain_args . ' -w /usr/local/ispconfig/interface/acme --always-force-new-domain-key ' . $conf_selection_arg . $certificate_type_arg . ($renew_hook ? ' --renew-hook ' . escapeshellarg($renew_hook) : ''),
+			$acme_sh . ' --issue ' . $domain_args . ' -w /usr/local/rivocp/interface/acme --always-force-new-domain-key ' . $conf_selection_arg . $certificate_type_arg . ($renew_hook ? ' --renew-hook ' . escapeshellarg($renew_hook) : ''),
 			'R=$?',
 			'if [ $R -eq 0 ] || [ $R -eq 2 ]; then :',
 			'  ' . $acme_sh . ' --install-cert ' . $domain_args . $conf_selection_arg . $files_to_install . ' --reloadcmd ' . escapeshellarg($this->get_reload_command($server_type)),
@@ -184,7 +184,7 @@ class letsencrypt {
 			$app->log('LE version is ' . $letsencrypt_version . ', so using --cert-name instead of --expand', LOGLEVEL_DEBUG);
 			$webroot_map = [];
 			foreach($domains as $domain) {
-				$webroot_map[$domain] = '/usr/local/ispconfig/interface/acme';
+				$webroot_map[$domain] = '/usr/local/rivocp/interface/acme';
 			}
 			$webroot_args = "--webroot-map " . escapeshellarg(str_replace(array("\r", "\n"), '', json_encode($webroot_map)));
 			// --cert-name might be working with earlier versions of certbot, but there is no exact version documented
@@ -192,7 +192,7 @@ class letsencrypt {
 			$cert_selection_command = "--cert-name " . escapeshellarg($primary_domain . $name_suffix);
 		} else {
 			$cmd = ' --domains ' . join(' --domains ', array_map('escapeshellarg', $domains));
-			$webroot_args = "$cmd --webroot-path /usr/local/ispconfig/interface/acme";
+			$webroot_args = "$cmd --webroot-path /usr/local/rivocp/interface/acme";
 			$cert_selection_command = "--expand";
 		}
 
@@ -392,10 +392,10 @@ class letsencrypt {
 		if($do_check) {
 			$le_rnd_file = uniqid('le-', true) . '.txt';
 			$le_rnd_hash = md5(uniqid('le-', true));
-			if(!is_dir('/usr/local/ispconfig/interface/acme/.well-known/acme-challenge/')) {
-				$app->system->mkdir('/usr/local/ispconfig/interface/acme/.well-known/acme-challenge/', false, 0755, true);
+			if(!is_dir('/usr/local/rivocp/interface/acme/.well-known/acme-challenge/')) {
+				$app->system->mkdir('/usr/local/rivocp/interface/acme/.well-known/acme-challenge/', false, 0755, true);
 			}
-			file_put_contents('/usr/local/ispconfig/interface/acme/.well-known/acme-challenge/' . $le_rnd_file, $le_rnd_hash);
+			file_put_contents('/usr/local/rivocp/interface/acme/.well-known/acme-challenge/' . $le_rnd_file, $le_rnd_hash);
 
 			$checked_domains = [];
 			$context = stream_context_create(array('http' => array('timeout' => 10)));
@@ -409,7 +409,7 @@ class letsencrypt {
 				}
 			}
 			$certificate_domains = $checked_domains;
-			@unlink('/usr/local/ispconfig/interface/acme/.well-known/acme-challenge/' . $le_rnd_file);
+			@unlink('/usr/local/rivocp/interface/acme/.well-known/acme-challenge/' . $le_rnd_file);
 		}
 
 		$le_domain_count = count($certificate_domains);
@@ -480,8 +480,8 @@ class letsencrypt {
 			if(!$migration_mode) {
 				//* a website named like the server host name shares its certificate with the ISPConfig services when the server config says so:
 				//* 'server' installs it as the server certificate and links the website files to it, 'website' links the server files to the website
-				$server_key = '/usr/local/ispconfig/interface/ssl/ispserver.key';
-				$server_crt = '/usr/local/ispconfig/interface/ssl/ispserver.crt';
+				$server_key = '/usr/local/rivocp/interface/ssl/rivoserver.key';
+				$server_crt = '/usr/local/rivocp/interface/ssl/rivoserver.crt';
 				$host_cert = isset($server_config['hostname'], $web_config['le_server_hostname_cert']) && strtolower($main_domain) == strtolower($server_config['hostname']) ? $web_config['le_server_hostname_cert'] : 'n';
 				$renew_hook = in_array($host_cert, ['server', 'website']) && is_file('/usr/local/bin/letsencrypt_renew_hook.sh') ? '/usr/local/bin/letsencrypt_renew_hook.sh' : '';
 				if($host_cert == 'server') {
@@ -758,7 +758,7 @@ class letsencrypt {
 			// search certificates the installer creates and automatically add their serial numbers to deny list
 			$this->_deny_list_serials = [];
 			foreach([
-						'/usr/local/ispconfig/interface/ssl/ispserver.crt',
+						'/usr/local/rivocp/interface/ssl/rivoserver.crt',
 						'/etc/postfix/smtpd.cert',
 						'/etc/ssl/private/pure-ftpd.pem'
 					] as $possible_cert_file) {

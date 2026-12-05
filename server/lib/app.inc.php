@@ -235,7 +235,7 @@ class app extends stdClass {
   	* This method will check if the priority is equal or larger than what the user has
 	* defined as the minimum logging level, and will output to several logging facilities:
 	*  - At the very least, the message will _usually_ go to stdout;
-	*  - It may optionally also go to the file log (usually `/var/log/ispconfig/ispconfig.log`)
+	*  - It may optionally also go to the file log (usually `/var/log/rivocp/rivocp.log`)
 	*      which will be created if it doesn't exist;
 	*  - When the $dblog parameter is set to true (the default), the message will also be logged
 	*      to the database;

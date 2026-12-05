@@ -142,7 +142,7 @@ class validate_domain {
 		$security_config = $app->getconf->get_security_config('ids');
 		if($security_config[$server.'_directives_scan_enabled'] != 'yes') return;
 
-		$blacklist_path = '/usr/local/ispconfig/security/'.$server.'_directives.blacklist';
+		$blacklist_path = '/usr/local/rivocp/security/'.$server.'_directives.blacklist';
 		if(is_file($blacklist_path.'.custom')) $blacklist_path .= '.custom';
 		if(!is_file($blacklist_path)) $blacklist_path = realpath(ISPC_ROOT_PATH.'/../security/'.$server.'_directives.blacklist');
 		$regex = ($blacklist_path ? @file($blacklist_path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : false);

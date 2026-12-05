@@ -74,7 +74,7 @@ class user_cli extends cli {
         }
 
         // Include auth class from interface
-        include_once '/usr/local/ispconfig/interface/lib/classes/auth.inc.php';
+        include_once '/usr/local/rivocp/interface/lib/classes/auth.inc.php';
         $app->auth = new auth;
 
         $ok = false;

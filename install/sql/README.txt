@@ -6,7 +6,7 @@
 When you add or modify a database field or table in the ISPConfig database,
 then follow these steps:
 
-1) Add the field or table in the ispconfig3.sql file. This file contains the
+1) Add the field or table in the rivocp.sql file. This file contains the
    complete database dump which is used when ISPConfig gets installed.
    
 2) Edit the file "incremental/upd_dev_collection.sql" which contains the SQL

@@ -115,7 +115,7 @@ $items[] = array(   'title'  => 'Do OS-Update',
 	'link' => 'admin/remote_action_osupdate.php',
 	'html_id'   => 'osupdate');
 
-// ISPConfig interface update has been removed. Please use ispconfig_update.sh on the shell instead.
+// ISPConfig interface update has been removed. Please use rivocp_update.sh on the shell instead.
 $items[] = array(   'title'  => 'Do ISPConfig-Update',
 	'target'  => 'content',
 	'link' => 'admin/remote_action_ispcupdate.php',

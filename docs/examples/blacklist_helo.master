@@ -13,7 +13,7 @@
 #
 # Instructions:
 #
-# Copy this file to /usr/local/ispconfig/server/conf-custom/install/blacklist_helo.master,
+# Copy this file to /usr/local/rivocp/server/conf-custom/install/blacklist_helo.master,
 # as well as /etc/postfix/blacklist_helo, so your changes are not overwritten with ispconfig
 # updates.
 

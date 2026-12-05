@@ -81,7 +81,7 @@ class cronjob_sysbackup extends cronjob {
                     $backup = new sysbackup(100);
                     $dbBackupFile = $backup->backupDatabase($backup_path,$conf['db_host'],$conf['db_port'],$conf['db_database'],$conf['db_user'],$conf['db_password'],$backup_copies);
                     $etcBackupFile = $backup->backupDirectory($backup_path,'/etc',$backup_copies);
-                    $ispconfigBackupFile = $backup->backupDirectory($backup_path,'/usr/local/ispconfig',$backup_copies);
+                    $ispconfigBackupFile = $backup->backupDirectory($backup_path,'/usr/local/rivocp',$backup_copies);
                     
                     // get backup stats
                     $stats = $backup->backupStats($backup_path);

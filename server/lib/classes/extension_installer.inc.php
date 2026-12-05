@@ -2,8 +2,8 @@
 
 class extension_installer {
 
-	private $extension_basedir = '/usr/local/ispconfig/extensions';
-	private $ispconfig_dir = '/usr/local/ispconfig';
+	private $extension_basedir = '/usr/local/rivocp/extensions';
+	private $ispconfig_dir = '/usr/local/rivocp';
 	private $download_url = 'https://repo.ispconfig.com/packages/';
 	private $repo_list_url = 'https://repo.ispconfig.com/api/v1/list/';
 	private $repo_cache = [];
@@ -179,7 +179,7 @@ class extension_installer {
 					$this->addError('Invalid file list: '.$file_list_path);
 					return false;
 				}
-				// source file must be within /usr/local/ispconfig/extensions, check with realpath
+				// source file must be within /usr/local/rivocp/extensions, check with realpath
 				$source = realpath($ext_dir.'/'.$source);
 
 				// check if empty after realpath or outside of the extension directory
@@ -329,7 +329,7 @@ class extension_installer {
 					return false;
 				}
 
-				// target file must be within /usr/local/ispconfig
+				// target file must be within /usr/local/rivocp
 				$target = $this->ispconfig_dir.'/'.$target;
 
 				// check if empty after realpath
@@ -339,10 +339,10 @@ class extension_installer {
 					return false;
 				}
 
-				// check if target is within /usr/local/ispconfig and exists
+				// check if target is within /usr/local/rivocp and exists
 				if(strpos($target, $this->ispconfig_dir) !== 0) {
-					$app->log('Target not within /usr/local/ispconfig: '.$target, LOGLEVEL_WARN);
-					$this->addError('Target not within /usr/local/ispconfig: '.$target);
+					$app->log('Target not within /usr/local/rivocp: '.$target, LOGLEVEL_WARN);
+					$this->addError('Target not within /usr/local/rivocp: '.$target);
 					return false;
 				}
 

@@ -15,19 +15,19 @@ RivoCP supports unattended updates using a configuration file that pre-answers a
 
 1. **Create the autoinstall configuration file:**
    ```bash
-   cp /usr/local/ispconfig/docs/autoinstall_samples/autoinstall.conf_sample.php /usr/local/ispconfig/server/lib/autoinstall.conf.php
+   cp /usr/local/rivocp/docs/autoinstall_samples/autoinstall.conf_sample.php /usr/local/rivocp/server/lib/autoinstall.conf.php
    ```
 
 2. **Edit the configuration file** with your settings (see Configuration section below)
 
 3. **Run the update:**
    ```bash
-   ispconfig_update.sh --autoinstall=/usr/local/ispconfig/server/lib/autoinstall.conf.php
+   rivocp_update.sh --autoinstall=/usr/local/rivocp/server/lib/autoinstall.conf.php
    ```
    
    Or using the CLI:
    ```bash
-   ispc update --autoinstall=/usr/local/ispconfig/server/lib/autoinstall.conf.php
+   ispc update --autoinstall=/usr/local/rivocp/server/lib/autoinstall.conf.php
    ```
 
 ## Configuration File
@@ -54,15 +54,15 @@ $autoupdate['mysql_master_database'] = 'dbrivocp';
 /* Reconfiguration options */
 $autoupdate['reconfigure_permissions_in_master_database'] = 'no';  // no (default), yes
 $autoupdate['reconfigure_services'] = 'yes';         // yes (default), no
-$autoupdate['ispconfig_port'] = '8080';              // default: 8080
-$autoupdate['create_new_ispconfig_ssl_cert'] = 'no'; // no (default), yes
+$autoupdate['rivocp_port'] = '8080';              // default: 8080
+$autoupdate['create_new_rivocp_ssl_cert'] = 'no'; // no (default), yes
 $autoupdate['reconfigure_crontab'] = 'yes';          // yes (default), no
 
 /* SSL settings */
 $autoupdate['create_ssl_server_certs'] = 'y';
 $autoupdate['ignore_hostname_dns'] = 'n';
-$autoupdate['ispconfig_postfix_ssl_symlink'] = 'y';
-$autoupdate['ispconfig_pureftpd_ssl_symlink'] = 'y';
+$autoupdate['rivocp_postfix_ssl_symlink'] = 'y';
+$autoupdate['rivocp_pureftpd_ssl_symlink'] = 'y';
 
 /* Service detection - accept changes automatically */
 $autoupdate['svc_detect_change_mail_server'] = 'yes';
@@ -88,13 +88,13 @@ $autoupdate['svc_detect_change_db_server'] = 'yes';
 | `mysql_master_database` | string | dbrivocp | Master DB database name |
 | `reconfigure_permissions_in_master_database` | yes, no | no | Reconfigure DB permissions |
 | `reconfigure_services` | yes, no, selected | yes | Reconfigure all services |
-| `ispconfig_port` | number | 8080 | RivoCP web interface port |
-| `create_new_ispconfig_ssl_cert` | yes, no | no | Generate new SSL certificate |
+| `rivocp_port` | number | 8080 | RivoCP web interface port |
+| `create_new_rivocp_ssl_cert` | yes, no | no | Generate new SSL certificate |
 | `reconfigure_crontab` | yes, no | yes | Update crontab entries |
 | `create_ssl_server_certs` | y, n | y | Create SSL server certificates |
 | `ignore_hostname_dns` | y, n | n | Ignore hostname DNS check |
-| `ispconfig_postfix_ssl_symlink` | y, n | y | Create Postfix SSL symlink |
-| `ispconfig_pureftpd_ssl_symlink` | y, n | y | Create PureFTPd SSL symlink |
+| `rivocp_postfix_ssl_symlink` | y, n | y | Create Postfix SSL symlink |
+| `rivocp_pureftpd_ssl_symlink` | y, n | y | Create PureFTPd SSL symlink |
 | `svc_detect_change_*` | yes, no | yes | Auto-accept service detection changes |
 
 ## Helper Script
@@ -102,7 +102,7 @@ $autoupdate['svc_detect_change_db_server'] = 'yes';
 A helper script is available to generate the configuration file:
 
 ```bash
-/usr/local/ispconfig/server/scripts/generate_autoinstall_conf.sh
+/usr/local/rivocp/server/scripts/generate_autoinstall_conf.sh
 ```
 
 This script will:
@@ -116,8 +116,8 @@ This script will:
 
 1. **Protect the configuration file** - It contains sensitive passwords:
    ```bash
-   chmod 600 /usr/local/ispconfig/server/lib/autoinstall.conf.php
-   chown root:root /usr/local/ispconfig/server/lib/autoinstall.conf.php
+   chmod 600 /usr/local/rivocp/server/lib/autoinstall.conf.php
+   chown root:root /usr/local/rivocp/server/lib/autoinstall.conf.php
    ```
 
 2. **Consider using environment variables** for passwords in the PHP config:
@@ -149,7 +149,7 @@ To schedule automatic updates (use with caution):
 crontab -e
 
 # Add weekly update on Sunday at 3 AM
-0 3 * * 0 /usr/local/bin/ispconfig_update.sh --autoinstall=/usr/local/ispconfig/server/lib/autoinstall.conf.php >> /var/log/ispconfig/update_cron.log 2>&1
+0 3 * * 0 /usr/local/bin/rivocp_update.sh --autoinstall=/usr/local/rivocp/server/lib/autoinstall.conf.php >> /var/log/rivocp/update_cron.log 2>&1
 ```
 
 **Recommendation:** Only use automated cron updates if you have:

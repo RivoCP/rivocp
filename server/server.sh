@@ -7,23 +7,23 @@ PATH=/sbin:/usr/sbin:/bin:/usr/bin:/usr/local/sbin:/usr/local/bin:/usr/X11R6/bin
 
 umask 022
 
-if [ -f /usr/local/ispconfig/server/lib/php.ini ]; then
-        PHPINIOWNER=`stat -c %U /usr/local/ispconfig/server/lib/php.ini`
+if [ -f /usr/local/rivocp/server/lib/php.ini ]; then
+        PHPINIOWNER=`stat -c %U /usr/local/rivocp/server/lib/php.ini`
         if [ $PHPINIOWNER == 'root' ] || [ $PHPINIOWNER == 'ispconfig'  ]; then
-                export PHPRC=/usr/local/ispconfig/server/lib
+                export PHPRC=/usr/local/rivocp/server/lib
         fi
 fi
 
-cd /usr/local/ispconfig/server
+cd /usr/local/rivocp/server
 $(which php) -q \
     -d disable_classes= \
     -d disable_functions= \
     -d open_basedir= \
-    /usr/local/ispconfig/server/server.php "$@"
+    /usr/local/rivocp/server/server.php "$@"
 
-cd /usr/local/ispconfig/security
+cd /usr/local/rivocp/security
 $(which php) -q \
     -d disable_classes= \
     -d disable_functions= \
     -d open_basedir= \
-    /usr/local/ispconfig/security/check.php
+    /usr/local/rivocp/security/check.php

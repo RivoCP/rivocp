@@ -71,5 +71,5 @@ $wb['DNS caa functions'] = 'Funções de registro DNS CAA';
 $wb['DNS dname functions'] = 'Funções de registro DNS DNAME';
 $wb['DNS sshfp functions'] = 'Funções de registro DNS SSHFP';
 $wb['remote_api_notice_txt'] = 'The remote API is an administrator API. Remote users have the same permissions as the administrator (superuser) for the functions enabled for them. Do not give remote API logins to clients or resellers.';
-$wb['remote_api_disabled_txt'] = 'The remote API is disabled. To enable it, set remote_api_allowed=yes in the file /usr/local/ispconfig/security/security_settings.ini on the server that runs the ISPConfig interface.';
+$wb['remote_api_disabled_txt'] = 'The remote API is disabled. To enable it, set remote_api_allowed=yes in the file /usr/local/rivocp/security/security_settings.ini on the server that runs the ISPConfig interface.';
 $wb['username_error_regex'] = 'The username contains invalid characters.';

@@ -34,9 +34,9 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 error_reporting(E_ALL);
 
-require_once "/usr/local/ispconfig/server/lib/config.inc.php";
-require_once "/usr/local/ispconfig/server/lib/app.inc.php";
-require "/usr/local/ispconfig/server/lib/mysql_clientdb.conf";
+require_once "/usr/local/rivocp/server/lib/config.inc.php";
+require_once "/usr/local/rivocp/server/lib/app.inc.php";
+require "/usr/local/rivocp/server/lib/mysql_clientdb.conf";
 
 //** The banner on the command line
 echo "\n\n".str_repeat('-', 80)."\n";
@@ -71,34 +71,34 @@ if($do_uninstall == 'yes') {
 
 	// Deleting the symlink in /var/www
 	// Apache
-	@unlink("/etc/apache2/sites-enabled/000-ispconfig.vhost");
-	@unlink("/etc/apache2/sites-available/ispconfig.vhost");
+	@unlink("/etc/apache2/sites-enabled/000-rivocp.vhost");
+	@unlink("/etc/apache2/sites-available/rivocp.vhost");
 	@unlink("/etc/apache2/sites-enabled/000-apps.vhost");
 	@unlink("/etc/apache2/sites-available/apps.vhost");
 
 	// nginx
-	@unlink("/etc/nginx/sites-enabled/000-ispconfig.vhost");
-	@unlink("/etc/nginx/sites-available/ispconfig.vhost");
+	@unlink("/etc/nginx/sites-enabled/000-rivocp.vhost");
+	@unlink("/etc/nginx/sites-available/rivocp.vhost");
 	@unlink("/etc/nginx/sites-enabled/000-apps.vhost");
 	@unlink("/etc/nginx/sites-available/apps.vhost");
 
 	// Delete the ispconfig files
-	exec('rm -rf /usr/local/ispconfig');
+	exec('rm -rf /usr/local/rivocp');
 
 	// Delete various other files
 	@unlink("/usr/local/bin/letsencrypt_post_hook.sh");
 	@unlink("/usr/local/bin/letsencrypt_pre_hook.sh");
 	@unlink("/usr/local/bin/letsencrypt_renew_hook.sh");
-	@unlink("/usr/local/bin/ispconfig_update.sh");
+	@unlink("/usr/local/bin/rivocp_update.sh");
 	@unlink("/usr/local/bin/ispconfig_update_from_svn.sh");
 	@unlink("/var/spool/mail/ispconfig");
-	@unlink("/var/www/ispconfig");
-	@exec('chattr -i /var/www/php-fcgi-scripts/ispconfig/.php-fcgi-starter');
-	@unlink("/var/www/php-fcgi-scripts/ispconfig/.php-fcgi-starter");
-	@unlink("/var/www/php-fcgi-scripts/ispconfig");
+	@unlink("/var/www/rivocp");
+	@exec('chattr -i /var/www/php-fcgi-scripts/rivocp/.php-fcgi-starter');
+	@unlink("/var/www/php-fcgi-scripts/rivocp/.php-fcgi-starter");
+	@unlink("/var/www/php-fcgi-scripts/rivocp");
 	@unlink("/etc/ssl/private/pure-ftpd.pem");
 
-	echo "Backups in /var/backup/ and log files in /var/log/ispconfig are not deleted.";
+	echo "Backups in /var/backup/ and log files in /var/log/rivocp are not deleted.";
 	echo "Finished uninstalling.\n";
 
 } else {

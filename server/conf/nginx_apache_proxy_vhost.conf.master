@@ -8,7 +8,7 @@ server {
     server_name <tmpl_var name='domain'> www.<tmpl_var name='domain'>;
 
     location ^~ /.well-known/acme-challenge/ {
-        root /usr/local/ispconfig/interface/acme;
+        root /usr/local/rivocp/interface/acme;
         default_type "text/plain";
         try_files $uri =404;
     }

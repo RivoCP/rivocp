@@ -35,7 +35,7 @@ class extension_module {
 	var $actions_available = [];
 	var $tables = [];
 
-	var $ext_dir = '/usr/local/ispconfig/extensions';
+	var $ext_dir = '/usr/local/rivocp/extensions';
 
 	/*
 	  This function is called during ispconfig installation to determine

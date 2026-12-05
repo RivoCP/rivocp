@@ -7,7 +7,7 @@
 #
 # See docs/extras/blacklist_helo.master from ispconfig source for a more complete example list.
 #
-# If you make changes here, also copy them to /usr/local/ispconfig/server/conf-custom/install/blacklist_helo.master,
+# If you make changes here, also copy them to /usr/local/rivocp/server/conf-custom/install/blacklist_helo.master,
 # so your changes are not overwritten with ispconfig updates.
 
 

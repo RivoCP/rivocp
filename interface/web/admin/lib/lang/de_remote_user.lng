@@ -50,6 +50,6 @@ $wb['remote_user_error_ips'] = 'Mindestens eine eingegebene IP-Adresse oder ein 
 $wb['remote_access_txt'] = 'Entfernter Zugriff (aus: nur von diesem Server)';
 $wb['remote_ips_txt'] = 'Entfernter Zugriff IP / Hostname (Mehrere mit Komma trennen, keine Angabe für <i>alle</i>; 127.0.0.1 und ::1 eintragen, um diesen Server zuzulassen)';
 $wb['remote_api_notice_txt'] = 'Die Remote-API ist eine Administrator-API. Remote-Benutzer haben für die ihnen freigegebenen Funktionen dieselben Rechte wie der Administrator (Superuser). Geben Sie keine Remote-API-Zugangsdaten an Kunden oder Reseller weiter.';
-$wb['remote_api_disabled_txt'] = 'Die Remote-API ist deaktiviert. Um sie zu aktivieren, setzen Sie remote_api_allowed=yes in der Datei /usr/local/ispconfig/security/security_settings.ini auf dem Server, auf dem die ISPConfig-Oberfläche läuft.';
+$wb['remote_api_disabled_txt'] = 'Die Remote-API ist deaktiviert. Um sie zu aktivieren, setzen Sie remote_api_allowed=yes in der Datei /usr/local/rivocp/security/security_settings.ini auf dem Server, auf dem die ISPConfig-Oberfläche läuft.';
 $wb['username_error_regex'] = 'Der Benutzername enthält ungültige Zeichen.';
 ?>

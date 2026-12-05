@@ -295,7 +295,7 @@ class modules {
 			$web_config = $app->getconf->get_server_config($conf['server_id'], 'web');
 			$this->interface_installed = false;
 			foreach(array('vhost_conf_dir', 'nginx_vhost_conf_dir') as $key) {
-				if(!empty($web_config[$key]) && is_file($web_config[$key].'/ispconfig.vhost')) $this->interface_installed = true;
+				if(!empty($web_config[$key]) && is_file($web_config[$key].'/rivocp.vhost')) $this->interface_installed = true;
 			}
 		}
 		return $this->interface_installed;

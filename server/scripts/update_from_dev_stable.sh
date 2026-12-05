@@ -1,5 +1,5 @@
 #!/bin/bash
 
-echo "This script is no longer used. Please use ispconfig_update.sh instead." ;
+echo "This script is no longer used. Please use rivocp_update.sh instead." ;
 
 exit 1;

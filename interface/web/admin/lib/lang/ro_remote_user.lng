@@ -50,6 +50,6 @@ $wb['remote_access_txt'] = 'Remote Access';
 $wb['remote_ips_txt'] = 'Remote Access IPs / Hostnames (separate by , and leave blank for <i>any</i>)';
 $wb['remote_user_error_ips'] = 'At least one of the entered ip addresses or hostnames is invalid.';
 $wb['remote_api_notice_txt'] = 'The remote API is an administrator API. Remote users have the same permissions as the administrator (superuser) for the functions enabled for them. Do not give remote API logins to clients or resellers.';
-$wb['remote_api_disabled_txt'] = 'The remote API is disabled. To enable it, set remote_api_allowed=yes in the file /usr/local/ispconfig/security/security_settings.ini on the server that runs the ISPConfig interface.';
+$wb['remote_api_disabled_txt'] = 'The remote API is disabled. To enable it, set remote_api_allowed=yes in the file /usr/local/rivocp/security/security_settings.ini on the server that runs the ISPConfig interface.';
 $wb['username_error_regex'] = 'The username contains invalid characters.';
 ?>

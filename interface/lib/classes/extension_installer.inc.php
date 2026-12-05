@@ -36,7 +36,7 @@ class extension_installer
 	 * @var string
 	 */
 	private $repo_list_url = 'https://repo.ispconfig.com/api/v1/list/';
-	private $extension_basedir = '/usr/local/ispconfig/extensions';
+	private $extension_basedir = '/usr/local/rivocp/extensions';
 	private $error = [];
 
 	private $repo_cache = [];

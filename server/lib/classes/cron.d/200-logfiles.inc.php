@@ -183,19 +183,19 @@ class cronjob_logfiles extends cronjob {
 
 		}
 
-		//* Delete old logfiles in /var/log/ispconfig/httpd/ that were created by vlogger for the hostname of the server
+		//* Delete old logfiles in /var/log/rivocp/httpd/ that were created by vlogger for the hostname of the server
 		exec('hostname -f', $tmp_hostname);
-		if($tmp_hostname[0] != '' && is_dir('/var/log/ispconfig/httpd/'.$tmp_hostname[0])) {
-			$app->system->exec_safe("cd ?; find . -mtime +$max_syslog -name '*.log' | xargs rm > /dev/null 2> /dev/null", '/var/log/ispconfig/httpd/'.$tmp_hostname[0]);
+		if($tmp_hostname[0] != '' && is_dir('/var/log/rivocp/httpd/'.$tmp_hostname[0])) {
+			$app->system->exec_safe("cd ?; find . -mtime +$max_syslog -name '*.log' | xargs rm > /dev/null 2> /dev/null", '/var/log/rivocp/httpd/'.$tmp_hostname[0]);
 		}
 		unset($tmp_hostname);
 
 		//######################################################################################################
-		// Rotate the ispconfig.log file
+		// Rotate the rivocp.log file
 		//######################################################################################################
 
 
-		$ispconfig_logfiles = array('ispconfig.log', 'cron.log', 'auth.log', 'acme.log');
+		$ispconfig_logfiles = array('rivocp.log', 'cron.log', 'auth.log', 'acme.log');
 		foreach($ispconfig_logfiles as $ispconfig_logfile) {
 			$num = $max_syslog;
 			$ispconfig_logfile = $conf['ispconfig_log_dir'].'/'.$ispconfig_logfile;

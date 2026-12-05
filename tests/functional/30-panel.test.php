@@ -270,7 +270,7 @@ test('remote user pages show a notice when the remote API is disabled', function
 		foreach(array('admin/remote_user_list.php', 'admin/remote_user_edit.php') as $page) {
 			$r = $panel->get($page);
 			$t->assertEquals(200, $r->status, $page);
-			$t->assertEquals($shown, strpos($r->body, 'set remote_api_allowed=yes in the file /usr/local/ispconfig/security/security_settings.ini') !== false, $page.' with remote_api_allowed='.$value);
+			$t->assertEquals($shown, strpos($r->body, 'set remote_api_allowed=yes in the file /usr/local/rivocp/security/security_settings.ini') !== false, $page.' with remote_api_allowed='.$value);
 		}
 	}
 });

@@ -640,8 +640,8 @@ class monitor_tools {
 				if(file_exists('/root/.acme.sh/acme.sh') && file_exists('/root/.acme.sh/acme.sh.log')) {
 					$check_files[] = '/root/.acme.sh/acme.sh.log';
 				}
-				if(file_exists('/usr/local/ispconfig/server/scripts/acme.sh') && file_exists('/usr/local/ispconfig/server/scripts/acme.sh.log')) {
-					$check_files[] = '/usr/local/ispconfig/server/scripts/acme.sh.log';
+				if(file_exists('/usr/local/rivocp/server/scripts/acme.sh') && file_exists('/usr/local/rivocp/server/scripts/acme.sh.log')) {
+					$check_files[] = '/usr/local/rivocp/server/scripts/acme.sh.log';
 				}
 				if(file_exists('/var/log/letsencrypt/letsencrypt.log')) {
 					$check_files[] = '/var/log/letsencrypt/letsencrypt.log';
@@ -698,13 +698,13 @@ class monitor_tools {
 			break;
 		case 'log_ispconfig':
 			if ($dist == 'debian') {
-				$logfile = $conf['ispconfig_log_dir'] . '/ispconfig.log';
+				$logfile = $conf['ispconfig_log_dir'] . '/rivocp.log';
 			} elseif ($dist == 'redhat') {
-				$logfile = $conf['ispconfig_log_dir'] . '/ispconfig.log';
+				$logfile = $conf['ispconfig_log_dir'] . '/rivocp.log';
 			} elseif ($dist == 'suse') {
-				$logfile = $conf['ispconfig_log_dir'] . '/ispconfig.log';
+				$logfile = $conf['ispconfig_log_dir'] . '/rivocp.log';
 			} elseif ($dist == 'gentoo') {
-				$logfile = $conf['ispconfig_log_dir'] . '/ispconfig.log';
+				$logfile = $conf['ispconfig_log_dir'] . '/rivocp.log';
 			}
 			break;
 		default:

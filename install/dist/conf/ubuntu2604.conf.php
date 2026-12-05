@@ -34,10 +34,10 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 $conf['language'] = 'en';
 $conf['distname'] = 'ubuntu2604';
 $conf['hostname'] = 'server1.domain.tld'; // Full hostname
-$conf['ispconfig_install_dir'] = '/usr/local/ispconfig';
-$conf['ispconfig_config_dir'] = '/usr/local/ispconfig';
+$conf['ispconfig_install_dir'] = '/usr/local/rivocp';
+$conf['ispconfig_config_dir'] = '/usr/local/rivocp';
 $conf['ispconfig_log_priority'] = 2;  // 0 = Debug, 1 = Warning, 2 = Error
-$conf['ispconfig_log_dir'] = '/var/log/ispconfig';
+$conf['ispconfig_log_dir'] = '/var/log/rivocp';
 $conf['server_id'] = 1;
 $conf['init_scripts'] = '/etc/init.d';
 $conf['runlevel'] = '/etc';
@@ -65,7 +65,7 @@ $conf['mysql']['database'] = 'dbrivocp';
 $conf['mysql']['admin_user'] = 'root';
 $conf['mysql']['admin_password'] = '';
 $conf['mysql']['charset'] = 'utf8mb4';
-$conf['mysql']['ispconfig_user'] = 'ispconfig';
+$conf['mysql']['ispconfig_user'] = 'rivocp';
 $conf['mysql']['ispconfig_password'] = md5(random_bytes(20));
 $conf['mysql']['master_slave_setup'] = 'n';
 $conf['mysql']['master_host'] = '';
@@ -97,8 +97,8 @@ $conf['web']['website_symlinks'] = '/var/www/[website_domain]/:/var/www/clients/
 $conf['web']['apps_vhost_ip'] = '_default_';
 $conf['web']['apps_vhost_port'] = '8081';
 $conf['web']['apps_vhost_servername'] = '';
-$conf['web']['apps_vhost_user'] = 'ispapps';
-$conf['web']['apps_vhost_group'] = 'ispapps';
+$conf['web']['apps_vhost_user'] = 'rivoapps';
+$conf['web']['apps_vhost_group'] = 'rivoapps';
 
 //* Fastcgi
 $conf['fastcgi']['fastcgi_phpini_path'] = '/etc/php/8.5/cgi/';

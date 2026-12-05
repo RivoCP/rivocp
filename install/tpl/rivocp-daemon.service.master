@@ -6,7 +6,7 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/php -q /usr/local/ispconfig/server/server.php --daemon --interval=3
+ExecStart=/usr/bin/php -q /usr/local/rivocp/server/server.php --daemon --interval=3
 Restart=always
 RestartSec=3
 TimeoutStopSec=30

@@ -88,7 +88,7 @@ define('ISPC_INSTALL_ROOT', realpath(dirname(__FILE__).'/../'));
 require_once 'lib/classes/tpl.inc.php';
 
 //** Check for existing installation
-/*if(is_dir("/usr/local/ispconfig")) {
+/*if(is_dir("/usr/local/rivocp")) {
     die('We will stop here. There is already a ISPConfig installation, use the update script to update this installation.');
 }*/
 
@@ -174,7 +174,7 @@ if(is_dir('/root/ispconfig') || is_dir('/home/admispconfig')) {
 	}
 }
 
-if(is_file('/usr/local/ispconfig/server/lib/config.inc.php')) {
+if(is_file('/usr/local/rivocp/server/lib/config.inc.php')) {
 	die('RivoCP installation found. Please use rivocp-update or update.php instead of install.php to update the installation.');
 }
 
@@ -231,10 +231,10 @@ do {
 	$tmp_mysql_server_charset = $inst->free_query('MySQL charset', $conf['mysql']['charset'],'mysql_charset');
 
 	if($install_mode == 'expert') {
-		swriteln("The next two questions are about the internal ISPConfig database user and password.\nIt is recommended to accept the defaults which are 'ispconfig' as username and a random password.\nIf you use a different password, use only numbers and chars for the password.\n");
+		swriteln("The next two questions are about the internal RivoCP database user and password.\nIt is recommended to accept the defaults which are 'rivocp' as username and a random password.\nIf you use a different password, use only numbers and chars for the password.\n");
 
-		$conf['mysql']['ispconfig_user'] = $inst->free_query('ISPConfig mysql database username', $conf['mysql']['ispconfig_user'],'mysql_ispconfig_user');
-		$conf['mysql']['ispconfig_password'] = $inst->free_query('ISPConfig mysql database password', $conf['mysql']['ispconfig_password'],'mysql_ispconfig_password');
+		$conf['mysql']['ispconfig_user'] = $inst->free_query('ISPConfig mysql database username', $conf['mysql']['ispconfig_user'],'mysql_rivocp_user');
+		$conf['mysql']['ispconfig_password'] = $inst->free_query('ISPConfig mysql database password', $conf['mysql']['ispconfig_password'],'mysql_rivocp_password');
 	}
 
 	//* Initialize the MySQL server connection
@@ -532,18 +532,18 @@ if($conf['apache']['installed'] == true) {
 $issue_asked = false;
 $issue_tried = false;
 $install_ispconfig_interface_default = ($conf['mysql']['master_slave_setup'] == 'y')?'n':'y';
-if($install_mode == 'standard' || strtolower($inst->simple_query('Install ISPConfig Web Interface', array('y', 'n'), $install_ispconfig_interface_default,'install_ispconfig_web_interface')) == 'y') {
+if($install_mode == 'standard' || strtolower($inst->simple_query('Install ISPConfig Web Interface', array('y', 'n'), $install_ispconfig_interface_default,'install_rivocp_web_interface')) == 'y') {
 	swriteln('Installing ISPConfig');
 
 	//** Customise the port ISPConfig runs on
-	$ispconfig_vhost_port = $inst->free_query('ISPConfig Port', '8080','ispconfig_port');
+	$ispconfig_vhost_port = $inst->free_query('ISPConfig Port', '8080','rivocp_port');
 	$temp_admin_password = str_shuffle(bin2hex(openssl_random_pseudo_bytes(4)));
-	$conf['interface_password'] = $inst->free_query('Admin password', $temp_admin_password, 'ispconfig_admin_password');
+	$conf['interface_password'] = $inst->free_query('Admin password', $temp_admin_password, 'rivocp_admin_password');
 	if($conf['interface_password'] != $temp_admin_password) {
 		$check = false;
 		do {
 			unset($temp_password);
-			$temp_password = $inst->free_query('Re-enter admin password', '','ispconfig_admin_password');
+			$temp_password = $inst->free_query('Re-enter admin password', '','rivocp_admin_password');
 			$check = @($temp_password == $conf['interface_password'])?true:false;
 			if(!$check) swriteln('Passwords do not match.');
 		} while (!$check);
@@ -555,7 +555,7 @@ if($install_mode == 'standard' || strtolower($inst->simple_query('Install ISPCon
 	if($conf['nginx']['installed'] == true) $conf['nginx']['vhost_port']  = $ispconfig_vhost_port;
 	unset($ispconfig_vhost_port);
 
-	if(strtolower($inst->simple_query('Do you want a secure (SSL) connection to the ISPConfig web interface', array('y', 'n'), 'y','ispconfig_use_ssl')) == 'y') {
+	if(strtolower($inst->simple_query('Do you want a secure (SSL) connection to the ISPConfig web interface', array('y', 'n'), 'y','rivocp_use_ssl')) == 'y') {
 		$inst->make_ispconfig_ssl_cert();
 		$issue_tried = true;
 	}
@@ -568,7 +568,7 @@ if($install_mode == 'standard' || strtolower($inst->simple_query('Install ISPCon
 
 // Create SSL certs for non-webserver(s)?
 if(!$issue_asked) {
-    if(!file_exists('/usr/local/ispconfig/interface/ssl/ispserver.crt')) {
+    if(!file_exists('/usr/local/rivocp/interface/ssl/rivoserver.crt')) {
         if(!$issue_tried && strtolower($inst->simple_query('Do you want to create SSL certs for your server?', array('y', 'n'), 'y','create_ssl_server_certs')) == 'y') {
             $inst->make_ispconfig_ssl_cert();
 	    }
@@ -637,8 +637,8 @@ if(isset($conf['ufw']['installed']) && $conf['ufw']['installed'] == true && isse
 $inst->create_mount_script();
 
 //* Create md5 filelist
-$md5_filename = '/usr/local/ispconfig/security/data/file_checksums_'.date('Y-m-d_H-i').'.md5';
-exec('find /usr/local/ispconfig -type f -print0 | xargs -0 md5sum > '.$md5_filename);
+$md5_filename = '/usr/local/rivocp/security/data/file_checksums_'.date('Y-m-d_H-i').'.md5';
+exec('find /usr/local/rivocp -type f -print0 | xargs -0 md5sum > '.$md5_filename);
 chmod($md5_filename,0600);
 
 $inst->vlogger_perl_module_warning();

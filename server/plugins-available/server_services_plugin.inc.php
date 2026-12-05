@@ -105,7 +105,7 @@ class server_services_plugin {
 			}
 			$this->change_state('mods', array($this->modules[$service]), $value);
 			$this->change_state('plugins', $plugins, $value);
-			if($value == 1) $app->log('The server service '.$service.' was enabled, run ispconfig_update.sh with "reconfigure services" to configure its services.', LOGLEVEL_WARN);
+			if($value == 1) $app->log('The server service '.$service.' was enabled, run rivocp_update.sh with "reconfigure services" to configure its services.', LOGLEVEL_WARN);
 		}
 
 	}

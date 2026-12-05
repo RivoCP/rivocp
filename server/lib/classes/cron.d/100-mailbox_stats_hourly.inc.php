@@ -37,7 +37,7 @@ class cronjob_mailbox_stats_hourly extends cronjob {
 	protected $mail_rewrites = array();
 
 	private $_tools = null;
-	protected $state_file = '/usr/local/ispconfig/server/temp/mailbox_stats_hourly.state';
+	protected $state_file = '/usr/local/rivocp/server/temp/mailbox_stats_hourly.state';
 
 	/* this function is optional if it contains no custom code */
 	public function onPrepare() {

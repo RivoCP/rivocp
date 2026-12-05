@@ -489,7 +489,7 @@ else {
 
             # Attempt to set the file's group to match the log directory.
             # The earlier umask call should ensure that the file is group-readable, and not for others.
-            my $logdir = "/var/log/ispconfig/httpd/$vhost/";
+            my $logdir = "/var/log/rivocp/httpd/$vhost/";
             if ( -d $logdir ) {
                 my @st = stat($logdir);
                 my $gid = $st[5];

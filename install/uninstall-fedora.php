@@ -34,9 +34,9 @@ EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 error_reporting(E_ALL);
 
-require "/usr/local/ispconfig/server/lib/config.inc.php";
-require "/usr/local/ispconfig/server/lib/app.inc.php";
-require "/usr/local/ispconfig/server/mysql_clientdb.conf";
+require "/usr/local/rivocp/server/lib/config.inc.php";
+require "/usr/local/rivocp/server/lib/app.inc.php";
+require "/usr/local/rivocp/server/mysql_clientdb.conf";
 
 //** The banner on the command line
 echo "\n\n".str_repeat('-', 80)."\n";
@@ -75,19 +75,19 @@ if($do_uninstall == 'yes') {
 
 	// Deleting the symlink in /var/www
 	// Apache
-	@unlink("/etc/httpd/conf/sites-enabled/000-ispconfig.vhost");
-	@unlink("/etc/httpd/conf/sites-available/ispconfig.vhost");
+	@unlink("/etc/httpd/conf/sites-enabled/000-rivocp.vhost");
+	@unlink("/etc/httpd/conf/sites-available/rivocp.vhost");
 	@unlink("/etc/httpd/conf/sites-enabled/000-apps.vhost");
 	@unlink("/etc/httpd/conf/sites-available/apps.vhost");
 
 	// nginx
-	@unlink("/etc/nginx/sites-enabled/000-ispconfig.vhost");
-	@unlink("/etc/nginx/sites-available/ispconfig.vhost");
+	@unlink("/etc/nginx/sites-enabled/000-rivocp.vhost");
+	@unlink("/etc/nginx/sites-available/rivocp.vhost");
 	@unlink("/etc/nginx/sites-enabled/000-apps.vhost");
 	@unlink("/etc/nginx/sites-available/apps.vhost");
 
 	// Delete the ispconfig files
-	exec('rm -rf /usr/local/ispconfig');
+	exec('rm -rf /usr/local/rivocp');
 
 //	echo "Please do not forget to delete the ispconfig user in the mysql.user table.\n\n";
 

@@ -149,7 +149,7 @@ if($patch_text) {
 $temp_file = tempnam(sys_get_temp_dir(), 'ispc');
 
 file_put_contents($temp_file, $patch_data);
-chdir('/usr/local/ispconfig');
+chdir('/usr/local/rivocp');
 
 passthru('patch -p0 < ' . escapeshellarg($temp_file));
 

@@ -41,15 +41,15 @@ class cronjob_jailkit_maintenance extends cronjob {
 		$global_options = $app->system->jailkit_link_options($jailkit_config);
 
 		// force all jails to update every 2 weeks
-		if(!is_file('/usr/local/ispconfig/server/temp/jailkit_force_update.ts')) {
-			if(!@is_dir('/usr/local/ispconfig/server/temp')) {
-				$app->system->mkdirpath('/usr/local/ispconfig/server/temp');
+		if(!is_file('/usr/local/rivocp/server/temp/jailkit_force_update.ts')) {
+			if(!@is_dir('/usr/local/rivocp/server/temp')) {
+				$app->system->mkdirpath('/usr/local/rivocp/server/temp');
 			}
-			$app->system->touch('/usr/local/ispconfig/server/temp/jailkit_force_update.ts');
-		} elseif(time() - filemtime('/usr/local/ispconfig/server/temp/jailkit_force_update.ts') > 60 * 60 * 24 * 14) {
+			$app->system->touch('/usr/local/rivocp/server/temp/jailkit_force_update.ts');
+		} elseif(time() - filemtime('/usr/local/rivocp/server/temp/jailkit_force_update.ts') > 60 * 60 * 24 * 14) {
 			$update_hash = 'force_update'.time();
 			$app->db->query("UPDATE web_domain SET last_jailkit_hash = ? WHERE type = 'vhost' AND server_id = ?", $update_hash, $conf['server_id']);
-			$app->system->touch('/usr/local/ispconfig/server/temp/jailkit_force_update.ts');
+			$app->system->touch('/usr/local/rivocp/server/temp/jailkit_force_update.ts');
 		}
 
 		// limit the number of jails we update at one time according to time of day
