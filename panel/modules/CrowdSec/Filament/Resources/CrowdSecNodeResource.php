@@ -130,7 +130,7 @@ class CrowdSecNodeResource extends Resource
                 TextColumn::make('bouncer_type')->label('Bouncer')->badge()->color('warning'),
                 TextColumn::make('lapi_url')->label('LAPI URL')->limit(30),
                 TextColumn::make('last_status')->label('Status')->placeholder('Not verified'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($r) => $r->active === 'y'),
+                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
             ])
             ->recordActions([
                 Action::make('verify')

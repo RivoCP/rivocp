@@ -125,11 +125,11 @@ class MailServerHardeningResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('server.server_name')->label('Server')->sortable()->searchable(),
-                IconColumn::make('disable_plaintext_auth')->label('No Plaintext')->boolean()->getStateUsing(fn ($r) => $r->disable_plaintext_auth === 'y'),
-                IconColumn::make('disable_smtp_auth_port25')->label('No Auth :25')->boolean()->getStateUsing(fn ($r) => $r->disable_smtp_auth_port25 === 'y'),
-                IconColumn::make('dovecot_zlib_enabled')->label('GZIP Mail')->boolean()->getStateUsing(fn ($r) => $r->dovecot_zlib_enabled === 'y'),
-                IconColumn::make('quota_notify_mailbox')->label('Notify Mailbox')->boolean()->getStateUsing(fn ($r) => $r->quota_notify_mailbox === 'y'),
-                IconColumn::make('mail_borg_backup_enabled')->label('Borg Mail')->boolean()->getStateUsing(fn ($r) => $r->mail_borg_backup_enabled === 'y'),
+                IconColumn::make('disable_plaintext_auth')->label('No Plaintext')->boolean()->getStateUsing(fn ($record) => $record?->disable_plaintext_auth === 'y'),
+                IconColumn::make('disable_smtp_auth_port25')->label('No Auth :25')->boolean()->getStateUsing(fn ($record) => $record?->disable_smtp_auth_port25 === 'y'),
+                IconColumn::make('dovecot_zlib_enabled')->label('GZIP Mail')->boolean()->getStateUsing(fn ($record) => $record?->dovecot_zlib_enabled === 'y'),
+                IconColumn::make('quota_notify_mailbox')->label('Notify Mailbox')->boolean()->getStateUsing(fn ($record) => $record?->quota_notify_mailbox === 'y'),
+                IconColumn::make('mail_borg_backup_enabled')->label('Borg Mail')->boolean()->getStateUsing(fn ($record) => $record?->mail_borg_backup_enabled === 'y'),
                 TextColumn::make('dkim_auto_rotate_days')->label('DKIM Rotate (d)')->sortable(),
             ])
             ->recordActions([

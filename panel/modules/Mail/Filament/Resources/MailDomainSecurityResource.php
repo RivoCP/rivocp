@@ -142,14 +142,14 @@ class MailDomainSecurityResource extends Resource
             ->columns([
                 TextColumn::make('mailDomain.domain')->label('Mail Domain')->searchable()->sortable(),
                 TextColumn::make('dkim_algo')->label('DKIM')->badge()->color('info'),
-                IconColumn::make('arc_enabled')->label('ARC')->boolean()->getStateUsing(fn ($r) => $r->arc_enabled === 'y'),
+                IconColumn::make('arc_enabled')->label('ARC')->boolean()->getStateUsing(fn ($record) => $record?->arc_enabled === 'y'),
                 TextColumn::make('mta_sts_mode')->label('MTA-STS')->badge()->color(fn (?string $s) => match ($s) {
                     'enforce' => 'success',
                     'testing' => 'warning',
                     default => 'gray',
                 }),
-                IconColumn::make('dane_enabled')->label('DANE')->boolean()->getStateUsing(fn ($r) => $r->dane_enabled === 'y'),
-                IconColumn::make('fts_enabled')->label('FTS')->boolean()->getStateUsing(fn ($r) => $r->fts_enabled === 'y'),
+                IconColumn::make('dane_enabled')->label('DANE')->boolean()->getStateUsing(fn ($record) => $record?->dane_enabled === 'y'),
+                IconColumn::make('fts_enabled')->label('FTS')->boolean()->getStateUsing(fn ($record) => $record?->fts_enabled === 'y'),
             ])
             ->recordActions([
                 EditAction::make(),

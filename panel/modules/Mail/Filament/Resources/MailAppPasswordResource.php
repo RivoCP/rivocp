@@ -80,7 +80,7 @@ class MailAppPasswordResource extends Resource
                 TextColumn::make('mailUser.email')->label('Mailbox')->searchable()->sortable(),
                 TextColumn::make('label')->label('Label')->searchable(),
                 TextColumn::make('scopes')->label('Scopes')->badge()->color('info'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($r) => $r->active === 'y'),
+                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
                 TextColumn::make('last_used_at')->label('Last Used')->placeholder('Never'),
             ])
             ->recordActions([

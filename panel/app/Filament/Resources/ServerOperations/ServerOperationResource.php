@@ -144,12 +144,12 @@ class ServerOperationResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('server.server_name')->label('Server')->sortable()->searchable(),
-                IconColumn::make('graceful_reload_web')->label('Graceful Reload')->boolean()->getStateUsing(fn ($r) => $r->graceful_reload_web === 'y'),
-                IconColumn::make('fpm_test_before_reload')->label('FPM --test')->boolean()->getStateUsing(fn ($r) => $r->fpm_test_before_reload === 'y'),
+                IconColumn::make('graceful_reload_web')->label('Graceful Reload')->boolean()->getStateUsing(fn ($record) => $record?->graceful_reload_web === 'y'),
+                IconColumn::make('fpm_test_before_reload')->label('FPM --test')->boolean()->getStateUsing(fn ($record) => $record?->fpm_test_before_reload === 'y'),
                 TextColumn::make('cluster_cron_jitter_sec')->label('Jitter (s)'),
                 TextColumn::make('bind_rate_limit_rps')->label('DNS RRL (rps)'),
-                IconColumn::make('bind_dnssec_auto_policy')->label('DNSSEC Policy')->boolean()->getStateUsing(fn ($r) => $r->bind_dnssec_auto_policy === 'y'),
-                IconColumn::make('cron_profiling_enabled')->label('Profiling')->boolean()->getStateUsing(fn ($r) => $r->cron_profiling_enabled === 'y'),
+                IconColumn::make('bind_dnssec_auto_policy')->label('DNSSEC Policy')->boolean()->getStateUsing(fn ($record) => $record?->bind_dnssec_auto_policy === 'y'),
+                IconColumn::make('cron_profiling_enabled')->label('Profiling')->boolean()->getStateUsing(fn ($record) => $record?->cron_profiling_enabled === 'y'),
             ])
             ->recordActions([
                 Action::make('restart_services')

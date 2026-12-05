@@ -153,9 +153,9 @@ class FileTransferAccountResource extends Resource
                     default => 'warning',
                 }),
                 TextColumn::make('chroot_dir')->label('Chroot Dir')->limit(32),
-                IconColumn::make('require_tls')->label('TLS')->boolean()->getStateUsing(fn ($r) => $r->require_tls === 'y'),
-                IconColumn::make('password_auth_enabled')->label('PW Auth')->boolean()->getStateUsing(fn ($r) => $r->password_auth_enabled === 'y'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($r) => $r->active === 'y'),
+                IconColumn::make('require_tls')->label('TLS')->boolean()->getStateUsing(fn ($record) => $record?->require_tls === 'y'),
+                IconColumn::make('password_auth_enabled')->label('PW Auth')->boolean()->getStateUsing(fn ($record) => $record?->password_auth_enabled === 'y'),
+                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
             ])
             ->recordActions([
                 Action::make('preview_config')

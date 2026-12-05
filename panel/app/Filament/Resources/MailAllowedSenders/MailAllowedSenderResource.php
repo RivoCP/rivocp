@@ -91,7 +91,7 @@ class MailAllowedSenderResource extends Resource
                 TextColumn::make('list_address')->label('List / Forwarding')->searchable()->sortable(),
                 TextColumn::make('sender_address')->label('Allowed Sender')->searchable()->sortable(),
                 TextColumn::make('notes')->label('Notes')->limit(40),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($r) => $r->active === 'y'),
+                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
             ])
             ->recordActions([
                 EditAction::make(),

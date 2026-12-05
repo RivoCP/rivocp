@@ -83,7 +83,7 @@ class CrowdSecAllowlistResource extends Resource
                 TextColumn::make('cidr')->label('IP / CIDR')->searchable()->sortable(),
                 TextColumn::make('label')->label('Description')->searchable(),
                 TextColumn::make('server_id')->label('Scope')->formatStateUsing(fn ($s) => (int) $s === 0 ? 'Global Cluster' : "Server #{$s}")->badge(),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($r) => $r->active === 'y'),
+                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
             ])
             ->recordActions([
                 EditAction::make(),

@@ -193,9 +193,9 @@ class DatabaseInstanceResource extends Resource
                 TextColumn::make('name')->label('DB / Prefix')->searchable()->sortable(),
                 TextColumn::make('username')->label('User')->searchable(),
                 TextColumn::make('port')->label('Port'),
-                IconColumn::make('require_tls')->label('TLS')->boolean()->getStateUsing(fn ($r) => $r->require_tls === 'y'),
-                IconColumn::make('remote_access')->label('Remote')->boolean()->getStateUsing(fn ($r) => $r->remote_access === 'y'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($r) => $r->active === 'y'),
+                IconColumn::make('require_tls')->label('TLS')->boolean()->getStateUsing(fn ($record) => $record?->require_tls === 'y'),
+                IconColumn::make('remote_access')->label('Remote')->boolean()->getStateUsing(fn ($record) => $record?->remote_access === 'y'),
+                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
             ])
             ->filters([
                 SelectFilter::make('engine')

@@ -139,9 +139,9 @@ class CertificateResource extends Resource
                 TextColumn::make('domain')->label('Domain')->searchable()->sortable(),
                 TextColumn::make('acme_provider')->label('CA')->badge()->color('info'),
                 TextColumn::make('key_type')->label('Key')->badge(),
-                IconColumn::make('bind_web')->label('Web')->boolean()->getStateUsing(fn ($r) => $r->bind_web === 'y'),
-                IconColumn::make('bind_mail')->label('Mail')->boolean()->getStateUsing(fn ($r) => $r->bind_mail === 'y'),
-                IconColumn::make('bind_ftp')->label('FTP')->boolean()->getStateUsing(fn ($r) => $r->bind_ftp === 'y'),
+                IconColumn::make('bind_web')->label('Web')->boolean()->getStateUsing(fn ($record) => $record?->bind_web === 'y'),
+                IconColumn::make('bind_mail')->label('Mail')->boolean()->getStateUsing(fn ($record) => $record?->bind_mail === 'y'),
+                IconColumn::make('bind_ftp')->label('FTP')->boolean()->getStateUsing(fn ($record) => $record?->bind_ftp === 'y'),
                 TextColumn::make('status')->label('Status')->badge()->color(fn (?string $state) => match ($state) {
                     'active' => 'success',
                     'pending' => 'warning',

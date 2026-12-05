@@ -93,7 +93,7 @@ class DnsZoneBindingResource extends Resource
                 TextColumn::make('provider.name')->label('Provider')->badge()->color('warning'),
                 TextColumn::make('external_zone_id')->label('External Zone ID')->limit(20),
                 TextColumn::make('sync_mode')->label('Mode')->badge(),
-                IconColumn::make('proxied_default')->label('CF Proxy')->boolean()->getStateUsing(fn ($r) => $r->proxied_default === 'y'),
+                IconColumn::make('proxied_default')->label('CF Proxy')->boolean()->getStateUsing(fn ($record) => $record?->proxied_default === 'y'),
                 TextColumn::make('last_synced_at')->label('Last Sync')->placeholder('Never'),
             ])
             ->recordActions([

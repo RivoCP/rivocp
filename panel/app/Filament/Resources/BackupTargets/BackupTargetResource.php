@@ -130,9 +130,9 @@ class BackupTargetResource extends Resource
                 TextColumn::make('server.server_name')->label('Server')->sortable(),
                 TextColumn::make('driver')->label('Driver')->badge(),
                 TextColumn::make('repository_url')->label('Repository')->limit(45),
-                IconColumn::make('innodb_single_transaction')->label('InnoDB TX')->boolean()->getStateUsing(fn ($r) => $r->innodb_single_transaction === 'y'),
-                IconColumn::make('mail_backup_enabled')->label('Mail Borg')->boolean()->getStateUsing(fn ($r) => $r->mail_backup_enabled === 'y'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($r) => $r->active === 'y'),
+                IconColumn::make('innodb_single_transaction')->label('InnoDB TX')->boolean()->getStateUsing(fn ($record) => $record?->innodb_single_transaction === 'y'),
+                IconColumn::make('mail_backup_enabled')->label('Mail Borg')->boolean()->getStateUsing(fn ($record) => $record?->mail_backup_enabled === 'y'),
+                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
             ])
             ->recordActions([
                 Action::make('preview_command')

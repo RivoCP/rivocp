@@ -243,8 +243,8 @@ class WebSiteProfileResource extends Resource
                 }),
                 TextColumn::make('docroot_subdir')->label('Subdir')->placeholder('/'),
                 TextColumn::make('apache_backend_port')->label('Backend Port'),
-                IconColumn::make('http3_quic_enabled')->label('HTTP/3')->boolean()->getStateUsing(fn ($r) => $r->http3_quic_enabled === 'y'),
-                IconColumn::make('static_cache_enabled')->label('Static Cache')->boolean()->getStateUsing(fn ($r) => $r->static_cache_enabled === 'y'),
+                IconColumn::make('http3_quic_enabled')->label('HTTP/3')->boolean()->getStateUsing(fn ($record) => $record?->http3_quic_enabled === 'y'),
+                IconColumn::make('static_cache_enabled')->label('Static Cache')->boolean()->getStateUsing(fn ($record) => $record?->static_cache_enabled === 'y'),
             ])
             ->recordActions([
                 Action::make('preview_vhost')

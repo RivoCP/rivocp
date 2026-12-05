@@ -191,8 +191,8 @@ class DnsProviderResource extends Resource
                     default => 'gray',
                 }),
                 TextColumn::make('account_id')->label('Account ID')->placeholder('-'),
-                IconColumn::make('default_proxied')->label('CF Proxy')->boolean()->getStateUsing(fn ($r) => $r->default_proxied === 'y'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($r) => $r->active === 'y'),
+                IconColumn::make('default_proxied')->label('CF Proxy')->boolean()->getStateUsing(fn ($record) => $record?->default_proxied === 'y'),
+                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
             ])
             ->recordActions([
                 Action::make('verify')
