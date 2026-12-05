@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ClientController;
 use App\Http\Controllers\Api\V1\ClusterController;
 use App\Http\Controllers\Api\V1\ExtensionStoreController;
+use App\Http\Controllers\Api\V1\GitHubWebhookController;
 use App\Http\Controllers\Api\V1\MonitorController;
 use App\Http\Controllers\Api\V1\OperationsController;
 use App\Services\ModuleRegistry;
@@ -12,6 +13,8 @@ use Illuminate\Support\Facades\Route;
 
 // Public token issuance endpoint (Sanctum Bearer)
 Route::post('v1/auth/token', [AuthController::class, 'token'])->name('api.v1.auth.token');
+// HMAC-SHA256 verified GitHub Auto-Deploy Webhook
+Route::post('v1/webhooks/github/docker/{stackName}', [GitHubWebhookController::class, 'triggerDockerStack'])->name('api.v1.webhooks.github.docker');
 
 Route::prefix('v1')->name('api.v1.')->middleware('auth:sanctum')->group(function () {
     Route::get('auth/me', [AuthController::class, 'me'])->name('auth.me');
