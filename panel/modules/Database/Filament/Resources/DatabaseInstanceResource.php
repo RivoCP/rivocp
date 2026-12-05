@@ -61,8 +61,8 @@ class DatabaseInstanceResource extends Resource
         return $schema->components([
             Section::make(RivoLang::label('Datenbank-Engine & Server', 'Database Engine & Node'))
                 ->description(RivoLang::label(
-                    'Es werden nur auf dem Server installierte Engines angezeigt. Weitere Engines (PostgreSQL, Valkey, Redis, Dragonfly, KeyDB, MongoDB) kannst du in der Übersicht über „Engines installieren“ hinzufügen.',
-                    'Only engines currently installed on this server are listed. Install additional engines (PostgreSQL, Valkey, Redis, Dragonfly, KeyDB, MongoDB) from the overview via "Install Engines".'
+                    'Es werden nur auf dem Server installierte Engines angezeigt. Weitere Engines & MariaDB-Versionen verwaltest du unter System → App Store & Software.',
+                    'Only engines currently installed on this server are listed. Manage additional engines & MariaDB versions under System → App Store & Software.'
                 ))
                 ->columns(2)
                 ->schema([

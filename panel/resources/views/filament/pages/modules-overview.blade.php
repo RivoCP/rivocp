@@ -1,5 +1,80 @@
 <x-filament-panels::page>
     <div class="space-y-6">
+        {{-- Server Software: Database Engines & MariaDB Version Switcher --}}
+        <x-filament::section>
+            <x-slot name="heading">
+                {{ app()->getLocale() === 'de' ? 'Server-Software: Datenbank-Engines & Versionen' : 'Server Software: Database Engines & Versions' }}
+            </x-slot>
+            <x-slot name="description">
+                {{ app()->getLocale() === 'de'
+                    ? 'Installiere Datenbank-Engines per 1-Klick automatisch über APT oder wechsle deine MariaDB-Version (LTS & Standard). Nur installierte Engines erscheinen später unter Datenbanken.'
+                    : 'Install database engines automatically via APT or switch your MariaDB version (LTS & Standard). Only installed engines appear under Databases.' }}
+            </x-slot>
+
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                @foreach($dbEngines as $eng)
+                    <div class="flex flex-col justify-between rounded-xl border border-gray-200 dark:border-white/10 p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h4 class="text-sm font-semibold text-gray-900 dark:text-white">{{ $eng['label'] }}</h4>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">
+                                    Port {{ $eng['port'] }}
+                                    @if($eng['key'] === 'mariadb' && $mariaDbVersion)
+                                        · <span class="font-medium text-gray-700 dark:text-gray-200">{{ $mariaDbVersion }}</span>
+                                    @endif
+                                </p>
+                            </div>
+                            <span @class([
+                                'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                                'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' => $eng['installed'],
+                                'bg-gray-500/10 text-gray-500 dark:text-gray-400' => ! $eng['installed'],
+                            ])>
+                                {{ $eng['installed']
+                                    ? (app()->getLocale() === 'de' ? 'Installiert' : 'Installed')
+                                    : (app()->getLocale() === 'de' ? 'Verfügbar' : 'Available') }}
+                            </span>
+                        </div>
+
+                        @if($eng['key'] === 'mariadb' && $eng['installed'])
+                            <div class="flex items-center gap-2 pt-1">
+                                <select wire:model="targetMariaDbVersion" class="flex-1 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900 px-2.5 py-1.5 text-xs">
+                                    <optgroup label="LTS (Empfohlen)">
+                                        @foreach($mariaDbVersions['lts'] as $ver => $verLabel)
+                                            <option value="{{ $ver }}">{{ $verLabel }}</option>
+                                        @endforeach
+                                    </optgroup>
+                                    <optgroup label="Standard / Rolling">
+                                        @foreach($mariaDbVersions['rolling'] as $ver => $verLabel)
+                                            <option value="{{ $ver }}">{{ $verLabel }}</option>
+                                        @endforeach
+                                    </optgroup>
+                                </select>
+                                <button
+                                    type="button"
+                                    wire:click="switchMariaDbVersion"
+                                    wire:confirm="{{ app()->getLocale() === 'de' ? 'MariaDB-Version jetzt automatisch über APT wechseln?' : 'Switch MariaDB version automatically via APT now?' }}"
+                                    class="shrink-0 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-500 cursor-pointer"
+                                >
+                                    {{ app()->getLocale() === 'de' ? 'Wechseln' : 'Switch' }}
+                                </button>
+                            </div>
+                        @elseif(! $eng['installed'])
+                            <div>
+                                <button
+                                    type="button"
+                                    wire:click="installDatabaseEngine('{{ $eng['key'] }}')"
+                                    wire:confirm="{{ app()->getLocale() === 'de' ? $eng['label'] . ' jetzt automatisch per APT installieren?' : 'Install ' . $eng['label'] . ' automatically via APT now?' }}"
+                                    class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 cursor-pointer"
+                                >
+                                    {{ app()->getLocale() === 'de' ? 'Installieren' : 'Install' }}
+                                </button>
+                            </div>
+                        @endif
+                    </div>
+                @endforeach
+            </div>
+        </x-filament::section>
+
         <x-filament::section>
             <x-slot name="heading">
                 RivoCP Extension Store & OpenAPI 3.1 Control Plane

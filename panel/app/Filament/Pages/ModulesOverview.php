@@ -2,12 +2,14 @@
 
 namespace App\Filament\Pages;
 
+use App\Services\DatalogService;
 use App\Services\ExtensionCatalogService;
 use App\Support\RivoLang;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use RivoCP\Database\Services\DatabaseEngineProvisioner;
 
 class ModulesOverview extends Page
 {
@@ -18,6 +20,8 @@ class ModulesOverview extends Page
     protected static ?int $navigationSort = 10;
 
     public string $selectedCategory = 'All';
+
+    public string $targetMariaDbVersion = '11.8';
 
     public static function canAccess(): bool
     {
@@ -31,7 +35,12 @@ class ModulesOverview extends Page
 
     public static function getNavigationLabel(): string
     {
-        return 'Extension Store & Modules';
+        return RivoLang::label('App Store & Software', 'App Store & Software');
+    }
+
+    public function getTitle(): string
+    {
+        return RivoLang::label('App Store, Server-Software & Module', 'App Store, Server Software & Modules');
     }
 
     public function setCategory(string $category): void
@@ -88,6 +97,68 @@ class ModulesOverview extends Page
             ->send();
     }
 
+    public function installDatabaseEngine(string $engine): void
+    {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
+
+        if (! isset(DatabaseEngineProvisioner::SUPPORTED_ENGINES[$engine])) {
+            return;
+        }
+
+        app(DatalogService::class)->record(
+            dbtable: 'rivo_database_engine_ops',
+            dbidx: "install:{$engine}:1",
+            action: 'i',
+            serverId: 1,
+            newData: [
+                'operation' => 'install_database_engine',
+                'engine' => $engine,
+                'requested_by' => auth()->user()?->username ?? 'admin',
+            ],
+        );
+
+        $label = DatabaseEngineProvisioner::SUPPORTED_ENGINES[$engine];
+        Notification::make()
+            ->title(RivoLang::label("Installation von {$label} gestartet", "{$label} installation queued"))
+            ->body(RivoLang::label(
+                'Der RivoCP-Daemon installiert die Engine automatisch per APT (/var/log/rivocp/db-engine-ops.log).',
+                'The RivoCP daemon is installing the engine automatically via APT (/var/log/rivocp/db-engine-ops.log).'
+            ))
+            ->success()
+            ->send();
+    }
+
+    public function switchMariaDbVersion(): void
+    {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
+
+        $version = trim($this->targetMariaDbVersion);
+        if (! in_array($version, DatabaseEngineProvisioner::allowedMariaDbVersionKeys(), true)) {
+            return;
+        }
+
+        app(DatalogService::class)->record(
+            dbtable: 'rivo_database_engine_ops',
+            dbidx: "mariadb:1",
+            action: 'u',
+            serverId: 1,
+            newData: [
+                'operation' => 'mariadb_switch_version',
+                'target_version' => $version,
+                'requested_by' => auth()->user()?->username ?? 'admin',
+            ],
+        );
+
+        Notification::make()
+            ->title(RivoLang::label("Wechsel auf MariaDB {$version} gestartet", "Switch to MariaDB {$version} queued"))
+            ->body(RivoLang::label(
+                'Der RivoCP-Daemon führt das Upgrade automatisch über das offizielle MariaDB-Repository aus (/var/log/rivocp/db-engine-ops.log).',
+                'The RivoCP daemon is executing the upgrade via the official MariaDB repository (/var/log/rivocp/db-engine-ops.log).'
+            ))
+            ->success()
+            ->send();
+    }
+
     protected function getViewData(): array
     {
         $all = app(ExtensionCatalogService::class)->listAll(1);
@@ -97,10 +168,27 @@ class ModulesOverview extends Page
             ? $all
             : array_values(array_filter($all, fn (array $e) => $e['category'] === $this->selectedCategory));
 
+        $installedEngines = DatabaseEngineProvisioner::detectInstalledEngines();
+        $dbEngines = [];
+        foreach (DatabaseEngineProvisioner::SUPPORTED_ENGINES as $key => $label) {
+            if ($key === 'mysql' && in_array('mariadb', $installedEngines, true)) {
+                continue;
+            }
+            $dbEngines[] = [
+                'key' => $key,
+                'label' => $label,
+                'port' => DatabaseEngineProvisioner::defaultPort($key),
+                'installed' => in_array($key, $installedEngines, true),
+            ];
+        }
+
         return [
             'extensions' => $filtered,
             'categories' => $categories,
             'selectedCategory' => $this->selectedCategory,
+            'dbEngines' => $dbEngines,
+            'mariaDbVersion' => DatabaseEngineProvisioner::detectInstalledMariaDbVersion(),
+            'mariaDbVersions' => DatabaseEngineProvisioner::mariaDbVersions(),
         ];
     }
 }
