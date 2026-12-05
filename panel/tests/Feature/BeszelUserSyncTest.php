@@ -6,6 +6,7 @@ use App\Models\IntegratedService;
 use App\Models\RivoUser;
 use App\Services\BeszelUserSyncService;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -57,7 +58,6 @@ class BeszelUserSyncTest extends TestCase
             'groups' => '1',
         ]);
 
-        // Non-admin user must NOT be synced into Beszel
         RivoUser::query()->forceCreate([
             'username' => 'client1',
             'passwort' => 'secret',
@@ -83,41 +83,44 @@ class BeszelUserSyncTest extends TestCase
         $svc->setPlainSecret(bin2hex(random_bytes(32)));
         $svc->save();
 
-        Http::fake(function ($request) {
-            $url = $request->url();
-            if (str_ends_with($url, '/api/collections/_superusers/auth-with-password')) {
+        Http::fake(function (Request $req) {
+            $path = parse_url($req->url(), PHP_URL_PATH);
+            if ($req->method() === 'POST' && $path === '/api/collections/_superusers/auth-with-password') {
                 return Http::response(['token' => 'pb-super-token'], 200);
             }
-            if ($request->method() === 'PATCH' && str_ends_with($url, '/api/collections/users')) {
+            if ($req->method() === 'PATCH' && $path === '/api/collections/users') {
                 return Http::response(['id' => 'users', 'createRule' => null], 200);
             }
-            if ($request->method() === 'GET' && str_contains($url, '/api/collections/users/records')) {
-                return Http::response(['items' => [['id' => 'ext_99', 'email' => 'stranger@outside.test']]], 200);
+            if ($req->method() === 'GET' && $path === '/api/collections/users/records') {
+                return Http::response([
+                    'items' => [
+                        ['id' => 'ext_99', 'email' => 'stranger@outside.test'],
+                    ],
+                ], 200);
             }
-            if ($request->method() === 'POST' && str_ends_with($url, '/api/collections/users/records')) {
+            if ($req->method() === 'POST' && $path === '/api/collections/users/records') {
                 return Http::response(['id' => 'new_1', 'email' => 'admin@localhost'], 200);
             }
-            if ($request->method() === 'DELETE' && str_ends_with($url, '/api/collections/users/records/ext_99')) {
+            if ($req->method() === 'DELETE' && $path === '/api/collections/users/records/ext_99') {
                 return Http::response('', 204);
             }
-
             return Http::response([], 404);
         });
 
         $result = app(BeszelUserSyncService::class)->sync($svc, true, true);
 
-        $this->assertTrue($result['ok']);
+        $this->assertTrue($result['ok'], (string) ($result['error'] ?? ''));
         $this->assertTrue($result['registration_locked']);
         $this->assertSame(1, $result['created']);
         $this->assertSame(0, $result['kept']);
         $this->assertSame(1, $result['removed']);
 
-        Http::assertSent(fn ($req) => $req->method() === 'PATCH'
+        Http::assertSent(fn (Request $req) => $req->method() === 'PATCH'
             && str_ends_with($req->url(), '/api/collections/users')
             && array_key_exists('createRule', $req->data())
             && $req->data()['createRule'] === null);
 
-        Http::assertSent(fn ($req) => $req->method() === 'DELETE'
+        Http::assertSent(fn (Request $req) => $req->method() === 'DELETE'
             && str_ends_with($req->url(), '/api/collections/users/records/ext_99'));
     }
 }
