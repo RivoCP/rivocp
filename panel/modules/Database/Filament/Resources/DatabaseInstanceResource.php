@@ -58,7 +58,7 @@ class DatabaseInstanceResource extends Resource
     {
         return $schema->components([
             Section::make('Database Engine & Node')
-                ->description('Run MariaDB/MySQL, PostgreSQL, Valkey/Redis, and MongoDB side-by-side on the same website or on dedicated db_server nodes.')
+                ->description('Run MariaDB/MySQL, PostgreSQL, Valkey, Redis, Dragonfly, KeyDB, and MongoDB side-by-side on the same website or on dedicated db_server nodes.')
                 ->columns(2)
                 ->schema([
                     Select::make('server_id')

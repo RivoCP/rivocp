@@ -109,6 +109,8 @@ class WebDomainMailAndCloudflareTokenTest extends TestCase
             $table->string('active', 1)->default('y');
             $table->string('dkim', 1)->default('y');
             $table->string('dkim_selector', 63)->default('default');
+            $table->text('dkim_private')->nullable();
+            $table->text('dkim_public')->nullable();
         });
 
         Schema::create('sys_group', function (Blueprint $table) {
@@ -195,6 +197,9 @@ class WebDomainMailAndCloudflareTokenTest extends TestCase
             'active' => 'y',
             'dkim' => 'y',
         ]);
+        $createdMail = MailDomain::query()->where('domain', 'example-auto.test')->firstOrFail();
+        $this->assertStringContainsString('BEGIN PUBLIC KEY', (string) $createdMail->dkim_public);
+        $this->assertStringContainsString('PRIVATE KEY', (string) $createdMail->dkim_private);
 
         // 2. With create_mail_domain = false -> no MailDomain created
         Livewire::test(CreateWebDomain::class)

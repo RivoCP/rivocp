@@ -25,7 +25,15 @@ class WebDatabaseForm
                 ->searchable(),
             Select::make('type')
                 ->label('Database Type')
-                ->options(['mysql' => 'MariaDB / MySQL', 'postgresql' => 'PostgreSQL'])
+                ->options([
+                    'mysql' => 'MariaDB / MySQL',
+                    'postgresql' => 'PostgreSQL',
+                    'valkey' => 'Valkey (Redis-compatible)',
+                    'redis' => 'Redis',
+                    'dragonfly' => 'Dragonfly',
+                    'keydb' => 'KeyDB',
+                    'mongodb' => 'MongoDB',
+                ])
                 ->default('mysql')
                 ->required(),
             TextInput::make('database_name')->label('Database Name')->required()->maxLength(64),

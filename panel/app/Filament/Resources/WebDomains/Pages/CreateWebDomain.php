@@ -7,6 +7,7 @@ use App\Models\MailDomain;
 use App\Support\RivoLang;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
+use RivoCP\Mail\Services\AutoMailDnsProvisioner;
 
 class CreateWebDomain extends CreateRecord
 {
@@ -57,13 +58,15 @@ class CreateWebDomain extends CreateRecord
             ? (int) array_key_first($mailServers)
             : (int) ($this->record->server_id ?: 1);
 
-        MailDomain::query()->create([
+        $mailDomain = MailDomain::query()->create([
             'server_id' => $this->mailServerId ?: $fallbackServerId,
             'domain' => $domain,
             'active' => 'y',
             'dkim' => 'y',
             'dkim_selector' => 'default',
         ]);
+
+        app(AutoMailDnsProvisioner::class)->ensureDkimKeypair($mailDomain);
 
         Notification::make()
             ->title(RivoLang::label('E-Mail-Domain mit angelegt', 'Mail Domain created'))

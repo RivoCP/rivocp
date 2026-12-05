@@ -27,7 +27,12 @@ class MailDomainsTable
                 IconColumn::make('dkim')
                     ->label('DKIM')
                     ->boolean()
-                    ->getStateUsing(fn ($record): bool => $record->dkim === 'y'),
+                    ->getStateUsing(fn ($record): bool => $record->dkim === 'y' && trim((string) $record->dkim_public) !== '')
+                    ->tooltip(fn ($record): string => match (true) {
+                        $record->dkim === 'y' && trim((string) $record->dkim_public) !== '' => 'DKIM aktiv (2048-Bit Schlüssel vorhanden)',
+                        $record->dkim === 'y' => 'DKIM aktiviert, aber Public/Private Key fehlt — bitte „Auto DKIM & DNS“ oder Bearbeiten → „DKIM-Schlüssel generieren“ klicken',
+                        default => 'DKIM deaktiviert',
+                    }),
                 TextColumn::make('mta_sts')
                     ->label('MTA-STS')
                     ->badge()

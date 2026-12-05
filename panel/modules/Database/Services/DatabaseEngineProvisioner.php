@@ -16,6 +16,8 @@ class DatabaseEngineProvisioner
         'postgresql' => 'PostgreSQL',
         'valkey' => 'Valkey (Redis-compatible)',
         'redis' => 'Redis',
+        'dragonfly' => 'Dragonfly (High-Perf Redis Drop-in)',
+        'keydb' => 'KeyDB (Multi-Threaded Redis Drop-in)',
         'mongodb' => 'MongoDB',
     ];
 
@@ -23,7 +25,7 @@ class DatabaseEngineProvisioner
     {
         return match ($engine) {
             'postgresql' => 5432,
-            'valkey', 'redis' => 6379,
+            'valkey', 'redis', 'dragonfly', 'keydb' => 6379,
             'mongodb' => 27017,
             default => 3306,
         };
@@ -60,7 +62,7 @@ class DatabaseEngineProvisioner
                 'provision_statements' => $this->postgresStatements($instance),
                 'backup_command' => 'pg_dump --format=custom --no-owner ' . escapeshellarg($name),
             ],
-            'valkey', 'redis' => [
+            'valkey', 'redis', 'dragonfly', 'keydb' => [
                 'engine' => (string) $instance->engine,
                 'host' => $host,
                 'port' => $port,
@@ -71,7 +73,11 @@ class DatabaseEngineProvisioner
                     "CONFIG SET maxmemory " . max(16, (int) ($instance->memory_limit_mb ?: 256)) . "mb",
                     "CONFIG SET maxmemory-policy " . ($instance->eviction_policy ?: 'allkeys-lru'),
                 ],
-                'backup_command' => ($instance->engine === 'valkey' ? 'valkey-cli' : 'redis-cli') . ' BGSAVE',
+                'backup_command' => match ($instance->engine) {
+                    'valkey' => 'valkey-cli BGSAVE',
+                    'keydb' => 'keydb-cli BGSAVE',
+                    default => 'redis-cli BGSAVE',
+                },
             ],
             'mongodb' => [
                 'engine' => 'mongodb',
