@@ -26,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Filament 5 Table Closure Parameter Injection (`PhpMyAdminInstanceResource` & `FileManagerInstanceResource`):** Fixed `IconColumn::getStateUsing` / `TextColumn::url` closures to use Filament's required `$record` parameter name (with null-safe `$record?->...`), verified via live UI smoke tests across all 10 Panel/Module/OpenAPI routes (`200 OK`).
 
 ### Added
+- **1-Click System Updates & SHA-256 Signed Micro-Patches / Hotfixes (`0014_system_updates_and_patches.sql`, `UpdateCatalogService`, `SystemUpdatesPage`):**
+  - Added Admin-only **System → System-Updates & Hotfixes** page with `stable`/`dev` (`0.x.x`) channel selection, 1-click Full-Update, live `RivoCP/registry/patches.json` hotfix sync, strict HTTPS + SHA-256 validation, and 1-click hotfix rollback, covered by `SystemUpdatesAndPatchesTest`.
 - **Open-Source Security Audit Suite (`0013_security_audits.sql`, `SecurityAudit`, `SecurityAuditPage`, `/api/v1/agent/security-audits/{id}`):**
   - Integrated **Lynis** (Linux CIS Hardening Score 0–100), **Trivy** (OS/Docker/Composer/npm CVE scanner), and **testssl.sh** (TLS Grade A+–F) directly into RivoCP under **Security → Security Audit** (Admin-only 1-click triggers, KPI scorecards, audit history, and Findings viewer) + Agent API ingestion endpoint, covered by `SecurityAuditTest`.
 - **SnappyMail Webmail & Beszel Monitoring Native Panel Integration with HMAC-SHA256 SSO (`0012_snappymail_beszel_sso.sql`):**
