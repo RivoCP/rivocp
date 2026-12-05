@@ -25,6 +25,11 @@ class IntegratedService extends Model
         'sso_secret_encrypted',
     ];
 
+    protected $casts = [
+        'server_id' => 'integer',
+        'config_json' => 'array',
+    ];
+
     public function setPlainSecret(string $plain): void
     {
         $this->sso_secret_encrypted = $plain !== '' ? Crypt::encryptString($plain) : null;
