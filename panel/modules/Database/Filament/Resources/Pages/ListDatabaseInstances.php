@@ -27,10 +27,13 @@ class ListDatabaseInstances extends ListRecords
             Action::make('mariadb_version_switcher')
                 ->label(function (): string {
                     $detected = DatabaseEngineProvisioner::detectInstalledMariaDbVersion();
+                    if ($detected !== null) {
+                        $ver = trim(str_ireplace('MariaDB', '', $detected));
 
-                    return $detected !== null
-                        ? RivoLang::label("MariaDB wechseln ({$detected})", "Switch MariaDB ({$detected})")
-                        : RivoLang::label('MariaDB Version wechseln', 'Switch MariaDB Version');
+                        return RivoLang::label("MariaDB {$ver} wechseln", "Switch MariaDB {$ver}");
+                    }
+
+                    return RivoLang::label('MariaDB Version wechseln', 'Switch MariaDB Version');
                 })
                 ->icon(Heroicon::OutlinedArrowPathRoundedSquare)
                 ->color('warning')
