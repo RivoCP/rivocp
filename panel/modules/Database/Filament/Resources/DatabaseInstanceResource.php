@@ -14,10 +14,12 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use RivoCP\Certificates\Models\Certificate;
 use RivoCP\Database\Filament\Resources\Pages\CreateDatabaseInstance;
@@ -32,7 +34,7 @@ class DatabaseInstanceResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCircleStack;
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 1;
 
     public static function getNavigationGroup(): ?string
     {
@@ -41,17 +43,17 @@ class DatabaseInstanceResource extends Resource
 
     public static function getModelLabel(): string
     {
-        return \App\Support\RivoLang::label('Datenbank-Instanz', 'Database Instance');
+        return \App\Support\RivoLang::label('Datenbank', 'Database');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return \App\Support\RivoLang::label('Datenbank-Instanzen', 'Database Instances');
+        return \App\Support\RivoLang::label('Datenbanken', 'Databases');
     }
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('PostgreSQL, Redis & MongoDB', 'PostgreSQL, Redis & MongoDB');
+        return \App\Support\RivoLang::label('Datenbanken', 'Databases');
     }
 
     public static function form(Schema $schema): Schema
@@ -84,69 +86,90 @@ class DatabaseInstanceResource extends Resource
                         ->default(3306)
                         ->required(),
                     TextInput::make('name')
-                        ->label('Database Name / Valkey Keyspace Prefix')
+                        ->label(fn (Get $get): string => in_array((string) ($get('engine') ?? 'mariadb'), ['valkey', 'redis', 'dragonfly', 'keydb'], true)
+                            ? RivoLang::label('Keyspace-Prefix / Namespace', 'Keyspace Prefix / Namespace')
+                            : RivoLang::label('Datenbankname', 'Database Name'))
                         ->required()
                         ->maxLength(128),
                     TextInput::make('username')
-                        ->label('Username / ACL User')
+                        ->label(fn (Get $get): string => in_array((string) ($get('engine') ?? 'mariadb'), ['valkey', 'redis', 'dragonfly', 'keydb'], true)
+                            ? RivoLang::label('ACL-Benutzername', 'ACL Username')
+                            : RivoLang::label('Benutzername', 'Username'))
                         ->required()
                         ->maxLength(128),
                     TextInput::make('plain_password')
-                        ->label('Password (hashed at rest)')
+                        ->label(RivoLang::label('Passwort (verschlüsselt gespeichert)', 'Password (hashed at rest)'))
                         ->password()
                         ->revealable()
-                        ->helperText('Leave blank on edit to keep existing password.'),
+                        ->helperText(RivoLang::label('Beim Bearbeiten leer lassen, um das bestehende Passwort zu behalten.', 'Leave blank on edit to keep existing password.')),
                     Select::make('certificate_id')
-                        ->label('TLS Certificate (Certificates Module)')
+                        ->label(RivoLang::label('TLS-Zertifikat (Zertifikate-Modul)', 'TLS Certificate (Certificates Module)'))
                         ->options(fn () => Certificate::query()->pluck('domain', 'id'))
                         ->searchable()
-                        ->nullable(),
+                        ->nullable()
+                        ->visible(fn (Get $get): bool => (bool) $get('require_tls')),
                 ]),
-            Section::make('Engine-Specific & Security Options')
-                ->columns(3)
+            Section::make(RivoLang::label('In-Memory / Cache Optionen (Valkey · Redis · Dragonfly · KeyDB)', 'In-Memory / Cache Options (Valkey · Redis · Dragonfly · KeyDB)'))
+                ->columns(2)
+                ->visible(fn (Get $get): bool => in_array((string) ($get('engine') ?? ''), ['valkey', 'redis', 'dragonfly', 'keydb'], true))
                 ->schema([
                     TextInput::make('memory_limit_mb')
-                        ->label('Valkey / Redis Memory Limit (MB)')
+                        ->label(RivoLang::label('RAM-Limit (MB)', 'Memory Limit (MB)'))
                         ->numeric()
                         ->default(256),
                     Select::make('eviction_policy')
-                        ->label('Valkey / Redis Eviction Policy')
+                        ->label(RivoLang::label('Eviction Policy', 'Eviction Policy'))
                         ->options([
                             'allkeys-lru' => 'allkeys-lru (Recommended Cache)',
                             'volatile-lru' => 'volatile-lru',
                             'noeviction' => 'noeviction (Strict Queue/Session)',
                         ])
                         ->default('allkeys-lru'),
+                ]),
+            Section::make(RivoLang::label('PostgreSQL Optionen', 'PostgreSQL Options'))
+                ->visible(fn (Get $get): bool => (string) ($get('engine') ?? '') === 'postgresql')
+                ->schema([
+                    TextInput::make('pg_extensions')
+                        ->label(RivoLang::label('PostgreSQL Extensions (kommagetrennt)', 'PostgreSQL Extensions (comma-separated)'))
+                        ->placeholder('uuid-ossp,pg_trgm,pgvector,postgis'),
+                ]),
+            Section::make(RivoLang::label('MongoDB Optionen', 'MongoDB Options'))
+                ->visible(fn (Get $get): bool => (string) ($get('engine') ?? '') === 'mongodb')
+                ->schema([
                     Select::make('mongo_role')
-                        ->label('MongoDB User Role')
+                        ->label(RivoLang::label('MongoDB Benutzerrolle', 'MongoDB User Role'))
                         ->options([
                             'readWrite' => 'readWrite',
                             'read' => 'read (Read-Only)',
                             'dbAdmin' => 'dbAdmin',
                         ])
                         ->default('readWrite'),
-                    TextInput::make('pg_extensions')
-                        ->label('PostgreSQL Extensions (comma-separated)')
-                        ->placeholder('uuid-ossp,pg_trgm,pgvector,postgis')
-                        ->columnSpan(2),
-                    TextInput::make('remote_ips')
-                        ->label('Allowed Remote IPs (comma-separated)')
-                        ->placeholder('10.0.0.10,10.0.0.11'),
+                ]),
+            Section::make(RivoLang::label('Sicherheit, Netzwerk & Backups', 'Security, Network & Backups'))
+                ->columns(2)
+                ->schema([
                     Toggle::make('require_tls')
-                        ->label('Require TLS')
+                        ->label(RivoLang::label('TLS erzwingen', 'Require TLS'))
+                        ->live()
                         ->formatStateUsing(fn ($s) => $s === 'y')
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n'),
                     Toggle::make('remote_access')
-                        ->label('Allow Remote Access')
+                        ->label(RivoLang::label('Externen Zugriff erlauben', 'Allow Remote Access'))
+                        ->live()
                         ->formatStateUsing(fn ($s) => $s === 'y')
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n'),
+                    TextInput::make('remote_ips')
+                        ->label(RivoLang::label('Erlaubte Remote-IPs (kommagetrennt)', 'Allowed Remote IPs (comma-separated)'))
+                        ->placeholder('10.0.0.10,10.0.0.11')
+                        ->visible(fn (Get $get): bool => (bool) $get('remote_access'))
+                        ->columnSpanFull(),
                     Toggle::make('backup_enabled')
-                        ->label('Automated Backups')
+                        ->label(RivoLang::label('Automatische Backups', 'Automated Backups'))
                         ->formatStateUsing(fn ($s) => $s === 'y')
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('active')
-                        ->label('Active')
+                        ->label(RivoLang::label('Aktiv', 'Active'))
                         ->formatStateUsing(fn ($s) => $s === 'y')
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
@@ -159,7 +182,7 @@ class DatabaseInstanceResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('engine')->label('Engine')->badge()->color(fn (?string $e) => match ($e) {
-                    'valkey', 'redis' => 'danger',
+                    'valkey', 'redis', 'dragonfly', 'keydb' => 'danger',
                     'mongodb' => 'success',
                     'postgresql' => 'info',
                     default => 'primary',
@@ -171,12 +194,17 @@ class DatabaseInstanceResource extends Resource
                 IconColumn::make('remote_access')->label('Remote')->boolean()->getStateUsing(fn ($r) => $r->remote_access === 'y'),
                 IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($r) => $r->active === 'y'),
             ])
+            ->filters([
+                SelectFilter::make('engine')
+                    ->label('Engine')
+                    ->options(DatabaseEngineProvisioner::SUPPORTED_ENGINES),
+            ])
             ->recordActions([
                 Action::make('connection_info')
                     ->label('Connection & Commands')
                     ->icon(Heroicon::OutlinedCommandLine)
                     ->color('info')
-                    ->modalHeading('Connection URI & Provisioning Commands')
+                    ->modalHeading('Connection URI, APT Install & Provisioning Commands')
                     ->modalSubmitAction(false)
                     ->form(function (DatabaseInstance $record): array {
                         $info = app(DatabaseEngineProvisioner::class)->describe($record);
@@ -189,11 +217,16 @@ class DatabaseInstanceResource extends Resource
                             Textarea::make('statements')
                                 ->label('Provisioning Statements')
                                 ->default(implode("\n", $info['provision_statements']))
-                                ->rows(5)
+                                ->rows(4)
                                 ->disabled(),
                             TextInput::make('backup')
                                 ->label('Backup Command')
                                 ->default((string) ($info['backup_command'] ?? ''))
+                                ->disabled(),
+                            Textarea::make('apt_install')
+                                ->label('Debian / Ubuntu APT Install Command')
+                                ->default(DatabaseEngineProvisioner::installCommand((string) $record->engine))
+                                ->rows(2)
                                 ->disabled(),
                         ];
                     }),
