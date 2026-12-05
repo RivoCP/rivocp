@@ -32,6 +32,23 @@ class RivoLang
     }
 
     /**
+     * Navigation group helper with optional DE/EN fallback labels.
+     */
+    public static function nav(string $id, string $de = '', string $en = ''): string
+    {
+        $resolved = self::group($id);
+        if ($resolved !== $id) {
+            return $resolved;
+        }
+
+        if ($de !== '' || $en !== '') {
+            return self::label($de !== '' ? $de : $en, $en !== '' ? $en : $de);
+        }
+
+        return $id;
+    }
+
+    /**
      * Map of canonical RivoCP navigation group identifiers to rivocp.php keys + fallbacks.
      */
     public static function group(string $id): string

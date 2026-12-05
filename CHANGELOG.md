@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Full RivoCP Rebranding (`panel/`, `autoinstaller/`, `server/conf/`, `install/tpl/`, `docker/`, `docs/`):** Renamed all `Ispconfig*` classes, traits, resources, auth driver (`rivocp`), and tenant scope (`rivo_tenant`) to `Rivo*` (`RivoUser`, `RivoUserProvider`, `BelongsToRivoTenant`, `RivoStatsOverview`, `RivoUserResource`, `ImportRivoTranslations`), rebranded all 28 `panel/lang/*/rivocp.php` translation files, `README.md`, `CONTRIBUTING.md`, `RELEASE.md`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `.github/assets/logo.svg`, and 178 installer/template/server config files to **RivoCP** while preserving internal runtime database/filesystem compatibility (`/usr/local/ispconfig`, `dbispconfig`).
 
 ### Fixed
+- **Missing `RivoLang::nav()` Helper (`panel/app/Support/RivoLang.php`):** Added `RivoLang::nav()` delegating to `RivoLang::group()` with DE/EN fallback, fixing a `500` error on Filament admin navigation load after login.
 - **Filament 5 Table Closure Parameter Injection (`PhpMyAdminInstanceResource` & `FileManagerInstanceResource`):** Fixed `IconColumn::getStateUsing` / `TextColumn::url` closures to use Filament's required `$record` parameter name (with null-safe `$record?->...`), verified via live UI smoke tests across all 10 Panel/Module/OpenAPI routes (`200 OK`).
 
 ### Added
