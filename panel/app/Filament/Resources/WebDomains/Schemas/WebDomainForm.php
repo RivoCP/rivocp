@@ -5,8 +5,12 @@ namespace App\Filament\Resources\WebDomains\Schemas;
 use App\Filament\Resources\WebDomains\Pages\EditWebDomain;
 use App\Filament\Resources\WebDomains\RelationManagers\DatabasesRelationManager;
 use App\Filament\Resources\WebDomains\RelationManagers\FtpUsersRelationManager;
+use App\Livewire\WebsiteDnsManager;
+use App\Models\DnsRecord;
+use App\Models\DnsZone;
 use App\Models\ServerPhp;
 use App\Support\RivoLang;
+use Illuminate\Support\Facades\Schema as DbSchema;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -346,6 +350,31 @@ class WebDomainForm
                                     'pageClass' => EditWebDomain::class,
                                 ]
                             )->key('web-domain-ftp-rm'),
+                        ]),
+
+                    Tab::make('DNS')
+                        ->icon(Heroicon::OutlinedServer)
+                        ->badge(function ($record): ?int {
+                            if (! $record || ! DbSchema::hasTable('dns_soa') || ! DbSchema::hasTable('dns_rr')) {
+                                return null;
+                            }
+                            $domain = strtolower(rtrim(trim((string) ($record->domain ?? '')), '.'));
+                            if ($domain === '') {
+                                return null;
+                            }
+                            $zoneId = DnsZone::withoutGlobalScopes()->where('origin', $domain . '.')->value('id');
+                            if (! $zoneId) {
+                                return 0;
+                            }
+
+                            return DnsRecord::withoutGlobalScopes()->where('zone', $zoneId)->count();
+                        })
+                        ->visibleOn('edit')
+                        ->schema([
+                            Livewire::make(
+                                WebsiteDnsManager::class,
+                                fn ($record): array => ['record' => $record]
+                            )->key('web-domain-dns-manager'),
                         ]),
                 ]),
         ]);

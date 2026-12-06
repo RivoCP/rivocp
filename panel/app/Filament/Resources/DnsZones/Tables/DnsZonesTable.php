@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\DnsZones\Tables;
 
 use App\Models\DnsZone;
+use App\Support\DnsAuditActionFactory;
 use App\Support\RivoLang;
 use App\Support\WebDomainStatusInspector;
 use Filament\Actions\Action;
@@ -17,7 +18,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\HtmlString;
 use RivoCP\Dns\Drivers\CloudflareDnsDriver;
-use RivoCP\Dns\Services\DnsHealthCheckerService;
 
 class DnsZonesTable
 {
@@ -109,45 +109,7 @@ class DnsZonesTable
                             ->success()
                             ->send();
                     }),
-                Action::make('dns_health_check')
-                    ->label('DNS Check')
-                    ->icon(Heroicon::OutlinedMagnifyingGlassCircle)
-                    ->color('info')
-                    ->action(function (DnsZone $record) {
-                        $res = app(DnsHealthCheckerService::class)->auditZone($record);
-                        if ($res['healthy']) {
-                            Notification::make()
-                                ->title("DNS OK ({$res['zone']})")
-                                ->body('Keine Fehler oder Warnungen gefunden' . ($res['cloudflare_checked'] ? ' (inkl. Cloudflare Live-Check).' : '.'))
-                                ->success()
-                                ->send();
-
-                            return;
-                        }
-
-                        $lines = collect($res['issues'])->take(5)->pluck('message')->implode("\n");
-                        Notification::make()
-                            ->title("DNS Check: {$res['errors']} Fehler, {$res['warnings']} Warnungen ({$res['fixable']} auto-fixbar)")
-                            ->body($lines)
-                            ->warning()
-                            ->persistent()
-                            ->send();
-                    }),
-                Action::make('dns_auto_fix')
-                    ->label('Auto-Fix')
-                    ->icon(Heroicon::OutlinedWrenchScrewdriver)
-                    ->color('success')
-                    ->requiresConfirmation()
-                    ->modalHeading('DNS & Cloudflare 1-Klick Auto-Fix')
-                    ->modalDescription('Behebt automatisch doppelte SPF-Records, fehlerhafte TTLs, fehlende DMARC/CAA-Einträge, deaktiviert Cloudflare Orange-Cloud-Proxy auf Mail/FTP-Records und synchronisiert Cloudflare.')
-                    ->action(function (DnsZone $record) {
-                        $res = app(DnsHealthCheckerService::class)->autoFixZone($record);
-                        Notification::make()
-                            ->title("DNS Auto-Fix abgeschlossen ({$res['fixed']} behoben)")
-                            ->body("Cloudflare synced: {$res['cloudflare_synced']} · Offene Punkte: {$res['remaining_issues']}")
-                            ->success()
-                            ->send();
-                    }),
+                DnsAuditActionFactory::make(fn (DnsZone $record): DnsZone => $record),
                 EditAction::make(),
                 DeleteAction::make(),
             ]);
