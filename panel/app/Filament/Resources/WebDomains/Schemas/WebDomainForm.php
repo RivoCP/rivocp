@@ -138,19 +138,17 @@ class WebDomainForm
                             Select::make('rewrite_to_https')->label('Rewrite HTTP to HTTPS')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
                             Select::make('enable_spdy')->label('HTTP/2')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
                         ]),
-                    Tab::make(RivoLang::label('Reverse Proxy & Web-Stack', 'Reverse Proxy & Web Stack'))
+                    Tab::make(RivoLang::label('Reverse Proxy & Optionen', 'Reverse Proxy & Performance'))
                         ->icon(Heroicon::OutlinedArrowsRightLeft)
                         ->columns(2)
                         ->schema([
                             Select::make('profile_stack_mode')
-                                ->label(RivoLang::label('Web-Stack Modus', 'Web Stack Mode'))
+                                ->label(RivoLang::label('Routing-Modus', 'Routing Mode'))
                                 ->options([
-                                    'nginx' => 'NGINX (Standard)',
-                                    'apache2' => 'Apache2',
-                                    'nginx_apache_hybrid' => 'NGINX + Apache2 Hybrid',
-                                    'nginx_app_proxy' => 'App Reverse Proxy (Node / Go / Python)',
+                                    'nginx_apache_hybrid' => RivoLang::label('Standard (NGINX → Apache2 Proxy)', 'Standard (NGINX → Apache2 Proxy)'),
+                                    'nginx_app_proxy' => RivoLang::label('App Reverse Proxy (NGINX → Lokaler Port)', 'App Reverse Proxy (NGINX → Local Port)'),
                                 ])
-                                ->default('nginx')
+                                ->default('nginx_apache_hybrid')
                                 ->live(),
                             TextInput::make('profile_backend_port')
                                 ->label(RivoLang::label('Backend App-Port (127.0.0.1)', 'Backend App Port (127.0.0.1)'))
@@ -158,7 +156,7 @@ class WebDomainForm
                                 ->minValue(1)
                                 ->maxValue(65535)
                                 ->placeholder('3000')
-                                ->visible(fn (Get $get): bool => in_array((string) ($get('profile_stack_mode') ?? 'nginx'), ['nginx_apache_hybrid', 'nginx_app_proxy'], true)),
+                                ->visible(fn (Get $get): bool => (string) ($get('profile_stack_mode') ?? 'nginx_apache_hybrid') === 'nginx_app_proxy'),
                             Toggle::make('profile_http3_quic')
                                 ->label('HTTP/3 (QUIC)')
                                 ->default(false),

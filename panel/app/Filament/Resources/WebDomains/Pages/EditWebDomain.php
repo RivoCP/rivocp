@@ -28,7 +28,8 @@ class EditWebDomain extends EditRecord
             ? WebSiteProfile::query()->where('web_domain_id', (int) $this->record->domain_id)->first()
             : null;
 
-        $data['profile_stack_mode'] = (string) ($profile?->stack_mode ?: 'nginx');
+        $mode = (string) ($profile?->stack_mode ?: 'nginx_apache_hybrid');
+        $data['profile_stack_mode'] = in_array($mode, ['nginx_apache_hybrid', 'nginx_app_proxy'], true) ? $mode : 'nginx_apache_hybrid';
         $data['profile_backend_port'] = $profile?->backend_port ?: null;
         $data['profile_http3_quic'] = ($profile?->http3_quic_enabled ?? 'n') === 'y';
         $data['profile_static_cache'] = ($profile?->static_cache_enabled ?? 'n') === 'y';
@@ -41,7 +42,7 @@ class EditWebDomain extends EditRecord
     protected function mutateFormDataBeforeSave(array $data): array
     {
         $this->profilePayload = [
-            'stack_mode' => (string) ($data['profile_stack_mode'] ?? 'nginx'),
+            'stack_mode' => (string) ($data['profile_stack_mode'] ?? 'nginx_apache_hybrid'),
             'backend_port' => ! empty($data['profile_backend_port']) ? (int) $data['profile_backend_port'] : null,
             'http3_quic_enabled' => ! empty($data['profile_http3_quic']) ? 'y' : 'n',
             'static_cache_enabled' => ! empty($data['profile_static_cache']) ? 'y' : 'n',
