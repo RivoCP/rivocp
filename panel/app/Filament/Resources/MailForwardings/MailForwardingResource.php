@@ -25,6 +25,8 @@ class MailForwardingResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     public static function getNavigationGroup(): ?string
     {
         return RivoLang::group('email');
