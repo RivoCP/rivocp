@@ -3,7 +3,7 @@
 
   # RivoCP
 
-  **Modern, Modular Multi-Server Linux Hosting Control Panel (Laravel 13 + Filament 5 + OpenAPI 3.1)**
+  **Modern, Modular Multi-Server Linux Hosting Control Panel (Laravel 13 + Filament 5 + Go `rivocpd` Daemon + OpenAPI 3.1)**
 
   [![Code Quality](https://github.com/RivoCP/rivocp/actions/workflows/quality.yml/badge.svg)](https://github.com/RivoCP/rivocp/actions/workflows/quality.yml)
   [![Security Scanning](https://github.com/RivoCP/rivocp/actions/workflows/security.yml/badge.svg)](https://github.com/RivoCP/rivocp/actions/workflows/security.yml)
@@ -19,7 +19,20 @@
 
 ## ✨ Overview
 
-**RivoCP** is a modern, modular, GitHub-first **Linux Hosting Control Panel** powered by **Laravel 13 + Filament 5 + OpenAPI 3.1** on top of a hardened PHP 8.5 server daemon, focused on multi-server modularity, security hardening, zero-config automation, and modern CI/CD.
+**RivoCP** is a modern, modular, GitHub-first **Linux Hosting Control Panel** powered by **Laravel 13 + Filament 5 + OpenAPI 3.1** and a zero-dependency **Go 1.27 2-lane provisioning & monitoring daemon (`rivocpd`)**, focused on multi-server modularity, security hardening, zero-config automation, 100 % GDPR/DSGVO self-hosting, and modern CI/CD.
+
+### 🚀 Key Improvements vs. Legacy ISPConfig 3
+
+| Area | Legacy Architecture | RivoCP Modernization |
+| --- | --- | --- |
+| **Provisioning Daemon** | Single-threaded PHP `server.php` / `cron.php` (60 s cron polling) | **100 % native Go `rivocpd`** (`7.2 MB` static binary, 3 s realtime polling, 2-lane Fast-Lane + 3-Goroutine Async Pool, deduplicated `ReloadQueue`, native Auto-Heal, `execsafe` allowlist) |
+| **Control Panel UI** | Legacy PHP templates, 50+ scattered menu items | **Laravel 13 + Filament 5** with 3 self-hosted Tailwind v4 themes (**RivoCP Cloud**, **Nord Arctic**, **Shadcn Minimal**), streamlined 27-item sidebar, live topbar **Pending-Jobs circle indicator**, and vertical-tabbed **Website** & **Mail Domain** workspaces |
+| **Website Management** | Separate menus for Websites, DBs, FTP, DNS, SSL | Unified **Website Manager** with vertical tabs (**Domain & PHP**, **SSL & Let's Encrypt**, **Proxy & Optionen**, **Weiterleitung & Stats**, **NGINX / Apache2 Config**, **Datenbanken**, **FTP-Zugänge**, **DNS**), live PHP version / SSL expiry days / feature badges, **Brotli + HTTP/2 + HTTP/3 QUIC**, and 170 modernized Light/Dark default & error pages |
+| **DNS Management** | Local BIND9 only, manual record editing | **Two-Track DNS Mode (`DnsModeResolver`)**: pure **Cloudflare Two-Way Sync** (managed server domains only, Orange-Cloud Proxy toggle, live CRUD push/delete) OR full **Local BIND9** self-management, plus **2-step Inspect-then-Confirm DNS Audit & Auto-Fix** |
+| **Mail & Rspamd** | Separate Mailboxes, Forwards, DKIM, Spamfilter pages | Unified **Mail Domain Workspace** (embedded **Postfächer**, **Weiterleitungen**, **1024/2048/4096-Bit DKIM & ARC/DANE/MTA-STS**, Cloudflare-aware **DMARC** & 2-step Mail-DNS diff modal, plus **tenant-isolated live Rspamd stats, history, policy & Whitelist/Blacklist**) |
+| **Databases & App Store** | Legacy SQL-only tables | Unified **Multi-Engine Database Manager** (MariaDB, MySQL, PostgreSQL, Valkey, Redis, Dragonfly, KeyDB, MongoDB), **MariaDB Branch Switcher**, and **App Store** with 1-click DB Web UIs (**Adminer**, **Redis Commander**, **Mongo Express**, **pgAdmin 4**) |
+| **Security & Monitoring** | Monit + manual checks, external CDN assets | **Security Audit Suite** (Lynis, Trivy, TLS & **Mail-Audit**), CrowdSec IPS, UFW Firewall, **Beszel HTTPS Live-Monitoring**, and **100 % DSGVO/GDPR Zero-External-CDN** (self-hosted FontAwesome, fonts & inline-SVG avatars) |
+| **API & Automation** | Legacy SOAP/JSON remoting (`32,990` lines) | Native **OpenAPI 3.1 REST API** with Sanctum Bearer auth, 6 1-click **Docker Compose Templates**, native **Node.js Apps**, and signed **System-Updates & Micro-Patches** |
 
 ### Core Capabilities
 - Manage single servers, multiserver setups, mirrored clusters, and live node migrations from one control panel
@@ -71,9 +84,10 @@ This fork continuously strips obsolete, unmaintained subsystems to keep the code
 | **3** | Amavis / Amavisd-new (standardized on Rspamd) | 14 | −3,008 |
 | **4** | EOL Distros (Debian 4–11, Ubuntu 16–20, CentOS 5/7, Fedora 9/32/33, OpenSUSE 11, Gentoo) & MyDNS | 41 | −10,865 |
 | **5** | Legacy SOAP/JSON Remote API (`interface/web/remote/`, `remoting*.inc.php`, `remote.d/`, `remoting_client/`, `importer.inc.php`) — replaced by RivoCP OpenAPI 3.1 | 849 | −32,990 |
-| **Total (Gesamt)** | **16 legacy subsystems / EOL distros removed (~20.6% of legacy core)** | **1,770** | **−104,730** |
+| **6** | Legacy PHP Provisioning Daemon (`server/server.php`, `cron.php`, `plugins-*`, `mods-*`, `server/lib/`, `server/cli/`) — replaced by 100 % native Go `rivocpd` (`RivoCP/agent`) | 136 | −50,496 |
+| **Total (Gesamt)** | **17 legacy subsystems / EOL distros & PHP daemon removed (~30.5% of legacy core)** | **1,906** | **−155,226** |
 
-> **Current Core Footprint:** `7,157` files / `~404,053` lines remaining (down from `~508,783` lines before cleanup).
+> **Current Core Footprint:** `~7,021` files / `~353,557` legacy lines remaining (down from `~508,783` lines before cleanup — **155,226 legacy lines eliminated**).
 
 ---
 
@@ -83,7 +97,7 @@ RivoCP is organized into three dedicated repositories under **[github.com/RivoCP
 
 | Repository | Purpose |
 | --- | --- |
-| **[RivoCP/rivocp](https://github.com/RivoCP/rivocp)** | Core Control Panel (`panel/` Laravel 13 + Filament 5 + OpenAPI 3.1), Server Daemon (`server/`), Migrations & Tests |
+| **[RivoCP/rivocp](https://github.com/RivoCP/rivocp)** | Core Control Panel (`panel/` Laravel 13 + Filament 5 + OpenAPI 3.1), Templates (`server/conf/`), Migrations & Tests |
 | **[RivoCP/autoinstaller](https://github.com/RivoCP/autoinstaller)** | Bare-Metal & VM Multi-Server AutoInstaller (`--role=master\|web\|ftp\|db\|mail\|dns\|all`) + `get.rivocp.com` Worker |
 | **[RivoCP/docker](https://github.com/RivoCP/docker)** | Official systemd Docker images (`ghcr.io/rivocp/*`), Compose V2 stack & E2E test harness |
 | **[RivoCP/registry](https://github.com/RivoCP/registry)** | Official Extension, Module & Theme Store Registry (`registry.json`, JSON Schemas & Starter Templates) |
