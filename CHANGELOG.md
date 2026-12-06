@@ -33,6 +33,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - **Legacy PHP Provisioning Daemon (`server/server.php`, `server/cron.php`, `server/plugins-*`, `server/mods-*`, `server/lib/`, `server/cli/`):** Completely removed the legacy PHP daemon and all 35 legacy PHP plugins now that the native Go daemon **`rivocpd`** (`RivoCP/agent`) provides 100 % feature parity across Web, Mail, DNS, Databases, Docker, Node.js, Firewall, Backups, Security Audits, Updates, Cron, and Auto-Heal. Retained only `server/conf/` (templates & modernized default pages), `server/conf-custom/`, and `server/scripts/` used by `rivocpd`.
 
+### Added
+- **Global Panel & Prefix Settings (`PanelSettingsPage`, `panel-settings.blade.php`, `ServerConfigIni`):** Added **System → Panel- & Präfix-Einstellungen** backed losslessly by `sys_ini.config` with 5 vertical tabs: **Präfixe & Nummern** (Database name/user, FTP, Shell/SSH, WebDAV prefixes + customer numbering), **Hosting & URLs** (phpMyAdmin/WebFTP/Webmail URLs, quota & protection flags), **E-Mail & SMTP**, **Sicherheit & Wartung** (password length/strength, session timeout, branding, maintenance mode), and **DNS & Domains**.
+
 ### Changed
 - **Automatic TLS Certificate Discovery (`CertificateDiscoveryService`, `ListCertificates`):** Automatically discovers and imports installed X.509 certificates from `/var/www/clients/*/*/ssl/*.crt`, `/etc/ssl/rivocp/*.crt`, and `/usr/local/rivocp/interface/ssl/rivoserver.crt` (with CA, key type, SANs, expiry, and Web/Mail/FTP bindings) on first visit and via the **„Vom Server einlesen“** action.
 - **Live Services Fix (Go Key Matching + Hide BIND9 on Cloudflare), WebFTP Monolog Compatibility & HTTP/2 Persistence (`MonitorDataService`, `FileGatorV8ConfigGenerator`, `0014_web_domain_http2_column.sql`):**
@@ -203,6 +206,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 - **Legacy PHP Provisioning Daemon (`server/server.php`, `server/cron.php`, `server/plugins-*`, `server/mods-*`, `server/lib/`, `server/cli/`):** Completely removed the legacy PHP daemon and all 35 legacy PHP plugins now that the native Go daemon **`rivocpd`** (`RivoCP/agent`) provides 100 % feature parity across Web, Mail, DNS, Databases, Docker, Node.js, Firewall, Backups, Security Audits, Updates, Cron, and Auto-Heal. Retained only `server/conf/` (templates & modernized default pages), `server/conf-custom/`, and `server/scripts/` used by `rivocpd`.
+
+### Added
+- **Global Panel & Prefix Settings (`PanelSettingsPage`, `panel-settings.blade.php`, `ServerConfigIni`):** Added **System → Panel- & Präfix-Einstellungen** backed losslessly by `sys_ini.config` with 5 vertical tabs: **Präfixe & Nummern** (Database name/user, FTP, Shell/SSH, WebDAV prefixes + customer numbering), **Hosting & URLs** (phpMyAdmin/WebFTP/Webmail URLs, quota & protection flags), **E-Mail & SMTP**, **Sicherheit & Wartung** (password length/strength, session timeout, branding, maintenance mode), and **DNS & Domains**.
 
 ### Changed
 - **Performance (Phase 2):** Removed redundant `SELECT 1` health-check query before every SQL statement in `db_mysql.inc.php` (reconnecting lazily on error `2006`/`2013`/`4031`), switched `insert_id()` to native `mysqli_insert_id()`, switched `interface/lib/classes/session.inc.php` to probabilistic GC (1%) and throttled unchanged `last_updated` writes (60s), added idempotent fork index migration `install/sql/fork/0001_add_performance_indexes.sql`, and switched `server/server.php` to atomic `flock()` locking with change-only rescue config writes.

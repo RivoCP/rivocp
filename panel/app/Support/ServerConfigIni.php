@@ -38,9 +38,19 @@ class ServerConfigIni
             'rspamd_dmarc_enforcement',
             'reject_sender_login_mismatch',
             'send_incoming_bcc',
+            'enable_custom_login',
+            'show_per_domain_relay_options',
+            'mailbox_show_autoresponder_tab',
+            'mailbox_show_mail_filter_tab',
+            'mailbox_show_custom_rules_tab',
+            'mailboxlist_webmail_link',
+            'smtp_enabled',
+            'smtp_accept_invalid_cert',
+            'enable_welcome_mail',
         ],
         'dns' => [
             'disable_bind_log',
+            'dns_show_zoneexport',
         ],
         'rescue' => [
             'try_rescue',
@@ -48,6 +58,23 @@ class ServerConfigIni
             'do_not_try_rescue_mysql',
             'do_not_try_rescue_mail',
             'do_not_try_rescue_mongodb',
+        ],
+        'sites' => [
+            'dblist_phpmyadmin_link',
+            'vhost_subdomains',
+            'vhost_aliasdomains',
+            'backups_include_into_web_quota',
+            'reseller_can_use_options',
+            'client_protection',
+            'le_caa_autocreate_options',
+        ],
+        'misc' => [
+            'maintenance_mode',
+            'session_allow_endless',
+            'show_delete_on_forms',
+        ],
+        'domains' => [
+            'use_domain_module',
         ],
     ];
 
