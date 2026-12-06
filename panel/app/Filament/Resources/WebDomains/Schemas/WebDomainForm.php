@@ -146,7 +146,7 @@ class WebDomainForm
                                 ->label(RivoLang::label('Routing-Modus', 'Routing Mode'))
                                 ->options([
                                     'nginx_apache_proxy' => RivoLang::label('Standard (NGINX → Apache2 Proxy)', 'Standard (NGINX → Apache2 Proxy)'),
-                                    'app_proxy' => RivoLang::label('App Reverse Proxy (NGINX → Lokaler Port)', 'App Reverse Proxy (NGINX → Local Port)'),
+                                    'app_proxy' => RivoLang::label('Reverse Proxy (NGINX → Lokaler Port)', 'Reverse Proxy (NGINX → Local Port)'),
                                 ])
                                 ->default('nginx_apache_proxy')
                                 ->live(),
