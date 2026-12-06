@@ -9,6 +9,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Schema;
+use RivoCP\CrowdSec\Models\CrowdSecNode;
 use RivoCP\Dns\Models\DnsProvider;
 
 class EditServer extends EditRecord
@@ -37,6 +38,7 @@ class EditServer extends EditRecord
         $this->originalRawConfig = $raw;
         $data['ini'] = ServerConfigIni::toFormState($raw);
         $data['cf'] = $this->loadCloudflareState();
+        $data['crowdsec'] = $this->loadCrowdSecState((int) ($this->record?->server_id ?? 1));
 
         return $data;
     }
@@ -46,6 +48,7 @@ class EditServer extends EditRecord
         $raw = (string) ($data['config'] ?? '');
         $ini = is_array($data['ini'] ?? null) ? $data['ini'] : [];
         $cf = is_array($data['cf'] ?? null) ? $data['cf'] : [];
+        $crowdsec = is_array($data['crowdsec'] ?? null) ? $data['crowdsec'] : [];
 
         // If the admin directly edited the raw INI textarea, keep their raw edits;
         // otherwise losslessly merge the structured tab fields into the original INI.
@@ -54,8 +57,9 @@ class EditServer extends EditRecord
         }
 
         $this->persistCloudflareState($cf);
+        $this->persistCrowdSecState((int) ($this->record?->server_id ?? 1), (string) ($data['server_name'] ?? 'node'), $crowdsec);
 
-        unset($data['ini'], $data['cf']);
+        unset($data['ini'], $data['cf'], $data['crowdsec']);
 
         return $data;
     }
@@ -140,6 +144,87 @@ class EditServer extends EditRecord
             $provider->save();
         } catch (\Throwable) {
             // Non-fatal if provider table schema differs
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function loadCrowdSecState(int $serverId): array
+    {
+        $defaults = [
+            'active' => false,
+            'role' => 'standalone',
+            'bouncer_type' => 'nftables',
+            'lapi_url' => 'http://127.0.0.1:8080',
+            'bouncer_api_key' => '',
+            'collections' => 'crowdsecurity/linux, crowdsecurity/sshd, crowdsecurity/nginx, crowdsecurity/postfix, crowdsecurity/dovecot',
+        ];
+
+        try {
+            if (! Schema::hasTable('rivo_crowdsec_nodes')) {
+                return $defaults;
+            }
+
+            $node = CrowdSecNode::query()->where('server_id', $serverId)->first();
+            if (! $node) {
+                return $defaults;
+            }
+
+            return [
+                'active' => $node->active === 'y',
+                'role' => (string) ($node->role ?: 'standalone'),
+                'bouncer_type' => (string) ($node->bouncer_type ?: 'nftables'),
+                'lapi_url' => (string) ($node->lapi_url ?: 'http://127.0.0.1:8080'),
+                'bouncer_api_key' => '',
+                'collections' => (string) ($node->collections ?: $defaults['collections']),
+            ];
+        } catch (\Throwable) {
+            return $defaults;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $cs
+     */
+    private function persistCrowdSecState(int $serverId, string $serverName, array $cs): void
+    {
+        try {
+            if (empty($cs) || ! Schema::hasTable('rivo_crowdsec_nodes')) {
+                return;
+            }
+
+            $node = CrowdSecNode::query()->where('server_id', $serverId)->first();
+            $isActive = (bool) ($cs['active'] ?? false);
+            $apiKey = trim((string) ($cs['bouncer_api_key'] ?? ''));
+
+            if (! $node && ! $isActive && $apiKey === '') {
+                return;
+            }
+
+            if (! $node) {
+                $node = new CrowdSecNode([
+                    'server_id' => $serverId,
+                    'node_name' => $serverName ?: "node-{$serverId}",
+                    'status' => 'configured',
+                ]);
+            }
+
+            $node->active = $isActive ? 'y' : 'n';
+            $node->role = (string) ($cs['role'] ?: 'standalone');
+            $node->bouncer_type = (string) ($cs['bouncer_type'] ?: 'nftables');
+            $node->lapi_url = rtrim((string) ($cs['lapi_url'] ?: 'http://127.0.0.1:8080'), '/');
+            $node->collections = trim((string) ($cs['collections'] ?? ''));
+            if ($apiKey !== '') {
+                $node->setPlainApiKey($apiKey);
+            }
+            if ($isActive && empty($node->status)) {
+                $node->status = 'active';
+            }
+
+            $node->save();
+        } catch (\Throwable) {
+            // Non-fatal if CrowdSec table schema differs
         }
     }
 }

@@ -14,7 +14,9 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Schema as DbSchema;
 use Illuminate\Support\HtmlString;
+use RivoCP\CrowdSec\Models\CrowdSecNode;
 
 class ServerForm
 {
@@ -437,6 +439,88 @@ class ServerForm
                                     ]),
                             ]),
 
+                        Tab::make(RivoLang::label('CrowdSec (IPS)', 'CrowdSec (IPS)'))
+                            ->icon(Heroicon::OutlinedShieldExclamation)
+                            ->badge(function ($record): string {
+                                $node = self::resolveCrowdSecNode($record?->server_id);
+                                return ($node && $node->active === 'y')
+                                    ? RivoLang::label('Aktiv', 'Active')
+                                    : RivoLang::label('Aus', 'Off');
+                            })
+                            ->badgeColor(function ($record): string {
+                                $node = self::resolveCrowdSecNode($record?->server_id);
+                                return ($node && $node->active === 'y') ? 'success' : 'gray';
+                            })
+                            ->schema([
+                                Section::make(RivoLang::label('CrowdSec Intrusion Prevention (Node & Bouncer)', 'CrowdSec Intrusion Prevention (Node & Bouncer)'))
+                                    ->description(RivoLang::label('Erkennt und blockiert Brute-Force-Angriffe, Scanner und Exploits automatisch auf Firewall-/Webserver-Ebene. Aktive Sperren findest du unter Security → CrowdSec (IPS).', 'Automatically detects and blocks brute-force attacks, scanners, and exploits at firewall/web level. View active bans under Security → CrowdSec (IPS).'))
+                                    ->compact()
+                                    ->columns(2)
+                                    ->schema([
+                                        Placeholder::make('crowdsec_status_banner')
+                                            ->label(RivoLang::label('CrowdSec-Status', 'CrowdSec Status'))
+                                            ->content(function ($record): HtmlString {
+                                                $node = self::resolveCrowdSecNode($record?->server_id);
+                                                if ($node && $node->active === 'y') {
+                                                    $bouncer = e((string) ($node->bouncer_type ?: 'nftables'));
+                                                    $lapi = e((string) ($node->lapi_url ?: 'http://127.0.0.1:8080'));
+                                                    return new HtmlString(
+                                                        '<span class="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">'
+                                                        . '<i class="fa-solid fa-shield-halved"></i> CrowdSec aktiv · Bouncer: ' . $bouncer . ' · LAPI: ' . $lapi
+                                                        . '</span>'
+                                                    );
+                                                }
+
+                                                return new HtmlString(
+                                                    '<span class="inline-flex items-center gap-2 rounded-full bg-gray-500/15 px-3 py-1 text-xs font-semibold text-gray-700 dark:text-gray-300">'
+                                                    . '<i class="fa-solid fa-shield"></i> CrowdSec deaktiviert — unten aktivieren & speichern'
+                                                    . '</span>'
+                                                );
+                                            })
+                                            ->columnSpanFull(),
+                                        Toggle::make('crowdsec.active')
+                                            ->label(RivoLang::label('CrowdSec IPS aktivieren', 'Enable CrowdSec IPS'))
+                                            ->columnSpanFull(),
+                                        Select::make('crowdsec.role')
+                                            ->label(RivoLang::label('Node-Rolle', 'Node Role'))
+                                            ->options([
+                                                'standalone' => 'Standalone (Einzelserver)',
+                                                'lapi_master' => 'LAPI Master (Cluster-Zentrale)',
+                                                'agent' => 'Cluster Agent (Slave)',
+                                            ])
+                                            ->default('standalone'),
+                                        Select::make('crowdsec.bouncer_type')
+                                            ->label('Bouncer-Typ')
+                                            ->options([
+                                                'nftables' => 'Firewall Bouncer (nftables — empfohlen)',
+                                                'nginx' => 'NGINX Bouncer',
+                                                'iptables' => 'Firewall Bouncer (iptables)',
+                                                'cloudflare' => 'Cloudflare Bouncer',
+                                            ])
+                                            ->default('nftables'),
+                                        TextInput::make('crowdsec.lapi_url')
+                                            ->label('LAPI URL')
+                                            ->placeholder('http://127.0.0.1:8080')
+                                            ->default('http://127.0.0.1:8080'),
+                                        TextInput::make('crowdsec.bouncer_api_key')
+                                            ->label('Bouncer API-Key')
+                                            ->password()
+                                            ->revealable()
+                                            ->autocomplete('new-password')
+                                            ->placeholder(function ($record): string {
+                                                $node = self::resolveCrowdSecNode($record?->server_id);
+                                                return ($node && $node->decryptedApiKey() !== '')
+                                                    ? RivoLang::label('•••••••• (gespeichert — leer lassen zum Beibehalten)', '•••••••• (saved — leave blank to keep)')
+                                                    : RivoLang::label('Bouncer API-Key (optional)', 'Bouncer API key (optional)');
+                                            }),
+                                        Textarea::make('crowdsec.collections')
+                                            ->label(RivoLang::label('Aktive Schutz-Collections', 'Active Protection Collections'))
+                                            ->rows(2)
+                                            ->placeholder('crowdsecurity/linux, crowdsecurity/sshd, crowdsecurity/nginx, crowdsecurity/postfix, crowdsecurity/dovecot')
+                                            ->columnSpanFull(),
+                                    ]),
+                            ]),
+
                         Tab::make(RivoLang::label('Experten (INI)', 'Expert (INI)'))
                             ->icon(Heroicon::OutlinedCodeBracket)
                             ->schema([
@@ -453,5 +537,22 @@ class ServerForm
                             ]),
                     ]),
             ]);
+    }
+
+    private static function resolveCrowdSecNode(?int $serverId): ?CrowdSecNode
+    {
+        if (! $serverId) {
+            return null;
+        }
+
+        try {
+            if (! DbSchema::hasTable('rivo_crowdsec_nodes')) {
+                return null;
+            }
+
+            return CrowdSecNode::query()->where('server_id', $serverId)->first();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }

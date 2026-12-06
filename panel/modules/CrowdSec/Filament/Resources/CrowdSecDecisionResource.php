@@ -19,9 +19,9 @@ class CrowdSecDecisionResource extends Resource
 {
     protected static ?string $model = CrowdSecDecision::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedNoSymbol;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldExclamation;
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 2;
 
     public static function canAccess(): bool
     {
@@ -45,7 +45,7 @@ class CrowdSecDecisionResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('Aktive Sperren (CrowdSec)', 'Active Bans & Decisions');
+        return \App\Support\RivoLang::label('CrowdSec (IPS)', 'CrowdSec (IPS)');
     }
 
     public static function form(Schema $schema): Schema
