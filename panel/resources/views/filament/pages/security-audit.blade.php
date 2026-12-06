@@ -71,7 +71,14 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <x-filament::section class="min-w-0">
-            <x-slot name="heading">Audit-Verlauf</x-slot>
+            <x-slot name="heading">
+                <div class="flex items-center justify-between gap-2">
+                    <span>Audit-Verlauf</span>
+                    <x-filament::button type="button" size="xs" color="danger" wire:click="clearFailedAudits" icon="heroicon-o-trash">
+                        Fehler löschen
+                    </x-filament::button>
+                </div>
+            </x-slot>
             <div class="overflow-x-auto">
                 <table class="w-full text-sm text-left">
                     <thead class="text-xs uppercase text-gray-500 border-b border-gray-200 dark:border-gray-700">
@@ -80,7 +87,8 @@
                             <th class="py-2 pr-3">Scanner</th>
                             <th class="py-2 pr-3">Status</th>
                             <th class="py-2 pr-3">Score / Grade</th>
-                            <th class="py-2">C / H / M</th>
+                            <th class="py-2 pr-2">C / H / M</th>
+                            <th class="py-2"></th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
@@ -105,13 +113,23 @@
                                     {{ $audit->score !== null ? $audit->score . '/100' : '' }}
                                     {{ $audit->grade ? ' (' . $audit->grade . ')' : '' }}
                                 </td>
-                                <td class="py-2 font-mono text-xs">
+                                <td class="py-2 pr-2 font-mono text-xs">
                                     {{ $audit->critical_count }} / {{ $audit->high_count }} / {{ $audit->medium_count }}
+                                </td>
+                                <td class="py-2 text-right">
+                                    <button
+                                        type="button"
+                                        wire:click.stop="deleteAudit({{ $audit->id }})"
+                                        title="Audit löschen"
+                                        class="rounded p-1 text-gray-400 hover:text-rose-600 transition"
+                                    >
+                                        <i class="fa-solid fa-trash text-xs"></i>
+                                    </button>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="py-6 text-center text-gray-400">Noch keine Audits ausgeführt.</td>
+                                <td colspan="6" class="py-6 text-center text-gray-400">Noch keine Audits ausgeführt.</td>
                             </tr>
                         @endforelse
                     </tbody>

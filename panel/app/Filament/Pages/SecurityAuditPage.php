@@ -105,6 +105,37 @@ class SecurityAuditPage extends Page
         $this->selectedAuditId = $id;
     }
 
+    public function deleteAudit(int $id): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        SecurityAudit::query()->where('id', $id)->delete();
+        if ($this->selectedAuditId === $id) {
+            $this->selectedAuditId = null;
+        }
+
+        Notification::make()
+            ->title("Audit #{$id} gelöscht")
+            ->success()
+            ->send();
+    }
+
+    public function clearFailedAudits(): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $deleted = SecurityAudit::query()
+            ->whereIn('status', ['failed', 'error'])
+            ->delete();
+
+        $this->selectedAuditId = null;
+
+        Notification::make()
+            ->title("{$deleted} fehlgeschlagene(s) Audit(s) gelöscht")
+            ->success()
+            ->send();
+    }
+
     private function runMailSecurityAudit(): void
     {
         $domains = MailDomain::withoutGlobalScopes()

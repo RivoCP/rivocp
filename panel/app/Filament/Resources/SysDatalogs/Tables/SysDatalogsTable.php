@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\SysDatalogs\Tables;
 
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -49,6 +52,18 @@ class SysDatalogsTable
                     'ok' => 'OK',
                     'warning' => 'Warning',
                     'error' => 'Error',
+                ]),
+            ])
+            ->recordActions([
+                DeleteAction::make()
+                    ->label('')
+                    ->tooltip('Eintrag löschen')
+                    ->visible(fn (): bool => (bool) auth()->user()?->isAdmin()),
+            ])
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make()
+                        ->visible(fn (): bool => (bool) auth()->user()?->isAdmin()),
                 ]),
             ]);
     }

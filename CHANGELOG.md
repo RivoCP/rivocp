@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Legacy PHP Provisioning Daemon (`server/server.php`, `server/cron.php`, `server/plugins-*`, `server/mods-*`, `server/lib/`, `server/cli/`):** Completely removed the legacy PHP daemon and all 35 legacy PHP plugins now that the native Go daemon **`rivocpd`** (`RivoCP/agent`) provides 100 % feature parity across Web, Mail, DNS, Databases, Docker, Node.js, Firewall, Backups, Security Audits, Updates, Cron, and Auto-Heal. Retained only `server/conf/` (templates & modernized default pages), `server/conf-custom/`, and `server/scripts/` used by `rivocpd`.
 
 ### Added
+- **Delete & Clear Failed Entries in Job Queue & Security Audits (`ListSysDatalogs`, `SysDatalogsTable`, `SecurityAuditPage`, `security-audit.blade.php`):** Added per-row delete, bulk delete, and 1-click **„Fehlerhafte Einträge löschen“** / **„Fehler löschen“** cleanup buttons for admins.
 - **Global Panel & Prefix Settings (`PanelSettingsPage`, `panel-settings.blade.php`, `ServerConfigIni`):** Added **System → Panel- & Präfix-Einstellungen** backed losslessly by `sys_ini.config` with 3 streamlined tabs free of legacy clutter: **Präfixe & Nummern** (Database name/user, FTP, Shell/SSH prefixes + customer numbering), **Hosting-Richtlinien** (client protection, backup quota, reseller options, custom mail logins, welcome mail), and **Sicherheit & Branding** (password length/strength, session timeout, branding, maintenance mode).
 
 ### Changed
@@ -208,6 +209,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Legacy PHP Provisioning Daemon (`server/server.php`, `server/cron.php`, `server/plugins-*`, `server/mods-*`, `server/lib/`, `server/cli/`):** Completely removed the legacy PHP daemon and all 35 legacy PHP plugins now that the native Go daemon **`rivocpd`** (`RivoCP/agent`) provides 100 % feature parity across Web, Mail, DNS, Databases, Docker, Node.js, Firewall, Backups, Security Audits, Updates, Cron, and Auto-Heal. Retained only `server/conf/` (templates & modernized default pages), `server/conf-custom/`, and `server/scripts/` used by `rivocpd`.
 
 ### Added
+- **Delete & Clear Failed Entries in Job Queue & Security Audits (`ListSysDatalogs`, `SysDatalogsTable`, `SecurityAuditPage`, `security-audit.blade.php`):** Added per-row delete, bulk delete, and 1-click **„Fehlerhafte Einträge löschen“** / **„Fehler löschen“** cleanup buttons for admins.
 - **Global Panel & Prefix Settings (`PanelSettingsPage`, `panel-settings.blade.php`, `ServerConfigIni`):** Added **System → Panel- & Präfix-Einstellungen** backed losslessly by `sys_ini.config` with 3 streamlined tabs free of legacy clutter: **Präfixe & Nummern** (Database name/user, FTP, Shell/SSH prefixes + customer numbering), **Hosting-Richtlinien** (client protection, backup quota, reseller options, custom mail logins, welcome mail), and **Sicherheit & Branding** (password length/strength, session timeout, branding, maintenance mode).
 
 ### Changed
