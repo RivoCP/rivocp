@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\Servers\Schemas;
 
+use App\Support\DnsModeResolver;
 use App\Support\RivoLang;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -12,6 +14,7 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\HtmlString;
 
 class ServerForm
 {
@@ -348,12 +351,66 @@ class ServerForm
                                     ]),
                             ]),
 
-                        Tab::make(RivoLang::label('DNS (BIND9)', 'DNS (BIND9)'))
+                        Tab::make(RivoLang::label('DNS & Cloudflare', 'DNS & Cloudflare'))
                             ->icon(Heroicon::OutlinedGlobeEuropeAfrica)
+                            ->badge(fn (): string => DnsModeResolver::isCloudflareActive() ? 'Cloudflare' : 'BIND9')
+                            ->badgeColor(fn (): string => DnsModeResolver::isCloudflareActive() ? 'success' : 'gray')
                             ->schema([
-                                Section::make(RivoLang::label('Lokaler BIND9-Nameserver', 'Local BIND9 Nameserver'))
-                                    ->description(RivoLang::label('Nur relevant, wenn lokale BIND9-Zonen betrieben werden. Externes Cloudflare-DNS wird unter System → DNS-Anbieter konfiguriert.', 'Only relevant when running local BIND9 zones. External Cloudflare DNS is configured under System → DNS Providers.'))
+                                Section::make(RivoLang::label('Cloudflare DNS-Integration (Zwei-Wege-Sync)', 'Cloudflare DNS Integration (Two-Way Sync)'))
+                                    ->description(RivoLang::label('Wenn Cloudflare mit API-Token aktiv ist, werden alle DNS-Zonen & Einträge direkt über Cloudflare statt über lokales BIND9 verwaltet.', 'When Cloudflare is active with an API token, all DNS zones & records are managed via Cloudflare instead of local BIND9.'))
                                     ->compact()
+                                    ->columns(2)
+                                    ->schema([
+                                        Placeholder::make('cf_status_banner')
+                                            ->label(RivoLang::label('Aktiver DNS-Modus', 'Active DNS Mode'))
+                                            ->content(function (): HtmlString {
+                                                $cf = DnsModeResolver::activeCloudflareProvider();
+                                                if ($cf !== null) {
+                                                    $name = e((string) ($cf->name ?: 'Cloudflare'));
+                                                    return new HtmlString(
+                                                        '<span class="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">'
+                                                        . '<i class="fa-solid fa-cloud"></i> Cloudflare aktiv (' . $name . ') — Zwei-Wege-Sync & ACME DNS-01 aktiv'
+                                                        . '</span>'
+                                                    );
+                                                }
+
+                                                return new HtmlString(
+                                                    '<span class="inline-flex items-center gap-2 rounded-full bg-gray-500/15 px-3 py-1 text-xs font-semibold text-gray-700 dark:text-gray-300">'
+                                                    . '<i class="fa-solid fa-server"></i> Lokaler BIND9-Modus (kein aktiver Cloudflare API-Token hinterlegt)'
+                                                    . '</span>'
+                                                );
+                                            })
+                                            ->columnSpanFull(),
+                                        Toggle::make('cf.active')
+                                            ->label(RivoLang::label('Cloudflare aktivieren', 'Enable Cloudflare'))
+                                            ->helperText(RivoLang::label('Schaltet das gesamte Panel in den Cloudflare-Modus (sobald ein API-Token gespeichert ist).', 'Switches the panel into Cloudflare mode (once an API token is saved).')),
+                                        Toggle::make('cf.default_proxied')
+                                            ->label(RivoLang::label('Orange-Cloud Proxy standardmäßig aktiv', 'Enable Orange-Cloud Proxy by default')),
+                                        TextInput::make('cf.name')
+                                            ->label(RivoLang::label('Anbieter-Name', 'Provider Name'))
+                                            ->placeholder('Cloudflare')
+                                            ->maxLength(128),
+                                        TextInput::make('cf.account_id')
+                                            ->label('Cloudflare Account-ID')
+                                            ->placeholder('optional')
+                                            ->maxLength(128),
+                                        TextInput::make('cf.api_token')
+                                            ->label(RivoLang::label('Cloudflare API-Token (Zone:DNS:Edit)', 'Cloudflare API Token (Zone:DNS:Edit)'))
+                                            ->password()
+                                            ->revealable()
+                                            ->autocomplete('new-password')
+                                            ->placeholder(fn (): string => DnsModeResolver::isCloudflareActive()
+                                                ? RivoLang::label('•••••••• (gespeichert — leer lassen zum Beibehalten)', '•••••••• (saved — leave blank to keep)')
+                                                : RivoLang::label('Neuen Cloudflare API-Token einfügen', 'Paste Cloudflare API Token'))
+                                            ->helperText(RivoLang::label('Wird verschlüsselt in rivo_dns_providers gespeichert. Leer lassen, um den bestehenden Token beizubehalten.', 'Stored encrypted in rivo_dns_providers. Leave blank to keep the existing token.'))
+                                            ->columnSpanFull(),
+                                    ]),
+
+                                Section::make(RivoLang::label('Lokaler BIND9-Nameserver', 'Local BIND9 Nameserver'))
+                                    ->description(RivoLang::label('Nur relevant, wenn lokale BIND9-Zonen statt Cloudflare betrieben werden.', 'Only relevant when running local BIND9 zones instead of Cloudflare.'))
+                                    ->compact()
+                                    ->collapsible()
+                                    ->collapsed(fn (): bool => DnsModeResolver::isCloudflareActive())
                                     ->columns(2)
                                     ->schema([
                                         TextInput::make('ini.dns.bind_zonefiles_dir')
