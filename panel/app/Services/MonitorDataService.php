@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\DnsModeResolver;
 use Illuminate\Support\Facades\DB;
 
 class MonitorDataService
@@ -102,14 +103,18 @@ class MonitorDataService
     {
         $raw = $this->latest('services', $serverId)['data'];
         $map = [
-            'Webserver' => (bool) ($raw['webserver'] ?? false),
-            'SMTP (Postfix)' => (bool) ($raw['smtpserver'] ?? false),
-            'IMAP (Dovecot)' => (bool) ($raw['imapserver'] ?? false),
-            'POP3 (Dovecot)' => (bool) ($raw['pop3server'] ?? false),
-            'DNS (BIND9)' => (bool) ($raw['bindserver'] ?? false),
-            'Database (MariaDB)' => (bool) ($raw['mysqlserver'] ?? false),
-            'FTP Server' => (bool) ($raw['ftpserver'] ?? false),
+            'Webserver' => (bool) ($raw['webserver'] ?? $raw['web_server'] ?? false),
+            'SMTP (Postfix)' => (bool) ($raw['smtp_server'] ?? $raw['smtpserver'] ?? false),
+            'IMAP (Dovecot)' => (bool) ($raw['imap_server'] ?? $raw['imapserver'] ?? false),
+            'POP3 (Dovecot)' => (bool) ($raw['pop3_server'] ?? $raw['pop3server'] ?? false),
+            'Database (MariaDB)' => (bool) ($raw['mysql_server'] ?? $raw['mysqlserver'] ?? false),
+            'FTP Server' => (bool) ($raw['ftp_server'] ?? $raw['ftpserver'] ?? false),
         ];
+
+        // Hide local BIND9 tile when external Cloudflare DNS mode is active
+        if (! DnsModeResolver::isCloudflareActive()) {
+            $map['DNS (BIND9)'] = (bool) ($raw['bind_server'] ?? $raw['bindserver'] ?? false);
+        }
 
         return $map;
     }

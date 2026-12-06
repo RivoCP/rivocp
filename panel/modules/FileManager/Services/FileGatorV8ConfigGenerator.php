@@ -84,14 +84,21 @@ return [
             'handler' => '\\Filegator\\Services\\Logger\\Adapters\\MonoLogger',
             'config' => [
                 'monolog_handlers' => [
-                    fn () => new \\Monolog\\Handler\\StreamHandler(__DIR__ . '/private/logs/app.log', \\Monolog\\Level::Warning),
+                    fn () => new \\Monolog\\Handler\\StreamHandler(__DIR__ . '/private/logs/app.log', class_exists(\\Monolog\\Level::class) ? \\Monolog\\Level::Warning : \\Monolog\\Logger::WARNING),
                 ],
             ],
         ],
         'Filegator\\Services\\Session\\SessionStorageInterface' => [
             'handler' => '\\Filegator\\Services\\Session\\Adapters\\SessionStorage',
             'config' => [
-                'handler' => fn () => new \\Symfony\\Component\\HttpFoundation\\Session\\Storage\\Handler\\NativeFileSessionHandler(__DIR__ . '/private/sessions'),
+                'handler' => function () {
+                    $handler = new \\Symfony\\Component\\HttpFoundation\\Session\\Storage\\Handler\\NativeFileSessionHandler(__DIR__ . '/private/sessions');
+                    return new \\Symfony\\Component\\HttpFoundation\\Session\\Storage\\NativeSessionStorage([
+                        'cookie_samesite' => 'Lax',
+                        'cookie_secure' => true,
+                        'cookie_httponly' => true,
+                    ], $handler);
+                },
             ],
         ],
         'Filegator\\Services\\Storage\\Filesystem' => [
