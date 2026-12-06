@@ -156,9 +156,15 @@ class EditServer extends EditRecord
             'active' => false,
             'role' => 'standalone',
             'bouncer_type' => 'nftables',
-            'lapi_url' => 'http://127.0.0.1:8080',
+            'lapi_url' => 'http://127.0.0.1:8085',
             'bouncer_api_key' => '',
-            'collections' => 'crowdsecurity/linux, crowdsecurity/sshd, crowdsecurity/nginx, crowdsecurity/postfix, crowdsecurity/dovecot',
+            'collections' => [
+                'crowdsecurity/linux',
+                'crowdsecurity/sshd',
+                'crowdsecurity/nginx',
+                'crowdsecurity/postfix',
+                'crowdsecurity/dovecot',
+            ],
         ];
 
         try {
@@ -175,9 +181,9 @@ class EditServer extends EditRecord
                 'active' => $node->active === 'y',
                 'role' => (string) ($node->role ?: 'standalone'),
                 'bouncer_type' => (string) ($node->bouncer_type ?: 'nftables'),
-                'lapi_url' => (string) ($node->lapi_url ?: 'http://127.0.0.1:8080'),
+                'lapi_url' => (string) ($node->lapi_url ?: 'http://127.0.0.1:8085'),
                 'bouncer_api_key' => '',
-                'collections' => (string) ($node->collections ?: $defaults['collections']),
+                'collections' => $node->collectionList(),
             ];
         } catch (\Throwable) {
             return $defaults;
@@ -214,7 +220,10 @@ class EditServer extends EditRecord
             $node->role = (string) ($cs['role'] ?: 'standalone');
             $node->bouncer_type = (string) ($cs['bouncer_type'] ?: 'nftables');
             $node->lapi_url = rtrim((string) ($cs['lapi_url'] ?: 'http://127.0.0.1:8085'), '/');
-            $node->collections = trim((string) ($cs['collections'] ?? ''));
+            $rawCollections = $cs['collections'] ?? [];
+            $node->collections = is_array($rawCollections)
+                ? implode(', ', array_values(array_unique(array_filter(array_map('trim', $rawCollections)))))
+                : trim((string) $rawCollections);
             if ($apiKey !== '') {
                 $node->setPlainApiKey($apiKey);
             }
