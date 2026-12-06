@@ -24,6 +24,9 @@ class WebDomainsTable
             ->columns([
                 TextColumn::make('domain')
                     ->label('Domain')
+                    ->url(fn ($record): string => 'https://' . ltrim((string) ($record?->domain ?? ''), '/'), shouldOpenInNewTab: true)
+                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                    ->iconPosition('after')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('type')
