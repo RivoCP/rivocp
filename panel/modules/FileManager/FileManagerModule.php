@@ -4,6 +4,7 @@ namespace RivoCP\FileManager;
 
 use App\Contracts\RivoModule;
 use Filament\Panel;
+use RivoCP\FileManager\Filament\Pages\WebFtpPage;
 use RivoCP\FileManager\Filament\Resources\FileManagerInstanceResource;
 use RivoCP\FileManager\Filament\Resources\FileManagerSsoLogResource;
 
@@ -59,6 +60,10 @@ class FileManagerModule implements RivoModule
         $panel->resources([
             FileManagerInstanceResource::class,
             FileManagerSsoLogResource::class,
+        ]);
+
+        $panel->pages([
+            WebFtpPage::class,
         ]);
     }
 
