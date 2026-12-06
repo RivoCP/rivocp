@@ -52,13 +52,15 @@
     }
 
     .rivo-website-tabs .fi-tabs {
-        min-width: 205px;
-        width: 215px;
+        min-width: 225px;
+        width: 235px;
         flex-shrink: 0;
         background: #f8fafc;
+        border-radius: 0 !important;
         border-right: 1px solid rgba(148, 163, 184, 0.22);
         padding: 0.75rem 0.625rem !important;
         gap: 0.25rem !important;
+        box-shadow: none !important;
     }
 
     .dark .rivo-website-tabs .fi-tabs {
@@ -67,11 +69,17 @@
     }
 
     .rivo-website-tabs .fi-tabs-item {
+        width: 100%;
         border-radius: 0.5rem !important;
         padding: 0.55rem 0.75rem !important;
         font-weight: 500;
         justify-content: flex-start;
+        white-space: nowrap;
         transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .rivo-website-tabs .fi-tabs-item .fi-badge {
+        margin-left: auto;
     }
 
     .rivo-website-tabs .fi-tabs-item.fi-active {

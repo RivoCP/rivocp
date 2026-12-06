@@ -205,7 +205,7 @@ class WebDomainForm
                                 ]),
                         ]),
 
-                    Tab::make(RivoLang::label('Reverse Proxy & Optionen', 'Reverse Proxy & Performance'))
+                    Tab::make(RivoLang::label('Proxy & Optionen', 'Proxy & Options'))
                         ->icon(Heroicon::OutlinedArrowsRightLeft)
                         ->schema([
                             Section::make(RivoLang::label('Routing & Reverse Proxy', 'Routing & Reverse Proxy'))
