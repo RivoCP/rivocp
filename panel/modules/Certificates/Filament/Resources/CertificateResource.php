@@ -28,11 +28,11 @@ class CertificateResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedShieldCheck;
 
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 0;
 
     public static function getNavigationGroup(): ?string
     {
-        return RivoLang::group('sites');
+        return RivoLang::group('security');
     }
 
     public static function getModelLabel(): string
