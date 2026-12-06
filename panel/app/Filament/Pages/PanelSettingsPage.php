@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use App\Models\Server;
 use App\Support\RivoLang;
 use App\Support\ServerConfigIni;
 use BackedEnum;
@@ -74,8 +73,6 @@ class PanelSettingsPage extends Page implements HasForms
 
     public function form(Schema $schema): Schema
     {
-        $serverOptions = Server::query()->where('active', 1)->orderBy('server_id')->pluck('server_name', 'server_id')->all();
-
         return $schema
             ->components([
                 Tabs::make('PanelSettingsTabs')
@@ -86,8 +83,8 @@ class PanelSettingsPage extends Page implements HasForms
                         Tab::make(RivoLang::label('Präfixe & Nummern', 'Prefixes & IDs'))
                             ->icon(Heroicon::OutlinedTag)
                             ->schema([
-                                Section::make(RivoLang::label('Benennungs-Präfixe (Datenbank, FTP, Shell, WebDAV)', 'Naming Prefixes (Database, FTP, Shell, WebDAV)'))
-                                    ->description(RivoLang::label('Verfügbare Platzhalter: [CLIENTID], [CLIENTNAME], [DOMAINID]. Leer lassen für keine automatischen Präfixe.', 'Available placeholders: [CLIENTID], [CLIENTNAME], [DOMAINID]. Leave blank for no automatic prefix.'))
+                                Section::make(RivoLang::label('Benennungs-Präfixe (Datenbank, FTP, Shell)', 'Naming Prefixes (Database, FTP, Shell)'))
+                                    ->description(RivoLang::label('Verfügbare Platzhalter: [CLIENTID], [CLIENTNAME], [DOMAINID]. Leer lassen, wenn keine automatischen Präfixe gewünscht sind.', 'Available placeholders: [CLIENTID], [CLIENTNAME], [DOMAINID]. Leave blank for no automatic prefixes.'))
                                     ->compact()
                                     ->columns(2)
                                     ->schema([
@@ -102,9 +99,6 @@ class PanelSettingsPage extends Page implements HasForms
                                             ->placeholder('[CLIENTNAME]'),
                                         TextInput::make('ini.sites.shelluser_prefix')
                                             ->label(RivoLang::label('Shell-/SSH-Benutzer-Präfix', 'Shell / SSH User Prefix'))
-                                            ->placeholder('[CLIENTNAME]'),
-                                        TextInput::make('ini.sites.webdavuser_prefix')
-                                            ->label(RivoLang::label('WebDAV-Benutzer-Präfix', 'WebDAV User Prefix'))
                                             ->placeholder('[CLIENTNAME]'),
                                     ]),
 
@@ -127,76 +121,28 @@ class PanelSettingsPage extends Page implements HasForms
                                     ]),
                             ]),
 
-                        Tab::make(RivoLang::label('Hosting & URLs', 'Hosting & URLs'))
+                        Tab::make(RivoLang::label('Hosting-Richtlinien', 'Hosting Policies'))
                             ->icon(Heroicon::OutlinedGlobeAlt)
                             ->schema([
-                                Section::make(RivoLang::label('Verknüpfte Web-Apps & Links', 'Linked Web Apps & URLs'))
-                                    ->description(RivoLang::label('Platzhalter [SERVERNAME] wird automatisch durch den Server-Hostnamen ersetzt.', 'Placeholder [SERVERNAME] is replaced with the server hostname.'))
-                                    ->compact()
-                                    ->columns(2)
-                                    ->schema([
-                                        TextInput::make('ini.sites.phpmyadmin_url')
-                                            ->label('phpMyAdmin URL')
-                                            ->placeholder('https://[SERVERNAME]:8080/phpmyadmin'),
-                                        TextInput::make('ini.sites.webftp_url')
-                                            ->label('WebFTP URL')
-                                            ->placeholder('https://webftp.example.com'),
-                                        TextInput::make('ini.mail.webmail_url')
-                                            ->label('Webmail URL (SnappyMail)')
-                                            ->placeholder('https://[SERVERNAME]:8080/webmail'),
-                                        Toggle::make('ini.sites.dblist_phpmyadmin_link')
-                                            ->label(RivoLang::label('phpMyAdmin-Link in Datenbankliste anzeigen', 'Show phpMyAdmin link in DB list')),
-                                        Toggle::make('ini.mail.mailboxlist_webmail_link')
-                                            ->label(RivoLang::label('Webmail-Link in Postfachliste anzeigen', 'Show Webmail link in mailbox list')),
-                                    ]),
-
-                                Section::make(RivoLang::label('Hosting-Verhalten & Quotas', 'Hosting Behavior & Quotas'))
+                                Section::make(RivoLang::label('Mandanten-, Quota- & Mail-Richtlinien', 'Tenant, Quota & Mail Policies'))
+                                    ->description(RivoLang::label('Globale Vorgaben für Kunden, Reseller und neue Postfächer. Server-, DNS- und SMTP-Einstellungen findest du unter System → Server & Konfiguration.', 'Global defaults for clients, resellers, and new mailboxes. Server, DNS, and SMTP settings live under System → Server & Configuration.'))
                                     ->compact()
                                     ->columns(2)
                                     ->schema([
                                         Toggle::make('ini.sites.client_protection')
-                                            ->label(RivoLang::label('Kundenschutz (Admin-Einstellungen sperren)', 'Client Protection')),
+                                            ->label(RivoLang::label('Kundenschutz (Admin-Einstellungen sperren)', 'Client Protection (lock admin settings)')),
                                         Toggle::make('ini.sites.backups_include_into_web_quota')
                                             ->label(RivoLang::label('Backups auf Web-Quota anrechnen', 'Include backups in web quota')),
-                                        Toggle::make('ini.sites.le_caa_autocreate_options')
-                                            ->label(RivoLang::label('Let\'s Encrypt CAA-Optionen anzeigen', 'Show Let\'s Encrypt CAA options')),
                                         Toggle::make('ini.sites.reseller_can_use_options')
-                                            ->label(RivoLang::label('Reseller dürfen Website-Optionen bearbeiten', 'Allow resellers to edit site options')),
-                                        Toggle::make('ini.sites.vhost_subdomains')
-                                            ->label(RivoLang::label('Eigene VHost-Subdomains erlauben', 'Enable VHost subdomains')),
-                                        Toggle::make('ini.sites.vhost_aliasdomains')
-                                            ->label(RivoLang::label('Eigene VHost-Aliasdomains erlauben', 'Enable VHost aliasdomains')),
-                                    ]),
-                            ]),
-
-                        Tab::make(RivoLang::label('E-Mail & SMTP', 'Mail & SMTP'))
-                            ->icon(Heroicon::OutlinedEnvelope)
-                            ->schema([
-                                Section::make(RivoLang::label('Postfach-Optionen & System-SMTP', 'Mailbox Options & System SMTP'))
-                                    ->compact()
-                                    ->columns(2)
-                                    ->schema([
+                                            ->label(RivoLang::label('Reseller dürfen erweiterte Website-Optionen bearbeiten', 'Allow resellers to edit advanced site options')),
                                         Toggle::make('ini.mail.enable_custom_login')
                                             ->label(RivoLang::label('Benutzerdefinierte Mail-Logins erlauben', 'Allow custom mail logins')),
                                         Toggle::make('ini.mail.enable_welcome_mail')
                                             ->label(RivoLang::label('Willkommens-E-Mail an neue Postfächer senden', 'Send welcome mail to new mailboxes')),
-                                        Toggle::make('ini.mail.show_per_domain_relay_options')
-                                            ->label(RivoLang::label('Relay-Optionen pro E-Mail-Domain anzeigen', 'Show per-domain relay options')),
-                                        Toggle::make('ini.mail.mailbox_show_autoresponder_tab')
-                                            ->label(RivoLang::label('Autoresponder-Tab anzeigen', 'Show Autoresponder tab')),
-                                        Toggle::make('ini.mail.mailbox_show_mail_filter_tab')
-                                            ->label(RivoLang::label('Mailfilter-Tab anzeigen', 'Show Mail Filter tab')),
-                                        Toggle::make('ini.mail.smtp_enabled')
-                                            ->label(RivoLang::label('SMTP für System-E-Mails nutzen', 'Use SMTP for system emails')),
-                                        TextInput::make('ini.mail.smtp_host')
-                                            ->label('System-SMTP Host')
-                                            ->placeholder('localhost'),
-                                        Toggle::make('ini.mail.smtp_accept_invalid_cert')
-                                            ->label(RivoLang::label('Selbstsignierte SMTP-Zertifikate akzeptieren', 'Accept self-signed SMTP certs')),
                                     ]),
                             ]),
 
-                        Tab::make(RivoLang::label('Sicherheit & Wartung', 'Security & Maintenance'))
+                        Tab::make(RivoLang::label('Sicherheit & Branding', 'Security & Branding'))
                             ->icon(Heroicon::OutlinedShieldCheck)
                             ->schema([
                                 Section::make(RivoLang::label('Passwort- & Session-Richtlinien', 'Password & Session Policies'))
@@ -247,26 +193,6 @@ class PanelSettingsPage extends Page implements HasForms
                                             ->label(RivoLang::label('Ausgenommene IPs (kommagetrennt)', 'Excluded IPs (comma-separated)')),
                                     ]),
                             ]),
-
-                        Tab::make(RivoLang::label('DNS & Domains', 'DNS & Domains'))
-                            ->icon(Heroicon::OutlinedGlobeEuropeAfrica)
-                            ->schema([
-                                Section::make(RivoLang::label('Standard-DNS-Server & Domain-Modul', 'Default DNS Servers & Domain Module'))
-                                    ->compact()
-                                    ->columns(2)
-                                    ->schema([
-                                        Select::make('ini.dns.default_dnsserver')
-                                            ->label(RivoLang::label('Standard DNS-Server', 'Default DNS Server'))
-                                            ->options($serverOptions),
-                                        Select::make('ini.dns.default_slave_dnsserver')
-                                            ->label(RivoLang::label('Standard Slave DNS-Server', 'Default Slave DNS Server'))
-                                            ->options(['0' => RivoLang::label('Keiner', 'None')] + $serverOptions),
-                                        Toggle::make('ini.dns.dns_show_zoneexport')
-                                            ->label(RivoLang::label('Zonen-Export-Button anzeigen', 'Show Zone Export button')),
-                                        Toggle::make('ini.domains.use_domain_module')
-                                            ->label(RivoLang::label('Domain-Modul erzwingen (Kunden wählen nur freigegebene Domains)', 'Enforce Domain Module')),
-                                    ]),
-                            ]),
                     ]),
             ])
             ->statePath('data');
@@ -294,7 +220,7 @@ class PanelSettingsPage extends Page implements HasForms
 
         Notification::make()
             ->title(RivoLang::label('Panel-Einstellungen gespeichert', 'Panel settings saved'))
-            ->body(RivoLang::label('Präfixe, Passwort-Richtlinien und globale Defaults wurden in sys_ini übernommen.', 'Prefixes, password policies, and global defaults have been saved to sys_ini.'))
+            ->body(RivoLang::label('Präfixe, Richtlinien und globale Defaults wurden in sys_ini übernommen.', 'Prefixes, policies, and global defaults have been saved to sys_ini.'))
             ->success()
             ->send();
     }
