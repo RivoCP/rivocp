@@ -94,6 +94,10 @@ class AdminPanelProvider extends PanelProvider
                 PanelsRenderHook::GLOBAL_SEARCH_BEFORE,
                 fn () => view('filament.components.impersonation-banner'),
             )
+            ->renderHook(
+                PanelsRenderHook::USER_MENU_BEFORE,
+                fn (): string => \Illuminate\Support\Facades\Blade::render('@livewire(\'pending-jobs-indicator\')'),
+            )
             ->plugins(array_merge(
                 app(ModuleRegistry::class)->enabled()->values()->all(),
                 [
