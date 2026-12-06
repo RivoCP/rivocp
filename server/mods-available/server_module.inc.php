@@ -40,7 +40,11 @@ class server_module {
 		'server_ip_delete',
 		'firewall_insert',
 		'firewall_update',
-		'firewall_delete');
+		'firewall_delete',
+		'rivo_update_jobs_insert',
+		'rivo_update_jobs_update',
+		'rivo_security_audits_insert',
+		'rivo_security_audits_update');
 
 	//* This function is called during ispconfig installation to determine
 	//  if a symlink shall be created for this plugin.
@@ -78,6 +82,8 @@ class server_module {
 		$app->modules->registerTableHook('server', 'server_module', 'process');
 		$app->modules->registerTableHook('server_ip', 'server_module', 'process');
 		$app->modules->registerTableHook('firewall', 'server_module', 'process');
+		$app->modules->registerTableHook('rivo_update_jobs', 'server_module', 'process');
+		$app->modules->registerTableHook('rivo_security_audits', 'server_module', 'process');
 
 		// Register service
 		//$app->services->registerService('httpd','web_module','restartHttpd');
@@ -107,6 +113,14 @@ class server_module {
 			if($action == 'i') $app->plugins->raiseEvent('firewall_insert', $data);
 			if($action == 'u') $app->plugins->raiseEvent('firewall_update', $data);
 			if($action == 'd') $app->plugins->raiseEvent('firewall_delete', $data);
+			break;
+		case 'rivo_update_jobs':
+			if($action == 'i') $app->plugins->raiseEvent('rivo_update_jobs_insert', $data);
+			if($action == 'u') $app->plugins->raiseEvent('rivo_update_jobs_update', $data);
+			break;
+		case 'rivo_security_audits':
+			if($action == 'i') $app->plugins->raiseEvent('rivo_security_audits_insert', $data);
+			if($action == 'u') $app->plugins->raiseEvent('rivo_security_audits_update', $data);
 			break;
 		} // end switch
 	} // end function

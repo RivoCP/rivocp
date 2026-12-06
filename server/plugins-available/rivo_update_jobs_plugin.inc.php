@@ -37,8 +37,7 @@ class rivo_update_jobs_plugin
             return;
         }
 
-        $now = date('Y-m-d H:i:s');
-        $app->db->query("UPDATE rivo_update_jobs SET status = 'running', started_at = ? WHERE id = ?", $now, $jobId);
+        $app->db->query("UPDATE rivo_update_jobs SET status = 'running' WHERE id = ?", $jobId);
 
         try {
             $output = match ($jobType) {
@@ -49,14 +48,14 @@ class rivo_update_jobs_plugin
             };
 
             $app->db->query(
-                "UPDATE rivo_update_jobs SET status = 'completed', output = ?, finished_at = ? WHERE id = ?",
+                "UPDATE rivo_update_jobs SET status = 'completed', output = ?, completed_at = ? WHERE id = ?",
                 substr($output, 0, 65000),
                 date('Y-m-d H:i:s'),
                 $jobId
             );
         } catch (Throwable $e) {
             $app->db->query(
-                "UPDATE rivo_update_jobs SET status = 'failed', output = ?, finished_at = ? WHERE id = ?",
+                "UPDATE rivo_update_jobs SET status = 'failed', output = ?, completed_at = ? WHERE id = ?",
                 substr($e->getMessage(), 0, 65000),
                 date('Y-m-d H:i:s'),
                 $jobId

@@ -32,15 +32,14 @@ class rivo_security_audits_plugin
         $auditId = (int) ($row['id'] ?? 0);
         $status = (string) ($row['status'] ?? '');
         $scanner = strtolower((string) ($row['scanner'] ?? 'all'));
-        $target = trim((string) ($row['target_domain'] ?? ''));
+        $target = trim((string) ($row['target'] ?? $row['target_domain'] ?? ''));
 
         if ($auditId <= 0 || $status !== 'pending') {
             return;
         }
 
         $app->db->query(
-            "UPDATE rivo_security_audits SET status = 'running', started_at = ? WHERE id = ?",
-            date('Y-m-d H:i:s'),
+            "UPDATE rivo_security_audits SET status = 'running' WHERE id = ?",
             $auditId
         );
 
@@ -98,7 +97,7 @@ class rivo_security_audits_plugin
                      medium_count = ?,
                      summary = ?,
                      findings_json = ?,
-                     finished_at = ?
+                     completed_at = ?
                  WHERE id = ?",
                 $score,
                 $grade,
@@ -112,8 +111,8 @@ class rivo_security_audits_plugin
             );
         } catch (Throwable $e) {
             $app->db->query(
-                "UPDATE rivo_security_audits SET status = 'failed', summary = ?, finished_at = ? WHERE id = ?",
-                substr($e->getMessage(), 0, 1000),
+                "UPDATE rivo_security_audits SET status = 'failed', summary = ?, completed_at = ? WHERE id = ?",
+                substr($e->getMessage(), 0, 500),
                 date('Y-m-d H:i:s'),
                 $auditId
             );
