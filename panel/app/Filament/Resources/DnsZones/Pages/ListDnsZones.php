@@ -25,10 +25,14 @@ class ListDnsZones extends ListRecords
 
         return [
             Action::make('import_from_cloudflare')
-                ->label(RivoLang::label('Aus Cloudflare importieren', 'Import from Cloudflare'))
+                ->label(RivoLang::label('Cloudflare-Domains synchronisieren', 'Sync Managed Cloudflare Domains'))
                 ->icon(Heroicon::OutlinedCloudArrowDown)
                 ->color('warning')
                 ->visible($hasCloudflare)
+                ->modalDescription(RivoLang::label(
+                    'Importiert und aktualisiert ausschließlich DNS-Zonen & Einträge für Domains, die auf diesem Server angelegt wurden (Websites, E-Mail-Domains oder bestehende DNS-Zonen).',
+                    'Imports and refreshes only DNS zones & records for domains that are actually created on this server (Websites, Mail Domains, or existing DNS Zones).'
+                ))
                 ->form([
                     Select::make('provider_id')
                         ->label(RivoLang::label('Cloudflare-Anbieter', 'Cloudflare Provider'))
@@ -49,12 +53,12 @@ class ListDnsZones extends ListRecords
                         return;
                     }
 
-                    $res = app(CloudflareDnsDriver::class)->importAllZones($provider);
+                    $res = app(CloudflareDnsDriver::class)->importManagedZones($provider);
 
                     if ($res['zones'] === 0) {
                         Notification::make()
-                            ->title(RivoLang::label('Keine Cloudflare-Zonen gefunden', 'No Cloudflare zones found'))
-                            ->body(RivoLang::label('Bitte API-Token-Berechtigungen (Zone:Read, DNS:Edit) prüfen.', 'Please check API token permissions (Zone:Read, DNS:Edit).'))
+                            ->title(RivoLang::label('Keine passenden Cloudflare-Zonen gefunden', 'No matching Cloudflare zones found'))
+                            ->body(RivoLang::label('Keine der auf diesem Server angelegten Domains wurde in Cloudflare gefunden.', 'None of the domains created on this server were found in Cloudflare.'))
                             ->warning()
                             ->send();
 
@@ -63,10 +67,10 @@ class ListDnsZones extends ListRecords
 
                     Notification::make()
                         ->title(RivoLang::label(
-                            "{$res['zones']} Cloudflare-Zone(n) & {$res['records']} DNS-Einträge geladen",
-                            "Imported {$res['zones']} Cloudflare zone(s) & {$res['records']} DNS records"
+                            "{$res['zones']} Server-Domain(s) & {$res['records']} DNS-Einträge synchronisiert",
+                            "Synced {$res['zones']} server domain(s) & {$res['records']} DNS records"
                         ))
-                        ->body(implode(', ', $res['zone_names']))
+                        ->body(implode(', ', $res['zone_names']) . ($res['skipped'] > 0 ? " ({$res['skipped']} andere Account-Zonen übersprungen)" : ''))
                         ->success()
                         ->send();
                 }),

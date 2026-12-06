@@ -27,6 +27,11 @@ class CloudflareTwoWayDnsSyncTest extends TestCase
         ]);
         DB::purge('sqlite');
 
+        Schema::create('web_domain', function (Blueprint $table) {
+            $table->increments('domain_id');
+            $table->string('domain')->default('');
+        });
+
         Schema::create('dns_soa', function (Blueprint $table) {
             $table->increments('id');
             $table->integer('server_id')->default(1);
@@ -129,6 +134,7 @@ class CloudflareTwoWayDnsSyncTest extends TestCase
                 'success' => true,
                 'result' => [
                     ['id' => 'cf-zone-1', 'name' => 'le-wi.xyz', 'status' => 'active', 'name_servers' => ['ns1.cloudflare.com']],
+                    ['id' => 'cf-zone-99', 'name' => 'unrelated-account-domain.de', 'status' => 'active', 'name_servers' => ['ns1.cloudflare.com']],
                 ],
             ]),
             'https://api.cloudflare.com/client/v4/zones/cf-zone-1' => Http::response([
@@ -160,10 +166,14 @@ class CloudflareTwoWayDnsSyncTest extends TestCase
             'active' => 'y',
         ]);
 
+        DB::table('web_domain')->insert(['domain' => 'le-wi.xyz']);
+
         $driver = app(CloudflareDnsDriver::class);
-        $import = $driver->importAllZones($provider);
+        $import = $driver->importManagedZones($provider);
 
         $this->assertSame(1, $import['zones']);
+        $this->assertSame(1, $import['skipped']);
+        $this->assertSame(['le-wi.xyz'], $import['zone_names']);
         $this->assertSame(2, $import['records']);
         $this->assertSame(2, DnsRecord::withoutGlobalScopes()->count());
         $this->assertSame('y', DB::table('rivo_dns_record_meta')->where('external_record_id', 'rec-1')->value('proxied'));

@@ -456,32 +456,104 @@ class CloudflareDnsDriver implements DnsDriver
     }
 
     /**
-     * Import or refresh ALL zones accessible by a Cloudflare API token into RivoCP DNS management.
+     * Collect all domains actually created/managed on this RivoCP server (websites, mail domains, existing DNS zones).
      *
-     * @return array{zones: int, records: int, zone_names: array<int, string>}
+     * @return array<int, string> Lowercase domain names without trailing dot
      */
-    public function importAllZones(DnsProvider $provider, int $serverId = 1): array
+    public function managedServerDomains(): array
     {
+        $domains = [];
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('web_domain')) {
+            foreach (DB::table('web_domain')->pluck('domain') as $d) {
+                $clean = strtolower(rtrim(trim((string) $d), '.'));
+                if ($clean !== '') {
+                    $domains[] = $clean;
+                }
+            }
+        }
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('mail_domain')) {
+            foreach (DB::table('mail_domain')->pluck('domain') as $d) {
+                $clean = strtolower(rtrim(trim((string) $d), '.'));
+                if ($clean !== '') {
+                    $domains[] = $clean;
+                }
+            }
+        }
+
+        if (\Illuminate\Support\Facades\Schema::hasTable('dns_soa')) {
+            foreach (DB::table('dns_soa')->pluck('origin') as $d) {
+                $clean = strtolower(rtrim(trim((string) $d), '.'));
+                if ($clean !== '') {
+                    $domains[] = $clean;
+                }
+            }
+        }
+
+        return array_values(array_unique($domains));
+    }
+
+    /**
+     * Import or refresh ONLY Cloudflare zones that correspond to domains managed on this RivoCP server
+     * (from `web_domain`, `mail_domain`, or existing `dns_soa` zones).
+     *
+     * @param  array<int, string>|null  $allowedDomains  Optional explicit allowlist; defaults to managedServerDomains().
+     * @return array{zones: int, records: int, zone_names: array<int, string>, skipped: int}
+     */
+    public function importManagedZones(DnsProvider $provider, int $serverId = 1, ?array $allowedDomains = null): array
+    {
+        $managed = $allowedDomains !== null
+            ? array_values(array_unique(array_map(fn (string $d): string => strtolower(rtrim(trim($d), '.')), $allowedDomains)))
+            : $this->managedServerDomains();
+
         $remoteZones = $this->listRemoteZones($provider);
         $zonesCount = 0;
         $recordsCount = 0;
+        $skipped = 0;
         $names = [];
 
         foreach ($remoteZones as $rz) {
-            if (empty($rz['id']) || empty($rz['name'])) {
+            $cfName = strtolower(rtrim(trim((string) ($rz['name'] ?? '')), '.'));
+            if (empty($rz['id']) || $cfName === '') {
                 continue;
             }
+
+            $isManaged = false;
+            foreach ($managed as $m) {
+                if ($m === $cfName || str_ends_with($m, '.' . $cfName)) {
+                    $isManaged = true;
+                    break;
+                }
+            }
+
+            if (! $isManaged) {
+                $skipped++;
+                continue;
+            }
+
             $res = $this->importZone($provider, $rz['id'], $serverId);
             $zonesCount++;
             $recordsCount += $res['imported_records'];
-            $names[] = $rz['name'];
+            $names[] = $cfName;
         }
 
         return [
             'zones' => $zonesCount,
             'records' => $recordsCount,
             'zone_names' => $names,
+            'skipped' => $skipped,
         ];
+    }
+
+    /**
+     * Backwards-compatible alias that strictly imports managed server domains only.
+     *
+     * @return array{zones: int, records: int, zone_names: array<int, string>, skipped: int}
+     */
+    public function importAllZones(DnsProvider $provider, int $serverId = 1): array
+    {
+        return $this->importManagedZones($provider, $serverId);
     }
 
     private function toFqdn(string $name, string $origin): string
