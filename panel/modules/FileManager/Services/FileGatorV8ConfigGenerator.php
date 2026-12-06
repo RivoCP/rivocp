@@ -106,7 +106,9 @@ return [
             'config' => [
                 'separator' => '/',
                 'config' => [],
-                'adapter' => fn () => new \\League\\Flysystem\\Local\\LocalFilesystemAdapter('{$baseChroot}'),
+                'adapter' => fn () => class_exists(\\League\\Flysystem\\Local\\LocalFilesystemAdapter::class)
+                    ? new \\League\\Flysystem\\Local\\LocalFilesystemAdapter('{$baseChroot}')
+                    : new \\League\\Flysystem\\Adapter\\Local('{$baseChroot}'),
             ],
         ],
         'Filegator\\Services\\Auth\\AuthInterface' => [
