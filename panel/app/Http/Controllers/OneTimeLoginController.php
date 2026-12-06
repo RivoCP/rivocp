@@ -32,7 +32,15 @@ class OneTimeLoginController extends Controller
             abort(403, 'User account is inactive.');
         }
 
-        $record->update(['used_at' => now()]);
+        // Atomic single-use claim prevents TOCTOU replay race conditions under concurrent requests
+        $claimed = LoginToken::query()
+            ->where('id', $record->id)
+            ->whereNull('used_at')
+            ->update(['used_at' => now()]);
+
+        if ($claimed !== 1) {
+            abort(403, 'Login token has already been used.');
+        }
 
         Auth::login($user);
         $request->session()->regenerate();

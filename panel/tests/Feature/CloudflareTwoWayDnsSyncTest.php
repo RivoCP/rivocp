@@ -75,7 +75,8 @@ class CloudflareTwoWayDnsSyncTest extends TestCase
             $table->string('driver')->default('cloudflare');
             $table->string('endpoint_url')->nullable();
             $table->string('account_id')->nullable();
-            $table->text('api_token_encrypted');
+            $table->text('api_token_encrypted')->nullable();
+            $table->text('credentials_encrypted')->nullable();
             $table->string('default_proxied')->default('n');
             $table->string('active')->default('y');
             $table->integer('sys_userid')->default(1);

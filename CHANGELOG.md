@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- **API Brute-Force Rate Limiting, Atomic Single-Use Login Tokens & Defense-in-Depth HTTP Security Headers (`routes/api.php`, `OneTimeLoginController`, `SecurityHeaders`, `bootstrap/app.php`):**
+  - Added `throttle:10,1` rate limiting to `POST /api/v1/auth/token` and `throttle:30,1` to `POST /api/v1/webhooks/github/docker/{stackName}`.
+  - Hardened `OneTimeLoginController::consume()` with an atomic conditional `UPDATE ... WHERE used_at IS NULL` claim to eliminate TOCTOU replay race conditions under concurrent requests.
+  - Added global `SecurityHeaders` middleware setting `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy: camera=(), microphone=(), geolocation=()` on all panel & API responses.
+- **Expanded Security, CVE Regression, Stress & Static Invariant Test Suite (`SecurityOwaspAndCveRegressionTest`, `StressAndPerformanceTest`, `StaticSecurityInvariantTest`):**
+  - Added 21 automated tests covering OWASP Top 10 (A01 BFLA across all Admin APIs & `/_internal/admin-auth`, A02 HMAC webhooks / SSRF schemes / single-use token replay / hidden secret fields, A03 SQLi / PHP Object Injection via `unserialize` / INI newline injection, A05 security headers, A07 brute-force 429 throttling & 2FA bypass prevention).
+  - Added stress & performance benchmarks: 1,000-job Agent Datalog poll/ack drain with DoS `limit=100` cap, 500-domain × 20-tenant zero-leakage isolation test, 2,500-key `ServerConfigIni` merge test, and 100-request burst token replay test.
+  - Added CI static invariant scanner blocking unsafe `unserialize()`, `eval()`/`create_function()`, external CDN URLs (DSGVO compliance), committed private keys, and interpolated raw SQL.
 - **100% DSGVO / GDPR Zero-External-CDN Compliance (`LocalInitialsAvatarProvider`, `LocalFontProvider`, `@fortawesome/fontawesome-free`):**
   - Replaced Filament's default external `ui-avatars.com` avatar provider with a 100% local inline-SVG `LocalInitialsAvatarProvider` (zero usernames/IPs leaked to third parties).
   - Switched all panel themes to `Filament\FontProviders\LocalFontProvider` (eliminating external `fonts.bunny.net` / `fonts.googleapis.com` requests) and bundled `@fortawesome/fontawesome-free` WOFF2 webfonts & CSS locally via Vite (`public/build/assets/`).
