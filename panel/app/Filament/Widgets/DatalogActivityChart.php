@@ -17,6 +17,15 @@ class DatalogActivityChart extends ChartWidget
 
     protected ?string $maxHeight = '260px';
 
+    /**
+     * Hidden from the main Dashboard to keep the overview focused on
+     * hosting KPIs, live resource telemetry, security posture, and service health.
+     */
+    public static function canView(): bool
+    {
+        return false;
+    }
+
     public ?string $filter = '24h';
 
     protected function getFilters(): ?array

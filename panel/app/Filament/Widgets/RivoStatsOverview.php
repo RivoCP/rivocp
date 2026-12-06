@@ -2,18 +2,25 @@
 
 namespace App\Filament\Widgets;
 
+use App\Filament\Pages\SecurityAuditPage;
+use App\Filament\Resources\MailDomains\MailDomainResource;
+use App\Filament\Resources\Servers\ServerResource;
+use App\Filament\Resources\WebDomains\WebDomainResource;
 use App\Models\Client;
 use App\Models\DnsZone;
 use App\Models\MailDomain;
 use App\Models\MailUser;
+use App\Models\SecurityAudit;
 use App\Models\Server;
 use App\Models\WebDatabase;
 use App\Models\WebDomain;
-use App\Services\MonitorDataService;
+use App\Support\DnsModeResolver;
+use App\Support\RivoLang;
 use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use RivoCP\CrowdSec\Models\CrowdSecDecision;
 
 class RivoStatsOverview extends StatsOverviewWidget
 {
@@ -28,22 +35,12 @@ class RivoStatsOverview extends StatsOverviewWidget
         return [
             'default' => 1,
             'sm' => 2,
-            'lg' => 3,
-            'xl' => 5,
+            'lg' => 4,
         ];
     }
 
     protected function getStats(): array
     {
-        $monitor = app(MonitorDataService::class);
-        $load = $monitor->latest('server_load')['data'];
-        $mem = $monitor->memorySummary();
-
-        $maxUpdated = (int) (Server::query()->max('updated') ?? 0);
-        $pendingJobs = (int) DB::table('sys_datalog')
-            ->where('datalog_id', '>', $maxUpdated)
-            ->count();
-
         $websites = WebDomain::query()->where('type', 'vhost')->count();
         $databases = WebDatabase::query()->count();
         $clients = Client::query()->count();
@@ -51,60 +48,73 @@ class RivoStatsOverview extends StatsOverviewWidget
         $mailboxes = MailUser::query()->count();
         $dnsZones = DnsZone::query()->where('active', 'Y')->count();
         $servers = Server::query()->where('active', 1)->count();
+        $cfActive = DnsModeResolver::isCloudflareActive();
 
-        // Real 7-bucket sparkline from recent sys_datalog timestamps
-        $sparkline = $this->datalogSparkline();
+        // Security KPI: latest TLS grade / Lynis score + active CrowdSec bans
+        $securityValue = RivoLang::label('Aktiv', 'Active');
+        $securityDesc = RivoLang::label('Security Audit & CrowdSec', 'Security Audit & CrowdSec');
+        $securityColor = 'success';
 
-        $load1 = isset($load['load_1']) ? number_format((float) $load['load_1'], 2) : '0.00';
-        $load5 = isset($load['load_5']) ? number_format((float) $load['load_5'], 2) : '0.00';
-        $load15 = isset($load['load_15']) ? number_format((float) $load['load_15'], 2) : '0.00';
+        try {
+            $latestAudit = Schema::hasTable('rivo_security_audits')
+                ? SecurityAudit::query()->where('status', 'completed')->whereNotNull('score')->orderByDesc('id')->first()
+                : null;
+            $activeBans = Schema::hasTable('rivo_crowdsec_decisions')
+                ? CrowdSecDecision::query()->count()
+                : 0;
 
-        return [
-            Stat::make('Websites & Databases', $websites . ' / ' . $databases)
-                ->description('Active virtual hosts & DBs')
-                ->descriptionIcon(Heroicon::OutlinedGlobeAlt)
-                ->chart($sparkline)
-                ->color('primary'),
-
-            Stat::make('Clients & Resellers', $clients)
-                ->description($servers . ' active managed node(s)')
-                ->descriptionIcon(Heroicon::OutlinedUsers)
-                ->chart([max(1, $clients - 2), max(1, $clients - 1), $clients, $clients])
-                ->color('info'),
-
-            Stat::make('Mail', $mailDomains . ' Domains')
-                ->description($mailboxes . ' active mailbox(es)')
-                ->descriptionIcon(Heroicon::OutlinedEnvelope)
-                ->color('success'),
-
-            Stat::make('DNS', $dnsZones . ' Zones')
-                ->description('Active primary DNS zones')
-                ->descriptionIcon(Heroicon::OutlinedGlobeEuropeAfrica)
-                ->color('info'),
-
-            Stat::make('Server Load · Queue', $load1 . ' · ' . $pendingJobs . ' jobs')
-                ->description("Load {$load1} / {$load5} / {$load15} · RAM {$mem['used_pct']}%")
-                ->descriptionIcon(Heroicon::OutlinedCpuChip)
-                ->color($pendingJobs > 0 ? 'warning' : 'success'),
-        ];
-    }
-
-    /**
-     * @return array<int>
-     */
-    private function datalogSparkline(): array
-    {
-        $buckets = [];
-        $now = time();
-
-        for ($i = 6; $i >= 0; $i--) {
-            $start = $now - (($i + 1) * 3600);
-            $end = $now - ($i * 3600);
-            $buckets[] = (int) DB::table('sys_datalog')
-                ->whereBetween('tstamp', [$start, $end])
-                ->count();
+            if ($latestAudit) {
+                $gradePart = $latestAudit->grade ? " ({$latestAudit->grade})" : '';
+                $securityValue = "{$latestAudit->score}/100{$gradePart}";
+                $securityColor = $latestAudit->score >= 80 ? 'success' : ($latestAudit->score >= 60 ? 'warning' : 'danger');
+            }
+            $securityDesc = RivoLang::label(
+                "CrowdSec: {$activeBans} aktive Sperre(n) · Klick für Audit",
+                "CrowdSec: {$activeBans} active ban(s) · Click for Audit"
+            );
+        } catch (\Throwable) {
+            // Keep safe defaults
         }
 
-        return array_sum($buckets) > 0 ? $buckets : [2, 4, 3, 6, 5, 8, 7];
+        return [
+            Stat::make(
+                RivoLang::label('Websites & Datenbanken', 'Websites & Databases'),
+                "{$websites} / {$databases}"
+            )
+                ->description(RivoLang::label("{$clients} Kunde(n) · Klick für Übersicht", "{$clients} client(s) · Click to manage"))
+                ->descriptionIcon(Heroicon::OutlinedGlobeAlt)
+                ->color('primary')
+                ->url(WebDomainResource::getUrl()),
+
+            Stat::make(
+                RivoLang::label('E-Mail & Postfächer', 'Mail & Mailboxes'),
+                "{$mailDomains} / {$mailboxes}"
+            )
+                ->description(RivoLang::label('Aktive Mail-Domains & Postfächer', 'Active mail domains & mailboxes'))
+                ->descriptionIcon(Heroicon::OutlinedEnvelope)
+                ->color('success')
+                ->url(MailDomainResource::getUrl()),
+
+            Stat::make(
+                RivoLang::label('Sicherheit & Audit', 'Security & Audit'),
+                $securityValue
+            )
+                ->description($securityDesc)
+                ->descriptionIcon(Heroicon::OutlinedShieldCheck)
+                ->color($securityColor)
+                ->url(SecurityAuditPage::getUrl()),
+
+            Stat::make(
+                RivoLang::label('Server & DNS', 'Servers & DNS'),
+                $servers . ' ' . ($cfActive ? '· Cloudflare' : '· BIND9')
+            )
+                ->description(RivoLang::label(
+                    "{$dnsZones} aktive DNS-Zone(n) · Server verwalten",
+                    "{$dnsZones} active DNS zone(s) · Manage servers"
+                ))
+                ->descriptionIcon(Heroicon::OutlinedServerStack)
+                ->color('info')
+                ->url(ServerResource::getUrl()),
+        ];
     }
 }

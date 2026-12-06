@@ -15,6 +15,15 @@ class RecentDatalogTable extends TableWidget
 
     protected static ?string $heading = 'Recent Provisioning & Server Jobs';
 
+    /**
+     * Hidden from the main Dashboard — jobs are surfaced cleanly via the
+     * topbar PendingJobsIndicator and Monitor -> Auftrags-Warteschlange.
+     */
+    public static function canView(): bool
+    {
+        return false;
+    }
+
     public function table(Table $table): Table
     {
         return $table

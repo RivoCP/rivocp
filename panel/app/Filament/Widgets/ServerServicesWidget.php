@@ -10,6 +10,8 @@ class ServerServicesWidget extends Widget
 {
     protected static ?int $sort = 5;
 
+    protected int|string|array $columnSpan = 'full';
+
     protected string $view = 'filament.widgets.server-services-widget';
 
     protected ?string $pollingInterval = '30s';
