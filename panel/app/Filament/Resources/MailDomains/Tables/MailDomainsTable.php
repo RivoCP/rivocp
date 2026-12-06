@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\MailDomains\Tables;
 
 use App\Models\MailDomain;
+use App\Support\RivoLang;
+use App\Support\WebDomainStatusInspector;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -12,6 +14,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\HtmlString;
 use RivoCP\Mail\Services\AutoMailDnsProvisioner;
 
 class MailDomainsTable
@@ -33,6 +36,14 @@ class MailDomainsTable
                         $record->dkim === 'y' => 'DKIM aktiviert, aber Public/Private Key fehlt — bitte „Auto DKIM & DNS“ oder Bearbeiten → „DKIM-Schlüssel generieren“ klicken',
                         default => 'DKIM deaktiviert',
                     }),
+                TextColumn::make('mail_ssl')
+                    ->label(RivoLang::label('SSL / Mail-TLS', 'SSL / Mail TLS'))
+                    ->getStateUsing(function (MailDomain $record): HtmlString {
+                        $ssl = WebDomainStatusInspector::resolveMailSslInfo($record);
+
+                        return WebDomainStatusInspector::renderBadge($ssl['label'], $ssl['icon'], $ssl['tone'], $ssl['tooltip'], $ssl['sublabel']);
+                    })
+                    ->html(),
                 TextColumn::make('mta_sts')
                     ->label('MTA-STS')
                     ->badge()
@@ -46,11 +57,12 @@ class MailDomainsTable
                     ->label('DKIM Selector')
                     ->toggleable(),
                 IconColumn::make('active')
-                    ->label('Active')
+                    ->label(RivoLang::label('Aktiv', 'Active'))
                     ->boolean()
                     ->getStateUsing(fn ($record): bool => $record->active === 'y'),
                 TextColumn::make('server_id')
                     ->label('Server ID')
+                    ->toggleable(isToggledHiddenByDefault: true)
                     ->sortable(),
             ])
             ->recordActions([

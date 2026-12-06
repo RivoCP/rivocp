@@ -48,14 +48,17 @@ class AgentController extends Controller
                 $decoded = json_decode((string) ($row->data ?? ''), true) ?: [];
             }
 
+            $old = is_array($decoded['old'] ?? null) ? $decoded['old'] : [];
+            $new = is_array($decoded['new'] ?? null) ? $decoded['new'] : [];
+
             return [
                 'datalog_id' => (int) $row->datalog_id,
                 'server_id' => (int) $row->server_id,
                 'dbtable' => (string) $row->dbtable,
                 'dbidx' => (string) $row->dbidx,
                 'action' => (string) $row->action,
-                'old' => is_array($decoded['old'] ?? null) ? $decoded['old'] : [],
-                'new' => is_array($decoded['new'] ?? null) ? $decoded['new'] : [],
+                'old' => $old === [] ? (object) [] : $old,
+                'new' => $new === [] ? (object) [] : $new,
                 'tstamp' => (int) ($row->tstamp ?? 0),
             ];
         })->values()->all();

@@ -479,4 +479,107 @@ final class WebDomainStatusInspector
 
         return null;
     }
+
+    /**
+     * Resolve Mail-TLS / SSL certificate status and remaining days for a MailDomain
+     * (checks rivo_certificates, matching WebDomain LE cert, and central Postfix/Dovecot TLS cert).
+     *
+     * @return array{label: string, sublabel: ?string, icon: string, tone: string, tooltip: string, days_remaining: ?int}
+     */
+    public static function resolveMailSslInfo(\App\Models\MailDomain $record): array
+    {
+        $domain = strtolower(rtrim(trim((string) ($record->domain ?? '')), '.'));
+        $expiresTs = null;
+        $sourceLabel = 'TLS';
+
+        if (Schema::hasTable('rivo_certificates') && $domain !== '') {
+            $cert = Certificate::query()
+                ->where(function ($q) use ($domain): void {
+                    $q->where('domain', $domain)
+                        ->orWhere('domain', 'mail.' . $domain)
+                        ->orWhere('bind_mail', 'y');
+                })
+                ->whereNotNull('expires_at')
+                ->orderByDesc('expires_at')
+                ->first();
+
+            if ($cert && filled($cert->expires_at)) {
+                $ts = strtotime((string) $cert->expires_at);
+                if ($ts !== false && $ts > 0) {
+                    $expiresTs = $ts;
+                    $sourceLabel = ($cert->acme_provider ?? '') === 'letsencrypt' ? 'LE' : 'TLS';
+                }
+            }
+        }
+
+        if ($expiresTs === null && PHP_OS_FAMILY !== 'Windows') {
+            $candidates = [];
+            if ($domain !== '') {
+                $web = WebDomain::withoutGlobalScopes()->where('domain', $domain)->first();
+                $docRoot = rtrim((string) ($web?->document_root ?? ''), '/');
+                if ($docRoot !== '') {
+                    $candidates[] = [$docRoot . "/ssl/{$domain}-le.crt", 'LE'];
+                    $candidates[] = [$docRoot . "/ssl/{$domain}.crt", 'SSL'];
+                }
+                $candidates[] = ["/etc/letsencrypt/live/{$domain}/fullchain.pem", 'LE'];
+                $candidates[] = ["/etc/letsencrypt/live/mail.{$domain}/fullchain.pem", 'LE'];
+            }
+            // Central Postfix / Dovecot STARTTLS/SMTPS/IMAPS certificate
+            $candidates[] = ['/etc/postfix/smtpd.cert', 'Mail-TLS'];
+            $candidates[] = ['/usr/local/rivocp/interface/ssl/rivoserver.crt', 'Mail-TLS'];
+
+            foreach ($candidates as [$path, $src]) {
+                $ts = self::parseCertFileExpiry($path);
+                if ($ts !== null) {
+                    $expiresTs = $ts;
+                    $sourceLabel = $src;
+                    break;
+                }
+            }
+        }
+
+        if ($expiresTs === null) {
+            return [
+                'label' => RivoLang::label('Kein SSL', 'No SSL'),
+                'sublabel' => null,
+                'icon' => 'fa-solid fa-lock-open',
+                'tone' => 'gray',
+                'tooltip' => RivoLang::label('Kein lesbares Mail-TLS-Zertifikat gefunden', 'No readable mail TLS certificate found'),
+                'days_remaining' => null,
+            ];
+        }
+
+        $days = (int) floor(($expiresTs - time()) / 86400);
+        $dateFormatted = date('d.m.Y', $expiresTs);
+
+        if ($days < 0) {
+            return [
+                'label' => RivoLang::label('Abgelaufen', 'Expired'),
+                'sublabel' => $dateFormatted,
+                'icon' => 'fa-solid fa-triangle-exclamation',
+                'tone' => 'red',
+                'tooltip' => RivoLang::label("Mail-TLS-Zertifikat abgelaufen am {$dateFormatted}", "Mail TLS certificate expired on {$dateFormatted}"),
+                'days_remaining' => $days,
+            ];
+        }
+
+        $daysText = $days === 1
+            ? RivoLang::label('1 Tag', '1 day')
+            : RivoLang::label("{$days} Tage", "{$days} days");
+
+        $tone = match (true) {
+            $days <= 14 => 'red',
+            $days <= 30 => 'amber',
+            default => 'emerald',
+        };
+
+        return [
+            'label' => $daysText,
+            'sublabel' => $sourceLabel,
+            'icon' => $days <= 14 ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-lock',
+            'tone' => $tone,
+            'tooltip' => RivoLang::label("Mail-TLS gültig bis {$dateFormatted} ({$sourceLabel})", "Mail TLS valid until {$dateFormatted} ({$sourceLabel})"),
+            'days_remaining' => $days,
+        ];
+    }
 }
