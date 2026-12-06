@@ -264,6 +264,12 @@ class ServerForm
                                         TextInput::make('ini.mail.rspamd_url')
                                             ->label('Rspamd Controller URL')
                                             ->placeholder('http://127.0.0.1:11334'),
+                                        TextInput::make('ini.mail.rspamd_password')
+                                            ->label('Rspamd Controller Passwort')
+                                            ->password()
+                                            ->revealable()
+                                            ->autocomplete('new-password')
+                                            ->placeholder(RivoLang::label('Rspamd Passwort (optional)', 'Rspamd password (optional)')),
                                         TextInput::make('ini.mail.rspamd_redis_servers')
                                             ->label('Rspamd Redis-Server')
                                             ->placeholder('127.0.0.1'),
@@ -282,13 +288,16 @@ class ServerForm
                                     ->schema([
                                         TextInput::make('ini.mail.relayhost')
                                             ->label('Relayhost')
+                                            ->autocomplete('off')
                                             ->placeholder('smtp.example.com:587'),
                                         TextInput::make('ini.mail.relayhost_user')
-                                            ->label('Relayhost Benutzer'),
+                                            ->label('Relayhost Benutzer')
+                                            ->autocomplete('off'),
                                         TextInput::make('ini.mail.relayhost_password')
                                             ->label('Relayhost Passwort')
                                             ->password()
-                                            ->revealable(),
+                                            ->revealable()
+                                            ->autocomplete('new-password'),
                                     ]),
                             ]),
 

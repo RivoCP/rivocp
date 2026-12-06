@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Server;
+use App\Support\ServerConfigIni;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -39,6 +41,22 @@ class RspamdStatsService
 
         $baseUrl = rtrim((string) config('services.rspamd.url', self::DEFAULT_URL), '/');
         $password = (string) config('services.rspamd.password', '');
+
+        try {
+            $server = Server::query()->where('mail_server', 1)->orderBy('server_id')->first()
+                ?? Server::query()->orderBy('server_id')->first();
+            if ($server && ! empty($server->config)) {
+                $mailCfg = ServerConfigIni::parse((string) $server->config)['mail'] ?? [];
+                if (! empty($mailCfg['rspamd_url'])) {
+                    $baseUrl = rtrim((string) $mailCfg['rspamd_url'], '/');
+                }
+                if ($password === '' && ! empty($mailCfg['rspamd_password'])) {
+                    $password = (string) $mailCfg['rspamd_password'];
+                }
+            }
+        } catch (\Throwable) {
+            // Fall back to default URL/config
+        }
 
         try {
             $req = Http::timeout(2)->acceptJson();
