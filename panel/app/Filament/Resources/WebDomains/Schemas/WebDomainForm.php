@@ -91,6 +91,13 @@ class WebDomainForm
                                     "Enables SSL, Let's Encrypt, and automatic HTTP→HTTPS redirect right on creation."
                                 ))
                                 ->default(true)
+                                ->live()
+                                ->afterStateUpdated(function (?bool $state, Set $set): void {
+                                    $val = $state ? 'y' : 'n';
+                                    $set('ssl', $val);
+                                    $set('ssl_letsencrypt', $val);
+                                    $set('rewrite_to_https', $val);
+                                })
                                 ->visibleOn('create'),
                             Toggle::make('create_database')
                                 ->label(RivoLang::label('Datenbank automatisch mit anlegen (MariaDB)', 'Automatically create Database (MariaDB)'))
@@ -123,9 +130,9 @@ class WebDomainForm
                     Tab::make("SSL & Let's Encrypt")
                         ->columns(2)
                         ->schema([
-                            Select::make('ssl')->label('SSL')->options(['y' => 'Enabled', 'n' => 'Disabled'])->default('n'),
-                            Select::make('ssl_letsencrypt')->label("Let's Encrypt SSL")->options(['y' => 'Enabled', 'n' => 'Disabled'])->default('n'),
-                            Select::make('rewrite_to_https')->label('Rewrite HTTP to HTTPS')->options(['y' => 'Yes', 'n' => 'No'])->default('n'),
+                            Select::make('ssl')->label('SSL')->options(['y' => 'Enabled', 'n' => 'Disabled'])->default('y'),
+                            Select::make('ssl_letsencrypt')->label("Let's Encrypt SSL")->options(['y' => 'Enabled', 'n' => 'Disabled'])->default('y'),
+                            Select::make('rewrite_to_https')->label('Rewrite HTTP to HTTPS')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
                             Select::make('enable_spdy')->label('HTTP/2')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
                         ]),
                     Tab::make('Redirect & Stats')
@@ -141,8 +148,11 @@ class WebDomainForm
                                     'R,L' => 'R,L',
                                     'R=301,L' => 'R=301,L (Permanent)',
                                 ])
+                                ->live()
                                 ->default(''),
-                            TextInput::make('redirect_path')->label('Redirect Path / URL'),
+                            TextInput::make('redirect_path')
+                                ->label('Redirect Path / URL')
+                                ->visible(fn (Get $get): bool => trim((string) ($get('redirect_type') ?? '')) !== ''),
                             Select::make('stats_type')
                                 ->label('Webstats Program')
                                 ->options(['goaccess' => 'GoAccess', 'awstats' => 'AWStats', '' => 'None'])

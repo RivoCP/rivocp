@@ -18,6 +18,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
@@ -112,7 +113,7 @@ class DockerStackResource extends Resource
                         ->numeric()
                         ->minValue(1)
                         ->maxValue(65535)
-                        ->default(8080)
+                        ->default(8095)
                         ->required(),
                     Select::make('ssl_enabled')
                         ->label('SSL / Let\'s Encrypt')
@@ -132,17 +133,20 @@ class DockerStackResource extends Resource
                     TextInput::make('git_repo')
                         ->label('GitHub Repository URL (optional)')
                         ->url()
+                        ->live(onBlur: true)
                         ->placeholder('https://github.com/org/my-docker-app.git'),
                     TextInput::make('git_branch')
                         ->label('GitHub Branch')
-                        ->default('main'),
+                        ->default('main')
+                        ->visible(fn (Get $get): bool => trim((string) ($get('git_repo') ?? '')) !== ''),
                     TextInput::make('compose_path')
                         ->label('Compose-Datei im Repo')
-                        ->default('compose.yaml'),
+                        ->default('compose.yaml')
+                        ->visible(fn (Get $get): bool => trim((string) ($get('git_repo') ?? '')) !== ''),
                     Textarea::make('compose_yaml')
                         ->label('docker compose.yaml')
                         ->rows(12)
-                        ->default("services:\n  app:\n    image: nginx:alpine\n    restart: unless-stopped\n    ports:\n      - \"127.0.0.1:8080:80\"\n")
+                        ->default("services:\n  app:\n    image: nginx:alpine\n    restart: unless-stopped\n    ports:\n      - \"127.0.0.1:8095:80\"\n")
                         ->required()
                         ->columnSpanFull(),
                     Textarea::make('env_vars_plain')

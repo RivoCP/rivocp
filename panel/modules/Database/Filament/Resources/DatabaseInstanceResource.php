@@ -72,10 +72,13 @@ class DatabaseInstanceResource extends Resource
                         ->default(1)
                         ->required(),
                     Select::make('parent_domain_id')
-                        ->label('Associated Website (optional)')
+                        ->label(RivoLang::label('Zugeordnete Website (optional)', 'Associated Website (optional)'))
+                        ->placeholder(RivoLang::label('Keine Website zugeordnet', 'No website linked'))
                         ->options(fn () => WebDomain::query()->where('type', 'vhost')->pluck('domain', 'domain_id'))
                         ->searchable()
-                        ->default(0),
+                        ->nullable()
+                        ->formatStateUsing(fn ($state) => (int) $state > 0 ? (int) $state : null)
+                        ->dehydrateStateUsing(fn ($state) => (int) ($state ?: 0)),
                     Select::make('engine')
                         ->label(RivoLang::label('Installierte Datenbank-Engine', 'Installed Database Engine'))
                         ->options(fn (?DatabaseInstance $record): array => DatabaseEngineProvisioner::installedEngineOptions($record?->engine))
@@ -98,13 +101,17 @@ class DatabaseInstanceResource extends Resource
                         ->label(fn (Get $get): string => in_array((string) ($get('engine') ?? 'mariadb'), ['valkey', 'redis', 'dragonfly', 'keydb'], true)
                             ? RivoLang::label('ACL-Benutzername', 'ACL Username')
                             : RivoLang::label('Benutzername', 'Username'))
+                        ->autocomplete('off')
                         ->required()
                         ->maxLength(128),
                     TextInput::make('plain_password')
                         ->label(RivoLang::label('Passwort (verschlüsselt gespeichert)', 'Password (hashed at rest)'))
                         ->password()
                         ->revealable()
-                        ->helperText(RivoLang::label('Beim Bearbeiten leer lassen, um das bestehende Passwort zu behalten.', 'Leave blank on edit to keep existing password.')),
+                        ->autocomplete('new-password')
+                        ->helperText(fn (string $operation): ?string => $operation === 'edit'
+                            ? RivoLang::label('Beim Bearbeiten leer lassen, um das bestehende Passwort zu behalten.', 'Leave blank on edit to keep existing password.')
+                            : null),
                     Select::make('certificate_id')
                         ->label(RivoLang::label('TLS-Zertifikat (Zertifikate-Modul)', 'TLS Certificate (Certificates Module)'))
                         ->options(fn () => Certificate::query()->pluck('domain', 'id'))

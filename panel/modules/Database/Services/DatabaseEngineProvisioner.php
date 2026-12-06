@@ -14,10 +14,10 @@ class DatabaseEngineProvisioner
         'mariadb' => 'MariaDB',
         'mysql' => 'MySQL',
         'postgresql' => 'PostgreSQL',
-        'valkey' => 'Valkey (Redis-compatible)',
+        'valkey' => 'Valkey (Redis-kompatibel)',
         'redis' => 'Redis',
-        'dragonfly' => 'Dragonfly (High-Perf Redis Drop-in)',
-        'keydb' => 'KeyDB (Multi-Threaded Redis Drop-in)',
+        'dragonfly' => 'Dragonfly',
+        'keydb' => 'KeyDB',
         'mongodb' => 'MongoDB',
     ];
 

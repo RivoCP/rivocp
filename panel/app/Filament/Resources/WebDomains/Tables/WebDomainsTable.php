@@ -65,6 +65,7 @@ class WebDomainsTable
                     ->getStateUsing(fn ($record): bool => $record->active === 'y'),
                 TextColumn::make('hd_quota')
                     ->label('Quota (MB)')
+                    ->formatStateUsing(fn ($state): string => (int) $state < 0 ? \App\Support\RivoLang::label('Unbegrenzt', 'Unlimited') : ($state . ' MB'))
                     ->sortable(),
             ])
             ->filters([

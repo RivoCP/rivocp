@@ -138,15 +138,17 @@ class UserProfile extends Page implements HasForms
                     ->columns(2)
                     ->schema([
                         TextInput::make('new_password')
-                            ->label('New Password')
+                            ->label(RivoLang::label('Neues Passwort', 'New Password'))
                             ->password()
                             ->revealable()
+                            ->autocomplete('new-password')
                             ->minLength(8)
                             ->same('new_password_confirmation'),
                         TextInput::make('new_password_confirmation')
-                            ->label('Confirm New Password')
+                            ->label(RivoLang::label('Neues Passwort bestätigen', 'Confirm New Password'))
                             ->password()
-                            ->revealable(),
+                            ->revealable()
+                            ->autocomplete('new-password'),
                     ]),
             ])
             ->statePath('data');

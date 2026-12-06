@@ -105,6 +105,16 @@ class AdminPanelProvider extends PanelProvider
                         ->excludes([
                             SysDatalogResource::class,
                             SysLogResource::class,
+                            \App\Filament\Resources\WebDatabases\WebDatabaseResource::class,
+                            \App\Filament\Resources\ServerOperations\ServerOperationResource::class,
+                            \App\Filament\Resources\MailServerHardenings\MailServerHardeningResource::class,
+                            \App\Filament\Resources\ClusterMigrations\ClusterMigrationResource::class,
+                            \App\Filament\Resources\DirectiveSnippets\DirectiveSnippetResource::class,
+                            \App\Filament\Resources\ClientTemplates\ClientTemplateResource::class,
+                            \RivoCP\PhpMyAdmin\Filament\Resources\PhpMyAdminSsoLogResource::class,
+                            \RivoCP\FileManager\Filament\Resources\FileManagerSsoLogResource::class,
+                            \RivoCP\Web\Filament\Resources\WebSiteProfileResource::class,
+                            \RivoCP\Mail\Filament\Resources\MailDomainSecurityResource::class,
                         ])
                         ->sortBy('label')
                         ->keyBindings(['command+shift+a', 'ctrl+shift+a']),

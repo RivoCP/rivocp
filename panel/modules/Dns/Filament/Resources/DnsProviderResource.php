@@ -71,6 +71,7 @@ class DnsProviderResource extends Resource
                     TextInput::make('name')
                         ->label('Provider Name')
                         ->placeholder('Cloudflare Production')
+                        ->autocomplete('off')
                         ->required()
                         ->maxLength(128),
                     Select::make('driver')
@@ -87,6 +88,7 @@ class DnsProviderResource extends Resource
                         ->label('API Token (encrypted at rest)')
                         ->password()
                         ->revealable()
+                        ->autocomplete('new-password')
                         ->helperText('For Cloudflare: scoped Zone:Read + DNS:Edit token. Leave blank on edit to keep existing token.'),
                     TextInput::make('account_id')
                         ->label('Account ID (optional)')

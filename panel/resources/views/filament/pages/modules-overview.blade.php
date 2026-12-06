@@ -54,8 +54,8 @@
                         </div>
 
                         @if($eng['key'] === 'mariadb' && $eng['installed'])
-                            <div class="flex items-center gap-2 pt-1">
-                                <select wire:model="targetMariaDbVersion" class="flex-1 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900 px-2.5 py-1.5 text-xs">
+                            <div class="flex flex-wrap items-center gap-2 pt-1">
+                                <select wire:model="targetMariaDbVersion" class="min-w-0 flex-1 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900 px-2.5 py-1.5 text-xs">
                                     <optgroup label="LTS (Empfohlen)">
                                         @foreach($mariaDbVersions['lts'] as $ver => $verLabel)
                                             <option value="{{ $ver }}">{{ $verLabel }}</option>

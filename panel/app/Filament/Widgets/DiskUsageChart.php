@@ -31,7 +31,11 @@ class DiskUsageChart extends ChartWidget
         $colors = [];
 
         foreach ($disks as $disk) {
-            $labels[] = "{$disk['mount']} ({$disk['used']} / {$disk['size']})";
+            $mount = (string) ($disk['mount'] ?? '');
+            if (preg_match('#^(/run/credentials|/run/lock|/dev/shm|/sys|/proc|/snap)#', $mount)) {
+                continue;
+            }
+            $labels[] = "{$mount} ({$disk['used']} / {$disk['size']})";
             $pct = $disk['percent'];
             $values[] = $pct;
 
