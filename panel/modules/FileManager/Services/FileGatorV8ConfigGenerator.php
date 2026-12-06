@@ -182,10 +182,10 @@ class RivoCpSsoAdapter implements Service, AuthInterface
         $this->session->invalidate();
     }
 
-    public function store(User $user): void {}
-    public function update($username, User $user, $password = ''): void {}
-    public function add(User $user, $password): void {}
-    public function delete(User $user): void {}
+    public function store(User $user) {}
+    public function update($username, User $user, $password = ''): User { return $user; }
+    public function add(User $user, $password): User { return $user; }
+    public function delete(User $user) {}
     public function find($username): ?User { return null; }
     public function getGuest(): User { $u = new User(); $u->setUsername('guest'); $u->setRole('guest'); $u->setHomedir('/'); $u->setPermissions([]); return $u; }
     public function allUsers(): UsersCollection { return new UsersCollection(); }
