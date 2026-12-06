@@ -4,6 +4,7 @@ namespace App\Filament\Resources\MailDomains\Schemas;
 
 use App\Livewire\MailDomainForwardingsManager;
 use App\Livewire\MailDomainMailboxesManager;
+use App\Livewire\MailDomainRspamdManager;
 use App\Models\MailDomain;
 use App\Models\MailForwarding;
 use App\Models\MailUser;
@@ -211,6 +212,16 @@ class MailDomainForm
                                         })
                                         ->default('quarantine'),
                                 ]),
+                        ]),
+
+                    Tab::make(RivoLang::label('Spamfilter (Rspamd)', 'Spamfilter (Rspamd)'))
+                        ->icon(Heroicon::OutlinedShieldCheck)
+                        ->visibleOn('edit')
+                        ->schema([
+                            Livewire::make(
+                                MailDomainRspamdManager::class,
+                                fn ($record): array => ['record' => $record]
+                            )->key('mail-domain-rspamd-mgr'),
                         ]),
                 ]),
         ]);
