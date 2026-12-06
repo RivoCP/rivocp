@@ -92,7 +92,7 @@ class DnsZoneBindingResource extends Resource
                                     }
 
                                     $domain = rtrim(strtolower((string) $zone->origin), '.');
-                                    $zones = app(CloudflareDnsDriver::class)->listZones($provider);
+                                    $zones = app(CloudflareDnsDriver::class)->listRemoteZones($provider);
                                     $match = collect($zones)->first(fn (array $z): bool => strtolower((string) ($z['name'] ?? '')) === $domain);
 
                                     if (is_array($match) && ! empty($match['id'])) {
@@ -119,7 +119,7 @@ class DnsZoneBindingResource extends Resource
                             'pull' => 'Pull (Provider → RivoCP)',
                             'bidirectional' => 'Bidirectional',
                         ])
-                        ->default('push')
+                        ->default('bidirectional')
                         ->required(),
                     Toggle::make('proxied_default')
                         ->label('Proxy A/AAAA/CNAME via Cloudflare by default')
@@ -142,8 +142,27 @@ class DnsZoneBindingResource extends Resource
                 TextColumn::make('last_synced_at')->label('Last Sync')->placeholder('Never'),
             ])
             ->recordActions([
+                Action::make('pull_now')
+                    ->label(RivoLang::label('Pull (CF → RivoCP)', 'Pull (CF → RivoCP)'))
+                    ->icon(Heroicon::OutlinedCloudArrowDown)
+                    ->color('warning')
+                    ->action(function (DnsZoneBinding $record) {
+                        $zone = $record->zone;
+                        $provider = $record->provider;
+                        if (! $zone || ! $provider || $provider->driver !== 'cloudflare') {
+                            Notification::make()->title('Pull skipped — requires active Cloudflare binding')->warning()->send();
+
+                            return;
+                        }
+                        $res = app(CloudflareDnsDriver::class)->pullZoneRecords($provider, $zone, $record);
+                        Notification::make()
+                            ->title(RivoLang::label("Cloudflare Pull abgeschlossen ({$res['total']} Einträge)", "Cloudflare Pull Complete ({$res['total']} records)"))
+                            ->body(RivoLang::label("Neu: {$res['imported']} · Aktualisiert: {$res['updated']} · Entfernt: {$res['removed']}", "Imported: {$res['imported']} · Updated: {$res['updated']} · Removed: {$res['removed']}"))
+                            ->status(empty($res['errors']) ? 'success' : 'danger')
+                            ->send();
+                    }),
                 Action::make('sync_now')
-                    ->label('Sync Now')
+                    ->label(RivoLang::label('Push (RivoCP → CF)', 'Push (RivoCP → CF)'))
                     ->icon(Heroicon::OutlinedArrowPath)
                     ->color('info')
                     ->action(function (DnsZoneBinding $record) {

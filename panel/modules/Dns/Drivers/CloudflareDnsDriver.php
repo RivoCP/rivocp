@@ -4,6 +4,7 @@ namespace RivoCP\Dns\Drivers;
 
 use App\Models\DnsRecord;
 use App\Models\DnsZone;
+use App\Observers\DnsRecordObserver;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -13,8 +14,8 @@ use RivoCP\Dns\Models\DnsZoneBinding;
 
 /**
  * Full Optional Cloudflare DNS v4 API Driver.
- * Supports API Token verification, remote zone discovery, full zone import into RivoCP,
- * bidirectional/push record synchronization, orange-cloud `proxied` toggle, and modern record types (SVCB/HTTPS/CAA/TLSA).
+ * Supports API Token verification, remote zone discovery, full idempotent zone import/pull into RivoCP,
+ * single-record upsert/delete two-way sync, orange-cloud `proxied` toggle, and modern record types (SVCB/HTTPS/CAA/TLSA).
  */
 class CloudflareDnsDriver implements DnsDriver
 {
@@ -62,6 +63,16 @@ class CloudflareDnsDriver implements DnsDriver
     }
 
     /**
+     * Alias for listRemoteZones().
+     *
+     * @return array<int, array{id: string, name: string, status: string, name_servers: array<int, string>}>
+     */
+    public function listZones(DnsProvider $provider): array
+    {
+        return $this->listRemoteZones($provider);
+    }
+
+    /**
      * List all zones accessible by this Cloudflare API token.
      *
      * @return array<int, array{id: string, name: string, status: string, name_servers: array<int, string>}>
@@ -87,14 +98,128 @@ class CloudflareDnsDriver implements DnsDriver
     }
 
     /**
+     * Push a single local `dns_rr` record to Cloudflare (create or update; deletes remotely if inactive).
+     *
+     * @return array{ok: bool, remote_id: ?string, error: ?string}
+     */
+    public function upsertRecord(
+        DnsProvider $provider,
+        DnsZone $zone,
+        DnsZoneBinding $binding,
+        DnsRecord $record,
+        ?bool $proxiedOverride = null
+    ): array {
+        $type = strtoupper((string) $record->type);
+        if (! in_array($type, $this->supportedRecordTypes(), true)) {
+            return ['ok' => true, 'remote_id' => null, 'error' => null];
+        }
+
+        if (strtoupper((string) $record->active) !== 'Y') {
+            return $this->deleteRecord($provider, $binding, $record);
+        }
+
+        $cfZoneId = (string) $binding->external_zone_id;
+        $origin = rtrim((string) $zone->origin, '.');
+
+        $meta = DB::table('rivo_dns_record_meta')
+            ->where('record_id', $record->id)
+            ->where('provider_id', $provider->id)
+            ->first();
+
+        $fqdn = $this->toFqdn((string) $record->name, $origin);
+        $canProxy = in_array($type, ['A', 'AAAA', 'CNAME'], true);
+        $proxied = $proxiedOverride !== null
+            ? $proxiedOverride
+            : ($meta ? ($meta->proxied === 'y') : ($binding->proxied_default === 'y'));
+
+        $payload = [
+            'type' => $type,
+            'name' => $fqdn,
+            'content' => $type === 'TXT' ? (string) $record->data : rtrim((string) $record->data, '.'),
+            'ttl' => ($canProxy && $proxied) ? 1 : max(60, (int) ($record->ttl ?: 3600)),
+            'proxied' => $canProxy && $proxied,
+        ];
+
+        if ($type === 'MX') {
+            $payload['priority'] = (int) ($record->aux ?? 10);
+        }
+
+        if ($meta && ! empty($meta->external_record_id)) {
+            $resp = $this->client($provider)->put("/zones/{$cfZoneId}/dns_records/{$meta->external_record_id}", $payload);
+        } else {
+            $resp = $this->client($provider)->post("/zones/{$cfZoneId}/dns_records", $payload);
+        }
+
+        if ($resp->successful() && (bool) $resp->json('success')) {
+            $remoteId = (string) ($resp->json('result.id') ?? '');
+            DB::table('rivo_dns_record_meta')->updateOrInsert(
+                ['record_id' => $record->id, 'provider_id' => $provider->id],
+                [
+                    'external_record_id' => $remoteId,
+                    'proxied' => ($canProxy && $proxied) ? 'y' : 'n',
+                ]
+            );
+            $binding->last_synced_at = now()->format('Y-m-d H:i:s');
+            $binding->last_error = null;
+            $binding->save();
+
+            return ['ok' => true, 'remote_id' => $remoteId, 'error' => null];
+        }
+
+        $err = "{$type} {$fqdn}: " . ($resp->json('errors.0.message') ?? 'HTTP ' . $resp->status());
+        $binding->last_error = $err;
+        $binding->save();
+
+        return ['ok' => false, 'remote_id' => null, 'error' => $err];
+    }
+
+    /**
+     * Delete a local `dns_rr` record from Cloudflare if it has a mapped `external_record_id`.
+     *
+     * @return array{ok: bool, remote_id: ?string, error: ?string}
+     */
+    public function deleteRecord(DnsProvider $provider, DnsZoneBinding $binding, DnsRecord $record): array
+    {
+        $meta = DB::table('rivo_dns_record_meta')
+            ->where('record_id', $record->id)
+            ->where('provider_id', $provider->id)
+            ->first();
+
+        if (! $meta || empty($meta->external_record_id)) {
+            return ['ok' => true, 'remote_id' => null, 'error' => null];
+        }
+
+        $cfZoneId = (string) $binding->external_zone_id;
+        $remoteId = (string) $meta->external_record_id;
+        $resp = $this->client($provider)->delete("/zones/{$cfZoneId}/dns_records/{$remoteId}");
+
+        DB::table('rivo_dns_record_meta')
+            ->where('record_id', $record->id)
+            ->where('provider_id', $provider->id)
+            ->delete();
+
+        if ($resp->successful() || $resp->status() === 404) {
+            $binding->last_synced_at = now()->format('Y-m-d H:i:s');
+            $binding->last_error = null;
+            $binding->save();
+
+            return ['ok' => true, 'remote_id' => $remoteId, 'error' => null];
+        }
+
+        $err = 'Delete ' . $remoteId . ': ' . ($resp->json('errors.0.message') ?? 'HTTP ' . $resp->status());
+        $binding->last_error = $err;
+        $binding->save();
+
+        return ['ok' => false, 'remote_id' => $remoteId, 'error' => $err];
+    }
+
+    /**
      * Push all active local `dns_rr` records of a zone to Cloudflare.
      *
      * @return array{synced: int, errors: array<int, string>}
      */
     public function syncZone(DnsProvider $provider, DnsZone $zone, DnsZoneBinding $binding): array
     {
-        $cfZoneId = $binding->external_zone_id;
-        $origin = rtrim((string) $zone->origin, '.');
         $synced = 0;
         $errors = [];
 
@@ -106,45 +231,11 @@ class CloudflareDnsDriver implements DnsDriver
                 continue;
             }
 
-            $meta = DB::table('rivo_dns_record_meta')
-                ->where('record_id', $record->id)
-                ->where('provider_id', $provider->id)
-                ->first();
-
-            $fqdn = $this->toFqdn((string) $record->name, $origin);
-            $proxied = $meta ? ($meta->proxied === 'y') : ($binding->proxied_default === 'y');
-            $canProxy = in_array($type, ['A', 'AAAA', 'CNAME'], true);
-
-            $payload = [
-                'type' => $type,
-                'name' => $fqdn,
-                'content' => rtrim((string) $record->data, '.'),
-                'ttl' => ($canProxy && $proxied) ? 1 : max(60, (int) ($record->ttl ?: 3600)),
-                'proxied' => $canProxy && $proxied,
-            ];
-
-            if ($type === 'MX') {
-                $payload['priority'] = (int) ($record->aux ?? 10);
-            }
-
-            if ($meta && ! empty($meta->external_record_id)) {
-                $resp = $this->client($provider)->put("/zones/{$cfZoneId}/dns_records/{$meta->external_record_id}", $payload);
-            } else {
-                $resp = $this->client($provider)->post("/zones/{$cfZoneId}/dns_records", $payload);
-            }
-
-            if ($resp->successful() && (bool) $resp->json('success')) {
-                $remoteId = (string) ($resp->json('result.id') ?? '');
-                DB::table('rivo_dns_record_meta')->updateOrInsert(
-                    ['record_id' => $record->id, 'provider_id' => $provider->id],
-                    [
-                        'external_record_id' => $remoteId,
-                        'proxied' => ($canProxy && $proxied) ? 'y' : 'n',
-                    ]
-                );
+            $res = $this->upsertRecord($provider, $zone, $binding, $record);
+            if ($res['ok']) {
                 $synced++;
-            } else {
-                $errors[] = "{$type} {$fqdn}: " . ($resp->json('errors.0.message') ?? 'HTTP ' . $resp->status());
+            } elseif ($res['error']) {
+                $errors[] = $res['error'];
             }
         }
 
@@ -156,7 +247,174 @@ class CloudflareDnsDriver implements DnsDriver
     }
 
     /**
-     * Import a Cloudflare zone and all its DNS records into local `dns_soa` + `dns_rr`
+     * Pull (idempotently import & refresh) ALL DNS records from Cloudflare into local `dns_rr`.
+     * Never triggers echo-pushes back to Cloudflare.
+     *
+     * @return array{imported: int, updated: int, removed: int, total: int, errors: array<int, string>}
+     */
+    public function pullZoneRecords(DnsProvider $provider, DnsZone $zone, DnsZoneBinding $binding): array
+    {
+        $cfZoneId = (string) $binding->external_zone_id;
+        $origin = rtrim((string) $zone->origin, '.');
+        $serverId = (int) ($zone->server_id ?: 1);
+
+        $remoteRecords = [];
+        $page = 1;
+        $totalPages = 1;
+        $errors = [];
+
+        do {
+            $queryParams = ['per_page' => 100];
+            if ($page > 1) {
+                $queryParams['page'] = $page;
+            }
+            $resp = $this->client($provider)->get("/zones/{$cfZoneId}/dns_records", $queryParams);
+
+            if (! $resp->successful() || ! (bool) $resp->json('success')) {
+                $errors[] = (string) ($resp->json('errors.0.message') ?? 'HTTP ' . $resp->status());
+                break;
+            }
+
+            foreach ((array) $resp->json('result', []) as $row) {
+                $remoteRecords[] = $row;
+            }
+
+            $totalPages = max(1, (int) ($resp->json('result_info.total_pages') ?? 1));
+            $page++;
+        } while ($page <= $totalPages && $page <= 20);
+
+        if ($errors !== []) {
+            $binding->last_error = implode('; ', $errors);
+            $binding->save();
+
+            return ['imported' => 0, 'updated' => 0, 'removed' => 0, 'total' => 0, 'errors' => $errors];
+        }
+
+        $imported = 0;
+        $updated = 0;
+        $removed = 0;
+        $seenRemoteIds = [];
+
+        DnsRecordObserver::withoutCloudflareSync(function () use (
+            $remoteRecords,
+            $provider,
+            $zone,
+            $origin,
+            $serverId,
+            &$imported,
+            &$updated,
+            &$removed,
+            &$seenRemoteIds
+        ): void {
+            foreach ($remoteRecords as $r) {
+                $type = strtoupper((string) ($r['type'] ?? ''));
+                if (! in_array($type, $this->supportedRecordTypes(), true)) {
+                    continue;
+                }
+
+                $remoteId = (string) ($r['id'] ?? '');
+                if ($remoteId !== '') {
+                    $seenRemoteIds[] = $remoteId;
+                }
+
+                $nameFqdn = rtrim((string) ($r['name'] ?? $origin), '.') . '.';
+                $content = (string) ($r['content'] ?? '');
+                $aux = (int) ($r['priority'] ?? 0);
+                $ttl = (int) (($r['ttl'] ?? 3600) === 1 ? 300 : ($r['ttl'] ?? 3600));
+                $proxied = ! empty($r['proxied']) ? 'y' : 'n';
+
+                $existing = null;
+                if ($remoteId !== '') {
+                    $meta = DB::table('rivo_dns_record_meta')
+                        ->where('provider_id', $provider->id)
+                        ->where('external_record_id', $remoteId)
+                        ->first();
+                    if ($meta) {
+                        $existing = DnsRecord::withoutGlobalScopes()->find($meta->record_id);
+                    }
+                }
+
+                if (! $existing) {
+                    $existing = DnsRecord::withoutGlobalScopes()
+                        ->where('zone', $zone->id)
+                        ->where('type', $type)
+                        ->where('name', $nameFqdn)
+                        ->where('data', $content)
+                        ->first();
+                }
+
+                if ($existing) {
+                    $existing->fill([
+                        'name' => $nameFqdn,
+                        'type' => $type,
+                        'data' => $content,
+                        'aux' => $aux,
+                        'ttl' => $ttl,
+                        'active' => 'Y',
+                    ]);
+                    $existing->save();
+                    $recordId = (int) $existing->id;
+                    $updated++;
+                } else {
+                    $created = DnsRecord::create([
+                        'server_id' => $serverId,
+                        'zone' => $zone->id,
+                        'name' => $nameFqdn,
+                        'type' => $type,
+                        'data' => $content,
+                        'aux' => $aux,
+                        'ttl' => $ttl,
+                        'active' => 'Y',
+                    ]);
+                    $recordId = (int) $created->id;
+                    $imported++;
+                }
+
+                if ($remoteId !== '') {
+                    DB::table('rivo_dns_record_meta')->updateOrInsert(
+                        ['record_id' => $recordId, 'provider_id' => $provider->id],
+                        [
+                            'external_record_id' => $remoteId,
+                            'proxied' => $proxied,
+                        ]
+                    );
+                }
+            }
+
+            // Remove stale previously-synced records that no longer exist in Cloudflare
+            $zoneRecordIds = DnsRecord::withoutGlobalScopes()->where('zone', $zone->id)->pluck('id')->all();
+            if ($zoneRecordIds !== []) {
+                $staleMetas = DB::table('rivo_dns_record_meta')
+                    ->where('provider_id', $provider->id)
+                    ->whereIn('record_id', $zoneRecordIds)
+                    ->whereNotNull('external_record_id')
+                    ->where('external_record_id', '!=', '')
+                    ->when($seenRemoteIds !== [], fn ($q) => $q->whereNotIn('external_record_id', $seenRemoteIds))
+                    ->get();
+
+                foreach ($staleMetas as $stale) {
+                    DnsRecord::withoutGlobalScopes()->where('id', $stale->record_id)->delete();
+                    DB::table('rivo_dns_record_meta')->where('id', $stale->id)->delete();
+                    $removed++;
+                }
+            }
+        });
+
+        $binding->last_synced_at = now()->format('Y-m-d H:i:s');
+        $binding->last_error = null;
+        $binding->save();
+
+        return [
+            'imported' => $imported,
+            'updated' => $updated,
+            'removed' => $removed,
+            'total' => $imported + $updated,
+            'errors' => [],
+        ];
+    }
+
+    /**
+     * Idempotently import a Cloudflare zone and all its DNS records into local `dns_soa` + `dns_rr`
      * and bind them to the Cloudflare provider.
      *
      * @return array{zone: DnsZone, binding: DnsZoneBinding, imported_records: int}
@@ -168,57 +426,61 @@ class CloudflareDnsDriver implements DnsDriver
         $domain = rtrim((string) ($zoneData['name'] ?? ''), '.');
         $ns = (string) ($zoneData['name_servers'][0] ?? 'ns1.cloudflare.com');
 
-        $zone = DnsZone::create([
-            'server_id' => $serverId,
-            'origin' => $domain . '.',
-            'ns' => rtrim($ns, '.') . '.',
-            'mbox' => 'dns.' . $domain . '.',
-            'active' => 'Y',
-        ]);
-
-        $binding = DnsZoneBinding::create([
-            'zone_id' => $zone->id,
-            'provider_id' => $provider->id,
-            'external_zone_id' => $cfZoneId,
-            'sync_mode' => 'bidirectional',
-            'proxied_default' => $provider->default_proxied ?: 'n',
-            'last_synced_at' => now()->format('Y-m-d H:i:s'),
-        ]);
-
-        $recResp = $this->client($provider)->get("/zones/{$cfZoneId}/dns_records", ['per_page' => 100]);
-        $imported = 0;
-
-        foreach ((array) $recResp->json('result', []) as $r) {
-            $type = strtoupper((string) ($r['type'] ?? ''));
-            if (! in_array($type, $this->supportedRecordTypes(), true)) {
-                continue;
-            }
-
-            $record = DnsRecord::create([
+        $zone = DnsZone::withoutGlobalScopes()->firstOrCreate(
+            ['origin' => $domain . '.'],
+            [
                 'server_id' => $serverId,
-                'zone' => $zone->id,
-                'name' => rtrim((string) ($r['name'] ?? $domain), '.') . '.',
-                'type' => $type,
-                'data' => (string) ($r['content'] ?? ''),
-                'aux' => (int) ($r['priority'] ?? 0),
-                'ttl' => (int) (($r['ttl'] ?? 3600) === 1 ? 300 : ($r['ttl'] ?? 3600)),
+                'ns' => rtrim($ns, '.') . '.',
+                'mbox' => 'dns.' . $domain . '.',
                 'active' => 'Y',
-            ]);
+            ]
+        );
 
-            DB::table('rivo_dns_record_meta')->updateOrInsert(
-                ['record_id' => $record->id, 'provider_id' => $provider->id],
-                [
-                    'external_record_id' => (string) ($r['id'] ?? ''),
-                    'proxied' => ! empty($r['proxied']) ? 'y' : 'n',
-                ]
-            );
-            $imported++;
-        }
+        $binding = DnsZoneBinding::withoutGlobalScopes()->updateOrCreate(
+            ['zone_id' => $zone->id, 'provider_id' => $provider->id],
+            [
+                'external_zone_id' => $cfZoneId,
+                'sync_mode' => 'bidirectional',
+                'proxied_default' => $provider->default_proxied ?: 'n',
+                'last_synced_at' => now()->format('Y-m-d H:i:s'),
+            ]
+        );
+
+        $pull = $this->pullZoneRecords($provider, $zone, $binding);
 
         return [
             'zone' => $zone->fresh(),
-            'binding' => $binding,
-            'imported_records' => $imported,
+            'binding' => $binding->fresh(),
+            'imported_records' => $pull['total'],
+        ];
+    }
+
+    /**
+     * Import or refresh ALL zones accessible by a Cloudflare API token into RivoCP DNS management.
+     *
+     * @return array{zones: int, records: int, zone_names: array<int, string>}
+     */
+    public function importAllZones(DnsProvider $provider, int $serverId = 1): array
+    {
+        $remoteZones = $this->listRemoteZones($provider);
+        $zonesCount = 0;
+        $recordsCount = 0;
+        $names = [];
+
+        foreach ($remoteZones as $rz) {
+            if (empty($rz['id']) || empty($rz['name'])) {
+                continue;
+            }
+            $res = $this->importZone($provider, $rz['id'], $serverId);
+            $zonesCount++;
+            $recordsCount += $res['imported_records'];
+            $names[] = $rz['name'];
+        }
+
+        return [
+            'zones' => $zonesCount,
+            'records' => $recordsCount,
+            'zone_names' => $names,
         ];
     }
 

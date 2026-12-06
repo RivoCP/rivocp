@@ -18,4 +18,9 @@ class DnsRecord extends Model
     public $timestamps = false;
 
     protected $guarded = ['id'];
+
+    public function dnsZone()
+    {
+        return $this->belongsTo(DnsZone::class, 'zone', 'id');
+    }
 }

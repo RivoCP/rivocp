@@ -22,4 +22,9 @@ class DnsZone extends Model
     {
         return $this->hasMany(DnsRecord::class, 'zone', 'id');
     }
+
+    public function zoneBinding()
+    {
+        return $this->hasOne(\RivoCP\Dns\Models\DnsZoneBinding::class, 'zone_id', 'id');
+    }
 }
