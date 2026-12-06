@@ -102,10 +102,10 @@
                     @forelse ($this->recentJobs as $job)
                         @php
                             $st = strtolower((string) $job->status);
-                            $badgeClass = match ($st) {
-                                'completed', 'ok' => 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-                                'failed', 'error' => 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
-                                default => 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+                            $stColor = match ($st) {
+                                'completed', 'ok' => 'success',
+                                'failed', 'error' => 'danger',
+                                default => 'warning',
                             };
                         @endphp
                         <tr>
@@ -113,9 +113,9 @@
                             <td class="py-2 pr-3">{{ $job->job_type }}</td>
                             <td class="py-2 pr-3 font-mono text-xs">{{ $job->patch_id ?: $job->channel }}</td>
                             <td class="py-2 pr-3">
-                                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold {{ $badgeClass }}">
+                                <x-filament::badge :color="$stColor">
                                     {{ $job->status }}
-                                </span>
+                                </x-filament::badge>
                             </td>
                             <td class="py-2 text-xs text-gray-500">{{ $job->output }}</td>
                         </tr>

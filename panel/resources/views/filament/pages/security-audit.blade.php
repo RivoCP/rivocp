@@ -87,19 +87,19 @@
                         @forelse ($this->recentAudits as $audit)
                             @php
                                 $st = strtolower((string) $audit->status);
-                                $stBadge = match ($st) {
-                                    'completed', 'ok' => 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-                                    'failed', 'error' => 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
-                                    default => 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+                                $stColor = match ($st) {
+                                    'completed', 'ok' => 'success',
+                                    'failed', 'error' => 'danger',
+                                    default => 'warning',
                                 };
                             @endphp
                             <tr wire:click="selectAudit({{ $audit->id }})" class="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                 <td class="py-2 pr-3 font-mono">#{{ $audit->id }}</td>
                                 <td class="py-2 pr-3 font-medium">{{ strtoupper($audit->scanner) }}</td>
                                 <td class="py-2 pr-3">
-                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold {{ $stBadge }}">
+                                    <x-filament::badge :color="$stColor">
                                         {{ $audit->status }}
-                                    </span>
+                                    </x-filament::badge>
                                 </td>
                                 <td class="py-2 pr-3">
                                     {{ $audit->score !== null ? $audit->score . '/100' : '' }}
