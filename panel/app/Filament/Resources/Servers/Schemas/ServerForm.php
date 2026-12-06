@@ -3,13 +3,17 @@
 namespace App\Filament\Resources\Servers\Schemas;
 
 use App\Livewire\CrowdSecCollectionsManager;
+use App\Models\TurnstileSetting;
+use App\Services\CloudflareTurnstileProvisioner;
 use App\Support\DnsModeResolver;
 use App\Support\RivoLang;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
@@ -407,6 +411,73 @@ class ServerForm
                                                 ? RivoLang::label('•••••••• (gespeichert — leer lassen zum Beibehalten)', '•••••••• (saved — leave blank to keep)')
                                                 : RivoLang::label('Neuen Cloudflare API-Token einfügen', 'Paste Cloudflare API Token'))
                                             ->helperText(RivoLang::label('Wird verschlüsselt in rivo_dns_providers gespeichert. Leer lassen, um den bestehenden Token beizubehalten.', 'Stored encrypted in rivo_dns_providers. Leave blank to keep the existing token.'))
+                                            ->columnSpanFull(),
+                                    ]),
+
+                                Section::make(RivoLang::label('Cloudflare Turnstile (Login-Botschutz)', 'Cloudflare Turnstile (Login Bot Protection)'))
+                                    ->description(RivoLang::label('Schützt den RivoCP-Login vor Bots. Kann bei aktivem Cloudflare-Token (mit Account → Turnstile:Edit) mit einem Klick automatisch eingerichtet werden.', 'Protects RivoCP login against bots. Can be auto-provisioned in 1 click when Cloudflare is active (requires Account → Turnstile:Edit).'))
+                                    ->compact()
+                                    ->headerActions([
+                                        Action::make('auto_provision_turnstile')
+                                            ->label(RivoLang::label('Turnstile automatisch einrichten', 'Auto-Provision Turnstile'))
+                                            ->icon(Heroicon::OutlinedSparkles)
+                                            ->color('primary')
+                                            ->visible(fn (): bool => DnsModeResolver::isCloudflareActive())
+                                            ->action(function (): void {
+                                                $res = app(CloudflareTurnstileProvisioner::class)->provisionForPanel();
+                                                Notification::make()
+                                                    ->title($res['ok']
+                                                        ? RivoLang::label('Cloudflare Turnstile eingerichtet', 'Cloudflare Turnstile provisioned')
+                                                        : RivoLang::label('Turnstile-Einrichtung nicht möglich', 'Turnstile provisioning failed'))
+                                                    ->body($res['message'])
+                                                    ->status($res['ok'] ? 'success' : 'warning')
+                                                    ->send();
+                                            }),
+                                    ])
+                                    ->columns(2)
+                                    ->schema([
+                                        Placeholder::make('turnstile_status_banner')
+                                            ->label(RivoLang::label('Turnstile-Status', 'Turnstile Status'))
+                                            ->content(function (): HtmlString {
+                                                $ts = DbSchema::hasTable('rivo_turnstile_settings') ? TurnstileSetting::query()->find(1) : null;
+                                                if ($ts && $ts->enabled === 'y' && ! empty($ts->site_key)) {
+                                                    return new HtmlString(
+                                                        '<span class="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">'
+                                                        . '<i class="fa-solid fa-shield-check"></i> Turnstile aktiv · Sitekey: ' . e((string) $ts->site_key)
+                                                        . '</span>'
+                                                    );
+                                                }
+
+                                                return new HtmlString(
+                                                    '<span class="inline-flex items-center gap-2 rounded-full bg-gray-500/15 px-3 py-1 text-xs font-semibold text-gray-700 dark:text-gray-300">'
+                                                    . '<i class="fa-solid fa-shield"></i> Turnstile noch nicht aktiv'
+                                                    . '</span>'
+                                                );
+                                            })
+                                            ->columnSpanFull(),
+                                        Toggle::make('turnstile.enabled')
+                                            ->label(RivoLang::label('Turnstile im Login aktivieren', 'Enable Turnstile on Login')),
+                                        Select::make('turnstile.theme')
+                                            ->label('Widget-Theme')
+                                            ->options([
+                                                'auto' => 'Automatisch (auto)',
+                                                'light' => 'Hell (light)',
+                                                'dark' => 'Dunkel (dark)',
+                                            ])
+                                            ->default('auto'),
+                                        TextInput::make('turnstile.site_key')
+                                            ->label('Turnstile Sitekey')
+                                            ->placeholder('0x4AAAAAAA...')
+                                            ->maxLength(128),
+                                        TextInput::make('turnstile.secret_key')
+                                            ->label('Turnstile Secret Key')
+                                            ->password()
+                                            ->revealable()
+                                            ->autocomplete('new-password')
+                                            ->placeholder(RivoLang::label('Leer lassen zum Beibehalten', 'Leave blank to keep')),
+                                        TextInput::make('turnstile.allowed_hostnames')
+                                            ->label(RivoLang::label('Erlaubte Hostnamen (kommagetrennt)', 'Allowed Hostnames (comma-separated)'))
+                                            ->placeholder('web.le-wi.xyz')
                                             ->columnSpanFull(),
                                     ]),
 

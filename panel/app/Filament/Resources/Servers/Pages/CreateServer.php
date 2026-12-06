@@ -19,7 +19,7 @@ class CreateServer extends CreateRecord
             $data['config'] = ServerConfigIni::merge($raw, $ini);
         }
 
-        unset($data['ini'], $data['cf'], $data['crowdsec']);
+        unset($data['ini'], $data['cf'], $data['turnstile'], $data['crowdsec']);
 
         return $data;
     }

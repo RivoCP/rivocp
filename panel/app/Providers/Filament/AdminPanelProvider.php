@@ -64,7 +64,6 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 NavigationGroup::make()->label(fn () => RivoLang::group('clients')),
                 NavigationGroup::make()->label(fn () => RivoLang::group('sites')),
-                NavigationGroup::make()->label(fn () => RivoLang::group('databases')),
                 NavigationGroup::make()->label(fn () => RivoLang::group('docker')),
                 NavigationGroup::make()->label(fn () => RivoLang::group('dns')),
                 NavigationGroup::make()->label(fn () => RivoLang::group('security')),

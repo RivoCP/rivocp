@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Servers\Pages;
 
 use App\Filament\Resources\Servers\ServerResource;
+use App\Models\TurnstileSetting;
+use App\Services\CloudflareTurnstileProvisioner;
 use App\Support\RivoLang;
 use App\Support\ServerConfigIni;
 use Filament\Actions\DeleteAction;
@@ -38,6 +40,7 @@ class EditServer extends EditRecord
         $this->originalRawConfig = $raw;
         $data['ini'] = ServerConfigIni::toFormState($raw);
         $data['cf'] = $this->loadCloudflareState();
+        $data['turnstile'] = $this->loadTurnstileState();
         $data['crowdsec'] = $this->loadCrowdSecState((int) ($this->record?->server_id ?? 1));
 
         return $data;
@@ -48,6 +51,7 @@ class EditServer extends EditRecord
         $raw = (string) ($data['config'] ?? '');
         $ini = is_array($data['ini'] ?? null) ? $data['ini'] : [];
         $cf = is_array($data['cf'] ?? null) ? $data['cf'] : [];
+        $turnstile = is_array($data['turnstile'] ?? null) ? $data['turnstile'] : [];
         $crowdsec = is_array($data['crowdsec'] ?? null) ? $data['crowdsec'] : [];
 
         // If the admin directly edited the raw INI textarea, keep their raw edits;
@@ -57,9 +61,10 @@ class EditServer extends EditRecord
         }
 
         $this->persistCloudflareState($cf);
+        $this->persistTurnstileState($turnstile, (bool) ($cf['active'] ?? false));
         $this->persistCrowdSecState((int) ($this->record?->server_id ?? 1), (string) ($data['server_name'] ?? 'node'), $crowdsec);
 
-        unset($data['ini'], $data['cf'], $data['crowdsec']);
+        unset($data['ini'], $data['cf'], $data['turnstile'], $data['crowdsec']);
 
         return $data;
     }
@@ -228,6 +233,82 @@ class EditServer extends EditRecord
             $node->save();
         } catch (\Throwable) {
             // Non-fatal if CrowdSec table schema differs
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function loadTurnstileState(): array
+    {
+        $defaults = [
+            'enabled' => false,
+            'site_key' => '',
+            'secret_key' => '',
+            'allowed_hostnames' => (string) (parse_url((string) config('app.url'), PHP_URL_HOST) ?: ''),
+            'theme' => 'auto',
+        ];
+
+        try {
+            if (! Schema::hasTable('rivo_turnstile_settings')) {
+                return $defaults;
+            }
+            $ts = TurnstileSetting::query()->find(1);
+            if (! $ts) {
+                return $defaults;
+            }
+
+            return [
+                'enabled' => $ts->enabled === 'y',
+                'site_key' => (string) ($ts->site_key ?? ''),
+                'secret_key' => '',
+                'allowed_hostnames' => (string) ($ts->allowed_hostnames ?: $defaults['allowed_hostnames']),
+                'theme' => (string) ($ts->theme ?: 'auto'),
+            ];
+        } catch (\Throwable) {
+            return $defaults;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $ts
+     */
+    private function persistTurnstileState(array $ts, bool $cfActive): void
+    {
+        try {
+            if (! Schema::hasTable('rivo_turnstile_settings')) {
+                return;
+            }
+
+            $existing = TurnstileSetting::query()->find(1);
+            $siteKey = trim((string) ($ts['site_key'] ?? ''));
+            $secretKey = trim((string) ($ts['secret_key'] ?? ''));
+
+            // If Cloudflare is active and Turnstile is not yet configured manually, auto-provision via CF API!
+            if ($cfActive && $siteKey === '' && (! $existing || empty($existing->site_key))) {
+                app(CloudflareTurnstileProvisioner::class)->provisionForPanel();
+                return;
+            }
+
+            if (! $existing && $siteKey === '' && $secretKey === '' && empty($ts['enabled'])) {
+                return;
+            }
+
+            $setting = $existing ?? new TurnstileSetting(['id' => 1]);
+            $setting->id = 1;
+            $setting->enabled = ! empty($ts['enabled']) ? 'y' : 'n';
+            $setting->site_key = $siteKey;
+            if ($secretKey !== '') {
+                $setting->setSecretKey($secretKey);
+            }
+            $setting->allowed_hostnames = trim((string) ($ts['allowed_hostnames'] ?? ''));
+            $setting->theme = (string) ($ts['theme'] ?: 'auto');
+            $setting->mode = 'managed';
+            $setting->updated_by = (string) (auth()->user()?->username ?? 'admin');
+            $setting->updated_at = now();
+            $setting->save();
+        } catch (\Throwable) {
+            // Non-fatal
         }
     }
 }
