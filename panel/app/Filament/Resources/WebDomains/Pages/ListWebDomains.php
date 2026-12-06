@@ -29,13 +29,13 @@ class ListWebDomains extends ListRecords
                 ->badge(fn (): int => WebDomain::query()->count()),
             'php' => Tab::make(RivoLang::label('PHP / Web', 'PHP / Web'))
                 ->badge(fn (): int => WebDomain::query()->where('type', 'vhost')->whereNotIn('domain_id', $proxyIds ?: [0])->count())
-                ->modifyQueryUsing(fn (Builder $q): Builder => $q->where('type', 'vhost')->whereNotIn('domain_id', $proxyIds ?: [0])),
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('type', 'vhost')->whereNotIn('domain_id', $proxyIds ?: [0])),
             'proxy' => Tab::make('Proxy')
                 ->badge(fn (): int => count($proxyIds))
-                ->modifyQueryUsing(fn (Builder $q): Builder => $q->whereIn('domain_id', $proxyIds ?: [0])),
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('domain_id', $proxyIds ?: [0])),
             'subdomains' => Tab::make(RivoLang::label('Subdomains & Aliase', 'Subdomains & Aliases'))
                 ->badge(fn (): int => WebDomain::query()->where('type', '!=', 'vhost')->count())
-                ->modifyQueryUsing(fn (Builder $q): Builder => $q->where('type', '!=', 'vhost')),
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('type', '!=', 'vhost')),
         ];
     }
 
