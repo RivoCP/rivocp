@@ -51,7 +51,7 @@ class FileTransferAccountResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('Dateiübertragung (FTPS / SFTP)', 'File Transfer (FTPS / SFTP)');
+        return \App\Support\RivoLang::label('FTPS / SFTP', 'FTPS / SFTP');
     }
 
     public static function form(Schema $schema): Schema

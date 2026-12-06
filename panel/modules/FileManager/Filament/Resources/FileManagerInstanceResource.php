@@ -54,7 +54,7 @@ class FileManagerInstanceResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('Dateimanager (FileGator v8)', 'File Manager (FileGator v8)');
+        return \App\Support\RivoLang::label('Dateimanager', 'File Manager');
     }
 
     public static function form(Schema $schema): Schema

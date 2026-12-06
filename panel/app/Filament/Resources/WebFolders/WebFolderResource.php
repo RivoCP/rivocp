@@ -23,6 +23,8 @@ class WebFolderResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLockClosed;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected static ?int $navigationSort = 9;
 
     public static function getNavigationGroup(): ?string

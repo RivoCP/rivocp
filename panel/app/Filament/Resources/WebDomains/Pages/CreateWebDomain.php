@@ -37,7 +37,18 @@ class CreateWebDomain extends CreateRecord
             $data['rewrite_to_https'] = 'y';
         }
 
-        unset($data['create_mail_domain'], $data['create_database'], $data['enable_auto_ssl'], $data['mail_server_id']);
+        unset(
+            $data['create_mail_domain'],
+            $data['create_database'],
+            $data['enable_auto_ssl'],
+            $data['mail_server_id'],
+            $data['profile_stack_mode'],
+            $data['profile_backend_port'],
+            $data['profile_http3_quic'],
+            $data['profile_static_cache'],
+            $data['profile_modsecurity'],
+            $data['profile_force_http11'],
+        );
 
         return $data;
     }

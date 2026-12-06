@@ -47,7 +47,7 @@ class CertificateResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('TLS-Zertifikate (ACME)', 'TLS Certificates (ACME)');
+        return \App\Support\RivoLang::label('TLS-Zertifikate', 'TLS Certificates');
     }
 
     public static function form(Schema $schema): Schema
