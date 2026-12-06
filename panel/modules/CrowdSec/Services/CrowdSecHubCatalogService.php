@@ -7,18 +7,20 @@ use Illuminate\Support\Facades\Http;
 
 /**
  * Fetches and caches the official CrowdSec Hub collection catalog
- * (180+ collections with descriptions) for searchable multi-select UIs.
+ * (180+ collections with version, author, and description).
  */
 class CrowdSecHubCatalogService
 {
     public const HUB_INDEX_URL = 'https://raw.githubusercontent.com/crowdsecurity/hub/master/.index.json';
 
-    public const CACHE_KEY = 'rivocp.crowdsec.hub_collections.v1';
+    public const CACHE_KEY = 'rivocp.crowdsec.hub_catalog.v2';
 
     /**
-     * @return array<string, string>
+     * Structured catalog keyed by collection name.
+     *
+     * @return array<string, array{name: string, version: string, author: string, description: string, official: bool}>
      */
-    public function options(bool $fresh = false): array
+    public function catalog(bool $fresh = false): array
     {
         if ($fresh) {
             Cache::forget(self::CACHE_KEY);
@@ -30,12 +32,27 @@ class CrowdSecHubCatalogService
                 return $remote;
             }
 
-            return self::fallbackOptions();
+            return self::fallbackCatalog();
         });
     }
 
     /**
+     * Flat `name => label` options for simple selects.
+     *
      * @return array<string, string>
+     */
+    public function options(bool $fresh = false): array
+    {
+        $out = [];
+        foreach ($this->catalog($fresh) as $name => $meta) {
+            $out[$name] = $meta['version'] !== '' ? "{$name} ({$meta['version']})" : $name;
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return array<string, array{name: string, version: string, author: string, description: string, official: bool}>
      */
     private function fetchRemote(): array
     {
@@ -60,16 +77,23 @@ class CrowdSecHubCatalogService
                 if (! is_string($name) || ! is_array($meta)) {
                     continue;
                 }
+                $ver = trim((string) ($meta['version'] ?? ''));
+                $author = trim((string) ($meta['author'] ?? (explode('/', $name)[0] ?? '')));
                 $desc = trim((string) ($meta['description'] ?? ''));
-                if (strlen($desc) > 90) {
-                    $desc = substr($desc, 0, 87) . '...';
-                }
-                $label = $desc !== '' ? "{$name} — {$desc}" : $name;
+                $isOfficial = str_starts_with($name, 'crowdsecurity/');
 
-                if (str_starts_with($name, 'crowdsecurity/')) {
-                    $official[$name] = $label;
+                $entry = [
+                    'name' => $name,
+                    'version' => $ver !== '' ? (str_starts_with($ver, 'v') ? $ver : 'v' . $ver) : '',
+                    'author' => $author,
+                    'description' => $desc,
+                    'official' => $isOfficial,
+                ];
+
+                if ($isOfficial) {
+                    $official[$name] = $entry;
                 } else {
-                    $community[$name] = $label;
+                    $community[$name] = $entry;
                 }
             }
 
@@ -83,28 +107,41 @@ class CrowdSecHubCatalogService
     }
 
     /**
-     * @return array<string, string>
+     * @return array<string, array{name: string, version: string, author: string, description: string, official: bool}>
      */
-    public static function fallbackOptions(): array
+    public static function fallbackCatalog(): array
     {
-        return [
-            'crowdsecurity/linux' => 'crowdsecurity/linux — Core Linux syslog & PAM protection',
-            'crowdsecurity/sshd' => 'crowdsecurity/sshd — OpenSSH brute-force & scan protection',
-            'crowdsecurity/nginx' => 'crowdsecurity/nginx — NGINX parser & generic HTTP scenarios',
-            'crowdsecurity/apache2' => 'crowdsecurity/apache2 — Apache2 parser & generic HTTP scenarios',
-            'crowdsecurity/postfix' => 'crowdsecurity/postfix — Postfix SMTP brute-force & spam protection',
-            'crowdsecurity/dovecot' => 'crowdsecurity/dovecot — Dovecot IMAP/POP3 brute-force protection',
-            'crowdsecurity/http-cve' => 'crowdsecurity/http-cve — Detection for known HTTP CVEs & exploits',
-            'crowdsecurity/base-http-scenarios' => 'crowdsecurity/base-http-scenarios — Bad user-agents, probing & crawling',
-            'crowdsecurity/whitelist-good-actors' => 'crowdsecurity/whitelist-good-actors — Whitelist search engines & CDNs',
-            'crowdsecurity/mariadb' => 'crowdsecurity/mariadb — MariaDB authentication protection',
-            'crowdsecurity/mysql' => 'crowdsecurity/mysql — MySQL authentication protection',
-            'crowdsecurity/proftpd' => 'crowdsecurity/proftpd — ProFTPD brute-force protection',
-            'crowdsecurity/pure-ftpd' => 'crowdsecurity/pure-ftpd — Pure-FTPd brute-force protection',
-            'crowdsecurity/wordpress' => 'crowdsecurity/wordpress — WordPress login & xmlrpc brute-force protection',
-            'crowdsecurity/nextcloud' => 'crowdsecurity/nextcloud — Nextcloud brute-force protection',
-            'crowdsecurity/roundcube' => 'crowdsecurity/roundcube — Roundcube webmail brute-force protection',
-            'crowdsecurity/iptables' => 'crowdsecurity/iptables — Portscan & firewall log protection',
+        $items = [
+            'crowdsecurity/linux' => ['v0.2', 'Core Linux syslog, geoip & PAM protection'],
+            'crowdsecurity/sshd' => ['v0.5', 'OpenSSH parser and brute-force detection'],
+            'crowdsecurity/nginx' => ['v0.5', 'NGINX parser and generic HTTP scenarios'],
+            'crowdsecurity/apache2' => ['v0.4', 'Apache2 parser and generic HTTP scenarios'],
+            'crowdsecurity/postfix' => ['v0.3', 'Postfix SMTP parser and spammer/brute-force detection'],
+            'crowdsecurity/dovecot' => ['v0.3', 'Dovecot IMAP/POP3 parser and brute-force detection'],
+            'crowdsecurity/http-cve' => ['v2.0', 'Detection for known HTTP CVEs and web exploits'],
+            'crowdsecurity/base-http-scenarios' => ['v1.1', 'Bad user-agents, probing, crawling and sensitive files'],
+            'crowdsecurity/whitelist-good-actors' => ['v0.2', 'Whitelist legitimate search engines and CDNs'],
+            'crowdsecurity/mariadb' => ['v0.2', 'MariaDB authentication brute-force protection'],
+            'crowdsecurity/mysql' => ['v0.2', 'MySQL authentication brute-force protection'],
+            'crowdsecurity/proftpd' => ['v0.2', 'ProFTPD brute-force detection'],
+            'crowdsecurity/pure-ftpd' => ['v0.2', 'Pure-FTPd brute-force detection'],
+            'crowdsecurity/wordpress' => ['v0.3', 'WordPress login and xmlrpc brute-force protection'],
+            'crowdsecurity/nextcloud' => ['v0.2', 'Nextcloud login brute-force protection'],
+            'crowdsecurity/roundcube' => ['v0.2', 'Roundcube webmail brute-force protection'],
+            'crowdsecurity/iptables' => ['v0.2', 'Portscan and firewall log protection'],
         ];
+
+        $out = [];
+        foreach ($items as $name => [$ver, $desc]) {
+            $out[$name] = [
+                'name' => $name,
+                'version' => $ver,
+                'author' => 'crowdsecurity',
+                'description' => $desc,
+                'official' => true,
+            ];
+        }
+
+        return $out;
     }
 }

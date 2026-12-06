@@ -2,15 +2,15 @@
 
 namespace App\Filament\Resources\Servers\Schemas;
 
+use App\Livewire\CrowdSecCollectionsManager;
 use App\Support\DnsModeResolver;
 use App\Support\RivoLang;
-use Filament\Actions\Action;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
-use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -19,7 +19,6 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Schema as DbSchema;
 use Illuminate\Support\HtmlString;
 use RivoCP\CrowdSec\Models\CrowdSecNode;
-use RivoCP\CrowdSec\Services\CrowdSecHubCatalogService;
 
 class ServerForm
 {
@@ -516,26 +515,15 @@ class ServerForm
                                                     ? RivoLang::label('•••••••• (gespeichert — leer lassen zum Beibehalten)', '•••••••• (saved — leave blank to keep)')
                                                     : RivoLang::label('Bouncer API-Key (optional)', 'Bouncer API key (optional)');
                                             }),
-                                        Select::make('crowdsec.collections')
-                                            ->label(RivoLang::label('Aktive Schutz-Collections (CrowdSec Hub)', 'Active Protection Collections (CrowdSec Hub)'))
-                                            ->multiple()
-                                            ->searchable()
-                                            ->options(fn (): array => app(CrowdSecHubCatalogService::class)->options())
-                                            ->helperText(RivoLang::label('Wird live aus dem offiziellen CrowdSec Hub (180+ Collections) geladen und 6 Std. gecacht.', 'Loaded live from the official CrowdSec Hub (180+ collections) and cached for 6h.'))
-                                            ->suffixAction(
-                                                Action::make('refresh_crowdsec_hub')
-                                                    ->label(RivoLang::label('Hub aktualisieren', 'Refresh Hub'))
-                                                    ->icon(Heroicon::OutlinedArrowPath)
-                                                    ->action(function (): void {
-                                                        $opts = app(CrowdSecHubCatalogService::class)->options(fresh: true);
-                                                        Notification::make()
-                                                            ->title(RivoLang::label('CrowdSec Hub aktualisiert', 'CrowdSec Hub refreshed'))
-                                                            ->body(count($opts) . ' Collections geladen.')
-                                                            ->success()
-                                                            ->send();
-                                                    })
-                                            )
-                                            ->columnSpanFull(),
+                                    ]),
+
+                                Section::make(RivoLang::label('Schutz-Collections (CrowdSec Hub)', 'Protection Collections (CrowdSec Hub)'))
+                                    ->compact()
+                                    ->schema([
+                                        Livewire::make(
+                                            CrowdSecCollectionsManager::class,
+                                            fn ($record): array => ['serverId' => (int) ($record?->server_id ?? 1)]
+                                        )->key('crowdsec-collections-mgr'),
                                     ]),
                             ]),
 

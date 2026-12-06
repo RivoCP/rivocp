@@ -158,13 +158,6 @@ class EditServer extends EditRecord
             'bouncer_type' => 'nftables',
             'lapi_url' => 'http://127.0.0.1:8085',
             'bouncer_api_key' => '',
-            'collections' => [
-                'crowdsecurity/linux',
-                'crowdsecurity/sshd',
-                'crowdsecurity/nginx',
-                'crowdsecurity/postfix',
-                'crowdsecurity/dovecot',
-            ],
         ];
 
         try {
@@ -183,7 +176,6 @@ class EditServer extends EditRecord
                 'bouncer_type' => (string) ($node->bouncer_type ?: 'nftables'),
                 'lapi_url' => (string) ($node->lapi_url ?: 'http://127.0.0.1:8085'),
                 'bouncer_api_key' => '',
-                'collections' => $node->collectionList(),
             ];
         } catch (\Throwable) {
             return $defaults;
@@ -220,10 +212,12 @@ class EditServer extends EditRecord
             $node->role = (string) ($cs['role'] ?: 'standalone');
             $node->bouncer_type = (string) ($cs['bouncer_type'] ?: 'nftables');
             $node->lapi_url = rtrim((string) ($cs['lapi_url'] ?: 'http://127.0.0.1:8085'), '/');
-            $rawCollections = $cs['collections'] ?? [];
-            $node->collections = is_array($rawCollections)
-                ? implode(', ', array_values(array_unique(array_filter(array_map('trim', $rawCollections)))))
-                : trim((string) $rawCollections);
+            if (array_key_exists('collections', $cs)) {
+                $rawCollections = $cs['collections'];
+                $node->collections = is_array($rawCollections)
+                    ? implode(', ', array_values(array_unique(array_filter(array_map('trim', $rawCollections)))))
+                    : trim((string) $rawCollections);
+            }
             if ($apiKey !== '') {
                 $node->setPlainApiKey($apiKey);
             }
