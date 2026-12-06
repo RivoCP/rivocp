@@ -92,12 +92,12 @@ return [
             'handler' => '\\Filegator\\Services\\Session\\Adapters\\SessionStorage',
             'config' => [
                 'handler' => function () {
-                    $handler = new \\Symfony\\Component\\HttpFoundation\\Session\\Storage\\Handler\\NativeFileSessionHandler(__DIR__ . '/private/sessions');
+                    \$handler = new \\Symfony\\Component\\HttpFoundation\\Session\\Storage\\Handler\\NativeFileSessionHandler(__DIR__ . '/private/sessions');
                     return new \\Symfony\\Component\\HttpFoundation\\Session\\Storage\\NativeSessionStorage([
                         'cookie_samesite' => 'Lax',
                         'cookie_secure' => true,
                         'cookie_httponly' => true,
-                    ], $handler);
+                    ], \$handler);
                 },
             ],
         ],
