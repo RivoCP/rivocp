@@ -37,16 +37,24 @@
         <x-slot name="heading">1-Klick Security Audit starten</x-slot>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <div>
-                <label class="block text-sm font-medium mb-1">Ziel-Server</label>
-                <select wire:model="serverId" class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-900 text-sm">
-                    @foreach ($this->servers as $id => $name)
-                        <option value="{{ $id }}">#{{ $id }} — {{ $name }}</option>
-                    @endforeach
-                </select>
+                <label class="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-200">Ziel-Server</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input.select wire:model="serverId">
+                        @foreach ($this->servers as $id => $name)
+                            <option value="{{ $id }}">#{{ $id }} — {{ $name }}</option>
+                        @endforeach
+                    </x-filament::input.select>
+                </x-filament::input.wrapper>
             </div>
             <div>
-                <label class="block text-sm font-medium mb-1">Ziel-Domain für testssl.sh (optional)</label>
-                <input type="text" wire:model="targetDomain" placeholder="panel.example.com" class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-900 text-sm" />
+                <label class="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-200">Ziel-Domain für testssl.sh (optional)</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input
+                        type="text"
+                        wire:model="targetDomain"
+                        placeholder="le-wi.xyz"
+                    />
+                </x-filament::input.wrapper>
             </div>
         </div>
 

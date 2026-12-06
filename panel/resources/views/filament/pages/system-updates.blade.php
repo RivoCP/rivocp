@@ -3,19 +3,23 @@
         <x-slot name="heading">1-Klick Full-Update (Panel + SQL + Go Agent rivocpd)</x-slot>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <div>
-                <label class="block text-sm font-medium mb-1">Ziel-Server</label>
-                <select wire:model="serverId" class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-900 text-sm">
-                    @foreach ($this->servers as $id => $name)
-                        <option value="{{ $id }}">#{{ $id }} — {{ $name }}</option>
-                    @endforeach
-                </select>
+                <label class="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-200">Ziel-Server</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input.select wire:model="serverId">
+                        @foreach ($this->servers as $id => $name)
+                            <option value="{{ $id }}">#{{ $id }} — {{ $name }}</option>
+                        @endforeach
+                    </x-filament::input.select>
+                </x-filament::input.wrapper>
             </div>
             <div>
-                <label class="block text-sm font-medium mb-1">Update-Channel</label>
-                <select wire:model="channel" class="w-full rounded-lg border-gray-300 dark:border-gray-700 dark:bg-gray-900 text-sm">
-                    <option value="stable">Stable (Signierte Releases mit SHA-256 — Produktion)</option>
-                    <option value="dev">Dev (Neuester main-Branch — Testserver)</option>
-                </select>
+                <label class="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-200">Update-Channel</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input.select wire:model="channel">
+                        <option value="stable">Stable (Signierte Releases mit SHA-256 — Produktion)</option>
+                        <option value="dev">Dev (Neuester main-Branch — Testserver)</option>
+                    </x-filament::input.select>
+                </x-filament::input.wrapper>
             </div>
         </div>
 
