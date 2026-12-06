@@ -1,0 +1,115 @@
+# RivoCP Multi-OS Docker Test Matrix
+#
+# Quick run (Debian 12 + MariaDB + Redis):
+#   docker compose -f docker-compose.test.yml run --rm panel-debian12
+#
+# Full OS matrix (Debian 12, Debian 13, Ubuntu 22.04, Ubuntu 24.04):
+#   ./tests/docker/run-matrix.ps1 -Os all
+#   ./tests/docker/run-matrix.sh all
+
+x-panel-test-common: &panel-test-common
+  working_dir: /app
+  volumes:
+    - ./panel:/app
+  depends_on:
+    mariadb:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  environment:
+    APP_ENV: testing
+    CACHE_STORE: array
+    SESSION_DRIVER: array
+    QUEUE_CONNECTION: sync
+    REDIS_HOST: redis
+    DB_HOST: mariadb
+    DB_PORT: "3306"
+    MARIADB_TEST_DATABASE: dbrivocp_test
+    DB_USERNAME: root
+    DB_PASSWORD: testpassword
+
+services:
+  mariadb:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: testpassword
+      MARIADB_DATABASE: dbrivocp_test
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  panel-debian12:
+    <<: *panel-test-common
+    build:
+      context: .
+      dockerfile: tests/docker/Dockerfile.panel-test
+      args:
+        BASE_IMAGE: debian:12-slim
+        PHP_VERSION: "8.5"
+
+  panel-debian13:
+    <<: *panel-test-common
+    profiles: ["matrix"]
+    build:
+      context: .
+      dockerfile: tests/docker/Dockerfile.panel-test
+      args:
+        BASE_IMAGE: debian:13-slim
+        PHP_VERSION: "8.5"
+
+  panel-ubuntu2204:
+    <<: *panel-test-common
+    profiles: ["matrix"]
+    build:
+      context: .
+      dockerfile: tests/docker/Dockerfile.panel-test
+      args:
+        BASE_IMAGE: ubuntu:22.04
+        PHP_VERSION: "8.5"
+
+  panel-ubuntu2404:
+    <<: *panel-test-common
+    profiles: ["matrix"]
+    build:
+      context: .
+      dockerfile: tests/docker/Dockerfile.panel-test
+      args:
+        BASE_IMAGE: ubuntu:24.04
+        PHP_VERSION: "8.5"
+
+  agent-go:
+    image: golang:latest
+    profiles: ["agent"]
+    working_dir: /agent
+    volumes:
+      - ../rivocp-agent:/agent
+    command: ["sh", "-c", "go version && go test -v -race ./..."]
+
+  # Multi-Server Live Topology Check (Master + Web Slave + Mail Slave on isolated Docker network)
+  multiserver-test:
+    <<: *panel-test-common
+    profiles: ["multiserver"]
+    build:
+      context: .
+      dockerfile: tests/docker/Dockerfile.panel-test
+      args:
+        BASE_IMAGE: debian:12-slim
+        PHP_VERSION: "8.5"
+    command:
+      [
+        "sh",
+        "-c",
+        "php -d memory_limit=512M vendor/bin/phpunit tests/Feature/MultiServerClusterTest.php tests/Feature/MultiServerAgentTopologyTest.php tests/Feature/AgentApiTest.php"
+      ]

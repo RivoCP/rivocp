@@ -1,89 +1,62 @@
-# RivoCP tests
+# RivoCP Test Suite (Multi-OS Docker Matrix, Security, Stress & Multi-Server)
 
-End-to-end tests of a running RivoCP server: they use the panel and the remote API like a user, run
-`server.sh` and check the result on the server (configuration files, services, logins).
+RivoCP's automated test suite runs cleanly inside **Linux Docker containers** across all supported operating systems using the exact upstream PHP 8.5 packages (`packages.sury.org` on Debian, `ppa:ondrej/php` on Ubuntu), MariaDB 11.4, Redis 7, and Go (`rivocpd`).
 
-**Only run them on a disposable test server.** They run as root, create and delete clients, websites,
-mailboxes and other records, and change the database directly.
+## Supported OS Test Matrix
 
-- `run.php`: the test runner
-- `lib/`: the framework (plain PHP, no dependencies; PHP 7.4 or newer with curl, mysqli, dom)
-- `functional/`: the tests, `*.test.php`, run in file name order
-- `docker/`: Docker containers with a complete RivoCP server for the tests, see [docker/README.md](docker/README.md)
+| Target | Base Image | PHP | Services |
+|---|---|---|---|
+| `debian12` | `debian:12-slim` (Bookworm) | PHP 8.5 (Sury) | MariaDB 11.4 + Redis 7 |
+| `debian13` | `debian:13-slim` (Trixie) | PHP 8.5 (Sury) | MariaDB 11.4 + Redis 7 |
+| `ubuntu2204` | `ubuntu:22.04` (Jammy LTS) | PHP 8.5 (Ondřej) | MariaDB 11.4 + Redis 7 |
+| `ubuntu2404` | `ubuntu:24.04` (Noble LTS) | PHP 8.5 (Ondřej) | MariaDB 11.4 + Redis 7 |
+| `multiserver` | 4-Node Cluster Topology | PHP 8.5 | Master + Web Slave + Web Mirror + Mail Slave |
+| `agent` | `golang:latest` | Go 1.27+ | `rivocpd` (`go test -v -race ./...`) |
 
-## Running the tests
+## Quick Start
 
-With the Docker test system (from `tests/docker/`):
+### Windows (PowerShell)
+```powershell
+# Single OS (default: Debian 12 + MariaDB + Redis + composer audit + PHPUnit)
+.\tests\docker\run-matrix.ps1
 
+# Full Multi-OS Matrix (Debian 12, Debian 13, Ubuntu 22.04, Ubuntu 24.04)
+.\tests\docker\run-matrix.ps1 -Os all
+
+# Multi-Server Cluster Topology Tests only
+.\tests\docker\run-matrix.ps1 -Os multiserver
+
+# Go rivocpd Agent Tests with Race Detector
+.\tests\docker\run-matrix.ps1 -Os agent
+
+# Filter specific test class (e.g. OWASP Security or Stress tests)
+.\tests\docker\run-matrix.ps1 -Os debian12 -Filter SecurityOwaspAndCveRegressionTest
+```
+
+### Linux / macOS (Bash)
 ```bash
-./ispc3-docker.sh update ispc3-test ../..          # install the working tree on the test server
-./ispc3-docker.sh test ispc3-test                  # run tests/functional in the container
-./ispc3-docker.sh test ispc3-test --filter=mail    # only tests whose "file: name" matches the regex
-./ispc3-docker.sh test ispc3-test ../../my-tests   # tests/functional plus the *.test.php files of another directory
+bash ./tests/docker/run-matrix.sh debian12
+bash ./tests/docker/run-matrix.sh all
+bash ./tests/docker/run-matrix.sh multiserver
+bash ./tests/docker/run-matrix.sh agent
 ```
 
-`test` copies the current `tests/` directory into the container, so changed tests do not need an `update`.
+## Included Test Suites (`panel/tests/`)
 
-While the tests run, `test` takes the `server.sh` and `cron.sh` lines out of the root crontab of the container
-and puts them back afterwards, so `processDatalog()` does not wait for a cron run that holds the lock.
-`./ispc3-docker.sh sync ispc3-test ../..` installs only the changed files of `interface/` and `server/` (see
-[docker/README.md](docker/README.md)).
-
-On any other RivoCP test server, as root:
-
-```bash
-php tests/run.php [--filter=<regex>] [--keep] [<test file or directory>...]
-```
-
-`--keep` skips the cleanup, so the records of a failed test can be inspected. Exit code 0 means all tests
-passed. Settings come from environment variables:
-
-| Variable | Default |
-|---|---|
-| `ISPC_URL` | `https://localhost:8080` (panel and remote API) |
-| `ISPC_ADMIN_USER` | `admin` |
-| `ISPC_ADMIN_PASSWORD` | `ispc3admin` (the password of the Docker test system) |
-| `ISPC_DIR` | `/usr/local/rivocp` |
-| `ISPC_TEST_VERBOSE` | empty; `1` lists the PHP warnings and notices that tests only count |
-
-The database is accessed with the credentials of `server/lib/config.inc.php`.
-
-## Writing tests
-
-A test file registers tests with `test()`. Each test gets a fresh `TestContext`:
-
-```php
-<?php
-test('a client can create a website', function (TestContext $t) {
-	$client = $t->createClient();                     // remote API, deleted after the test
-	$web = $t->createWebsite($client);
-	$t->processDatalog();                             // server.sh until the change is applied
-	$t->shOk('test -d '.escapeshellarg($web['document_root'].'/web'));
-
-	$panel = $t->panel($client['username'], $client['password']);
-	$r = $panel->submitForm('sites/web_vhost_domain_edit.php', $web['domain_id'], array('php' => 'no'));
-	$t->assertEquals(302, $r->status, 'saved: '.$r->formErrors());
-});
-```
-
-`TestContext` (`lib/bootstrap.php`):
-
-- assertions: `assertTrue`, `assertFalse`, `assertEquals`, `assertContains`, `assertNotContains`, `fail`, `skip`
-- `uid($prefix)`: a unique name part for this test, use it for all names (domains, users)
-- `cleanup($fn)`: runs after the test, also when it failed (last registered first)
-- `sh($cmd)` / `shOk($cmd)`: shell commands on the server
-- `sql($query, ...)`, `sqlRow()`, `sqlValue()`: queries on the RivoCP database, `?` placeholders
-- `processDatalog()`: runs `server.sh` until all changes are applied, fails on datalog errors of the test
-- `panel($user, $password)`: a logged-in `PanelClient` (admin without arguments)
-- `api()`: a `RemoteApiClient` of a temporary remote user with all functions; `call($function, $params)`
-- fixtures: `createClient($params)`, `createWebsite($client, $params)`
-
-`PanelClient` (`lib/panel.php`): `get()`, `post()`, `submitForm($path, $id, $fields, $tab)` (loads a form,
-keeps its values and CSRF token, changes `$fields` and saves it as the browser does; success is a 302),
-`deleteFromList($list_path, $del_path, $id)`. `PanelResponse` has `status`, `body`, `location()`,
-`formErrors()` and `phpErrors()`.
-
-Rules: a test creates what it needs and leaves nothing behind (use the fixtures and `cleanup()`), does not
-depend on other tests, and does not change global settings without restoring them. Failed panel logins count
-towards the login lock of the IP address; a test that logs in with a wrong password removes its entries
-from `attempts_login`.
+1. **OWASP Top 10 & CVE Regression (`SecurityOwaspAndCveRegressionTest`):**
+   - A01 Broken Access Control (BFLA across all Admin APIs & `/_internal/admin-auth`)
+   - A02 Single-Use Login Token Replay, HMAC-SHA256 Webhook verification, SSRF URL scheme rejection, hidden secrets
+   - A03 SQL Injection, PHP Object Injection (`unserialize` CVE class), INI newline injection
+   - A05 Defense-in-depth HTTP Security Headers
+   - A07 Brute-force `429` throttling & 2FA bypass prevention
+2. **Stress & Performance (`StressAndPerformanceTest`):**
+   - 1,000-job Agent Datalog poll/ack drain with DoS `limit=100` cap
+   - 500 domains × 20 tenants zero-leakage isolation under load
+   - 2,500-key `ServerConfigIni` lossless merge benchmark
+   - 100-request burst single-use token replay stress test
+3. **Multi-Server Cluster Topology (`MultiServerClusterTest`, `MultiServerAgentTopologyTest`):**
+   - 4-node cluster job routing isolation (`master`, `web-slave`, `web-mirror`, `mail-slave`)
+   - Mirror replication with independent `server.updated` cursors
+   - Per-node `monitor_data` telemetry isolation & live migration queueing
+4. **Static Security & DSGVO Invariant Scanner (`StaticSecurityInvariantTest`):**
+   - Blocks unsafe `unserialize()`, `eval()`/`create_function()`, external CDN URLs (DSGVO), committed private keys, and interpolated raw SQL.

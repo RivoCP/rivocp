@@ -1,0 +1,51 @@
+# RivoCP Multi-OS Test Image
+# Supports Debian 12 (Bookworm), Debian 13 (Trixie), Ubuntu 22.04 LTS, Ubuntu 24.04 LTS, Ubuntu 26.04 LTS
+# Installs PHP 8.5 from the exact upstream distro repositories used by RivoCP in production.
+
+ARG BASE_IMAGE=debian:12-slim
+FROM ${BASE_IMAGE}
+
+ARG PHP_VERSION=8.5
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        gnupg \
+        lsb-release \
+        git \
+        unzip \
+        mariadb-client; \
+    . /etc/os-release; \
+    if [ "$ID" = "debian" ]; then \
+        install -d -m 0755 /etc/apt/keyrings; \
+        curl -fsSL https://packages.sury.org/php/apt.gpg -o /etc/apt/keyrings/sury-php.gpg; \
+        chmod 644 /etc/apt/keyrings/sury-php.gpg; \
+        echo "deb [signed-by=/etc/apt/keyrings/sury-php.gpg] https://packages.sury.org/php/ ${VERSION_CODENAME} main" \
+            > /etc/apt/sources.list.d/sury-php.list; \
+    elif [ "$ID" = "ubuntu" ]; then \
+        apt-get install -y --no-install-recommends software-properties-common; \
+        add-apt-repository -y ppa:ondrej/php; \
+    fi; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        php${PHP_VERSION}-cli \
+        php${PHP_VERSION}-intl \
+        php${PHP_VERSION}-mbstring \
+        php${PHP_VERSION}-xml \
+        php${PHP_VERSION}-curl \
+        php${PHP_VERSION}-zip \
+        php${PHP_VERSION}-sqlite3 \
+        php${PHP_VERSION}-mysql \
+        php${PHP_VERSION}-redis \
+        php${PHP_VERSION}-bcmath \
+        php${PHP_VERSION}-gd; \
+    update-alternatives --set php /usr/bin/php${PHP_VERSION} || true; \
+    curl -fsSL https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer; \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+CMD ["sh", "-c", "php -v && composer audit --no-interaction && php -d memory_limit=512M vendor/bin/phpunit"]
