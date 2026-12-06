@@ -206,7 +206,7 @@ class SecurityAuditPage extends Page
             'high_count' => $high,
             'medium_count' => $medium,
             'summary' => "Mail-Audit ({$domains->count()} Domain(s)) · Score {$score}/100 ({$grade}) · C:{$critical} H:{$high} M:{$medium}",
-            'findings_json' => $findings,
+            'findings_json' => json_encode($findings, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
             'requested_by' => (string) (Auth::user()?->username ?? 'admin'),
             'completed_at' => now(),
         ]);

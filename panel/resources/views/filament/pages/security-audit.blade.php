@@ -70,7 +70,7 @@
     </x-filament::section>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <x-filament::section>
+        <x-filament::section class="min-w-0">
             <x-slot name="heading">Audit-Verlauf</x-slot>
             <div class="overflow-x-auto">
                 <table class="w-full text-sm text-left">
@@ -85,10 +85,22 @@
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
                         @forelse ($this->recentAudits as $audit)
+                            @php
+                                $st = strtolower((string) $audit->status);
+                                $stBadge = match ($st) {
+                                    'completed', 'ok' => 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+                                    'failed', 'error' => 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
+                                    default => 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+                                };
+                            @endphp
                             <tr wire:click="selectAudit({{ $audit->id }})" class="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50">
                                 <td class="py-2 pr-3 font-mono">#{{ $audit->id }}</td>
                                 <td class="py-2 pr-3 font-medium">{{ strtoupper($audit->scanner) }}</td>
-                                <td class="py-2 pr-3">{{ $audit->status }}</td>
+                                <td class="py-2 pr-3">
+                                    <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold {{ $stBadge }}">
+                                        {{ $audit->status }}
+                                    </span>
+                                </td>
                                 <td class="py-2 pr-3">
                                     {{ $audit->score !== null ? $audit->score . '/100' : '' }}
                                     {{ $audit->grade ? ' (' . $audit->grade . ')' : '' }}
@@ -107,12 +119,12 @@
             </div>
         </x-filament::section>
 
-        <x-filament::section>
+        <x-filament::section class="min-w-0">
             <x-slot name="heading">
                 Findings {{ $this->selectedAudit ? '(Audit #' . $this->selectedAudit->id . ' · ' . strtoupper($this->selectedAudit->scanner) . ')' : '' }}
             </x-slot>
             @if ($this->selectedAudit)
-                <p class="text-sm text-gray-500 mb-3">{{ $this->selectedAudit->summary ?: 'Wartet auf rivocpd-Ergebnisse…' }}</p>
+                <p class="text-sm text-gray-500 mb-3 break-words">{{ $this->selectedAudit->summary ?: 'Wartet auf rivocpd-Ergebnisse…' }}</p>
                 @php($findings = $this->selectedAudit->parsedFindings())
                 @if (count($findings) > 0)
                     <ul class="space-y-2 max-h-96 overflow-y-auto text-sm">
