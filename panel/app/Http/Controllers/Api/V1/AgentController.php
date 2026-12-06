@@ -85,6 +85,20 @@ class AgentController extends Controller
             ->where('updated', '<', $datalogId)
             ->update(['updated' => $datalogId]);
 
+        $datalogRow = DB::table('sys_datalog')->where('datalog_id', $datalogId)->first();
+        if ($datalogRow) {
+            if (\Illuminate\Support\Facades\Schema::hasColumn('sys_datalog', 'status')) {
+                DB::table('sys_datalog')
+                    ->where('datalog_id', $datalogId)
+                    ->update([
+                        'status' => $status === 'error' ? 'error' : 'ok',
+                        'error' => $status === 'error' ? (string) ($data['message'] ?? 'Agent error') : '',
+                    ]);
+            }
+
+            $this->syncJobStatusFromDatalog($datalogRow, $status, (string) ($data['message'] ?? ''));
+        }
+
         if (! empty($data['message'])) {
             DB::table('sys_log')->insert([
                 'server_id' => $serverId,
@@ -101,6 +115,51 @@ class AgentController extends Controller
             'server_id' => $serverId,
             'status' => $status,
         ]);
+    }
+
+    private function syncJobStatusFromDatalog(object $datalogRow, string $status, string $message): void
+    {
+        $table = (string) ($datalogRow->dbtable ?? '');
+        $idx = (string) ($datalogRow->dbidx ?? '');
+        if (! str_contains($idx, ':')) {
+            return;
+        }
+        [, $idStr] = explode(':', $idx, 2);
+        $recordId = (int) $idStr;
+        if ($recordId <= 0) {
+            return;
+        }
+
+        $finalStatus = $status === 'error' ? 'failed' : 'completed';
+        $now = now()->format('Y-m-d H:i:s');
+
+        if ($table === 'rivo_update_jobs' && \Illuminate\Support\Facades\Schema::hasTable('rivo_update_jobs')) {
+            DB::table('rivo_update_jobs')
+                ->where('id', $recordId)
+                ->whereIn('status', ['pending', 'running'])
+                ->update([
+                    'status' => $finalStatus,
+                    'output' => $message !== '' ? $message : ($finalStatus === 'completed' ? 'Completed by rivocpd' : 'Failed in rivocpd'),
+                    'completed_at' => $now,
+                ]);
+        } elseif ($table === 'rivo_security_audits' && \Illuminate\Support\Facades\Schema::hasTable('rivo_security_audits')) {
+            DB::table('rivo_security_audits')
+                ->where('id', $recordId)
+                ->whereIn('status', ['pending', 'running'])
+                ->update([
+                    'status' => $finalStatus,
+                    'summary' => $message !== '' ? substr($message, 0, 500) : ($finalStatus === 'completed' ? 'Completed by rivocpd' : 'Failed in rivocpd'),
+                    'completed_at' => $now,
+                ]);
+        } elseif ($table === 'rivo_server_operations' && \Illuminate\Support\Facades\Schema::hasTable('rivo_server_operations')) {
+            DB::table('rivo_server_operations')
+                ->where('id', $recordId)
+                ->whereIn('status', ['pending', 'queued', 'running'])
+                ->update([
+                    'status' => $finalStatus,
+                    'output' => $message !== '' ? $message : ($finalStatus === 'completed' ? 'Completed by rivocpd' : 'Failed in rivocpd'),
+                ]);
+        }
     }
 
     public function ingestMonitor(Request $request): JsonResponse
