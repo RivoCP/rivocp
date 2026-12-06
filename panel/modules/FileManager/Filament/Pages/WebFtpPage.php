@@ -2,7 +2,9 @@
 
 namespace RivoCP\FileManager\Filament\Pages;
 
+use App\Models\RivoUser;
 use App\Models\Server;
+use App\Models\WebDomain;
 use App\Services\ModuleRegistry;
 use App\Support\RivoLang;
 use BackedEnum;
@@ -25,7 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema as DbSchema;
 use Illuminate\Support\HtmlString;
 use RivoCP\FileManager\Models\FileManagerInstance;
-use RivoCP\FileManager\Services\FileGatorV8ConfigGenerator;
+use RivoCP\FileManager\Services\FileManagerSsoService;
 
 class WebFtpPage extends Page implements HasForms
 {
@@ -39,15 +41,20 @@ class WebFtpPage extends Page implements HasForms
 
     public ?array $data = [];
 
+    public bool $isAdmin = false;
+
     public bool $isInstalled = false;
 
     public ?string $activeUrl = null;
 
     public ?int $instanceId = null;
 
+    /** @var array<int, array{domain_id: int, domain: string, active: bool, document_root: string}> */
+    public array $websites = [];
+
     public static function canAccess(): bool
     {
-        return (bool) auth()->user()?->isAdmin();
+        return auth()->check();
     }
 
     public static function getNavigationGroup(): ?string
@@ -69,9 +76,36 @@ class WebFtpPage extends Page implements HasForms
     {
         abort_unless(static::canAccess(), 403);
 
+        /** @var RivoUser $user */
+        $user = auth()->user();
+        $this->isAdmin = $user->isAdmin();
+
         $instance = DbSchema::hasTable('rivo_filemanager_instances')
             ? FileManagerInstance::query()->orderBy('instance_id')->first()
             : null;
+
+        if ($instance) {
+            $this->isInstalled = $instance->active === 'y';
+            $this->activeUrl = (string) $instance->public_url;
+            $this->instanceId = (int) $instance->instance_id;
+        }
+
+        // Tenant-scoped list: clients strictly see ONLY their own websites
+        $this->websites = WebDomain::query()
+            ->where('type', 'vhost')
+            ->orderBy('domain')
+            ->get(['domain_id', 'domain', 'active', 'document_root'])
+            ->map(fn (WebDomain $d): array => [
+                'domain_id' => (int) $d->domain_id,
+                'domain' => (string) $d->domain,
+                'active' => strtolower((string) $d->active) === 'y',
+                'document_root' => (string) ($d->document_root ?? ''),
+            ])
+            ->all();
+
+        if (! $this->isAdmin) {
+            return;
+        }
 
         $defaultBaseDomain = $this->detectBaseDomain();
         $subdomain = 'webftp';
@@ -79,10 +113,6 @@ class WebFtpPage extends Page implements HasForms
         $customUrl = '';
 
         if ($instance) {
-            $this->isInstalled = $instance->active === 'y';
-            $this->activeUrl = (string) $instance->public_url;
-            $this->instanceId = (int) $instance->instance_id;
-
             $host = strtolower((string) parse_url((string) $instance->public_url, PHP_URL_HOST));
             if ($host !== '' && str_contains($host, '.')) {
                 [$sub, $rest] = explode('.', $host, 2);
@@ -118,27 +148,69 @@ class WebFtpPage extends Page implements HasForms
         ]);
     }
 
+    /**
+     * Launch an isolated, chrooted 1-click SSO WebFTP session strictly scoped to the selected website.
+     */
+    public function openWebsiteWebFtp(int $domainId): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        /** @var RivoUser $user */
+        $user = auth()->user();
+
+        // Tenant global scope enforces that non-admin users can ONLY open their own websites
+        $domain = WebDomain::query()
+            ->where('domain_id', $domainId)
+            ->where('type', 'vhost')
+            ->first();
+
+        if (! $domain) {
+            Notification::make()
+                ->title(RivoLang::label('Website nicht gefunden oder kein Zugriff', 'Website not found or access denied'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        try {
+            $sso = app(FileManagerSsoService::class)->issueForDomain($domain, $user, request()->ip());
+
+            $this->js('window.open(' . json_encode($sso['launch_url'], JSON_UNESCAPED_SLASHES) . ", '_blank', 'noopener,noreferrer');");
+
+            Notification::make()
+                ->title(RivoLang::label("WebFTP für {$domain->domain} gestartet", "WebFTP launched for {$domain->domain}"))
+                ->body(RivoLang::label('Isolierte Einmal-SSO-Sitzung (Chroot auf diese Website) im neuen Tab geöffnet.', 'Isolated single-use SSO session (chrooted to this website) opened in a new tab.'))
+                ->success()
+                ->send();
+        } catch (\Throwable $e) {
+            Notification::make()
+                ->title(RivoLang::label('WebFTP konnte nicht gestartet werden', 'Could not launch WebFTP'))
+                ->body($e->getMessage())
+                ->danger()
+                ->send();
+        }
+    }
+
     public function form(Schema $schema): Schema
     {
         return $schema
             ->components([
-                Tabs::make('WebFtpTabs')
+                Tabs::make('WebFtpAdminTabs')
                     ->vertical()
                     ->columnSpanFull()
                     ->extraAttributes(['class' => 'rivo-website-tabs'])
                     ->tabs([
-                        Tab::make(RivoLang::label('WebFTP & Subdomain', 'WebFTP & Subdomain'))
-                            ->icon(Heroicon::OutlinedFolderOpen)
-                            ->badge(fn (): string => $this->isInstalled ? RivoLang::label('Aktiv', 'Active') : RivoLang::label('Aus', 'Off'))
-                            ->badgeColor(fn (): string => $this->isInstalled ? 'success' : 'gray')
+                        Tab::make(RivoLang::label('Adresse & SSL', 'Address & SSL'))
+                            ->icon(Heroicon::OutlinedGlobeAlt)
                             ->schema([
-                                Section::make(RivoLang::label('Subdomain & Bereitstellung', 'Subdomain & Deployment'))
-                                    ->description(RivoLang::label('Standardmäßig wird WebFTP unter webftp.<domain> bereitgestellt — Subdomain und Domain sind jederzeit frei änderbar.', 'By default WebFTP is provisioned at webftp.<domain> — subdomain and base domain can be customized anytime.'))
+                                Section::make(RivoLang::label('WebFTP Subdomain & Bereitstellung', 'WebFTP Subdomain & Deployment'))
+                                    ->description(RivoLang::label('Standardmäßig unter webftp.<domain> — Subdomain, Basis-Domain oder eigene URL sind frei änderbar.', 'Defaults to webftp.<domain> — subdomain, base domain, or custom URL can be changed anytime.'))
                                     ->compact()
                                     ->columns(2)
                                     ->schema([
                                         Placeholder::make('preview_url')
-                                            ->label(RivoLang::label('Ziel-Adresse (Vorschau)', 'Target URL (Preview)'))
+                                            ->label(RivoLang::label('Ziel-Adresse', 'Target URL'))
                                             ->content(function (Get $get): HtmlString {
                                                 $url = $this->resolvePublicUrl(
                                                     (string) ($get('subdomain') ?? 'webftp'),
@@ -159,8 +231,7 @@ class WebFtpPage extends Page implements HasForms
                                             ->default('webftp')
                                             ->placeholder('webftp')
                                             ->live()
-                                            ->maxLength(63)
-                                            ->helperText(RivoLang::label('Standard: webftp (z. B. auch files, ftp, dateien möglich).', 'Default: webftp (e.g. files, ftp, manager).')),
+                                            ->maxLength(63),
                                         TextInput::make('base_domain')
                                             ->label(RivoLang::label('Basis-Domain', 'Base Domain'))
                                             ->placeholder('example.com')
@@ -168,7 +239,7 @@ class WebFtpPage extends Page implements HasForms
                                             ->maxLength(255)
                                             ->required(),
                                         TextInput::make('custom_url')
-                                            ->label(RivoLang::label('Eigene URL (optional, überschreibt Subdomain)', 'Custom URL (optional, overrides subdomain)'))
+                                            ->label(RivoLang::label('Eigene URL (optional)', 'Custom URL (optional)'))
                                             ->placeholder('https://files.example.com')
                                             ->url()
                                             ->live()
@@ -182,7 +253,7 @@ class WebFtpPage extends Page implements HasForms
                                             ->label(RivoLang::label('WebFTP aktiv', 'WebFTP active'))
                                             ->default(true),
                                         Toggle::make('sso_enabled')
-                                            ->label(RivoLang::label('1-Klick-SSO direkt aus Websites', '1-Click SSO from Websites'))
+                                            ->label(RivoLang::label('1-Klick-SSO pro Website aktiv', '1-Click per-website SSO'))
                                             ->default(true),
                                         Toggle::make('force_ssl')
                                             ->label(RivoLang::label('HTTPS / Let\'s Encrypt erzwingen', 'Force HTTPS / Let\'s Encrypt'))
@@ -191,7 +262,7 @@ class WebFtpPage extends Page implements HasForms
                                     ]),
                             ]),
 
-                        Tab::make(RivoLang::label('Sicherheit & Limits', 'Security & Limits'))
+                        Tab::make(RivoLang::label('Sicherheit', 'Security'))
                             ->icon(Heroicon::OutlinedShieldCheck)
                             ->schema([
                                 Section::make(RivoLang::label('Upload-Limits & Berechtigungen', 'Upload Limits & Permissions'))
@@ -205,7 +276,7 @@ class WebFtpPage extends Page implements HasForms
                                             ->minValue(8)
                                             ->maxValue(4096),
                                         TextInput::make('sso_token_ttl')
-                                            ->label(RivoLang::label('SSO-Token Gültigkeit (Sekunden)', 'SSO Token TTL (seconds)'))
+                                            ->label(RivoLang::label('SSO-Token Gültigkeit (Sek.)', 'SSO Token TTL (sec)'))
                                             ->numeric()
                                             ->default(60)
                                             ->minValue(15)
@@ -214,12 +285,12 @@ class WebFtpPage extends Page implements HasForms
                                             ->label(RivoLang::label('Gesperrte Dateiendungen', 'Blocked Extensions'))
                                             ->default('exe,bat,cmd,com,msi,scr')
                                             ->columnSpanFull(),
-                                        Toggle::make('allow_upload')->label(RivoLang::label('Uploads & Bearbeiten erlauben', 'Allow Uploads & Editing')),
+                                        Toggle::make('allow_upload')->label(RivoLang::label('Uploads & Bearbeiten', 'Allow Uploads & Editing')),
                                         Toggle::make('allow_download')->label(RivoLang::label('Downloads erlauben', 'Allow Downloads')),
-                                        Toggle::make('allow_archive')->label(RivoLang::label('ZIP Packen & Entpacken erlauben', 'Allow ZIP Archive / Extract')),
-                                        Toggle::make('allow_chmod')->label(RivoLang::label('chmod erlauben (nicht empfohlen)', 'Allow chmod (not recommended)')),
+                                        Toggle::make('allow_archive')->label(RivoLang::label('ZIP Packen & Entpacken', 'Allow ZIP Archive / Extract')),
+                                        Toggle::make('allow_chmod')->label(RivoLang::label('chmod erlauben', 'Allow chmod')),
                                         Textarea::make('ip_allowlist')
-                                            ->label(RivoLang::label('IP-Allowlist (optional, eine IP/CIDR pro Zeile)', 'IP Allowlist (optional, one IP/CIDR per line)'))
+                                            ->label(RivoLang::label('IP-Allowlist (optional, eine IP/CIDR pro Zeile)', 'IP Allowlist (optional)'))
                                             ->rows(2)
                                             ->columnSpanFull(),
                                     ]),
@@ -245,7 +316,7 @@ class WebFtpPage extends Page implements HasForms
 
     public function save(): void
     {
-        abort_unless(static::canAccess(), 403);
+        abort_unless($this->isAdmin, 403);
 
         $state = $this->form->getState();
         $publicUrl = $this->resolvePublicUrl(
@@ -278,7 +349,6 @@ class WebFtpPage extends Page implements HasForms
         ]);
         $instance->save();
 
-        // Queue provisioning record in sys_datalog so rivocpd can deploy/update the vhost
         if (DbSchema::hasTable('sys_datalog')) {
             DB::table('sys_datalog')->insert([
                 'server_id' => (int) $instance->server_id,
@@ -298,7 +368,7 @@ class WebFtpPage extends Page implements HasForms
         $this->instanceId = (int) $instance->instance_id;
 
         Notification::make()
-            ->title(RivoLang::label('WebFTP gespeichert & zur Bereitstellung eingereiht', 'WebFTP saved & queued for provisioning'))
+            ->title(RivoLang::label('WebFTP gespeichert', 'WebFTP saved'))
             ->body(RivoLang::label("Adresse: {$publicUrl}", "URL: {$publicUrl}"))
             ->success()
             ->send();
@@ -306,7 +376,7 @@ class WebFtpPage extends Page implements HasForms
 
     public function rotateSecret(): void
     {
-        abort_unless(static::canAccess(), 403);
+        abort_unless($this->isAdmin, 403);
 
         $instance = FileManagerInstance::query()->orderBy('instance_id')->first();
         if (! $instance) {
@@ -316,22 +386,9 @@ class WebFtpPage extends Page implements HasForms
         $instance->rotateSecret();
 
         Notification::make()
-            ->title(RivoLang::label('SSO-Secret erfolgreich rotiert', 'SSO secret rotated'))
+            ->title(RivoLang::label('SSO-Secret rotiert', 'SSO secret rotated'))
             ->success()
             ->send();
-    }
-
-    /**
-     * @return array<string, string>|null
-     */
-    public function getGeneratedConfigProperty(): ?array
-    {
-        $instance = FileManagerInstance::query()->orderBy('instance_id')->first();
-        if (! $instance) {
-            return null;
-        }
-
-        return app(FileGatorV8ConfigGenerator::class)->generateAll($instance);
     }
 
     private function resolvePublicUrl(string $subdomain, string $baseDomain, string $customUrl, bool $forceSsl): string
