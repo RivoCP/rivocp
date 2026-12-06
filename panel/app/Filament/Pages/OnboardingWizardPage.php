@@ -24,6 +24,8 @@ class OnboardingWizardPage extends Page
 
     protected static ?int $navigationSort = 0;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     public int $step = 1;
 
     // Step 1: Cloudflare DNS + Token Generator

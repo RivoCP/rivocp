@@ -18,6 +18,8 @@ class PhpMyAdminSsoLogResource extends Resource
 
     protected static ?int $navigationSort = 6;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     public static function canAccess(): bool
     {
         return (bool) auth()->user()?->isAdmin();

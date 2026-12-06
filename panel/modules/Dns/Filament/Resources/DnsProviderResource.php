@@ -44,7 +44,7 @@ class DnsProviderResource extends Resource
 
     public static function getNavigationGroup(): ?string
     {
-        return RivoLang::group('dns');
+        return RivoLang::group('system');
     }
 
     public static function getModelLabel(): string

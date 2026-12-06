@@ -26,6 +26,8 @@ class CrowdSecAllowlistResource extends Resource
 
     protected static ?int $navigationSort = 4;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     public static function canAccess(): bool
     {
         return (bool) auth()->user()?->isAdmin();

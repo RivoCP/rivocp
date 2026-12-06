@@ -27,6 +27,8 @@ class IntegratedServicesPage extends Page implements HasForms
 
     protected static ?int $navigationSort = 9;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected string $view = 'filament.pages.integrated-services';
 
     /** @var array<string, mixed>|null */
