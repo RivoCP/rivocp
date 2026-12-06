@@ -28,4 +28,53 @@
         align-items: center;
         gap: 0.5rem;
     }
+
+    /* Self-hosted FontAwesome status badges & feature chips */
+    .rivo-fa-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 9px;
+        border-radius: 9999px;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.4;
+        white-space: nowrap;
+        border: 1px solid transparent;
+    }
+
+    .rivo-fa-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 1px 7px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.5;
+        white-space: nowrap;
+        border: 1px solid transparent;
+    }
+
+    .rivo-tone-emerald { background: rgba(16, 185, 129, 0.12); color: #047857; border-color: rgba(16, 185, 129, 0.28); }
+    .rivo-tone-sky     { background: rgba(14, 165, 233, 0.12); color: #0369a1; border-color: rgba(14, 165, 233, 0.28); }
+    .rivo-tone-violet  { background: rgba(139, 92, 246, 0.12); color: #6d28d9; border-color: rgba(139, 92, 246, 0.28); }
+    .rivo-tone-indigo  { background: rgba(99, 102, 241, 0.12); color: #4338ca; border-color: rgba(99, 102, 241, 0.28); }
+    .rivo-tone-teal    { background: rgba(20, 184, 166, 0.12); color: #0f766e; border-color: rgba(20, 184, 166, 0.28); }
+    .rivo-tone-cyan    { background: rgba(6, 182, 212, 0.12);  color: #0e7490; border-color: rgba(6, 182, 212, 0.28); }
+    .rivo-tone-amber   { background: rgba(245, 158, 11, 0.14); color: #b45309; border-color: rgba(245, 158, 11, 0.30); }
+    .rivo-tone-red     { background: rgba(239, 68, 68, 0.12);  color: #b91c1c; border-color: rgba(239, 68, 68, 0.28); }
+    .rivo-tone-gray,
+    .rivo-tone-slate   { background: rgba(100, 116, 139, 0.10); color: #475569; border-color: rgba(100, 116, 139, 0.22); }
+
+    .dark .rivo-tone-emerald { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+    .dark .rivo-tone-sky     { background: rgba(14, 165, 233, 0.18); color: #7dd3fc; border-color: rgba(14, 165, 233, 0.35); }
+    .dark .rivo-tone-violet  { background: rgba(139, 92, 246, 0.18); color: #c4b5fd; border-color: rgba(139, 92, 246, 0.35); }
+    .dark .rivo-tone-indigo  { background: rgba(99, 102, 241, 0.18); color: #a5b4fc; border-color: rgba(99, 102, 241, 0.35); }
+    .dark .rivo-tone-teal    { background: rgba(20, 184, 166, 0.18); color: #5eead4; border-color: rgba(20, 184, 166, 0.35); }
+    .dark .rivo-tone-cyan    { background: rgba(6, 182, 212, 0.18);  color: #67e8f9; border-color: rgba(6, 182, 212, 0.35); }
+    .dark .rivo-tone-amber   { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+    .dark .rivo-tone-red     { background: rgba(239, 68, 68, 0.18);  color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .dark .rivo-tone-gray,
+    .dark .rivo-tone-slate   { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.28); }
 </style>

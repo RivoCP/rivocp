@@ -5,14 +5,18 @@ namespace App\Filament\Resources\WebDomains\Tables;
 use App\Models\RivoUser;
 use App\Models\ServerPhp;
 use App\Models\WebDomain;
+use App\Support\RivoLang;
+use App\Support\WebDomainStatusInspector;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\HtmlString;
 use RivoCP\FileManager\Services\FileManagerSsoService;
 use RuntimeException;
 
@@ -21,54 +25,57 @@ class WebDomainsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(function (Builder $query): Builder {
+                $relations = ['serverPhp'];
+                if (Schema::hasTable('rivo_web_site_profiles')) {
+                    $relations[] = Schema::hasTable('rivo_certificates')
+                        ? 'siteProfile.certificate'
+                        : 'siteProfile';
+                }
+
+                return $query->with($relations);
+            })
             ->columns([
                 TextColumn::make('domain')
                     ->label('Domain')
-                    ->url(fn ($record): string => 'https://' . ltrim((string) ($record?->domain ?? ''), '/'), shouldOpenInNewTab: true)
-                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
-                    ->iconPosition('after')
+                    ->formatStateUsing(fn ($record): HtmlString => WebDomainStatusInspector::renderDomainCell($record))
+                    ->html()
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('type')
-                    ->badge()
-                    ->sortable(),
-                TextColumn::make('php')
-                    ->label('PHP Mode')
-                    ->badge()
-                    ->color('info'),
                 TextColumn::make('php_version_label')
-                    ->label('PHP Version')
-                    ->badge()
-                    ->getStateUsing(function ($record): string {
-                        if ($record->php === 'no') {
-                            return 'Disabled';
-                        }
-                        if ((int) $record->server_php_id === 0) {
-                            return 'System Default';
-                        }
+                    ->label(RivoLang::label('PHP / Stack', 'PHP / Stack'))
+                    ->getStateUsing(function (WebDomain $record): HtmlString {
+                        $info = WebDomainStatusInspector::resolvePhpInfo($record);
 
-                        return $record->serverPhp?->name ?? ('PHP #' . $record->server_php_id);
+                        return WebDomainStatusInspector::renderBadge($info['label'], $info['icon'], $info['tone'], $info['tooltip']);
                     })
-                    ->color(fn (string $state): string => match ($state) {
-                        'Disabled' => 'gray',
-                        'System Default' => 'warning',
-                        default => 'success',
-                    }),
-                IconColumn::make('ssl')
-                    ->label('SSL')
-                    ->boolean()
-                    ->getStateUsing(fn ($record): bool => $record->ssl === 'y'),
-                IconColumn::make('ssl_letsencrypt')
-                    ->label("Let's Encrypt")
-                    ->boolean()
-                    ->getStateUsing(fn ($record): bool => $record->ssl_letsencrypt === 'y'),
-                IconColumn::make('active')
-                    ->label('Active')
-                    ->boolean()
-                    ->getStateUsing(fn ($record): bool => $record->active === 'y'),
+                    ->html(),
+                TextColumn::make('ssl_validity')
+                    ->label(RivoLang::label('SSL-Zertifikat', 'SSL Certificate'))
+                    ->getStateUsing(function (WebDomain $record): HtmlString {
+                        $ssl = WebDomainStatusInspector::resolveSslInfo($record);
+
+                        return WebDomainStatusInspector::renderBadge($ssl['label'], $ssl['icon'], $ssl['tone'], $ssl['tooltip'], $ssl['sublabel']);
+                    })
+                    ->html(),
+                TextColumn::make('active_features')
+                    ->label(RivoLang::label('Aktivierte Features', 'Active Features'))
+                    ->getStateUsing(function (WebDomain $record): HtmlString {
+                        $features = WebDomainStatusInspector::resolveActiveFeatures($record);
+
+                        return WebDomainStatusInspector::renderFeatureList($features);
+                    })
+                    ->html(),
                 TextColumn::make('hd_quota')
-                    ->label('Quota (MB)')
-                    ->formatStateUsing(fn ($state): string => (int) $state < 0 ? \App\Support\RivoLang::label('Unbegrenzt', 'Unlimited') : ($state . ' MB'))
+                    ->label(RivoLang::label('Speicher', 'Quota'))
+                    ->formatStateUsing(function ($state): HtmlString {
+                        $text = (int) $state < 0
+                            ? RivoLang::label('Unbegrenzt', 'Unlimited')
+                            : ($state . ' MB');
+
+                        return WebDomainStatusInspector::renderBadge($text, 'fa-solid fa-hard-drive', 'slate');
+                    })
+                    ->html()
                     ->sortable(),
             ])
             ->filters([

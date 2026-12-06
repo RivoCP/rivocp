@@ -47,4 +47,9 @@ class WebDomain extends Model
     {
         return $this->hasMany(CronJob::class, 'parent_domain_id', 'domain_id');
     }
+
+    public function siteProfile()
+    {
+        return $this->hasOne(\RivoCP\Web\Models\WebSiteProfile::class, 'web_domain_id', 'domain_id');
+    }
 }
