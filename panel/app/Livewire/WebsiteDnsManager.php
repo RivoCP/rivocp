@@ -6,6 +6,7 @@ use App\Models\DnsRecord;
 use App\Models\DnsZone;
 use App\Models\WebDomain;
 use App\Support\DnsAuditActionFactory;
+use App\Support\DnsModeResolver;
 use App\Support\RivoLang;
 use App\Support\WebDomainStatusInspector;
 use Filament\Actions\Action;
@@ -84,8 +85,7 @@ class WebsiteDnsManager extends Component implements HasActions, HasSchemas, Has
 
     public function hasActiveCloudflareProvider(): bool
     {
-        return Schema::hasTable('rivo_dns_providers')
-            && DnsProvider::query()->where('driver', 'cloudflare')->where('active', 'y')->exists();
+        return DnsModeResolver::isCloudflareActive();
     }
 
     public function table(Table $table): Table
@@ -234,7 +234,7 @@ class WebsiteDnsManager extends Component implements HasActions, HasSchemas, Has
                     ->label(RivoLang::label('Lokale DNS-Zone anlegen', 'Create Local DNS Zone'))
                     ->icon(Heroicon::OutlinedServer)
                     ->color('gray')
-                    ->visible(fn (): bool => $zone === null)
+                    ->visible(fn (): bool => $zone === null && ! $hasCfProvider)
                     ->action(function (): void {
                         $domain = strtolower(rtrim(trim((string) $this->record->domain), '.'));
                         if ($domain === '') {
@@ -287,7 +287,9 @@ class WebsiteDnsManager extends Component implements HasActions, HasSchemas, Has
                 : RivoLang::label('Noch keine DNS-Zone für diese Domain', 'No DNS zone for this domain yet'))
             ->emptyStateDescription($zone
                 ? RivoLang::label('Legen Sie oben einen neuen DNS-Eintrag an.', 'Add a new DNS record above.')
-                : RivoLang::label('Laden Sie die Zone aus Cloudflare oder legen Sie eine lokale BIND9-Zone an.', 'Import the zone from Cloudflare or create a local BIND9 zone.'));
+                : ($hasCfProvider
+                    ? RivoLang::label('Cloudflare-Modus aktiv — laden Sie die Zone oben direkt aus Cloudflare.', 'Cloudflare mode active — import the zone directly from Cloudflare above.')
+                    : RivoLang::label('Legen Sie oben eine lokale BIND9-DNS-Zone für diese Domain an.', 'Create a local BIND9 DNS zone for this domain above.')));
     }
 
     /**

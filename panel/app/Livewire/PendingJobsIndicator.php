@@ -28,14 +28,18 @@ class PendingJobsIndicator extends Component
         }
 
         $asyncPending = 0;
-        if (Schema::hasTable('rivo_update_jobs')) {
-            $asyncPending += DB::table('rivo_update_jobs')->whereIn('status', ['pending', 'running'])->count();
-        }
-        if (Schema::hasTable('rivo_security_audits')) {
-            $asyncPending += DB::table('rivo_security_audits')->whereIn('status', ['pending', 'running'])->count();
-        }
-        if (Schema::hasTable('rivo_server_operations')) {
-            $asyncPending += DB::table('rivo_server_operations')->whereIn('status', ['pending', 'queued', 'running'])->count();
+        foreach ([
+            ['rivo_update_jobs', ['pending', 'running']],
+            ['rivo_security_audits', ['pending', 'running']],
+            ['rivo_server_operations', ['pending', 'queued', 'running']],
+        ] as [$table, $states]) {
+            try {
+                if (Schema::hasTable($table) && Schema::hasColumn($table, 'status')) {
+                    $asyncPending += DB::table($table)->whereIn('status', $states)->count();
+                }
+            } catch (\Throwable) {
+                // Fail-open: topbar indicator must never break page rendering
+            }
         }
 
         return [

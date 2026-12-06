@@ -76,7 +76,8 @@ class DnsRecordForm
                                 $component->state($meta->proxied === 'y');
                             }
                         })
-                        ->visible(fn (Get $get): bool => in_array(strtoupper((string) ($get('type') ?? 'A')), ['A', 'AAAA', 'CNAME'], true)),
+                        ->visible(fn (Get $get): bool => \App\Support\DnsModeResolver::isCloudflareActive()
+                            && in_array(strtoupper((string) ($get('type') ?? 'A')), ['A', 'AAAA', 'CNAME'], true)),
                 ]),
         ]);
     }

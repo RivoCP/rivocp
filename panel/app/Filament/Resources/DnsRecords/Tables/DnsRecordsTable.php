@@ -48,15 +48,13 @@ class DnsRecordsTable
                     ->tooltip(fn ($record): ?string => (string) ($record?->data ?? '')),
                 TextColumn::make('cf_proxy_status')
                     ->label('Proxy')
+                    ->visible(fn (): bool => \App\Support\DnsModeResolver::isCloudflareActive())
                     ->getStateUsing(function (DnsRecord $record): HtmlString {
                         if (! Schema::hasTable('rivo_dns_record_meta')) {
                             return new HtmlString('<span style="color:#94a3b8;">—</span>');
                         }
                         $meta = DB::table('rivo_dns_record_meta')->where('record_id', $record->id)->first();
-                        if (! $meta) {
-                            return new HtmlString('<span style="color:#94a3b8;font-size:12px;">BIND9</span>');
-                        }
-                        if ($meta->proxied === 'y') {
+                        if ($meta && $meta->proxied === 'y') {
                             return WebDomainStatusInspector::renderBadge('Proxied', 'fa-solid fa-cloud', 'amber', 'Cloudflare Orange Cloud Proxy aktiv');
                         }
 

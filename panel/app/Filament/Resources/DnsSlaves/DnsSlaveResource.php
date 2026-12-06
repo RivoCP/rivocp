@@ -25,7 +25,10 @@ class DnsSlaveResource extends Resource
 
     protected static ?int $navigationSort = 3;
 
-    protected static bool $shouldRegisterNavigation = false;
+    public static function shouldRegisterNavigation(): bool
+    {
+        return ! \App\Support\DnsModeResolver::isCloudflareActive();
+    }
 
     public static function getNavigationGroup(): ?string
     {
