@@ -23,3 +23,13 @@ Route::post('/admin/locale', [LocaleController::class, 'update'])
 Route::post('/admin/theme', [ThemeController::class, 'update'])
     ->middleware(['web', 'auth'])
     ->name('rivocp.theme.update');
+
+// Internal NGINX auth_request endpoint for Admin-only local tools (e.g. /rspamd/)
+Route::get('/_internal/admin-auth', function () {
+    $user = auth()->user();
+    if (! $user || ! method_exists($user, 'isAdmin') || ! $user->isAdmin()) {
+        abort(403);
+    }
+
+    return response()->noContent();
+})->middleware(['web']);

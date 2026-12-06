@@ -16,9 +16,21 @@
             </span>
         </div>
         @if ($isAdmin && $rspamd['online'])
-            <span style="font-size:12px;color:#64748b;">
-                Server gesamt: <strong>{{ $rspamd['server_stats']['scanned'] }}</strong> gescannt · <strong>{{ $rspamd['server_stats']['rejected'] }}</strong> abgewiesen
-            </span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span style="font-size:12px;color:#64748b;">
+                    Server gesamt: <strong>{{ $rspamd['server_stats']['scanned'] }}</strong> gescannt · <strong>{{ $rspamd['server_stats']['rejected'] }}</strong> abgewiesen
+                </span>
+                <a
+                    href="/rspamd/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="rivo-fa-badge rivo-tone-sky"
+                    style="text-decoration:none;"
+                    title="Nur für RivoCP-Admins (geschützt via NGINX auth_request)"
+                >
+                    <i class="fa-solid fa-up-right-from-square"></i> Rspamd Admin-UI
+                </a>
+            </div>
         @endif
     </div>
 
@@ -70,6 +82,58 @@
                 Richtlinie speichern
             </x-filament::button>
         </div>
+    </div>
+
+    {{-- Rspamd Protection Modules (Ratelimit, Dangerous Attachments, Greylisting, Phishing) --}}
+    <div style="padding:16px;border-radius:10px;border:1px solid rgba(148,163,184,0.22);">
+        <div style="font-weight:600;font-size:14px;margin-bottom:4px;">
+            <i class="fa-solid fa-shield-virus" style="margin-right:6px;color:#10b981;"></i> Rspamd-Schutzmodule (Redis · 0 MB Extra-RAM)
+        </div>
+        <p style="font-size:12.5px;color:#64748b;margin-bottom:14px;">
+            Schützt Ihre Server-IP und Postfächer nativ über Rspamd (Ratelimiting, gefährliche Anhänge, Greylisting &amp; Phishing-Schutz).
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3" style="margin-bottom:14px;">
+            <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.2);cursor:pointer;">
+                <input type="checkbox" wire:model="ratelimitEnabled" class="mt-1 rounded border-gray-300 text-emerald-600" />
+                <div>
+                    <div style="font-weight:600;font-size:13px;">Ausgehendes Ratelimiting (Redis)</div>
+                    <div style="font-size:11.5px;color:#64748b;">Stoppt Spam-Wellen bei gehackten Postfächern automatisch.</div>
+                    <div style="margin-top:6px;display:flex;align-items:center;gap:6px;">
+                        <span style="font-size:11.5px;color:#64748b;">Max. Mails / Stunde:</span>
+                        <input type="number" min="10" max="10000" wire:model="ratelimitPerHour" class="fi-input rounded border border-gray-300 dark:border-gray-700 dark:bg-gray-900 px-2 py-0.5 text-xs" style="width:82px;" />
+                    </div>
+                </div>
+            </label>
+
+            <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.2);cursor:pointer;">
+                <input type="checkbox" wire:model="blockDangerousAttachments" class="mt-1 rounded border-gray-300 text-emerald-600" />
+                <div>
+                    <div style="font-weight:600;font-size:13px;">Gefährliche Anhänge blocken (<code>mime_types</code>)</div>
+                    <div style="font-size:11.5px;color:#64748b;">Blockiert <code>.exe</code>, <code>.scr</code>, <code>.vbs</code>, <code>.js</code>, <code>.bat</code>, <code>.iso</code> (auch in ZIPs).</div>
+                </div>
+            </label>
+
+            <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.2);cursor:pointer;">
+                <input type="checkbox" wire:model="greylistingEnabled" class="mt-1 rounded border-gray-300 text-emerald-600" />
+                <div>
+                    <div style="font-weight:600;font-size:13px;">Intelligentes Greylisting (Redis)</div>
+                    <div style="font-size:11.5px;color:#64748b;">Verzögert nur verdächtige unbekannte Absender (saubere Mails gehen direkt durch).</div>
+                </div>
+            </label>
+
+            <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.2);cursor:pointer;">
+                <input type="checkbox" wire:model="phishingProtection" class="mt-1 rounded border-gray-300 text-emerald-600" />
+                <div>
+                    <div style="font-weight:600;font-size:13px;">Phishing-, RBL- &amp; URL-Schutz</div>
+                    <div style="font-size:11.5px;color:#64748b;">Prüft Links, gefälschte Absender-Domains &amp; MX-Reputation in Echtzeit.</div>
+                </div>
+            </label>
+        </div>
+
+        <x-filament::button wire:click="saveProtectionSettings" icon="heroicon-o-shield-check" size="sm">
+            Schutzmodule speichern
+        </x-filament::button>
     </div>
 
     {{-- Domain Whitelist / Blacklist --}}

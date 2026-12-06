@@ -21,12 +21,83 @@ class MailDomainRspamdManager extends Component
 
     public string $newWbEmail = '';
 
+    public bool $ratelimitEnabled = true;
+
+    public int $ratelimitPerHour = 100;
+
+    public bool $blockDangerousAttachments = true;
+
+    public bool $greylistingEnabled = true;
+
+    public bool $phishingProtection = true;
+
     public function mount(): void
     {
         $user = $this->findOrNullSpamfilterUser();
         if ($user) {
             $this->policyId = (int) ($user->policy_id ?? 0);
         }
+
+        if (Schema::hasTable('rivo_mail_domain_security')) {
+            $sec = DB::table('rivo_mail_domain_security')
+                ->where('mail_domain_id', (int) $this->record->domain_id)
+                ->first();
+            if ($sec && isset($sec->rspamd_config_json) && is_string($sec->rspamd_config_json)) {
+                $cfg = json_decode($sec->rspamd_config_json, true);
+                if (is_array($cfg)) {
+                    $this->ratelimitEnabled = (bool) ($cfg['ratelimit_enabled'] ?? true);
+                    $this->ratelimitPerHour = max(10, min(10000, (int) ($cfg['ratelimit_per_hour'] ?? 100)));
+                    $this->blockDangerousAttachments = (bool) ($cfg['block_dangerous_attachments'] ?? true);
+                    $this->greylistingEnabled = (bool) ($cfg['greylisting_enabled'] ?? true);
+                    $this->phishingProtection = (bool) ($cfg['phishing_protection'] ?? true);
+                }
+            }
+        }
+    }
+
+    public function saveProtectionSettings(): void
+    {
+        $domain = strtolower(trim((string) $this->record->domain));
+        $serverId = (int) ($this->record->server_id ?: 1);
+
+        $payload = [
+            'ratelimit_enabled' => $this->ratelimitEnabled,
+            'ratelimit_per_hour' => max(10, min(10000, $this->ratelimitPerHour)),
+            'block_dangerous_attachments' => $this->blockDangerousAttachments,
+            'greylisting_enabled' => $this->greylistingEnabled,
+            'phishing_protection' => $this->phishingProtection,
+        ];
+
+        if (Schema::hasTable('rivo_mail_domain_security') && Schema::hasColumn('rivo_mail_domain_security', 'rspamd_config_json')) {
+            DB::table('rivo_mail_domain_security')->updateOrInsert(
+                ['mail_domain_id' => (int) $this->record->domain_id],
+                ['rspamd_config_json' => json_encode($payload)]
+            );
+        }
+
+        // Notify Go rivocpd via sys_datalog to sync rspamd local.d settings
+        app(DatalogService::class)->record(
+            'spamfilter_policy',
+            'UPDATE',
+            'id',
+            max(1, $this->policyId),
+            [],
+            array_merge($payload, ['domain' => $domain]),
+            $serverId
+        );
+
+        Notification::make()
+            ->title(RivoLang::label('Rspamd-Schutzfunktionen gespeichert', 'Rspamd protection settings saved'))
+            ->body(RivoLang::label(
+                "Ratelimit: " . ($this->ratelimitEnabled ? "{$payload['ratelimit_per_hour']}/h" : 'Aus')
+                . ' · Anhänge: ' . ($this->blockDangerousAttachments ? 'Geschützt' : 'Offen')
+                . ' · Greylisting: ' . ($this->greylistingEnabled ? 'Aktiv' : 'Aus'),
+                "Ratelimit: " . ($this->ratelimitEnabled ? "{$payload['ratelimit_per_hour']}/h" : 'Off')
+                . ' · Attachments: ' . ($this->blockDangerousAttachments ? 'Blocked' : 'Allowed')
+                . ' · Greylisting: ' . ($this->greylistingEnabled ? 'On' : 'Off')
+            ))
+            ->success()
+            ->send();
     }
 
     public function savePolicy(): void
