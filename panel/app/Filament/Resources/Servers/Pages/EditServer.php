@@ -205,21 +205,21 @@ class EditServer extends EditRecord
             if (! $node) {
                 $node = new CrowdSecNode([
                     'server_id' => $serverId,
-                    'node_name' => $serverName ?: "node-{$serverId}",
-                    'status' => 'configured',
+                    'name' => $serverName ?: "node-{$serverId}",
+                    'last_status' => 'configured',
                 ]);
             }
 
             $node->active = $isActive ? 'y' : 'n';
             $node->role = (string) ($cs['role'] ?: 'standalone');
             $node->bouncer_type = (string) ($cs['bouncer_type'] ?: 'nftables');
-            $node->lapi_url = rtrim((string) ($cs['lapi_url'] ?: 'http://127.0.0.1:8080'), '/');
+            $node->lapi_url = rtrim((string) ($cs['lapi_url'] ?: 'http://127.0.0.1:8085'), '/');
             $node->collections = trim((string) ($cs['collections'] ?? ''));
             if ($apiKey !== '') {
                 $node->setPlainApiKey($apiKey);
             }
-            if ($isActive && empty($node->status)) {
-                $node->status = 'active';
+            if ($isActive && empty($node->last_status)) {
+                $node->last_status = 'active';
             }
 
             $node->save();
