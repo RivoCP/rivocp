@@ -37,8 +37,8 @@
                                 <h4 class="text-sm font-semibold text-gray-900 dark:text-white">{{ $eng['label'] }}</h4>
                                 <p class="text-xs text-gray-500 dark:text-gray-400">
                                     Port {{ $eng['port'] }}
-                                    @if($eng['key'] === 'mariadb' && $mariaDbVersion)
-                                        · <span class="font-medium text-gray-700 dark:text-gray-200">{{ $mariaDbVersion }}</span>
+                                    @if(! empty($eng['version']))
+                                        · <span class="font-semibold text-gray-700 dark:text-gray-200">v{{ $eng['version'] }}</span>
                                     @endif
                                 </p>
                             </div>

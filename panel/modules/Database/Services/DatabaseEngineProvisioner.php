@@ -77,15 +77,65 @@ class DatabaseEngineProvisioner
      */
     public static function detectInstalledMariaDbVersion(): ?string
     {
+        $ver = self::detectInstalledVersion('mariadb');
+
+        return $ver !== null ? 'MariaDB ' . $ver : null;
+    }
+
+    /**
+     * Detect the installed version string for any supported database engine (best-effort, zero error on missing binaries).
+     */
+    public static function detectInstalledVersion(string $engine): ?string
+    {
         if (PHP_OS_FAMILY === 'Windows') {
             return null;
         }
 
-        foreach (['/usr/bin/mariadb', '/usr/sbin/mariadbd', '/usr/bin/mysql'] as $bin) {
-            if (is_executable($bin)) {
+        $specs = [
+            'mariadb' => [
+                'bins' => ['/usr/bin/mariadb', '/usr/sbin/mariadbd', '/usr/bin/mysql'],
+                'regex' => '/(\d+\.\d+\.\d+)-MariaDB/i',
+            ],
+            'mysql' => [
+                'bins' => ['/usr/sbin/mysqld', '/usr/bin/mysql'],
+                'regex' => '/Ver\s+(\d+\.\d+\.\d+)/i',
+            ],
+            'postgresql' => [
+                'bins' => array_merge(glob('/usr/lib/postgresql/*/bin/postgres') ?: [], ['/usr/bin/postgres']),
+                'regex' => '/PostgreSQL\)\s+(\d+\.\d+(?:\.\d+)?)/i',
+            ],
+            'redis' => [
+                'bins' => ['/usr/bin/redis-server', '/usr/sbin/redis-server'],
+                'regex' => '/v=(\d+\.\d+\.\d+)/i',
+            ],
+            'valkey' => [
+                'bins' => ['/usr/bin/valkey-server', '/usr/sbin/valkey-server'],
+                'regex' => '/v=(\d+\.\d+\.\d+)/i',
+            ],
+            'dragonfly' => [
+                'bins' => ['/usr/bin/dragonfly', '/usr/local/bin/dragonfly'],
+                'regex' => '/v?(\d+\.\d+\.\d+)/i',
+            ],
+            'keydb' => [
+                'bins' => ['/usr/bin/keydb-server', '/usr/sbin/keydb-server'],
+                'regex' => '/v=(\d+\.\d+\.\d+)/i',
+            ],
+            'mongodb' => [
+                'bins' => ['/usr/bin/mongod', '/usr/sbin/mongod'],
+                'regex' => '/db version v(\d+\.\d+\.\d+)/i',
+            ],
+        ];
+
+        $spec = $specs[$engine] ?? null;
+        if ($spec === null) {
+            return null;
+        }
+
+        foreach ($spec['bins'] as $bin) {
+            if (is_string($bin) && is_executable($bin)) {
                 $out = @shell_exec(escapeshellarg($bin) . ' --version 2>/dev/null');
-                if (is_string($out) && preg_match('/(\d+\.\d+\.\d+)-MariaDB/i', $out, $m)) {
-                    return 'MariaDB ' . $m[1];
+                if (is_string($out) && preg_match($spec['regex'], $out, $m)) {
+                    return $m[1];
                 }
             }
         }

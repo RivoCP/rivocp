@@ -216,11 +216,13 @@ class ModulesOverview extends Page
             if ($key === 'mysql' && in_array('mariadb', $installedEngines, true)) {
                 continue;
             }
+            $isInstalled = in_array($key, $installedEngines, true);
             $dbEngines[] = [
                 'key' => $key,
                 'label' => $label,
                 'port' => DatabaseEngineProvisioner::defaultPort($key),
-                'installed' => in_array($key, $installedEngines, true),
+                'installed' => $isInstalled,
+                'version' => $isInstalled ? DatabaseEngineProvisioner::detectInstalledVersion($key) : null,
             ];
         }
 
