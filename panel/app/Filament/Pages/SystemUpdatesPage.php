@@ -69,6 +69,17 @@ class SystemUpdatesPage extends Page
     public function applyHotfix(string $patchId): void
     {
         abort_unless(static::canAccess(), 403);
+
+        if (in_array($patchId, $this->appliedPatchIds, true)) {
+            Notification::make()
+                ->title("Hotfix {$patchId} ist bereits installiert")
+                ->body('Dieser Patch wurde auf dem ausgewählten Server bereits erfolgreich angewendet.')
+                ->info()
+                ->send();
+
+            return;
+        }
+
         $job = app(UpdateCatalogService::class)->queueHotfix(
             patchId: $patchId,
             serverId: $this->serverId,
@@ -115,11 +126,71 @@ class SystemUpdatesPage extends Page
     }
 
     /**
+     * Patch IDs whose latest completed hotfix job on the selected server is `hotfix_apply`.
+     *
+     * @return array<int, string>
+     */
+    public function getAppliedPatchIdsProperty(): array
+    {
+        $jobs = UpdateJob::query()
+            ->where('server_id', $this->serverId)
+            ->whereIn('job_type', ['hotfix_apply', 'hotfix_rollback'])
+            ->where('status', 'completed')
+            ->whereNotNull('patch_id')
+            ->where('patch_id', '!=', '')
+            ->orderByDesc('id')
+            ->get(['patch_id', 'job_type']);
+
+        $latestByPatch = [];
+        foreach ($jobs as $job) {
+            $pid = (string) $job->patch_id;
+            if (! isset($latestByPatch[$pid])) {
+                $latestByPatch[$pid] = (string) $job->job_type;
+            }
+        }
+
+        return array_keys(array_filter(
+            $latestByPatch,
+            fn (string $type): bool => $type === 'hotfix_apply'
+        ));
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public function getPatchesProperty(): array
     {
         return app(UpdateCatalogService::class)->availablePatches();
+    }
+
+    /**
+     * Only hotfixes that have NOT yet been applied on the selected server.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getPendingPatchesProperty(): array
+    {
+        $applied = $this->appliedPatchIds;
+
+        return array_values(array_filter(
+            $this->patches,
+            fn (array $p): bool => ! in_array((string) ($p['id'] ?? ''), $applied, true)
+        ));
+    }
+
+    /**
+     * Hotfixes already installed on the selected server (available for rollback).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getInstalledPatchesProperty(): array
+    {
+        $applied = $this->appliedPatchIds;
+
+        return array_values(array_filter(
+            $this->patches,
+            fn (array $p): bool => in_array((string) ($p['id'] ?? ''), $applied, true)
+        ));
     }
 
     /**

@@ -32,7 +32,7 @@
     <x-filament::section class="mb-6">
         <x-slot name="heading">Sofort-Hotfixes / Micro-Patches (&lt; 2 Sekunden, SHA-256 verifiziert)</x-slot>
         <div class="space-y-3">
-            @forelse ($this->patches as $patch)
+            @forelse ($this->pendingPatches as $patch)
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-700">
                     <div>
                         <div class="font-semibold">
@@ -45,14 +45,43 @@
                         <x-filament::button size="sm" wire:click="applyHotfix('{{ $patch['id'] }}')" icon="heroicon-o-bolt">
                             Patch anwenden
                         </x-filament::button>
-                        <x-filament::button size="sm" color="gray" wire:click="rollbackHotfix('{{ $patch['id'] }}')" icon="heroicon-o-arrow-uturn-left">
-                            Rollback
-                        </x-filament::button>
                     </div>
                 </div>
             @empty
-                <p class="text-sm text-gray-400">Aktuell keine offenen Hotfixes im Katalog.</p>
+                <div class="flex items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span>Alle verfügbaren Hotfixes sind auf diesem Server bereits installiert — keine offenen Patches.</span>
+                </div>
             @endforelse
+
+            @if (! empty($this->installedPatches))
+                <details class="pt-2">
+                    <summary class="cursor-pointer text-xs font-medium text-gray-500 hover:text-gray-700 dark:hover:text-gray-300">
+                        Bereits installierte Hotfixes ({{ count($this->installedPatches) }}) anzeigen / Rollback
+                    </summary>
+                    <div class="mt-2 space-y-2">
+                        @foreach ($this->installedPatches as $patch)
+                            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 p-3 rounded-xl border border-gray-200/70 dark:border-gray-800 bg-gray-50/50 dark:bg-white/[0.02]">
+                                <div>
+                                    <div class="font-medium text-sm flex items-center gap-2">
+                                        <span class="font-mono text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">{{ $patch['id'] }}</span>
+                                        <span>{{ $patch['title'] ?? $patch['id'] }}</span>
+                                        <span class="inline-flex items-center rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                                            Installiert
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-gray-500 mt-1">{{ $patch['description'] ?? '' }}</p>
+                                </div>
+                                <div class="flex gap-2 shrink-0">
+                                    <x-filament::button size="sm" color="gray" wire:click="rollbackHotfix('{{ $patch['id'] }}')" icon="heroicon-o-arrow-uturn-left">
+                                        Rollback
+                                    </x-filament::button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </details>
+            @endif
         </div>
     </x-filament::section>
 
@@ -71,11 +100,23 @@
                 </thead>
                 <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
                     @forelse ($this->recentJobs as $job)
+                        @php
+                            $st = strtolower((string) $job->status);
+                            $badgeClass = match ($st) {
+                                'completed', 'ok' => 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+                                'failed', 'error' => 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
+                                default => 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+                            };
+                        @endphp
                         <tr>
                             <td class="py-2 pr-3 font-mono">#{{ $job->id }}</td>
                             <td class="py-2 pr-3">{{ $job->job_type }}</td>
                             <td class="py-2 pr-3 font-mono text-xs">{{ $job->patch_id ?: $job->channel }}</td>
-                            <td class="py-2 pr-3">{{ $job->status }}</td>
+                            <td class="py-2 pr-3">
+                                <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold {{ $badgeClass }}">
+                                    {{ $job->status }}
+                                </span>
+                            </td>
                             <td class="py-2 text-xs text-gray-500">{{ $job->output }}</td>
                         </tr>
                     @empty
