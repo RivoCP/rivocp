@@ -28,27 +28,60 @@ class EditWebDomain extends EditRecord
             ? WebSiteProfile::query()->where('web_domain_id', (int) $this->record->domain_id)->first()
             : null;
 
-        $mode = (string) ($profile?->stack_mode ?: 'nginx_apache_hybrid');
-        $data['profile_stack_mode'] = in_array($mode, ['nginx_apache_hybrid', 'nginx_app_proxy'], true) ? $mode : 'nginx_apache_hybrid';
-        $data['profile_backend_port'] = $profile?->backend_port ?: null;
+        $mode = (string) ($profile?->web_stack ?: 'nginx_apache_proxy');
+        $data['profile_stack_mode'] = in_array($mode, ['nginx_apache_proxy', 'app_proxy'], true) ? $mode : 'nginx_apache_proxy';
+        $data['profile_backend_port'] = $profile?->apache_backend_port && (int) $profile->apache_backend_port !== 8088
+            ? (int) $profile->apache_backend_port
+            : null;
         $data['profile_http3_quic'] = ($profile?->http3_quic_enabled ?? 'n') === 'y';
         $data['profile_static_cache'] = ($profile?->static_cache_enabled ?? 'n') === 'y';
         $data['profile_modsecurity'] = ($profile?->modsecurity_enabled ?? 'n') === 'y';
-        $data['profile_force_http11'] = ($profile?->force_http11 ?? 'n') === 'y';
+        $data['profile_force_http11'] = ($profile?->force_http1 ?? 'n') === 'y';
 
         return $data;
     }
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $webStack = (string) ($data['profile_stack_mode'] ?? 'nginx_apache_proxy');
+        $backendPort = ! empty($data['profile_backend_port']) ? (int) $data['profile_backend_port'] : 8088;
+
         $this->profilePayload = [
-            'stack_mode' => (string) ($data['profile_stack_mode'] ?? 'nginx_apache_hybrid'),
-            'backend_port' => ! empty($data['profile_backend_port']) ? (int) $data['profile_backend_port'] : null,
+            'web_stack' => in_array($webStack, ['nginx_apache_proxy', 'app_proxy'], true) ? $webStack : 'nginx_apache_proxy',
+            'apache_backend_port' => $webStack === 'app_proxy' ? $backendPort : 8088,
             'http3_quic_enabled' => ! empty($data['profile_http3_quic']) ? 'y' : 'n',
             'static_cache_enabled' => ! empty($data['profile_static_cache']) ? 'y' : 'n',
             'modsecurity_enabled' => ! empty($data['profile_modsecurity']) ? 'y' : 'n',
-            'force_http11' => ! empty($data['profile_force_http11']) ? 'y' : 'n',
+            'force_http1' => ! empty($data['profile_force_http11']) ? 'y' : 'n',
         ];
+
+        // Sync live NGINX reverse proxy block into web_domain.nginx_directives so nginx_plugin writes it directly to disk
+        $existingNginx = (string) ($data['nginx_directives'] ?? '');
+        $cleaned = trim((string) preg_replace(
+            '/# BEGIN RIVOCP APP PROXY.*?# END RIVOCP APP PROXY\s*/s',
+            '',
+            $existingNginx
+        ));
+
+        if ($this->profilePayload['web_stack'] === 'app_proxy' && $backendPort >= 1 && $backendPort <= 65535) {
+            $proxyBlock = implode("\n", [
+                '# BEGIN RIVOCP APP PROXY',
+                'location / {',
+                "    proxy_pass http://127.0.0.1:{$backendPort};",
+                '    proxy_http_version 1.1;',
+                '    proxy_set_header Upgrade $http_upgrade;',
+                '    proxy_set_header Connection "upgrade";',
+                '    proxy_set_header Host $host;',
+                '    proxy_set_header X-Real-IP $remote_addr;',
+                '    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;',
+                '    proxy_set_header X-Forwarded-Proto $scheme;',
+                '}',
+                '# END RIVOCP APP PROXY',
+            ]);
+            $data['nginx_directives'] = $cleaned !== '' ? ($cleaned . "\n\n" . $proxyBlock) : $proxyBlock;
+        } else {
+            $data['nginx_directives'] = $cleaned;
+        }
 
         unset(
             $data['profile_stack_mode'],

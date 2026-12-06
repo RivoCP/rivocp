@@ -145,10 +145,10 @@ class WebDomainForm
                             Select::make('profile_stack_mode')
                                 ->label(RivoLang::label('Routing-Modus', 'Routing Mode'))
                                 ->options([
-                                    'nginx_apache_hybrid' => RivoLang::label('Standard (NGINX → Apache2 Proxy)', 'Standard (NGINX → Apache2 Proxy)'),
-                                    'nginx_app_proxy' => RivoLang::label('App Reverse Proxy (NGINX → Lokaler Port)', 'App Reverse Proxy (NGINX → Local Port)'),
+                                    'nginx_apache_proxy' => RivoLang::label('Standard (NGINX → Apache2 Proxy)', 'Standard (NGINX → Apache2 Proxy)'),
+                                    'app_proxy' => RivoLang::label('App Reverse Proxy (NGINX → Lokaler Port)', 'App Reverse Proxy (NGINX → Local Port)'),
                                 ])
-                                ->default('nginx_apache_hybrid')
+                                ->default('nginx_apache_proxy')
                                 ->live(),
                             TextInput::make('profile_backend_port')
                                 ->label(RivoLang::label('Backend App-Port (127.0.0.1)', 'Backend App Port (127.0.0.1)'))
@@ -156,7 +156,7 @@ class WebDomainForm
                                 ->minValue(1)
                                 ->maxValue(65535)
                                 ->placeholder('3000')
-                                ->visible(fn (Get $get): bool => (string) ($get('profile_stack_mode') ?? 'nginx_apache_hybrid') === 'nginx_app_proxy'),
+                                ->visible(fn (Get $get): bool => (string) ($get('profile_stack_mode') ?? 'nginx_apache_proxy') === 'app_proxy'),
                             Toggle::make('profile_http3_quic')
                                 ->label('HTTP/3 (QUIC)')
                                 ->default(false),
