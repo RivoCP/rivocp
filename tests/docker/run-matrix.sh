@@ -6,7 +6,7 @@ FILTER="${2:-}"
 COMPOSE_FILE="$(cd "$(dirname "$0")/../.." && pwd)/docker-compose.test.yml"
 
 case "$OS" in
-  all)         TARGETS=(panel-debian12 panel-debian13 panel-ubuntu2204 panel-ubuntu2404 panel-ubuntu2604) ;;
+  all)         TARGETS=(panel-debian12 panel-debian13 panel-debiantesting panel-ubuntu2204 panel-ubuntu2404 panel-ubuntu2604 panel-el9 panel-el10) ;;
   multiserver) TARGETS=(multiserver-test) ;;
   agent)       TARGETS=(agent-go) ;;
   *)           TARGETS=("panel-${OS}") ;;

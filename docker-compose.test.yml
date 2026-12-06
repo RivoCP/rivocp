@@ -69,6 +69,16 @@ services:
         BASE_IMAGE: debian:13-slim
         PHP_VERSION: "8.5"
 
+  panel-debiantesting:
+    <<: *panel-test-common
+    profiles: ["matrix"]
+    build:
+      context: .
+      dockerfile: tests/docker/Dockerfile.panel-test
+      args:
+        BASE_IMAGE: debian:testing-slim
+        PHP_VERSION: "8.5"
+
   panel-ubuntu2204:
     <<: *panel-test-common
     profiles: ["matrix"]
@@ -97,6 +107,26 @@ services:
       dockerfile: tests/docker/Dockerfile.panel-test
       args:
         BASE_IMAGE: ubuntu:26.04
+        PHP_VERSION: "8.5"
+
+  panel-el9:
+    <<: *panel-test-common
+    profiles: ["matrix"]
+    build:
+      context: .
+      dockerfile: tests/docker/Dockerfile.panel-test
+      args:
+        BASE_IMAGE: almalinux:9
+        PHP_VERSION: "8.5"
+
+  panel-el10:
+    <<: *panel-test-common
+    profiles: ["matrix"]
+    build:
+      context: .
+      dockerfile: tests/docker/Dockerfile.panel-test
+      args:
+        BASE_IMAGE: almalinux:10
         PHP_VERSION: "8.5"
 
   agent-go:
