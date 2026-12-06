@@ -116,12 +116,26 @@ class WebsiteDnsManager extends Component implements HasActions, HasSchemas, Has
                     ->sortable(),
                 TextColumn::make('name')
                     ->label('Name')
+                    ->formatStateUsing(function ($state) use ($zone): string {
+                        $name = rtrim((string) $state, '.');
+                        $origin = rtrim((string) ($zone?->origin ?? ''), '.');
+                        if ($origin !== '' && $name === $origin) {
+                            return '@';
+                        }
+                        if ($origin !== '' && str_ends_with($name, '.' . $origin)) {
+                            return substr($name, 0, -(strlen($origin) + 1));
+                        }
+
+                        return $name;
+                    })
+                    ->tooltip(fn ($record): ?string => rtrim((string) ($record?->name ?? ''), '.'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('data')
                     ->label(RivoLang::label('Ziel / Wert', 'Target / Value'))
                     ->searchable()
-                    ->limit(48)
+                    ->limit(36)
+                    ->wrap()
                     ->tooltip(fn ($record): ?string => (string) ($record?->data ?? '')),
                 TextColumn::make('cf_proxy_status')
                     ->label('Proxy')
@@ -140,9 +154,10 @@ class WebsiteDnsManager extends Component implements HasActions, HasSchemas, Has
                     ->html(),
                 TextColumn::make('aux')
                     ->label('Prio')
-                    ->toggleable(),
+                    ->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('ttl')
                     ->label('TTL')
+                    ->formatStateUsing(fn ($state): string => ((int) $state) . 's')
                     ->sortable(),
                 IconColumn::make('active')
                     ->label(RivoLang::label('Aktiv', 'Active'))
@@ -244,6 +259,8 @@ class WebsiteDnsManager extends Component implements HasActions, HasSchemas, Has
             ])
             ->recordActions([
                 EditAction::make()
+                    ->iconButton()
+                    ->tooltip(RivoLang::label('Bearbeiten', 'Edit'))
                     ->form(fn (): array => $this->recordFormSchema($isCloudflare))
                     ->mutateRecordDataUsing(function (array $data, DnsRecord $record): array {
                         if (Schema::hasTable('rivo_dns_record_meta')) {
@@ -261,7 +278,9 @@ class WebsiteDnsManager extends Component implements HasActions, HasSchemas, Has
                     ->after(function (DnsRecord $record, array $data): void {
                         $this->syncProxyFlag($record, (bool) ($data['cf_proxied'] ?? false));
                     }),
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip(RivoLang::label('Löschen', 'Delete')),
             ])
             ->emptyStateHeading($zone
                 ? RivoLang::label('Keine DNS-Einträge vorhanden', 'No DNS records yet')

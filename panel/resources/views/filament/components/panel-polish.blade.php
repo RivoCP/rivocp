@@ -22,7 +22,7 @@
         margin-inline: auto;
     }
 
-    /* Wider, comfortable canvas when a vertical-tabbed workspace (e.g. Website Manager) is rendered */
+    /* Full comfortable width when a vertical-tabbed workspace (e.g. Website Manager with embedded DB/FTP/DNS tables) is rendered */
     .fi-resource-edit-record-page:has(.rivo-website-tabs) .fi-header,
     .fi-resource-edit-record-page:has(.rivo-website-tabs) .fi-page-content,
     .fi-resource-edit-record-page:has(.rivo-website-tabs) .fi-page-content > form,
@@ -31,7 +31,7 @@
     .fi-resource-create-record-page:has(.rivo-website-tabs) .fi-page-content,
     .fi-resource-create-record-page:has(.rivo-website-tabs) .fi-page-content > form,
     .fi-resource-create-record-page:has(.rivo-website-tabs) .fi-sc-form {
-        max-width: 78rem;
+        max-width: 100%;
     }
 
     /* Modern crisp geometry: replace oversized pill capsules on form inputs, selects & buttons with clean 8px corners */
@@ -52,7 +52,9 @@
     }
 
     .rivo-website-tabs .fi-tabs {
-        min-width: 235px;
+        min-width: 205px;
+        width: 215px;
+        flex-shrink: 0;
         background: #f8fafc;
         border-right: 1px solid rgba(148, 163, 184, 0.22);
         padding: 0.75rem 0.625rem !important;
@@ -96,7 +98,15 @@
     }
 
     .rivo-website-tabs .fi-sc-tabs-tab {
-        padding: 1.25rem 1.5rem !important;
+        padding: 1.25rem 1.25rem !important;
+        min-width: 0;
+        flex: 1 1 0%;
+    }
+
+    /* Compact table cell padding inside Website Manager tabs so embedded DNS/DB/FTP tables fit without horizontal scrollbars */
+    .rivo-website-tabs .fi-ta-cell,
+    .rivo-website-tabs .fi-ta-header-cell {
+        padding-inline: 0.65rem !important;
     }
 
     /* Clean subtle nested sections inside vertical tabs */
