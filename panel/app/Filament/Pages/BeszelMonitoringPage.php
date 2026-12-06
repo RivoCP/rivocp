@@ -58,8 +58,18 @@ class BeszelMonitoringPage extends Page
         if ($svc && $svc->enabled === 'y' && $user instanceof RivoUser) {
             try {
                 $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'rivocp.local';
-                $this->beszelLoginEmail = app(BeszelUserSyncService::class)->emailForUser($user, $host);
-                $this->ssoUrl = app(IntegratedServiceSso::class)->issueBeszelSsoUrl($svc, $user, 120);
+                $syncSvc = app(BeszelUserSyncService::class);
+                $this->beszelLoginEmail = $syncSvc->emailForUser($user, $host);
+
+                $session = $syncSvc->issueSessionPayload($svc, $user);
+                if ($session !== null) {
+                    $json = json_encode($session, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+                    $b64 = rtrim(strtr(base64_encode($json), '+/', '-_'), '=');
+                    $this->ssoUrl = rtrim((string) $svc->base_url, '/') . '/rivocp-sso.html#pb=' . $b64;
+                } else {
+                    $this->ssoUrl = app(IntegratedServiceSso::class)->issueBeszelSsoUrl($svc, $user, 120);
+                }
+
                 $this->embedEnabled = $svc->embed_in_panel === 'y';
                 $this->isConfigured = true;
             } catch (\Throwable) {

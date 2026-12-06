@@ -33,9 +33,9 @@ class BeszelUserSyncService
         }
 
         try {
-            $authRes = Http::timeout(5)
-                ->acceptJson()
-                ->post($baseUrl . '/api/collections/_superusers/auth-with-password', [
+            $http = Http::timeout(5)->withoutVerifying()->acceptJson();
+
+            $authRes = $http->post($baseUrl . '/api/collections/_superusers/auth-with-password', [
                     'identity' => $creds['email'],
                     'password' => $creds['password'],
                 ]);
@@ -51,6 +51,7 @@ class BeszelUserSyncService
             $registrationLocked = false;
             if ($disableRegistration) {
                 $patchRes = Http::timeout(5)
+                    ->withoutVerifying()
                     ->withHeaders($headers)
                     ->acceptJson()
                     ->patch($baseUrl . '/api/collections/users', [
@@ -61,6 +62,7 @@ class BeszelUserSyncService
 
             // 2. Fetch existing Beszel users
             $listRes = Http::timeout(5)
+                ->withoutVerifying()
                 ->withHeaders($headers)
                 ->acceptJson()
                 ->get($baseUrl . '/api/collections/users/records', ['perPage' => 200]);
@@ -99,6 +101,7 @@ class BeszelUserSyncService
 
                 $derivedPassword = $this->derivedPassword($admin, $email, $secret);
                 $createRes = Http::timeout(5)
+                    ->withoutVerifying()
                     ->withHeaders($headers)
                     ->acceptJson()
                     ->post($baseUrl . '/api/collections/users/records', [
@@ -122,6 +125,7 @@ class BeszelUserSyncService
                         continue;
                     }
                     $delRes = Http::timeout(5)
+                        ->withoutVerifying()
                         ->withHeaders($headers)
                         ->delete($baseUrl . '/api/collections/users/records/' . rawurlencode($recordId));
                     if ($delRes->successful()) {
@@ -141,6 +145,64 @@ class BeszelUserSyncService
         } catch (\Throwable $e) {
             return $this->fail($e->getMessage());
         }
+    }
+
+    /**
+     * Authenticate the RivoCP admin against Beszel (auto-syncing on first login) and return
+     * the PocketBase `{token, record}` payload for seamless zero-login-prompt iframe SSO.
+     *
+     * @return array{token: string, record: array<string, mixed>}|null
+     */
+    public function issueSessionPayload(IntegratedService $service, RivoUser $user): ?array
+    {
+        if (! $user->isAdmin()) {
+            return null;
+        }
+
+        $baseUrl = rtrim((string) $service->base_url, '/');
+        if ($baseUrl === '') {
+            return null;
+        }
+
+        $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'rivocp.local';
+        $secret = $service->getDecryptedSecret() ?: (string) config('app.key');
+        $email = $this->emailForUser($user, $host);
+        $password = $this->derivedPassword($user, $email, $secret);
+
+        $attempt = function () use ($baseUrl, $email, $password): ?array {
+            try {
+                $res = Http::timeout(4)
+                    ->withoutVerifying()
+                    ->acceptJson()
+                    ->post($baseUrl . '/api/collections/users/auth-with-password', [
+                        'identity' => $email,
+                        'password' => $password,
+                    ]);
+                if ($res->successful() && is_string($res->json('token')) && is_array($res->json('record'))) {
+                    return [
+                        'token' => (string) $res->json('token'),
+                        'record' => (array) $res->json('record'),
+                    ];
+                }
+            } catch (\Throwable) {
+                return null;
+            }
+
+            return null;
+        };
+
+        $session = $attempt();
+        if ($session !== null) {
+            return $session;
+        }
+
+        // Auto-sync user into Beszel (e.g. first launch or email changed in profile) and retry once
+        $syncRes = $this->sync($service);
+        if (! $syncRes['ok']) {
+            return null;
+        }
+
+        return $attempt();
     }
 
     public function emailForUser(RivoUser $user, string $fallbackHost): string
