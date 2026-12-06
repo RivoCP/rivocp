@@ -1,9 +1,15 @@
 <x-filament-panels::page>
     @if ($isConfigured && $ssoUrl)
         <div class="mb-4 flex flex-wrap items-center justify-between gap-4">
-            <p class="text-sm text-gray-500 dark:text-gray-400">
-                Verbunden mit Beszel Monitoring Hub • Öffentliche Registrierung deaktiviert (nur RivoCP-Admins).
-            </p>
+            <div class="text-sm text-gray-500 dark:text-gray-400">
+                <p>Verbunden mit Beszel Monitoring Hub • Öffentliche Registrierung deaktiviert (nur RivoCP-Admins).</p>
+                @if ($beszelLoginEmail !== '')
+                    <p class="mt-0.5 text-xs">
+                        Beszel Login-E-Mail: <code class="rounded bg-gray-100 dark:bg-white/10 px-1.5 py-0.5 font-mono text-gray-800 dark:text-gray-200">{{ $beszelLoginEmail }}</code>
+                        · <a href="{{ \App\Filament\Pages\UserProfile::getUrl() }}" class="underline hover:text-primary-600">E-Mail im Profil ändern</a>
+                    </p>
+                @endif
+            </div>
             <div class="flex items-center gap-2">
                 <x-filament::button type="button" color="gray" wire:click="syncUsers" icon="heroicon-o-arrow-path">
                     RivoCP-Nutzer synchronisieren

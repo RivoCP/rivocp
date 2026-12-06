@@ -50,7 +50,9 @@ class RivoUser extends Authenticatable implements FilamentUser, HasName
 
     public function getFilamentName(): string
     {
-        return (string) $this->username;
+        $display = trim((string) ($this->display_name ?? ''));
+
+        return $display !== '' ? $display : (string) $this->username;
     }
 
     public function isAdmin(): bool

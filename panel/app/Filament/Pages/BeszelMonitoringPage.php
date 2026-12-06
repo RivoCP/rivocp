@@ -27,6 +27,8 @@ class BeszelMonitoringPage extends Page
 
     public bool $isConfigured = false;
 
+    public string $beszelLoginEmail = '';
+
     public static function getNavigationGroup(): ?string
     {
         return RivoLang::nav('monitor', 'Monitor', 'Monitor');
@@ -55,6 +57,8 @@ class BeszelMonitoringPage extends Page
         $user = Auth::user();
         if ($svc && $svc->enabled === 'y' && $user instanceof RivoUser) {
             try {
+                $host = parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'rivocp.local';
+                $this->beszelLoginEmail = app(BeszelUserSyncService::class)->emailForUser($user, $host);
                 $this->ssoUrl = app(IntegratedServiceSso::class)->issueBeszelSsoUrl($svc, $user, 120);
                 $this->embedEnabled = $svc->embed_in_panel === 'y';
                 $this->isConfigured = true;

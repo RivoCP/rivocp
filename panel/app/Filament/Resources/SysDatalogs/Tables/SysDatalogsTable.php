@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\SysDatalogs\Tables;
 
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 class SysDatalogsTable
@@ -15,7 +16,7 @@ class SysDatalogsTable
                 TextColumn::make('datalog_id')->label('ID')->sortable(),
                 TextColumn::make('tstamp')->label('Time')->dateTime('Y-m-d H:i:s')->sortable(),
                 TextColumn::make('server_id')->label('Server')->sortable(),
-                TextColumn::make('dbtable')->label('Table')->searchable()->badge(),
+                TextColumn::make('dbtable')->label('Table')->searchable()->badge()->color('gray'),
                 TextColumn::make('dbidx')->label('Record')->searchable(),
                 TextColumn::make('action')
                     ->badge()
@@ -32,7 +33,23 @@ class SysDatalogsTable
                         default => $state,
                     }),
                 TextColumn::make('user')->label('User')->searchable(),
-                TextColumn::make('status')->badge(),
+                TextColumn::make('status')
+                    ->badge()
+                    ->color(fn (?string $state): string => match (strtolower((string) $state)) {
+                        'ok', 'completed', 'done', 'success' => 'success',
+                        'error', 'failed', 'fatal' => 'danger',
+                        'warning', 'warn', 'pending', 'queued', 'running', 'processing' => 'warning',
+                        default => 'gray',
+                    })
+                    ->tooltip(fn ($record): ?string => ! empty($record?->error) ? (string) $record->error : null),
+            ])
+            ->filters([
+                SelectFilter::make('status')->options([
+                    'pending' => 'Pending',
+                    'ok' => 'OK',
+                    'warning' => 'Warning',
+                    'error' => 'Error',
+                ]),
             ]);
     }
 }

@@ -145,6 +145,11 @@ class BeszelUserSyncService
 
     public function emailForUser(RivoUser $user, string $fallbackHost): string
     {
+        $profileEmail = strtolower(trim((string) ($user->email ?? '')));
+        if ($profileEmail !== '' && filter_var($profileEmail, FILTER_VALIDATE_EMAIL)) {
+            return $profileEmail;
+        }
+
         $username = strtolower(trim((string) $user->username));
         if (str_contains($username, '@')) {
             return $username;
