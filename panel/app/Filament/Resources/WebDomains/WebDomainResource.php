@@ -60,10 +60,8 @@ class WebDomainResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            DatabasesRelationManager::class,
-            FtpUsersRelationManager::class,
-        ];
+        // Databases & FTP Accounts are integrated directly into WebDomainForm's left vertical tab sidebar.
+        return [];
     }
 
     public static function getPages(): array

@@ -22,6 +22,90 @@
         margin-inline: auto;
     }
 
+    /* Wider, comfortable canvas when a vertical-tabbed workspace (e.g. Website Manager) is rendered */
+    .fi-resource-edit-record-page:has(.rivo-website-tabs) .fi-header,
+    .fi-resource-edit-record-page:has(.rivo-website-tabs) .fi-page-content,
+    .fi-resource-edit-record-page:has(.rivo-website-tabs) .fi-page-content > form,
+    .fi-resource-edit-record-page:has(.rivo-website-tabs) .fi-sc-form,
+    .fi-resource-create-record-page:has(.rivo-website-tabs) .fi-header,
+    .fi-resource-create-record-page:has(.rivo-website-tabs) .fi-page-content,
+    .fi-resource-create-record-page:has(.rivo-website-tabs) .fi-page-content > form,
+    .fi-resource-create-record-page:has(.rivo-website-tabs) .fi-sc-form {
+        max-width: 78rem;
+    }
+
+    /* Modern crisp geometry: replace oversized pill capsules on form inputs, selects & buttons with clean 8px corners */
+    .fi-input-wrp {
+        border-radius: 0.5rem !important;
+    }
+
+    .fi-btn {
+        border-radius: 0.5rem !important;
+    }
+
+    /* Polished Vertical Tabs Settings Layout (.rivo-website-tabs) */
+    .rivo-website-tabs.fi-sc-tabs.fi-vertical {
+        border-radius: 0.75rem !important;
+        overflow: hidden;
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    .rivo-website-tabs .fi-tabs {
+        min-width: 235px;
+        background: #f8fafc;
+        border-right: 1px solid rgba(148, 163, 184, 0.22);
+        padding: 0.75rem 0.625rem !important;
+        gap: 0.25rem !important;
+    }
+
+    .dark .rivo-website-tabs .fi-tabs {
+        background: rgba(15, 23, 42, 0.55);
+        border-right-color: rgba(148, 163, 184, 0.16);
+    }
+
+    .rivo-website-tabs .fi-tabs-item {
+        border-radius: 0.5rem !important;
+        padding: 0.55rem 0.75rem !important;
+        font-weight: 500;
+        justify-content: flex-start;
+        transition: background-color 140ms ease, color 140ms ease;
+    }
+
+    .rivo-website-tabs .fi-tabs-item.fi-active {
+        background: rgba(16, 185, 129, 0.12) !important;
+        color: #047857 !important;
+        font-weight: 600;
+        box-shadow: inset 3px 0 0 #10b981;
+    }
+
+    .dark .rivo-website-tabs .fi-tabs-item.fi-active {
+        background: rgba(16, 185, 129, 0.18) !important;
+        color: #6ee7b7 !important;
+        box-shadow: inset 3px 0 0 #10b981;
+    }
+
+    .rivo-website-tabs .fi-tabs-item.fi-active .fi-icon,
+    .rivo-website-tabs .fi-tabs-item.fi-active svg {
+        color: #059669 !important;
+    }
+
+    .dark .rivo-website-tabs .fi-tabs-item.fi-active .fi-icon,
+    .dark .rivo-website-tabs .fi-tabs-item.fi-active svg {
+        color: #34d399 !important;
+    }
+
+    .rivo-website-tabs .fi-sc-tabs-tab {
+        padding: 1.25rem 1.5rem !important;
+    }
+
+    /* Clean subtle nested sections inside vertical tabs */
+    .rivo-website-tabs .fi-section {
+        border-radius: 0.625rem !important;
+        box-shadow: none !important;
+        border: 1px solid rgba(148, 163, 184, 0.22) !important;
+    }
+
     /* Crisp brand alignment with RivoCP logo */
     .fi-logo {
         display: inline-flex;

@@ -2,12 +2,17 @@
 
 namespace App\Filament\Resources\WebDomains\Schemas;
 
+use App\Filament\Resources\WebDomains\Pages\EditWebDomain;
+use App\Filament\Resources\WebDomains\RelationManagers\DatabasesRelationManager;
+use App\Filament\Resources\WebDomains\RelationManagers\FtpUsersRelationManager;
 use App\Models\ServerPhp;
 use App\Support\RivoLang;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Livewire;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
@@ -19,192 +24,328 @@ class WebDomainForm
 {
     public static function configure(Schema $schema): Schema
     {
+        $sysPhp = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
+
         return $schema->components([
             Tabs::make('Website')
                 ->vertical()
                 ->columnSpanFull()
+                ->extraAttributes(['class' => 'rivo-website-tabs'])
                 ->tabs([
                     Tab::make(RivoLang::label('Domain & PHP', 'Domain & PHP'))
                         ->icon(Heroicon::OutlinedGlobeAlt)
-                        ->columns(2)
                         ->schema([
-                            Select::make('server_id')
-                                ->label('Server')
-                                ->options(fn () => app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('web'))
-                                ->default(1)
-                                ->live()
-                                ->afterStateUpdated(function ($state, Set $set): void {
-                                    $set('server_php_id', 0);
-                                })
-                                ->required(),
-                            TextInput::make('domain')
-                                ->label('Domain')
-                                ->required()
-                                ->maxLength(255),
-                            Select::make('type')
-                                ->label(RivoLang::label('Typ', 'Type'))
-                                ->options([
-                                    'vhost' => 'Website (vhost)',
-                                    'vhostsubdomain' => 'Vhost Subdomain',
-                                    'vhostalias' => 'Vhost Alias',
-                                    'alias' => 'Alias Domain',
-                                    'subdomain' => 'Subdomain',
-                                ])
-                                ->default('vhost'),
-                            Select::make('subdomain')
-                                ->label('Auto-Subdomain')
-                                ->options(['none' => 'None', 'www' => 'www.', '*' => '*.'])
-                                ->default('www'),
-                            Select::make('php')
-                                ->label('PHP Mode')
-                                ->options(['php-fpm' => 'PHP-FPM', 'no' => 'Disabled'])
-                                ->default('php-fpm'),
-                            Select::make('server_php_id')
-                                ->label('PHP Version')
-                                ->options(function (Get $get): array {
-                                    $serverId = (int) ($get('server_id') ?: 1);
-                                    $versions = ServerPhp::query()
-                                        ->where('active', 'y')
-                                        ->where('server_id', $serverId)
-                                        ->orderBy('sortprio')
-                                        ->orderBy('name')
-                                        ->pluck('name', 'server_php_id')
-                                        ->all();
+                            Section::make(RivoLang::label('Domain & Zuordnung', 'Domain & Assignment'))
+                                ->description(RivoLang::label('Server, Hauptdomain, Typ und automatische Subdomain-Regeln.', 'Server, primary domain, type, and automatic subdomain rules.'))
+                                ->compact()
+                                ->columns(2)
+                                ->schema([
+                                    Select::make('server_id')
+                                        ->label('Server')
+                                        ->options(fn () => app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('web'))
+                                        ->default(1)
+                                        ->live()
+                                        ->afterStateUpdated(function ($state, Set $set): void {
+                                            $set('server_php_id', 0);
+                                        })
+                                        ->required(),
+                                    TextInput::make('domain')
+                                        ->label('Domain')
+                                        ->placeholder('example.com')
+                                        ->required()
+                                        ->maxLength(255),
+                                    Select::make('type')
+                                        ->label(RivoLang::label('Website-Typ', 'Website Type'))
+                                        ->options([
+                                            'vhost' => 'Website (vhost)',
+                                            'vhostsubdomain' => 'Vhost Subdomain',
+                                            'vhostalias' => 'Vhost Alias',
+                                            'alias' => 'Alias Domain',
+                                            'subdomain' => 'Subdomain',
+                                        ])
+                                        ->default('vhost'),
+                                    Select::make('subdomain')
+                                        ->label('Auto-Subdomain')
+                                        ->options([
+                                            'none' => RivoLang::label('Keine', 'None'),
+                                            'www' => 'www.',
+                                            '*' => '*. (Wildcard)',
+                                        ])
+                                        ->default('www'),
+                                ]),
+                            Section::make(RivoLang::label('PHP-Laufzeit & Ressourcen', 'PHP Runtime & Limits'))
+                                ->compact()
+                                ->columns(2)
+                                ->schema([
+                                    Select::make('php')
+                                        ->label(RivoLang::label('PHP-Modus', 'PHP Mode'))
+                                        ->options([
+                                            'php-fpm' => 'PHP-FPM',
+                                            'no' => RivoLang::label('Deaktiviert (Statisch)', 'Disabled (Static)'),
+                                        ])
+                                        ->default('php-fpm')
+                                        ->live(),
+                                    Select::make('server_php_id')
+                                        ->label('PHP-Version')
+                                        ->options(function (Get $get) use ($sysPhp): array {
+                                            $serverId = (int) ($get('server_id') ?: 1);
+                                            $versions = ServerPhp::query()
+                                                ->where('active', 'y')
+                                                ->where('server_id', $serverId)
+                                                ->orderBy('sortprio')
+                                                ->orderBy('name')
+                                                ->pluck('name', 'server_php_id')
+                                                ->all();
 
-                                    return [0 => 'System Default'] + $versions;
-                                })
-                                ->default(0),
-                            TextInput::make('hd_quota')
-                                ->label(RivoLang::label('Speicher-Quota (MB, -1 = unbegrenzt)', 'Harddisk Quota (MB, -1 = unlimited)'))
-                                ->numeric()
-                                ->default(-1),
-                            TextInput::make('traffic_quota')
-                                ->label(RivoLang::label('Traffic-Quota (MB, -1 = unbegrenzt)', 'Traffic Quota (MB, -1 = unlimited)'))
-                                ->numeric()
-                                ->default(-1),
-                            Select::make('active')
-                                ->label(RivoLang::label('Aktiv', 'Active'))
-                                ->options(['y' => RivoLang::label('Ja', 'Yes'), 'n' => RivoLang::label('Nein', 'No')])
-                                ->default('y'),
-                            Toggle::make('enable_auto_ssl')
-                                ->label(RivoLang::label("Let's Encrypt SSL & HTTPS-Redirect aktivieren", "Enable Let's Encrypt SSL & HTTPS Redirect"))
-                                ->helperText(RivoLang::label(
-                                    "Aktiviert SSL, Let's Encrypt und automatische HTTP→HTTPS-Weiterleitung direkt beim Erstellen.",
-                                    "Enables SSL, Let's Encrypt, and automatic HTTP→HTTPS redirect right on creation."
-                                ))
-                                ->default(true)
-                                ->live()
-                                ->afterStateUpdated(function (?bool $state, Set $set): void {
-                                    $val = $state ? 'y' : 'n';
-                                    $set('ssl', $val);
-                                    $set('ssl_letsencrypt', $val);
-                                    $set('rewrite_to_https', $val);
-                                })
-                                ->visibleOn('create'),
-                            Toggle::make('create_database')
-                                ->label(RivoLang::label('Datenbank automatisch mit anlegen (MariaDB)', 'Automatically create Database (MariaDB)'))
-                                ->helperText(RivoLang::label(
-                                    'Legt automatisch eine passende MariaDB-Datenbank inkl. Benutzer & sicherem Passwort für diese Website an.',
-                                    'Automatically provisions a matching MariaDB database with user & random password for this website.'
-                                ))
-                                ->default(false)
-                                ->visibleOn('create'),
-                            Toggle::make('create_mail_domain')
-                                ->label(RivoLang::label('E-Mail-Domain automatisch mit anlegen', 'Automatically create Mail Domain'))
-                                ->helperText(RivoLang::label(
-                                    'Legt nach dem Erstellen der Website direkt die passende E-Mail-Domain (inkl. 2048-Bit DKIM) an.',
-                                    'Automatically provisions a matching Mail Domain (with 2048-bit DKIM) for this domain.'
-                                ))
-                                ->default(false)
-                                ->live()
-                                ->visibleOn('create'),
-                            Select::make('mail_server_id')
-                                ->label(RivoLang::label('Mail-Server für E-Mail-Domain', 'Mail Server for Mail Domain'))
-                                ->options(fn () => app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('mail'))
-                                ->default(function () {
-                                    $options = app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('mail');
-                                    $firstKey = array_key_first($options);
+                                            return [0 => RivoLang::label("System-Standard (PHP {$sysPhp})", "System Default (PHP {$sysPhp})")] + $versions;
+                                        })
+                                        ->default(0)
+                                        ->visible(fn (Get $get): bool => ($get('php') ?? 'php-fpm') !== 'no'),
+                                    TextInput::make('hd_quota')
+                                        ->label(RivoLang::label('Speicher-Quota (MB)', 'Disk Quota (MB)'))
+                                        ->helperText(RivoLang::label('-1 = Unbegrenzt', '-1 = Unlimited'))
+                                        ->numeric()
+                                        ->default(-1),
+                                    TextInput::make('traffic_quota')
+                                        ->label(RivoLang::label('Traffic-Quota (MB)', 'Traffic Quota (MB)'))
+                                        ->helperText(RivoLang::label('-1 = Unbegrenzt', '-1 = Unlimited'))
+                                        ->numeric()
+                                        ->default(-1),
+                                    Toggle::make('active')
+                                        ->label(RivoLang::label('Website aktiv', 'Website active'))
+                                        ->helperText(RivoLang::label('Deaktivierte Websites werden im Webserver pausiert.', 'Inactive websites are paused in the web server.'))
+                                        ->formatStateUsing(fn ($state): bool => $state === 'y' || $state === true)
+                                        ->dehydrateStateUsing(fn ($state): string => $state ? 'y' : 'n')
+                                        ->default(true)
+                                        ->columnSpanFull(),
+                                ]),
+                            Section::make(RivoLang::label('Schnell-Provisionierung', 'Quick Provisioning'))
+                                ->description(RivoLang::label('Optionale Dienste direkt beim Anlegen automatisch mit einrichten.', 'Optionally provision related services automatically on creation.'))
+                                ->compact()
+                                ->columns(1)
+                                ->visibleOn('create')
+                                ->schema([
+                                    Toggle::make('enable_auto_ssl')
+                                        ->label(RivoLang::label("Let's Encrypt SSL & HTTPS-Redirect aktivieren", "Enable Let's Encrypt SSL & HTTPS Redirect"))
+                                        ->helperText(RivoLang::label(
+                                            "Aktiviert SSL, Let's Encrypt und automatische HTTP→HTTPS-Weiterleitung direkt beim Erstellen.",
+                                            "Enables SSL, Let's Encrypt, and automatic HTTP→HTTPS redirect right on creation."
+                                        ))
+                                        ->default(true)
+                                        ->live()
+                                        ->afterStateUpdated(function (?bool $state, Set $set): void {
+                                            $set('ssl', (bool) $state);
+                                            $set('ssl_letsencrypt', (bool) $state);
+                                            $set('rewrite_to_https', (bool) $state);
+                                        }),
+                                    Toggle::make('create_database')
+                                        ->label(RivoLang::label('Datenbank automatisch mit anlegen (MariaDB)', 'Automatically create Database (MariaDB)'))
+                                        ->helperText(RivoLang::label(
+                                            'Legt automatisch eine passende MariaDB-Datenbank inkl. Benutzer & sicherem Passwort für diese Website an.',
+                                            'Automatically provisions a matching MariaDB database with user & random password for this website.'
+                                        ))
+                                        ->default(false),
+                                    Toggle::make('create_mail_domain')
+                                        ->label(RivoLang::label('E-Mail-Domain automatisch mit anlegen', 'Automatically create Mail Domain'))
+                                        ->helperText(RivoLang::label(
+                                            'Legt nach dem Erstellen der Website direkt die passende E-Mail-Domain (inkl. 2048-Bit DKIM) an.',
+                                            'Automatically provisions a matching Mail Domain (with 2048-bit DKIM) for this domain.'
+                                        ))
+                                        ->default(false)
+                                        ->live(),
+                                    Select::make('mail_server_id')
+                                        ->label(RivoLang::label('Mail-Server für E-Mail-Domain', 'Mail Server for Mail Domain'))
+                                        ->options(fn () => app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('mail'))
+                                        ->default(function () {
+                                            $options = app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('mail');
+                                            $firstKey = array_key_first($options);
 
-                                    return $firstKey !== null ? (int) $firstKey : 1;
-                                })
-                                ->visible(fn (Get $get, string $operation): bool => $operation === 'create' && (bool) $get('create_mail_domain')),
+                                            return $firstKey !== null ? (int) $firstKey : 1;
+                                        })
+                                        ->visible(fn (Get $get, string $operation): bool => $operation === 'create' && (bool) $get('create_mail_domain')),
+                                ]),
                         ]),
+
                     Tab::make("SSL & Let's Encrypt")
                         ->icon(Heroicon::OutlinedLockClosed)
-                        ->columns(2)
                         ->schema([
-                            Select::make('ssl')->label('SSL')->options(['y' => 'Enabled', 'n' => 'Disabled'])->default('y'),
-                            Select::make('ssl_letsencrypt')->label("Let's Encrypt SSL")->options(['y' => 'Enabled', 'n' => 'Disabled'])->default('y'),
-                            Select::make('rewrite_to_https')->label('Rewrite HTTP to HTTPS')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
-                            Select::make('enable_spdy')->label('HTTP/2')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
+                            Section::make(RivoLang::label('TLS-Verschlüsselung & Zertifikate', 'TLS Encryption & Certificates'))
+                                ->description(RivoLang::label('Steuert HTTPS, automatische Let\'s-Encrypt-Zertifikate und Protokoll-Upgrades.', 'Controls HTTPS, automatic Let\'s Encrypt certificates, and protocol upgrades.'))
+                                ->compact()
+                                ->columns(2)
+                                ->schema([
+                                    Toggle::make('ssl')
+                                        ->label(RivoLang::label('SSL / TLS aktiviert', 'SSL / TLS enabled'))
+                                        ->helperText(RivoLang::label('Aktiviert HTTPS auf Port 443 für diese Domain.', 'Enables HTTPS on port 443 for this domain.'))
+                                        ->formatStateUsing(fn ($state): bool => $state === 'y' || $state === true)
+                                        ->dehydrateStateUsing(fn ($state): string => $state ? 'y' : 'n')
+                                        ->default(true),
+                                    Toggle::make('ssl_letsencrypt')
+                                        ->label("Let's Encrypt Auto-SSL")
+                                        ->helperText(RivoLang::label('Bezieht und erneuert kostenlose TLS-Zertifikate automatisch.', 'Issues and renews free TLS certificates automatically.'))
+                                        ->formatStateUsing(fn ($state): bool => $state === 'y' || $state === true)
+                                        ->dehydrateStateUsing(fn ($state): string => $state ? 'y' : 'n')
+                                        ->default(true),
+                                    Toggle::make('rewrite_to_https')
+                                        ->label(RivoLang::label('HTTP → HTTPS erzwingen', 'Force HTTP → HTTPS Redirect'))
+                                        ->helperText(RivoLang::label('Leitet unverschlüsselte Anfragen automatisch per 301 auf HTTPS um.', 'Automatically redirects HTTP requests to HTTPS via 301.'))
+                                        ->formatStateUsing(fn ($state): bool => $state === 'y' || $state === true)
+                                        ->dehydrateStateUsing(fn ($state): string => $state ? 'y' : 'n')
+                                        ->default(true),
+                                    Toggle::make('enable_spdy')
+                                        ->label('HTTP/2')
+                                        ->helperText(RivoLang::label('Aktiviert HTTP/2 Multiplexing auf dem NGINX-Frontend.', 'Enables HTTP/2 multiplexing on the NGINX frontend.'))
+                                        ->formatStateUsing(fn ($state): bool => $state === 'y' || $state === true)
+                                        ->dehydrateStateUsing(fn ($state): string => $state ? 'y' : 'n')
+                                        ->default(true),
+                                ]),
                         ]),
+
                     Tab::make(RivoLang::label('Reverse Proxy & Optionen', 'Reverse Proxy & Performance'))
                         ->icon(Heroicon::OutlinedArrowsRightLeft)
-                        ->columns(2)
                         ->schema([
-                            Select::make('profile_stack_mode')
-                                ->label(RivoLang::label('Routing-Modus', 'Routing Mode'))
-                                ->options([
-                                    'nginx_apache_proxy' => RivoLang::label('Standard (NGINX → Apache2 Proxy)', 'Standard (NGINX → Apache2 Proxy)'),
-                                    'app_proxy' => RivoLang::label('Reverse Proxy (NGINX → Lokaler Port)', 'Reverse Proxy (NGINX → Local Port)'),
-                                ])
-                                ->default('nginx_apache_proxy')
-                                ->live(),
-                            TextInput::make('profile_backend_port')
-                                ->label(RivoLang::label('Backend App-Port (127.0.0.1)', 'Backend App Port (127.0.0.1)'))
-                                ->numeric()
-                                ->minValue(1)
-                                ->maxValue(65535)
-                                ->placeholder('3000')
-                                ->visible(fn (Get $get): bool => (string) ($get('profile_stack_mode') ?? 'nginx_apache_proxy') === 'app_proxy'),
-                            Toggle::make('profile_http3_quic')
-                                ->label('HTTP/3 (QUIC)')
-                                ->default(false),
-                            Toggle::make('profile_static_cache')
-                                ->label(RivoLang::label('Static File Cache (NGINX)', 'Static File Cache (NGINX)'))
-                                ->default(false),
-                            Toggle::make('profile_modsecurity')
-                                ->label('ModSecurity WAF (OWASP CRS)')
-                                ->default(false),
-                            Toggle::make('profile_force_http11')
-                                ->label('Force HTTP/1.1 (Safari 421 Fix)')
-                                ->default(false),
+                            Section::make(RivoLang::label('Routing & Reverse Proxy', 'Routing & Reverse Proxy'))
+                                ->description(RivoLang::label('Standardmäßig läuft NGINX als Reverse Proxy vor Apache2 (Port 8088). Für eigenständige Proxy-Ziele kann ein lokaler Ziel-Port angegeben werden.', 'By default NGINX proxies to Apache2 (port 8088). For standalone proxy targets you can specify a local backend port.'))
+                                ->compact()
+                                ->columns(2)
+                                ->schema([
+                                    Select::make('profile_stack_mode')
+                                        ->label(RivoLang::label('Routing-Modus', 'Routing Mode'))
+                                        ->options([
+                                            'nginx_apache_proxy' => RivoLang::label('Standard (NGINX → Apache2 Proxy)', 'Standard (NGINX → Apache2 Proxy)'),
+                                            'app_proxy' => RivoLang::label('Reverse Proxy (NGINX → Lokaler Port)', 'Reverse Proxy (NGINX → Local Port)'),
+                                        ])
+                                        ->default('nginx_apache_proxy')
+                                        ->live(),
+                                    TextInput::make('profile_backend_port')
+                                        ->label(RivoLang::label('Backend App-Port (127.0.0.1)', 'Backend App Port (127.0.0.1)'))
+                                        ->numeric()
+                                        ->minValue(1)
+                                        ->maxValue(65535)
+                                        ->placeholder('3000')
+                                        ->visible(fn (Get $get): bool => (string) ($get('profile_stack_mode') ?? 'nginx_apache_proxy') === 'app_proxy'),
+                                    Toggle::make('profile_websocket')
+                                        ->label(RivoLang::label('WebSocket-Upgrade (WS/WSS)', 'WebSocket Upgrade (WS/WSS)'))
+                                        ->default(false)
+                                        ->visible(fn (Get $get): bool => (string) ($get('profile_stack_mode') ?? 'nginx_apache_proxy') === 'app_proxy'),
+                                ]),
+                            Section::make(RivoLang::label('Performance & Sicherheit', 'Performance & Security'))
+                                ->compact()
+                                ->columns(2)
+                                ->schema([
+                                    Toggle::make('profile_http3_quic')
+                                        ->label('HTTP/3 (QUIC)')
+                                        ->default(false),
+                                    Toggle::make('profile_brotli')
+                                        ->label(RivoLang::label('Brotli-Komprimierung', 'Brotli Compression'))
+                                        ->default(true),
+                                    Toggle::make('profile_static_cache')
+                                        ->label(RivoLang::label('Static File Cache (NGINX)', 'Static File Cache (NGINX)'))
+                                        ->default(false),
+                                    Toggle::make('profile_hsts')
+                                        ->label('HSTS (Strict-Transport-Security)')
+                                        ->default(true),
+                                    Toggle::make('profile_security_headers')
+                                        ->label(RivoLang::label('Security-Header (XFO, XCTO, Referrer)', 'Security Headers (XFO, XCTO, Referrer)'))
+                                        ->default(true),
+                                    Toggle::make('profile_modsecurity')
+                                        ->label('ModSecurity WAF (OWASP CRS)')
+                                        ->default(false),
+                                    Toggle::make('profile_force_http11')
+                                        ->label('Force HTTP/1.1 (Safari 421 Fix)')
+                                        ->default(false),
+                                ]),
                         ]),
+
                     Tab::make(RivoLang::label('Weiterleitung & Stats', 'Redirect & Stats'))
                         ->icon(Heroicon::OutlinedArrowUturnRight)
-                        ->columns(2)
                         ->schema([
-                            Select::make('redirect_type')
-                                ->label(RivoLang::label('Weiterleitung', 'Redirect Type'))
-                                ->options([
-                                    '' => RivoLang::label('Keine Weiterleitung', 'No redirect'),
-                                    'R=301,L' => '301 Permanent',
-                                    'R' => '302 Temporary',
-                                    'L' => 'Internal (L)',
-                                    'R,L' => 'R,L',
-                                    'no' => 'No flag',
-                                ])
-                                ->live()
-                                ->default(''),
-                            TextInput::make('redirect_path')
-                                ->label(RivoLang::label('Ziel-URL / Pfad', 'Redirect Path / URL'))
-                                ->visible(fn (Get $get): bool => trim((string) ($get('redirect_type') ?? '')) !== ''),
-                            Select::make('stats_type')
-                                ->label(RivoLang::label('Web-Statistik', 'Webstats Program'))
-                                ->options(['goaccess' => 'GoAccess', 'awstats' => 'AWStats', '' => RivoLang::label('Keine', 'None')])
-                                ->default('goaccess'),
+                            Section::make(RivoLang::label('Weiterleitung, Statistik & Backup', 'Redirects, Statistics & Backup'))
+                                ->compact()
+                                ->columns(2)
+                                ->schema([
+                                    Select::make('redirect_type')
+                                        ->label(RivoLang::label('Weiterleitung', 'Redirect Type'))
+                                        ->options([
+                                            '' => RivoLang::label('Keine Weiterleitung', 'No redirect'),
+                                            'R=301,L' => '301 Permanent',
+                                            'R' => '302 Temporary',
+                                            'L' => 'Internal (L)',
+                                            'R,L' => 'R,L',
+                                            'no' => 'No flag',
+                                        ])
+                                        ->live()
+                                        ->default(''),
+                                    TextInput::make('redirect_path')
+                                        ->label(RivoLang::label('Ziel-URL / Pfad', 'Redirect Path / URL'))
+                                        ->placeholder('https://ziel-domain.de/')
+                                        ->visible(fn (Get $get): bool => trim((string) ($get('redirect_type') ?? '')) !== ''),
+                                    Select::make('stats_type')
+                                        ->label(RivoLang::label('Web-Statistik', 'Webstats Program'))
+                                        ->options([
+                                            'goaccess' => 'GoAccess',
+                                            'awstats' => 'AWStats',
+                                            '' => RivoLang::label('Keine', 'None'),
+                                        ])
+                                        ->default('goaccess'),
+                                    Select::make('backup_interval')
+                                        ->label(RivoLang::label('Backup-Intervall', 'Backup Interval'))
+                                        ->options([
+                                            'none' => RivoLang::label('Kein automatisches Backup', 'No automated backup'),
+                                            'daily' => RivoLang::label('Täglich', 'Daily'),
+                                            'weekly' => RivoLang::label('Wöchentlich', 'Weekly'),
+                                            'monthly' => RivoLang::label('Monatlich', 'Monthly'),
+                                        ])
+                                        ->default('none'),
+                                ]),
                         ]),
-                    Tab::make(RivoLang::label('NGINX / Apache2 Config', 'Options & Directives'))
+
+                    Tab::make(RivoLang::label('NGINX / Apache2 Config', 'NGINX / Apache2 Config'))
                         ->icon(Heroicon::OutlinedCodeBracket)
                         ->schema([
-                            Textarea::make('nginx_directives')
-                                ->label('NGINX Directives')
-                                ->rows(6)
-                                ->extraInputAttributes(['class' => 'font-mono text-xs']),
-                            Textarea::make('apache_directives')
-                                ->label('Apache2 Directives')
-                                ->rows(6)
-                                ->extraInputAttributes(['class' => 'font-mono text-xs']),
+                            Section::make(RivoLang::label('Benutzerdefinierte Webserver-Direktiven', 'Custom Web Server Directives'))
+                                ->description(RivoLang::label('Eigene NGINX- oder Apache2-Snippets werden direkt in den Vhost dieser Domain eingebunden.', 'Custom NGINX or Apache2 snippets are merged directly into this domain\'s vhost.'))
+                                ->compact()
+                                ->schema([
+                                    Textarea::make('nginx_directives')
+                                        ->label('NGINX Directives')
+                                        ->rows(7)
+                                        ->placeholder("# location /custom {\n#     proxy_pass http://127.0.0.1:4000;\n# }")
+                                        ->extraInputAttributes(['class' => 'font-mono text-xs']),
+                                    Textarea::make('apache_directives')
+                                        ->label('Apache2 Directives')
+                                        ->rows(7)
+                                        ->placeholder("# <Directory /var/www/...>\n#     AllowOverride All\n# </Directory>")
+                                        ->extraInputAttributes(['class' => 'font-mono text-xs']),
+                                ]),
+                        ]),
+
+                    Tab::make(RivoLang::label('Datenbanken', 'Databases'))
+                        ->icon(Heroicon::OutlinedCircleStack)
+                        ->badge(fn ($record): ?int => $record ? $record->databases()->count() : null)
+                        ->visibleOn('edit')
+                        ->schema([
+                            Livewire::make(
+                                DatabasesRelationManager::class,
+                                fn ($record): array => [
+                                    'ownerRecord' => $record,
+                                    'pageClass' => EditWebDomain::class,
+                                ]
+                            )->key('web-domain-databases-rm'),
+                        ]),
+
+                    Tab::make(RivoLang::label('FTP-Zugänge', 'FTP Accounts'))
+                        ->icon(Heroicon::OutlinedFolderArrowDown)
+                        ->badge(fn ($record): ?int => $record ? $record->ftpUsers()->count() : null)
+                        ->visibleOn('edit')
+                        ->schema([
+                            Livewire::make(
+                                FtpUsersRelationManager::class,
+                                fn ($record): array => [
+                                    'ownerRecord' => $record,
+                                    'pageClass' => EditWebDomain::class,
+                                ]
+                            )->key('web-domain-ftp-rm'),
                         ]),
                 ]),
         ]);

@@ -3,10 +3,20 @@
 namespace App\Filament\Resources\WebDomains\Pages;
 
 use App\Filament\Resources\WebDomains\WebDomainResource;
+use App\Models\RivoUser;
+use App\Support\RivoLang;
+use App\Support\WebDomainStatusInspector;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Support\Icons\Heroicon;
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\HtmlString;
+use RivoCP\FileManager\Services\FileManagerSsoService;
 use RivoCP\Web\Models\WebSiteProfile;
+use RuntimeException;
 
 class EditWebDomain extends EditRecord
 {
@@ -15,9 +25,66 @@ class EditWebDomain extends EditRecord
     /** @var array<string, mixed> */
     protected array $profilePayload = [];
 
+    public function getTitle(): string | Htmlable
+    {
+        $domain = trim((string) ($this->record?->domain ?? ''));
+
+        return $domain !== '' ? $domain : parent::getTitle();
+    }
+
+    public function getSubheading(): string | Htmlable | null
+    {
+        if (! $this->record) {
+            return null;
+        }
+
+        $profile = WebDomainStatusInspector::getProfile($this->record);
+        $php = WebDomainStatusInspector::resolvePhpInfo($this->record, $profile);
+        $ssl = WebDomainStatusInspector::resolveSslInfo($this->record, $profile);
+        $features = WebDomainStatusInspector::resolveActiveFeatures($this->record, $profile);
+
+        $parts = [
+            WebDomainStatusInspector::renderBadge($php['label'], $php['icon'], $php['tone'], $php['tooltip'])->toHtml(),
+            WebDomainStatusInspector::renderBadge($ssl['label'], $ssl['icon'], $ssl['tone'], $ssl['tooltip'], $ssl['sublabel'])->toHtml(),
+        ];
+
+        foreach ($features as $f) {
+            $parts[] = WebDomainStatusInspector::renderBadge($f['label'], $f['icon'], $f['tone'], $f['tooltip'])->toHtml();
+        }
+
+        return new HtmlString('<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;">' . implode('', $parts) . '</div>');
+    }
+
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('visit_site')
+                ->label(RivoLang::label('Website öffnen', 'Visit Site'))
+                ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                ->color('gray')
+                ->url(fn (): string => 'https://' . ltrim((string) ($this->record?->domain ?? ''), '/'), shouldOpenInNewTab: true),
+            Action::make('open_filemanager')
+                ->label(RivoLang::label('Dateimanager', 'File Manager'))
+                ->icon(Heroicon::OutlinedFolderOpen)
+                ->color('info')
+                ->action(function () {
+                    /** @var RivoUser|null $user */
+                    $user = auth()->user();
+                    if (! $user || ! $this->record) {
+                        return null;
+                    }
+                    try {
+                        $sso = app(FileManagerSsoService::class)->issueForDomain($this->record, $user, request()->ip());
+
+                        return redirect()->away($sso['launch_url']);
+                    } catch (RuntimeException $e) {
+                        Notification::make()
+                            ->title(RivoLang::label('Dateimanager nicht konfiguriert', 'File Manager not configured'))
+                            ->body($e->getMessage())
+                            ->warning()
+                            ->send();
+                    }
+                }),
             DeleteAction::make(),
         ];
     }
@@ -34,8 +101,12 @@ class EditWebDomain extends EditRecord
             ? (int) $profile->apache_backend_port
             : null;
         $data['profile_http3_quic'] = ($profile?->http3_quic_enabled ?? 'n') === 'y';
+        $data['profile_brotli'] = ($profile?->brotli_enabled ?? 'y') === 'y';
         $data['profile_static_cache'] = ($profile?->static_cache_enabled ?? 'n') === 'y';
+        $data['profile_hsts'] = ($profile?->hsts_enabled ?? 'y') === 'y';
+        $data['profile_security_headers'] = ($profile?->security_headers_enabled ?? 'y') === 'y';
         $data['profile_modsecurity'] = ($profile?->modsecurity_enabled ?? 'n') === 'y';
+        $data['profile_websocket'] = ($profile?->websocket_enabled ?? 'n') === 'y';
         $data['profile_force_http11'] = ($profile?->force_http1 ?? 'n') === 'y';
 
         return $data;
@@ -50,8 +121,12 @@ class EditWebDomain extends EditRecord
             'web_stack' => in_array($webStack, ['nginx_apache_proxy', 'app_proxy'], true) ? $webStack : 'nginx_apache_proxy',
             'apache_backend_port' => $webStack === 'app_proxy' ? $backendPort : 8088,
             'http3_quic_enabled' => ! empty($data['profile_http3_quic']) ? 'y' : 'n',
+            'brotli_enabled' => ! empty($data['profile_brotli']) ? 'y' : 'n',
             'static_cache_enabled' => ! empty($data['profile_static_cache']) ? 'y' : 'n',
+            'hsts_enabled' => ! empty($data['profile_hsts']) ? 'y' : 'n',
+            'security_headers_enabled' => ! empty($data['profile_security_headers']) ? 'y' : 'n',
             'modsecurity_enabled' => ! empty($data['profile_modsecurity']) ? 'y' : 'n',
+            'websocket_enabled' => ! empty($data['profile_websocket']) ? 'y' : 'n',
             'force_http1' => ! empty($data['profile_force_http11']) ? 'y' : 'n',
         ];
 
@@ -87,8 +162,12 @@ class EditWebDomain extends EditRecord
             $data['profile_stack_mode'],
             $data['profile_backend_port'],
             $data['profile_http3_quic'],
+            $data['profile_brotli'],
             $data['profile_static_cache'],
+            $data['profile_hsts'],
+            $data['profile_security_headers'],
             $data['profile_modsecurity'],
+            $data['profile_websocket'],
             $data['profile_force_http11'],
         );
 

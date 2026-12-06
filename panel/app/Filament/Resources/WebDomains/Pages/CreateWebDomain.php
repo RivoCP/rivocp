@@ -45,8 +45,12 @@ class CreateWebDomain extends CreateRecord
             $data['profile_stack_mode'],
             $data['profile_backend_port'],
             $data['profile_http3_quic'],
+            $data['profile_brotli'],
             $data['profile_static_cache'],
+            $data['profile_hsts'],
+            $data['profile_security_headers'],
             $data['profile_modsecurity'],
+            $data['profile_websocket'],
             $data['profile_force_http11'],
         );
 
