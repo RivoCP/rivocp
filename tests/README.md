@@ -1,15 +1,16 @@
 # RivoCP Test Suite (Multi-OS Docker Matrix, Security, Stress & Multi-Server)
 
-RivoCP's automated test suite runs cleanly inside **Linux Docker containers** across all supported operating systems using the exact upstream PHP 8.5 packages (`packages.sury.org` on Debian, `ppa:ondrej/php` on Ubuntu), MariaDB 11.4, Redis 7, and Go (`rivocpd`).
+RivoCP's automated test suite runs cleanly inside **Linux Docker containers** across all supported operating systems using the exact upstream PHP 8.5 packages (`packages.sury.org` on Debian, `ppa:ondrej/php` on Ubuntu), MariaDB 12, Redis 8, and Go (`rivocpd`).
 
 ## Supported OS Test Matrix
 
 | Target | Base Image | PHP | Services |
 |---|---|---|---|
-| `debian12` | `debian:12-slim` (Bookworm) | PHP 8.5 (Sury) | MariaDB 11.4 + Redis 7 |
-| `debian13` | `debian:13-slim` (Trixie) | PHP 8.5 (Sury) | MariaDB 11.4 + Redis 7 |
-| `ubuntu2204` | `ubuntu:22.04` (Jammy LTS) | PHP 8.5 (Ondřej) | MariaDB 11.4 + Redis 7 |
-| `ubuntu2404` | `ubuntu:24.04` (Noble LTS) | PHP 8.5 (Ondřej) | MariaDB 11.4 + Redis 7 |
+| `debian12` | `debian:12-slim` (Bookworm) | PHP 8.5 (Sury) | MariaDB 12 + Redis 8 |
+| `debian13` | `debian:13-slim` (Trixie) | PHP 8.5 (Sury) | MariaDB 12 + Redis 8 |
+| `ubuntu2204` | `ubuntu:22.04` (Jammy LTS) | PHP 8.5 (Ondřej) | MariaDB 12 + Redis 8 |
+| `ubuntu2404` | `ubuntu:24.04` (Noble LTS) | PHP 8.5 (Ondřej) | MariaDB 12 + Redis 8 |
+| `ubuntu2604` | `ubuntu:26.04` (Resolute LTS) | PHP 8.5 (Ondřej) | MariaDB 12 + Redis 8 |
 | `multiserver` | 4-Node Cluster Topology | PHP 8.5 | Master + Web Slave + Web Mirror + Mail Slave |
 | `agent` | `golang:latest` | Go 1.27+ | `rivocpd` (`go test -v -race ./...`) |
 

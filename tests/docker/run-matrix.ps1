@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("debian12", "debian13", "ubuntu2204", "ubuntu2404", "multiserver", "agent", "all")]
+    [ValidateSet("debian12", "debian13", "ubuntu2204", "ubuntu2404", "ubuntu2604", "multiserver", "agent", "all")]
     [string]$Os = "debian12",
     [string]$Filter = ""
 )
@@ -8,7 +8,7 @@ $ErrorActionPreference = "Stop"
 $ComposeFile = Join-Path $PSScriptRoot "..\..\docker-compose.test.yml"
 
 $Targets = switch ($Os) {
-    "all"         { @("panel-debian12", "panel-debian13", "panel-ubuntu2204", "panel-ubuntu2404") }
+    "all"         { @("panel-debian12", "panel-debian13", "panel-ubuntu2204", "panel-ubuntu2404", "panel-ubuntu2604") }
     "multiserver" { @("multiserver-test") }
     "agent"       { @("agent-go") }
     default       { @("panel-$Os") }

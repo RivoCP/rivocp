@@ -30,7 +30,7 @@ x-panel-test-common: &panel-test-common
 
 services:
   mariadb:
-    image: mariadb:11.4
+    image: mariadb:12
     environment:
       MARIADB_ROOT_PASSWORD: testpassword
       MARIADB_DATABASE: dbrivocp_test
@@ -43,7 +43,7 @@ services:
       retries: 15
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 3s
@@ -87,6 +87,16 @@ services:
       dockerfile: tests/docker/Dockerfile.panel-test
       args:
         BASE_IMAGE: ubuntu:24.04
+        PHP_VERSION: "8.5"
+
+  panel-ubuntu2604:
+    <<: *panel-test-common
+    profiles: ["matrix"]
+    build:
+      context: .
+      dockerfile: tests/docker/Dockerfile.panel-test
+      args:
+        BASE_IMAGE: ubuntu:26.04
         PHP_VERSION: "8.5"
 
   agent-go:
