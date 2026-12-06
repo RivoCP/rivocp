@@ -1,7 +1,68 @@
-<div class="space-y-5">
+<div class="rivo-cs-mgr">
+    <style>
+        .rivo-cs-mgr { display: flex; flex-direction: column; gap: 1.25rem; }
+        .rivo-cs-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+        .rivo-cs-grid { display: grid; grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 0.75rem; }
+        @media (min-width: 768px) { .rivo-cs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (min-width: 1280px) { .rivo-cs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        .rivo-cs-card {
+            display: flex; flex-direction: column; justify-content: space-between; gap: 0.5rem;
+            padding: 0.875rem 1rem; border-radius: 0.625rem;
+            border: 1px solid #e2e8f0; background: #ffffff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .dark .rivo-cs-card { border-color: rgba(255,255,255,0.1); background: rgba(15, 23, 42, 0.6); }
+        .rivo-cs-card--active {
+            border-color: rgba(16, 185, 129, 0.35);
+            background: rgba(16, 185, 129, 0.045);
+        }
+        .dark .rivo-cs-card--active {
+            border-color: rgba(16, 185, 129, 0.35);
+            background: rgba(16, 185, 129, 0.08);
+        }
+        .rivo-cs-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; }
+        .rivo-cs-name { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; font-weight: 600; color: #0f172a; word-break: break-all; }
+        .dark .rivo-cs-name { color: #f8fafc; }
+        .rivo-cs-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin-top: 0.35rem; }
+        .rivo-cs-badge { display: inline-flex; align-items: center; padding: 0.12rem 0.45rem; border-radius: 0.35rem; font-size: 0.68rem; font-weight: 600; line-height: 1.25; }
+        .rivo-cs-badge--ver { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: rgba(100,116,139,0.12); color: #475569; }
+        .dark .rivo-cs-badge--ver { background: rgba(255,255,255,0.1); color: #cbd5e1; }
+        .rivo-cs-badge--official { background: rgba(16,185,129,0.14); color: #047857; }
+        .dark .rivo-cs-badge--official { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+        .rivo-cs-badge--community { background: rgba(14,165,233,0.14); color: #0369a1; }
+        .dark .rivo-cs-badge--community { background: rgba(14,165,233,0.2); color: #7dd3fc; }
+        .rivo-cs-desc { font-size: 0.75rem; line-height: 1.45; color: #475569; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .dark .rivo-cs-desc { color: #94a3b8; }
+        .rivo-cs-remove {
+            flex-shrink: 0; width: 1.65rem; height: 1.65rem; border-radius: 0.4rem;
+            display: inline-flex; align-items: center; justify-content: center;
+            color: #94a3b8; background: transparent; border: none; cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease;
+        }
+        .rivo-cs-remove:hover { background: rgba(244,63,94,0.14); color: #e11d48; }
+        .rivo-cs-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.4rem; border-top: 1px solid rgba(148,163,184,0.18); margin-top: 0.25rem; }
+        .rivo-cs-add {
+            display: inline-flex; align-items: center; gap: 0.35rem;
+            padding: 0.3rem 0.65rem; border-radius: 0.45rem; border: none; cursor: pointer;
+            font-size: 0.72rem; font-weight: 600;
+            background: rgba(16, 185, 129, 0.14); color: #047857;
+            transition: background 0.15s ease;
+        }
+        .dark .rivo-cs-add { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+        .rivo-cs-add:hover { background: rgba(16, 185, 129, 0.24); }
+        .rivo-cs-divider { border-top: 1px solid #e2e8f0; padding-top: 1.15rem; }
+        .dark .rivo-cs-divider { border-color: rgba(255,255,255,0.1); }
+        .rivo-cs-search {
+            width: 100%; max-width: 20rem; padding: 0.45rem 0.75rem; border-radius: 0.5rem;
+            border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-size: 0.8rem;
+        }
+        .dark .rivo-cs-search { border-color: rgba(255,255,255,0.15); background: #0f172a; color: #f8fafc; }
+    </style>
+
     {{-- Active Collections as Clean Cards --}}
     <div>
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="rivo-cs-header">
             <div>
                 <h4 class="text-sm font-semibold text-gray-900 dark:text-white">
                     Aktivierte Schutz-Collections ({{ count($activeCards) }})
@@ -16,33 +77,25 @@
         </div>
 
         @if (empty($activeCards))
-            <div class="rounded-xl border border-dashed border-gray-300 dark:border-white/15 px-4 py-6 text-center text-xs text-gray-500">
+            <div style="border: 1px dashed #cbd5e1; border-radius: 0.625rem; padding: 1.5rem; text-align: center;" class="text-xs text-gray-500">
                 Noch keine Collections aktiviert — wähle unten passende Schutz-Collections aus dem CrowdSec Hub aus.
             </div>
         @else
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+            <div class="rivo-cs-grid">
                 @foreach ($activeCards as $card)
-                    <div class="flex flex-col justify-between rounded-xl border border-emerald-500/25 bg-emerald-500/[0.04] dark:bg-emerald-500/[0.07] p-3.5">
-                        <div class="space-y-1.5">
-                            <div class="flex items-start justify-between gap-2">
-                                <div class="min-w-0">
-                                    <div class="font-mono text-xs font-semibold text-gray-900 dark:text-white truncate" title="{{ $card['name'] }}">
-                                        {{ $card['name'] }}
-                                    </div>
-                                    <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                    <div class="rivo-cs-card rivo-cs-card--active">
+                        <div>
+                            <div class="rivo-cs-card-top">
+                                <div style="min-width: 0;">
+                                    <div class="rivo-cs-name" title="{{ $card['name'] }}">{{ $card['name'] }}</div>
+                                    <div class="rivo-cs-badges">
                                         @if ($card['version'] !== '')
-                                            <span class="inline-flex items-center rounded bg-gray-900/10 dark:bg-white/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-gray-700 dark:text-gray-300">
-                                                {{ $card['version'] }}
-                                            </span>
+                                            <span class="rivo-cs-badge rivo-cs-badge--ver">{{ $card['version'] }}</span>
                                         @endif
                                         @if ($card['official'])
-                                            <span class="inline-flex items-center rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                                                Offiziell
-                                            </span>
+                                            <span class="rivo-cs-badge rivo-cs-badge--official">Offiziell</span>
                                         @else
-                                            <span class="inline-flex items-center rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 dark:text-sky-300">
-                                                Community
-                                            </span>
+                                            <span class="rivo-cs-badge rivo-cs-badge--community">Community</span>
                                         @endif
                                     </div>
                                 </div>
@@ -51,70 +104,64 @@
                                     type="button"
                                     wire:click="removeCollection('{{ addslashes($card['name']) }}')"
                                     title="Collection entfernen"
-                                    class="shrink-0 rounded-lg p-1 text-gray-400 hover:bg-rose-500/15 hover:text-rose-600 dark:hover:text-rose-400 transition"
+                                    class="rivo-cs-remove"
                                 >
                                     <i class="fa-solid fa-xmark text-xs"></i>
                                 </button>
                             </div>
-
-                            <p class="text-xs text-gray-600 dark:text-gray-300 line-clamp-2">
-                                {{ $card['description'] ?: 'Keine Beschreibung verfügbar.' }}
-                            </p>
                         </div>
+
+                        <p class="rivo-cs-desc">
+                            {{ $card['description'] ?: 'Keine Beschreibung verfügbar.' }}
+                        </p>
                     </div>
                 @endforeach
             </div>
         @endif
     </div>
 
-    {{-- CrowdSec Hub Browser to Add More Collections --}}
-    <div class="pt-3 border-t border-gray-200 dark:border-white/10 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+    {{-- CrowdSec Hub Browser --}}
+    <div class="rivo-cs-divider">
+        <div class="rivo-cs-header">
             <h4 class="text-sm font-semibold text-gray-900 dark:text-white">
                 Weitere Collections aus dem CrowdSec Hub hinzufügen
             </h4>
-            <div class="w-full sm:w-72">
-                <input
-                    type="text"
-                    wire:model.live.debounce.250ms="search"
-                    placeholder="Suchen (z. B. wordpress, http-cve, mariadb)…"
-                    class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900 px-3 py-1.5 text-xs text-gray-900 dark:text-white focus:border-primary-500 focus:ring-primary-500"
-                />
-            </div>
+            <input
+                type="text"
+                wire:model.live.debounce.250ms="search"
+                placeholder="Suchen (z. B. wordpress, http-cve, mariadb)…"
+                class="rivo-cs-search"
+            />
         </div>
 
         @if (empty($availableCards))
             <p class="text-xs text-gray-500">Keine passenden Collections gefunden.</p>
         @else
-            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+            <div class="rivo-cs-grid">
                 @foreach ($availableCards as $card)
-                    <div class="flex flex-col justify-between rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900/60 p-3">
-                        <div class="space-y-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="font-mono text-xs font-semibold text-gray-800 dark:text-gray-100 truncate" title="{{ $card['name'] }}">
-                                    {{ $card['name'] }}
-                                </span>
+                    <div class="rivo-cs-card">
+                        <div>
+                            <div class="rivo-cs-card-top">
+                                <span class="rivo-cs-name" title="{{ $card['name'] }}">{{ $card['name'] }}</span>
                                 @if ($card['version'] !== '')
-                                    <span class="shrink-0 rounded bg-gray-100 dark:bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-gray-600 dark:text-gray-300">
-                                        {{ $card['version'] }}
-                                    </span>
+                                    <span class="rivo-cs-badge rivo-cs-badge--ver">{{ $card['version'] }}</span>
                                 @endif
                             </div>
-                            <p class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2">
+                            <p class="rivo-cs-desc" style="margin-top: 0.4rem;">
                                 {{ $card['description'] ?: 'Keine Beschreibung verfügbar.' }}
                             </p>
                         </div>
 
-                        <div class="mt-2.5 flex items-center justify-between">
-                            <span class="text-[10px] text-gray-400">
+                        <div class="rivo-cs-card-foot">
+                            <span class="rivo-cs-badge {{ $card['official'] ? 'rivo-cs-badge--official' : 'rivo-cs-badge--community' }}">
                                 {{ $card['official'] ? 'Offiziell' : ($card['author'] ?: 'Community') }}
                             </span>
                             <button
                                 type="button"
                                 wire:click="addCollection('{{ addslashes($card['name']) }}')"
-                                class="inline-flex items-center gap-1 rounded-lg bg-primary-500/10 px-2.5 py-1 text-xs font-semibold text-primary-700 dark:text-primary-300 hover:bg-primary-500/20 transition"
+                                class="rivo-cs-add"
                             >
-                                <i class="fa-solid fa-plus text-[10px]"></i> Aktivieren
+                                <i class="fa-solid fa-plus" style="font-size: 0.65rem;"></i> Aktivieren
                             </button>
                         </div>
                     </div>
