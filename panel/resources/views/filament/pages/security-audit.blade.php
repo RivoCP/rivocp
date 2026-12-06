@@ -63,6 +63,9 @@
             <x-filament::button color="gray" wire:click="triggerAudit('testssl')" icon="heroicon-o-lock-closed">
                 testssl.sh TLS-Check
             </x-filament::button>
+            <x-filament::button color="success" wire:click="triggerAudit('mail')" icon="heroicon-o-envelope">
+                Mail-Audit (DKIM · SPF · DMARC · MX)
+            </x-filament::button>
         </div>
     </x-filament::section>
 

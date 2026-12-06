@@ -190,6 +190,25 @@ class MailDomainForm
                                             'quarantine' => 'quarantine (Empfohlen)',
                                             'reject' => 'reject (Strikt)',
                                         ])
+                                        ->helperText(function (?MailDomain $record): string {
+                                            if (! $record instanceof MailDomain) {
+                                                return RivoLang::label('Wird beim DNS-Abgleich geprüft.', 'Checked during DNS sync.');
+                                            }
+                                            $info = app(AutoMailDnsProvisioner::class)->inspectMailDns($record);
+                                            if (! empty($info['dmarc_live'])) {
+                                                $src = $info['is_cloudflare'] ? 'Cloudflare / DNS' : 'DNS';
+
+                                                return RivoLang::label(
+                                                    "✓ Bereits in {$src} aktiv: {$info['dmarc_live']} (wird nicht doppelt angelegt)",
+                                                    "✓ Already active in {$src}: {$info['dmarc_live']} (will not be duplicated)"
+                                                );
+                                            }
+
+                                            return RivoLang::label(
+                                                'Noch kein _dmarc TXT-Eintrag im DNS vorhanden — über „Mail-DNS prüfen & einrichten“ anlegbar.',
+                                                'No _dmarc TXT record in DNS yet — can be added via "Audit & Provision Mail DNS".'
+                                            );
+                                        })
                                         ->default('quarantine'),
                                 ]),
                         ]),

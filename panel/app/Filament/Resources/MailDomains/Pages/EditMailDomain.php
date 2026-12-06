@@ -68,23 +68,92 @@ class EditMailDomain extends EditRecord
 
     protected function getHeaderActions(): array
     {
+        $auditCache = null;
+        $getReport = function () use (&$auditCache): ?array {
+            if (! $this->record) {
+                return null;
+            }
+            if ($auditCache === null) {
+                $auditCache = app(AutoMailDnsProvisioner::class)->inspectMailDns($this->record);
+            }
+
+            return $auditCache;
+        };
+
         return [
             Action::make('auto_provision_mail_dns')
-                ->label(RivoLang::label('Mail-DNS einrichten', 'Provision Mail DNS'))
+                ->label(RivoLang::label('Mail-DNS prüfen & einrichten', 'Audit & Provision Mail DNS'))
                 ->icon(Heroicon::OutlinedSparkles)
                 ->color('info')
-                ->requiresConfirmation()
-                ->modalHeading(RivoLang::label('Mail-DNS-Einträge (MX, SPF, DKIM, DMARC) einrichten', 'Provision Mail DNS Records (MX, SPF, DKIM, DMARC)'))
+                ->modalWidth('2xl')
+                ->modalHeading(fn (): string => RivoLang::label(
+                    'Mail-DNS-Abgleich: ' . (string) ($this->record?->domain ?? ''),
+                    'Mail DNS Audit: ' . (string) ($this->record?->domain ?? '')
+                ))
+                ->modalDescription(RivoLang::label(
+                    'Abgleich gegen das aktive DNS (Cloudflare / BIND9). Vorhandene Einträge werden niemals überschrieben oder doppelt angelegt.',
+                    'Diff against live DNS (Cloudflare / BIND9). Existing records are never overwritten or duplicated.'
+                ))
+                ->modalContent(function () use ($getReport): HtmlString {
+                    $rep = $getReport();
+                    if (! $rep) {
+                        return new HtmlString('');
+                    }
+
+                    $srcBadge = $rep['is_cloudflare']
+                        ? '<span class="rivo-fa-badge rivo-tone-amber"><i class="fa-solid fa-cloud"></i> Cloudflare DNS</span>'
+                        : '<span class="rivo-fa-badge rivo-tone-slate"><i class="fa-solid fa-server"></i> Lokal (BIND9)</span>';
+
+                    $summary = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">'
+                        . $srcBadge
+                        . '<span class="rivo-fa-badge rivo-tone-emerald"><i class="fa-solid fa-circle-check"></i> ' . (int) $rep['present'] . ' Vorhanden</span>'
+                        . '<span class="rivo-fa-badge rivo-tone-sky"><i class="fa-solid fa-plus"></i> ' . (int) $rep['missing'] . ' Fehlt</span>'
+                        . ($rep['duplicates'] > 0 ? '<span class="rivo-fa-badge rivo-tone-red"><i class="fa-solid fa-triangle-exclamation"></i> ' . (int) $rep['duplicates'] . ' Doppelt</span>' : '')
+                        . '</div>';
+
+                    $rows = '';
+                    foreach ($rep['items'] as $it) {
+                        $badge = match ($it['status']) {
+                            'present' => '<span class="rivo-fa-chip rivo-tone-emerald"><i class="fa-solid fa-check"></i> Vorhanden</span>',
+                            'duplicate' => '<span class="rivo-fa-chip rivo-tone-red"><i class="fa-solid fa-triangle-exclamation"></i> Doppelt (' . count($it['existing']) . 'x)</span>',
+                            default => '<span class="rivo-fa-chip rivo-tone-sky"><i class="fa-solid fa-plus"></i> Wird angelegt</span>',
+                        };
+                        $val = $it['status'] === 'missing'
+                            ? $it['proposed']
+                            : implode(' | ', $it['existing']);
+                        $rows .= '<div style="display:flex;flex-direction:column;gap:4px;padding:9px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.24);font-size:12.5px;">'
+                            . '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">'
+                            . '<div><strong>' . e($it['type']) . '</strong> <code style="font-size:12px;">' . e(rtrim($it['name'], '.')) . '</code></div>'
+                            . $badge
+                            . '</div>'
+                            . '<div style="color:#64748b;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;word-break:break-all;">' . e(\Illuminate\Support\Str::limit($val, 140)) . '</div>'
+                            . '</div>';
+                    }
+
+                    return new HtmlString($summary . '<div style="display:flex;flex-direction:column;gap:7px;max-height:380px;overflow-y:auto;">' . $rows . '</div>');
+                })
+                ->modalSubmitAction(function (Action $action) use ($getReport) {
+                    $rep = $getReport();
+                    $missing = (int) ($rep['missing'] ?? 0);
+                    if ($missing <= 0) {
+                        return false;
+                    }
+
+                    return $action
+                        ->label(RivoLang::label("Fehlende {$missing} Einträge anlegen", "Create {$missing} Missing Record(s)"))
+                        ->color('success');
+                })
+                ->modalCancelActionLabel(RivoLang::label('Schließen', 'Close'))
                 ->action(function (): void {
                     if (! $this->record) {
                         return;
                     }
-                    $res = app(AutoMailDnsProvisioner::class)->provisionForMailDomain($this->record);
+                    $res = app(AutoMailDnsProvisioner::class)->provisionMissing($this->record);
                     Notification::make()
                         ->title(RivoLang::label('Mail-DNS aktualisiert', 'Mail DNS updated'))
                         ->body(RivoLang::label(
-                            "Angelegt/aktualisiert: " . ($res['created'] ?? 0) . " Einträge.",
-                            "Created/updated: " . ($res['created'] ?? 0) . " records."
+                            "Neu angelegt: {$res['created']} · Bereits vorhanden (übersprungen): {$res['skipped']}" . ($res['is_cloudflare'] ? ' · Mit Cloudflare synchronisiert.' : '.'),
+                            "Created: {$res['created']} · Already present (skipped): {$res['skipped']}" . ($res['is_cloudflare'] ? ' · Synced to Cloudflare.' : '.')
                         ))
                         ->success()
                         ->send();
@@ -99,10 +168,11 @@ class EditMailDomain extends EditRecord
             ? MailDomainSecurity::withoutGlobalScopes()->where('mail_domain_id', (int) $this->record->domain_id)->first()
             : null;
 
+        $dnsCheck = app(AutoMailDnsProvisioner::class)->inspectMailDns($this->record);
         $data['sec_arc_enabled'] = ($sec?->arc_enabled ?? 'y') === 'y';
         $data['sec_dane_enabled'] = ($sec?->dane_enabled ?? 'n') === 'y';
         $data['sec_mta_sts_mode'] = (string) ($sec?->mta_sts_mode ?? 'testing');
-        $data['sec_dmarc_policy'] = (string) ($sec?->dmarc_policy ?? 'quarantine');
+        $data['sec_dmarc_policy'] = (string) ($dnsCheck['dmarc_policy'] ?: ($sec?->dmarc_policy ?? 'quarantine'));
 
         return $data;
     }

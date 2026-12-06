@@ -86,6 +86,209 @@ class AutoMailDnsProvisioner
     }
 
     /**
+     * Inspect current DNS records (local BIND9 or Cloudflare-synced) for a MailDomain
+     * and return a structured diff of present, missing, and duplicate Mail DNS entries
+     * BEFORE mutating anything.
+     *
+     * @return array{
+     *   domain: string,
+     *   is_cloudflare: bool,
+     *   dmarc_live: ?string,
+     *   dmarc_policy: ?string,
+     *   present: int,
+     *   missing: int,
+     *   duplicates: int,
+     *   items: array<int, array{key: string, label: string, status: string, type: string, name: string, proposed: string, existing: array<int, string>}>
+     * }
+     */
+    public function inspectMailDns(MailDomain $domain): array
+    {
+        $domainName = rtrim(strtolower((string) $domain->domain), '.');
+        $zone = \Illuminate\Support\Facades\Schema::hasTable('dns_soa')
+            ? DnsZone::withoutGlobalScopes()->where('origin', $domainName . '.')->first()
+            : null;
+
+        $isCloudflare = false;
+        if ($zone && \Illuminate\Support\Facades\Schema::hasTable('rivo_dns_zone_bindings')) {
+            $binding = DnsZoneBinding::withoutGlobalScopes()->with('provider')->where('zone_id', $zone->id)->first();
+            $isCloudflare = (bool) ($binding && $binding->provider?->driver === 'cloudflare');
+        }
+
+        $existingRows = ($zone && \Illuminate\Support\Facades\Schema::hasTable('dns_rr'))
+            ? DnsRecord::withoutGlobalScopes()->where('zone', $zone->id)->whereIn('active', ['Y', 'y'])->get()
+            : collect();
+
+        $server = Server::query()->where('server_id', $domain->server_id)->first();
+        $mailServerPtr = $server?->server_name ?: ('mail.' . $domainName);
+        $security = \Illuminate\Support\Facades\Schema::hasTable('rivo_mail_domain_security')
+            ? MailDomainSecurity::withoutGlobalScopes()->where('mail_domain_id', $domain->domain_id)->first()
+            : null;
+        $reportEmail = $security?->tls_rpt_email ?: ('postmaster@' . $domainName);
+
+        $recommended = $this->dnsGenerator->recommendedRecords(
+            domain: $domainName,
+            mailServerPtr: $mailServerPtr,
+            reportEmail: $reportEmail,
+            bimiSvgUrl: $security?->bimi_svg_url,
+            bimiVmcUrl: $security?->bimi_vmc_url,
+        );
+
+        $dkimB64 = preg_replace('/-----BEGIN [A-Z ]+-----|-----END [A-Z ]+-----|\s+/', '', (string) ($domain->dkim_public ?? ''));
+        $selector = trim((string) ($domain->dkim_selector ?: 'default'));
+        if ($dkimB64 !== '') {
+            $recommended[] = [
+                'type' => 'TXT',
+                'name' => "{$selector}._domainkey.{$domainName}.",
+                'data' => "v=DKIM1; k=rsa; p={$dkimB64}",
+                'aux' => 0,
+                'ttl' => 3600,
+                'purpose' => 'DKIM',
+            ];
+        }
+
+        $items = [];
+        $present = 0;
+        $missing = 0;
+        $duplicates = 0;
+        $dmarcLive = null;
+        $dmarcPolicy = null;
+
+        foreach ($recommended as $rec) {
+            $type = strtoupper((string) ($rec['type'] ?? 'TXT'));
+            $nameNorm = rtrim(strtolower((string) ($rec['name'] ?? $domainName)), '.');
+            $proposed = (string) ($rec['data'] ?? '');
+            $purpose = (string) ($rec['purpose'] ?? $type);
+
+            // Classify semantic matcher so e.g. an existing SPF or DMARC record is recognized even if value differs slightly
+            $matches = $existingRows->filter(function ($row) use ($type, $nameNorm, $proposed): bool {
+                $rType = strtoupper((string) $row->type);
+                $rName = rtrim(strtolower((string) $row->name), '.');
+                $rData = trim((string) $row->data, " \t\n\r\0\x0B\"");
+
+                if ($rType !== $type || $rName !== $nameNorm) {
+                    return false;
+                }
+                if ($type === 'TXT' && str_starts_with(strtolower($proposed), 'v=spf1')) {
+                    return str_starts_with(strtolower($rData), 'v=spf1');
+                }
+                if ($type === 'TXT' && str_starts_with(strtolower($proposed), 'v=dmarc1')) {
+                    return str_starts_with(strtolower($rData), 'v=dmarc1');
+                }
+                if ($type === 'TXT' && str_starts_with(strtolower($proposed), 'v=dkim1')) {
+                    return str_starts_with(strtolower($rData), 'v=dkim1');
+                }
+                if ($type === 'TXT' && str_starts_with(strtolower($proposed), 'v=stsv1')) {
+                    return str_starts_with(strtolower($rData), 'v=stsv1');
+                }
+                if ($type === 'TXT' && str_starts_with(strtolower($proposed), 'v=tlsrptv1')) {
+                    return str_starts_with(strtolower($rData), 'v=tlsrptv1');
+                }
+
+                return true;
+            })->values();
+
+            $existingValues = $matches->map(fn ($r) => trim((string) $r->data, '"'))->all();
+
+            if (str_starts_with($nameNorm, '_dmarc.') && ! empty($existingValues)) {
+                $dmarcLive = $existingValues[0];
+                if (preg_match('/\bp=(none|quarantine|reject)\b/i', $dmarcLive, $m)) {
+                    $dmarcPolicy = strtolower($m[1]);
+                }
+            }
+
+            $isSingleValueType = $type === 'TXT' && (
+                str_starts_with(strtolower($proposed), 'v=spf1')
+                || str_starts_with(strtolower($proposed), 'v=dmarc1')
+                || str_starts_with(strtolower($proposed), 'v=stsv1')
+                || str_starts_with(strtolower($proposed), 'v=tlsrptv1')
+            );
+
+            if ($matches->isEmpty()) {
+                $status = 'missing';
+                $missing++;
+            } elseif ($isSingleValueType && $matches->count() > 1) {
+                $status = 'duplicate';
+                $duplicates++;
+            } else {
+                $status = 'present';
+                $present++;
+            }
+
+            $items[] = [
+                'key' => $type . ':' . $nameNorm,
+                'label' => $purpose !== '' ? $purpose : ($type . ' ' . $nameNorm),
+                'status' => $status,
+                'type' => $type,
+                'name' => $nameNorm . '.',
+                'proposed' => $proposed,
+                'aux' => (int) ($rec['aux'] ?? 0),
+                'ttl' => (int) ($rec['ttl'] ?? 3600),
+                'existing' => $existingValues,
+            ];
+        }
+
+        return [
+            'domain' => $domainName,
+            'is_cloudflare' => $isCloudflare,
+            'dmarc_live' => $dmarcLive,
+            'dmarc_policy' => $dmarcPolicy,
+            'present' => $present,
+            'missing' => $missing,
+            'duplicates' => $duplicates,
+            'items' => $items,
+        ];
+    }
+
+    /**
+     * Provision ONLY missing Mail DNS records (never duplicates existing MX/SPF/DMARC/DKIM records).
+     *
+     * @return array{created: int, skipped: int, is_cloudflare: bool}
+     */
+    public function provisionMissing(MailDomain $domain): array
+    {
+        $this->ensureDkimKeypair($domain);
+        $report = $this->inspectMailDns($domain->fresh() ?? $domain);
+        $domainName = $report['domain'];
+
+        $zone = DnsZone::withoutGlobalScopes()->firstOrCreate(
+            ['origin' => $domainName . '.'],
+            [
+                'server_id' => (int) ($domain->server_id ?: 1),
+                'ns' => 'ns1.' . $domainName . '.',
+                'mbox' => 'hostmaster.' . $domainName . '.',
+                'active' => 'Y',
+            ]
+        );
+
+        $created = 0;
+        $skipped = 0;
+        foreach ($report['items'] as $item) {
+            if ($item['status'] !== 'missing') {
+                $skipped++;
+                continue;
+            }
+
+            DnsRecord::create([
+                'server_id' => (int) ($zone->server_id ?: 1),
+                'zone' => $zone->id,
+                'name' => $item['name'],
+                'type' => $item['type'],
+                'data' => $item['proposed'],
+                'aux' => (int) $item['aux'],
+                'ttl' => (int) $item['ttl'],
+                'active' => 'Y',
+            ]);
+            $created++;
+        }
+
+        return [
+            'created' => $created,
+            'skipped' => $skipped,
+            'is_cloudflare' => $report['is_cloudflare'],
+        ];
+    }
+
+    /**
      * Provision Auto-DKIM + all Mail Security DNS records into local DNS and Cloudflare (if configured).
      *
      * @return array{
