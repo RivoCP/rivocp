@@ -1,5 +1,6 @@
 <?php
 
+use RivoCP\Backups\BackupsModule;
 use RivoCP\Certificates\CertificatesModule;
 use RivoCP\CrowdSec\CrowdSecModule;
 use RivoCP\Database\DatabaseModule;
@@ -9,6 +10,8 @@ use RivoCP\FileManager\FileManagerModule;
 use RivoCP\Ftp\FtpModule;
 use RivoCP\GitHub\GitHubModule;
 use RivoCP\Mail\MailModule;
+use RivoCP\NodeJs\NodeJsModule;
+use RivoCP\Notifications\NotificationsModule;
 use RivoCP\PhpMyAdmin\PhpMyAdminModule;
 use RivoCP\Web\WebModule;
 
@@ -33,6 +36,9 @@ return [
         FileManagerModule::class,
         DockerModule::class,
         GitHubModule::class,
+        NodeJsModule::class,
+        NotificationsModule::class,
+        BackupsModule::class,
     ],
 
     /*

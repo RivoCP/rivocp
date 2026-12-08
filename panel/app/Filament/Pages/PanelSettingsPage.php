@@ -2,7 +2,9 @@
 
 namespace App\Filament\Pages;
 
+use App\Livewire\BackupTargetsManager;
 use App\Livewire\GitConnectionsManager;
+use App\Livewire\NotificationChannelsManager;
 use App\Services\ModuleRegistry;
 use App\Support\RivoLang;
 use App\Support\ServerConfigIni;
@@ -203,6 +205,22 @@ class PanelSettingsPage extends Page implements HasForms
                             ->schema([
                                 Livewire::make(GitConnectionsManager::class)
                                     ->key('panel-settings-git-connections'),
+                            ]),
+
+                        Tab::make(RivoLang::label('Benachrichtigungen & Alerts', 'Alerts & Notifications'))
+                            ->icon(Heroicon::OutlinedBellAlert)
+                            ->visible(fn (): bool => app(ModuleRegistry::class)->isEnabled('notifications'))
+                            ->schema([
+                                Livewire::make(NotificationChannelsManager::class)
+                                    ->key('panel-settings-notifications'),
+                            ]),
+
+                        Tab::make(RivoLang::label('Backup-Speicherziele', 'Backup Storage Targets'))
+                            ->icon(Heroicon::OutlinedCloudArrowUp)
+                            ->visible(fn (): bool => app(ModuleRegistry::class)->isEnabled('backups'))
+                            ->schema([
+                                Livewire::make(BackupTargetsManager::class)
+                                    ->key('panel-settings-backup-targets'),
                             ]),
                     ]),
             ])

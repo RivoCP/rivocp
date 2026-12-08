@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Filament\Resources\NodeApps\Pages;
+namespace RivoCP\NodeJs\Filament\Resources\Pages;
 
-use App\Filament\Resources\NodeApps\NodeAppResource;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
+use RivoCP\NodeJs\Filament\Resources\NodeAppResource;
 
 class ListNodeApps extends ListRecords
 {
@@ -12,6 +12,8 @@ class ListNodeApps extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()];
+        return [
+            CreateAction::make(),
+        ];
     }
 }

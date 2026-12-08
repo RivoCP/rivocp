@@ -195,6 +195,19 @@ class AutoInstallerStressTest extends TestCase
                 $this->assertMatchesRegularExpression('/^\d+\.\d+$/', $sysPhp, "{$className}::getSystemPHPVersion() invalid: {$sysPhp}");
             }
         }
+
+        // Verify Enterprise Linux 9 & 10 DNF classes autoload and return valid package lists
+        foreach (['RivoCPEl9OS', 'RivoCPEl10OS'] as $elClass) {
+            $this->assertTrue(class_exists($elClass), "Autoloader failed to load {$elClass}");
+            $ref = new ReflectionClass($elClass);
+            $this->assertTrue($ref->isSubclassOf('RivoCPElOS'), "{$elClass} must extend RivoCPElOS");
+            $inst = $ref->newInstanceWithoutConstructor();
+            $pkgMethod = new ReflectionMethod($elClass, 'getPackagesToInstall');
+            $pkgMethod->setAccessible(true);
+            $firstPkgs = $pkgMethod->invoke($inst, 'first');
+            $this->assertContains('mariadb-server', $firstPkgs);
+            $this->assertContains('postfix', $firstPkgs);
+        }
     }
 
     public function test_cli_flag_combinatorial_stress_test_500_permutations(): void
