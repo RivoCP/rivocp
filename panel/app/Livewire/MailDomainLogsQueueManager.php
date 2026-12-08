@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\MailDomain;
+use App\Services\DatalogService;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -151,15 +152,20 @@ class MailDomainLogsQueueManager extends Component
             return;
         }
 
-        if (Schema::hasTable('rivo_server_operations')) {
-            DB::table('rivo_server_operations')->insert([
-                'server_id' => (int) ($this->record->server_id ?: 1),
-                'operation' => 'postfix_queue_flush',
-                'status' => 'pending',
-                'payload_json' => json_encode(['domain' => (string) $this->record->domain]),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        if (Schema::hasTable('sys_datalog')) {
+            app(DatalogService::class)->record(
+                table: 'rivo_mail_queue_action',
+                action: 'i',
+                primaryField: 'domain_id',
+                primaryId: (int) $this->record->domain_id,
+                oldRecord: [],
+                newRecord: [
+                    'server_id' => (int) ($this->record->server_id ?: 1),
+                    'operation' => 'postfix_queue_flush',
+                    'domain' => (string) $this->record->domain,
+                ],
+                serverId: (int) ($this->record->server_id ?: 1),
+            );
         }
 
         Notification::make()
@@ -174,15 +180,20 @@ class MailDomainLogsQueueManager extends Component
             return;
         }
 
-        if (Schema::hasTable('rivo_server_operations')) {
-            DB::table('rivo_server_operations')->insert([
-                'server_id' => (int) ($this->record->server_id ?: 1),
-                'operation' => 'postfix_queue_delete',
-                'status' => 'pending',
-                'payload_json' => json_encode(['queue_id' => $queueId]),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        if (Schema::hasTable('sys_datalog')) {
+            app(DatalogService::class)->record(
+                table: 'rivo_mail_queue_action',
+                action: 'd',
+                primaryField: 'queue_id',
+                primaryId: $queueId,
+                oldRecord: [],
+                newRecord: [
+                    'server_id' => (int) ($this->record->server_id ?: 1),
+                    'operation' => 'postfix_queue_delete',
+                    'queue_id' => $queueId,
+                ],
+                serverId: (int) ($this->record->server_id ?: 1),
+            );
         }
 
         Notification::make()

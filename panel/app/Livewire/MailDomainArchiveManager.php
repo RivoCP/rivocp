@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\MailDomain;
+use App\Services\DatalogService;
 use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -90,24 +91,26 @@ class MailDomainArchiveManager extends Component
             array_merge($payload, ['created_at' => now()])
         );
 
-        if (Schema::hasTable('rivo_server_operations')) {
-            DB::table('rivo_server_operations')->insert([
-                'server_id' => (int) ($this->record->server_id ?: 1),
-                'operation' => 'mail_archive_sync',
-                'status' => 'pending',
-                'payload_json' => json_encode([
+        if (Schema::hasTable('sys_datalog')) {
+            app(DatalogService::class)->record(
+                table: 'rivo_mail_archive_policies',
+                action: 'u',
+                primaryField: 'domain_id',
+                primaryId: (int) $this->record->domain_id,
+                oldRecord: [],
+                newRecord: [
+                    'server_id' => (int) ($this->record->server_id ?: 1),
                     'domain' => $domain,
-                    'active' => $this->active,
+                    'active' => $this->active ? 'y' : 'n',
                     'mode' => $this->mode,
                     'direction' => $this->direction,
                     'target_address' => strtolower(trim($this->target_address)),
                     'retention_years' => $this->retention_years,
-                    'worm_readonly' => $this->worm_readonly,
-                    'sha256_seal' => $this->sha256_seal,
-                ]),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+                    'worm_readonly' => $this->worm_readonly ? 1 : 0,
+                    'sha256_seal' => $this->sha256_seal ? 1 : 0,
+                ],
+                serverId: (int) ($this->record->server_id ?: 1),
+            );
         }
 
         Notification::make()

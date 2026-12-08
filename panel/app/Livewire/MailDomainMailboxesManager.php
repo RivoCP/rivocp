@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Models\MailDomain;
 use App\Models\MailUser;
 use App\Models\Server;
+use App\Services\DatalogService;
 use App\Support\RivoLang;
 use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
@@ -379,22 +380,25 @@ class MailDomainMailboxesManager extends Component implements HasActions, HasSch
                             ->required(),
                     ])
                     ->action(function (MailUser $record, array $data): void {
-                        if (Schema::hasTable('rivo_server_operations')) {
-                            DB::table('rivo_server_operations')->insert([
-                                'server_id' => (int) ($record->server_id ?: 1),
-                                'operation' => 'imap_sync',
-                                'status' => 'pending',
-                                'payload_json' => json_encode([
+                        if (Schema::hasTable('sys_datalog')) {
+                            app(DatalogService::class)->record(
+                                table: 'rivo_mail_imap_sync',
+                                action: 'i',
+                                primaryField: 'mailuser_id',
+                                primaryId: (int) $record->mailuser_id,
+                                oldRecord: [],
+                                newRecord: [
+                                    'server_id' => (int) ($record->server_id ?: 1),
+                                    'operation' => 'imap_sync',
                                     'target_email' => (string) $record->email,
                                     'source_host' => trim((string) $data['source_host']),
                                     'source_port' => (int) ($data['source_port'] ?? 993),
                                     'source_tls' => ! empty($data['source_tls']),
                                     'source_user' => trim((string) $data['source_user']),
                                     'source_password_enc' => Crypt::encryptString((string) $data['source_password']),
-                                ]),
-                                'created_at' => now(),
-                                'updated_at' => now(),
-                            ]);
+                                ],
+                                serverId: (int) ($record->server_id ?: 1),
+                            );
                         }
                         Notification::make()
                             ->title(RivoLang::label('IMAP-Import in Warteschlange eingereiht', 'IMAP import queued'))
