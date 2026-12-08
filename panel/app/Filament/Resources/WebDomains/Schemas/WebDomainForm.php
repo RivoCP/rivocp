@@ -5,7 +5,10 @@ namespace App\Filament\Resources\WebDomains\Schemas;
 use App\Filament\Resources\WebDomains\Pages\EditWebDomain;
 use App\Filament\Resources\WebDomains\RelationManagers\DatabasesRelationManager;
 use App\Filament\Resources\WebDomains\RelationManagers\FtpUsersRelationManager;
+use App\Livewire\WebsiteAppsManager;
+use App\Livewire\WebsiteBackupsManager;
 use App\Livewire\WebsiteDnsManager;
+use App\Livewire\WebsiteLogsManager;
 use App\Models\DnsRecord;
 use App\Models\DnsZone;
 use App\Models\ServerPhp;
@@ -375,6 +378,36 @@ class WebDomainForm
                                 WebsiteDnsManager::class,
                                 fn ($record): array => ['record' => $record]
                             )->key('web-domain-dns-manager'),
+                        ]),
+
+                    Tab::make(RivoLang::label('Logs', 'Logs'))
+                        ->icon(Heroicon::OutlinedDocumentText)
+                        ->visibleOn('edit')
+                        ->schema([
+                            Livewire::make(
+                                WebsiteLogsManager::class,
+                                fn ($record): array => ['record' => $record]
+                            )->key('web-domain-logs-manager'),
+                        ]),
+
+                    Tab::make(RivoLang::label('Backups', 'Backups'))
+                        ->icon(Heroicon::OutlinedArchiveBox)
+                        ->visibleOn('edit')
+                        ->schema([
+                            Livewire::make(
+                                WebsiteBackupsManager::class,
+                                fn ($record): array => ['record' => $record]
+                            )->key('web-domain-backups-manager'),
+                        ]),
+
+                    Tab::make(RivoLang::label('Apps (1-Klick)', '1-Click Apps'))
+                        ->icon(Heroicon::OutlinedSquaresPlus)
+                        ->visibleOn('edit')
+                        ->schema([
+                            Livewire::make(
+                                WebsiteAppsManager::class,
+                                fn ($record): array => ['record' => $record]
+                            )->key('web-domain-apps-manager'),
                         ]),
                 ]),
         ]);

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\MailAutoconfigController;
 use App\Http\Controllers\OneTimeLoginController;
 use App\Http\Controllers\ThemeController;
 use Illuminate\Support\Facades\Route;
@@ -33,3 +34,12 @@ Route::get('/_internal/admin-auth', function () {
 
     return response()->noContent();
 })->middleware(['web']);
+
+// Standard Mail Client Auto-Configuration (Thunderbird, Outlook, Apple iOS/macOS)
+Route::get('/.well-known/autoconfig/mail/config-v1.1.xml', [MailAutoconfigController::class, 'thunderbird']);
+Route::get('/mail/config-v1.1.xml', [MailAutoconfigController::class, 'thunderbird']);
+Route::match(['GET', 'POST'], '/autodiscover/autodiscover.xml', [MailAutoconfigController::class, 'outlook'])
+    ->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class]);
+Route::get('/mail/apple-profile/{domain}.mobileconfig', [MailAutoconfigController::class, 'appleProfile'])
+    ->where('domain', '[a-zA-Z0-9.-]+')
+    ->name('rivocp.mail.apple-profile');

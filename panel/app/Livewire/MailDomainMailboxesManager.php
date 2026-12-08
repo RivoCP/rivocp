@@ -4,14 +4,18 @@ namespace App\Livewire;
 
 use App\Models\MailDomain;
 use App\Models\MailUser;
+use App\Models\Server;
 use App\Support\RivoLang;
+use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Support\Icons\Heroicon;
@@ -22,7 +26,10 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\HtmlString;
 use Livewire\Component;
+use RivoCP\Mail\Models\MailAppPassword;
 
 class MailDomainMailboxesManager extends Component implements HasActions, HasSchemas, HasTable
 {
@@ -66,6 +73,33 @@ class MailDomainMailboxesManager extends Component implements HasActions, HasSch
                     ->getStateUsing(fn ($record): bool => ($record?->postfix ?? 'y') === 'y'),
             ])
             ->headerActions([
+                Action::make('mail_client_setup')
+                    ->label(RivoLang::label('Mail-Client Einrichtung', 'Mail Client Setup'))
+                    ->icon(Heroicon::OutlinedDevicePhoneMobile)
+                    ->color('gray')
+                    ->modalHeading(RivoLang::label("Mail-Client Einrichtung — {$domain}", "Mail Client Setup — {$domain}"))
+                    ->modalSubmitAction(false)
+                    ->form(function () use ($domain): array {
+                        $mailHost = (string) (Server::query()->where('mail_server', 1)->orderBy('server_id')->value('server_name') ?: "mail.{$domain}");
+                        $appleUrl = route('rivocp.mail.apple-profile', ['domain' => $domain]);
+
+                        return [
+                            Placeholder::make('client_settings')
+                                ->label('')
+                                ->content(new HtmlString(
+                                    '<div class="space-y-3 text-sm">'
+                                    . '<div class="grid grid-cols-2 gap-3 rounded-lg border border-gray-200 dark:border-white/10 p-3">'
+                                    . '<div><strong>IMAP (SSL/TLS)</strong><br><code class="font-mono text-xs">' . e($mailHost) . ':993</code></div>'
+                                    . '<div><strong>SMTP (SSL / STARTTLS)</strong><br><code class="font-mono text-xs">' . e($mailHost) . ':465 / 587</code></div>'
+                                    . '</div>'
+                                    . '<p class="text-xs text-gray-500">Thunderbird &amp; Outlook erkennen diese Einstellungen automatisch über <code>/.well-known/autoconfig/mail/config-v1.1.xml</code> und <code>/autodiscover/autodiscover.xml</code>.</p>'
+                                    . '<a href="' . e($appleUrl) . '" class="inline-flex items-center gap-2 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-500">'
+                                    . '<i class="fa-brands fa-apple"></i> Apple iOS / macOS Profil (.mobileconfig) laden'
+                                    . '</a>'
+                                    . '</div>'
+                                )),
+                        ];
+                    }),
                 CreateAction::make('create_mailbox')
                     ->label(RivoLang::label('Postfach anlegen', 'Add Mailbox'))
                     ->icon(Heroicon::OutlinedPlus)
@@ -95,6 +129,62 @@ class MailDomainMailboxesManager extends Component implements HasActions, HasSch
                     }),
             ])
             ->recordActions([
+                Action::make('app_passwords')
+                    ->icon(Heroicon::OutlinedKey)
+                    ->iconButton()
+                    ->color('info')
+                    ->tooltip(RivoLang::label('App-Passwort erstellen', 'Create App Password'))
+                    ->modalHeading(fn (MailUser $record): string => RivoLang::label("App-Passwort für {$record->email}", "App Password for {$record->email}"))
+                    ->modalSubmitActionLabel(RivoLang::label('Neues App-Passwort generieren', 'Generate App Password'))
+                    ->form([
+                        TextInput::make('label')
+                            ->label(RivoLang::label('Gerät / App-Bezeichnung', 'Device / App Label'))
+                            ->placeholder('iPhone Mail, Thunderbird, Backup-Script')
+                            ->required()
+                            ->maxLength(128),
+                        Placeholder::make('existing_keys')
+                            ->label(RivoLang::label('Aktive App-Passwörter', 'Active App Passwords'))
+                            ->content(function (MailUser $record): HtmlString {
+                                if (! Schema::hasTable('rivo_mail_app_passwords')) {
+                                    return new HtmlString('<span class="text-xs text-gray-500">—</span>');
+                                }
+                                $keys = MailAppPassword::withoutGlobalScopes()
+                                    ->where('mailuser_id', (int) $record->mailuser_id)
+                                    ->where('active', 'y')
+                                    ->get(['label', 'scopes', 'created_at']);
+                                if ($keys->isEmpty()) {
+                                    return new HtmlString('<span class="text-xs text-gray-500">Noch keine App-Passwörter erstellt.</span>');
+                                }
+                                $html = '<ul class="space-y-1 text-xs">';
+                                foreach ($keys as $k) {
+                                    $html .= '<li>• <strong>' . e((string) $k->label) . '</strong> (' . e((string) ($k->scopes ?: 'imap,smtp')) . ')</li>';
+                                }
+                                $html .= '</ul>';
+
+                                return new HtmlString($html);
+                            }),
+                    ])
+                    ->action(function (MailUser $record, array $data): void {
+                        $plain = implode('-', str_split(bin2hex(random_bytes(10)), 4));
+                        if (Schema::hasTable('rivo_mail_app_passwords')) {
+                            MailAppPassword::query()->create([
+                                'sys_userid' => (int) (auth()->id() ?? 1),
+                                'sys_groupid' => (int) ($record->sys_groupid ?: 1),
+                                'mailuser_id' => (int) $record->mailuser_id,
+                                'label' => (string) $data['label'],
+                                'password_hash' => Hash::make($plain),
+                                'scopes' => 'imap,smtp',
+                                'active' => 'y',
+                                'created_at' => now(),
+                            ]);
+                        }
+                        Notification::make()
+                            ->title(RivoLang::label('App-Passwort erstellt (nur einmal sichtbar!)', 'App Password created (shown once!)'))
+                            ->body("Gerät: {$data['label']} · Passwort: {$plain}")
+                            ->persistent()
+                            ->success()
+                            ->send();
+                    }),
                 EditAction::make()
                     ->iconButton()
                     ->tooltip(RivoLang::label('Bearbeiten', 'Edit'))
