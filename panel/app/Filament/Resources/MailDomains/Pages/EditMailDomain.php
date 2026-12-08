@@ -9,6 +9,7 @@ use App\Support\RivoLang;
 use App\Support\WebDomainStatusInspector;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
+use Filament\Forms\Components\Radio;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Icons\Heroicon;
@@ -132,11 +133,56 @@ class EditMailDomain extends EditRecord
 
                     return new HtmlString($summary . '<div style="display:flex;flex-direction:column;gap:7px;max-height:380px;overflow-y:auto;">' . $rows . '</div>');
                 })
+                ->form(function () use ($getReport): array {
+                    $rep = $getReport();
+                    if (! $rep || (int) ($rep['duplicates'] ?? 0) <= 0) {
+                        return [];
+                    }
+
+                    $fields = [];
+                    foreach ($rep['items'] as $it) {
+                        if (($it['status'] ?? '') !== 'duplicate') {
+                            continue;
+                        }
+                        $recs = (array) ($it['existing_records'] ?? []);
+                        if (count($recs) < 2) {
+                            continue;
+                        }
+                        $options = [];
+                        foreach ($recs as $r) {
+                            $options[(string) $r['id']] = (string) $r['data'];
+                        }
+                        $fieldKey = 'keep_' . md5((string) $it['key']);
+                        $fields[] = Radio::make($fieldKey)
+                            ->label(RivoLang::label(
+                                "Duplikat bereinigen — welchen Eintrag für {$it['type']} " . rtrim($it['name'], '.') . ' behalten?',
+                                "Deduplicate — which record to keep for {$it['type']} " . rtrim($it['name'], '.') . '?'
+                            ))
+                            ->options($options)
+                            ->default((string) array_key_first($options))
+                            ->required();
+                    }
+
+                    return $fields;
+                })
                 ->modalSubmitAction(function (Action $action) use ($getReport) {
                     $rep = $getReport();
                     $missing = (int) ($rep['missing'] ?? 0);
-                    if ($missing <= 0) {
+                    $dups = (int) ($rep['duplicates'] ?? 0);
+                    if ($missing <= 0 && $dups <= 0) {
                         return false;
+                    }
+
+                    if ($missing > 0 && $dups > 0) {
+                        return $action
+                            ->label(RivoLang::label("{$missing} anlegen & {$dups} Duplikat(e) bereinigen", "Create {$missing} & Deduplicate {$dups}"))
+                            ->color('warning');
+                    }
+
+                    if ($dups > 0) {
+                        return $action
+                            ->label(RivoLang::label("Duplikate bereinigen ({$dups})", "Deduplicate ({$dups})"))
+                            ->color('warning');
                     }
 
                     return $action
@@ -144,16 +190,43 @@ class EditMailDomain extends EditRecord
                         ->color('success');
                 })
                 ->modalCancelActionLabel(RivoLang::label('Schließen', 'Close'))
-                ->action(function (): void {
+                ->action(function (array $data) use ($getReport): void {
                     if (! $this->record) {
                         return;
                     }
-                    $res = app(AutoMailDnsProvisioner::class)->provisionMissing($this->record);
+                    $provisioner = app(AutoMailDnsProvisioner::class);
+                    $rep = $getReport();
+                    $created = 0;
+                    $deleted = 0;
+                    $isCf = (bool) ($rep['is_cloudflare'] ?? false);
+
+                    if ((int) ($rep['missing'] ?? 0) > 0) {
+                        $res = $provisioner->provisionMissing($this->record);
+                        $created = (int) $res['created'];
+                        $isCf = (bool) $res['is_cloudflare'];
+                    }
+
+                    if ((int) ($rep['duplicates'] ?? 0) > 0) {
+                        $keepMap = [];
+                        foreach ((array) ($rep['items'] ?? []) as $it) {
+                            if (($it['status'] ?? '') !== 'duplicate') {
+                                continue;
+                            }
+                            $fieldKey = 'keep_' . md5((string) $it['key']);
+                            if (! empty($data[$fieldKey])) {
+                                $keepMap[(string) $it['key']] = (int) $data[$fieldKey];
+                            }
+                        }
+                        $dedup = $provisioner->deduplicateMailDns($this->record, $keepMap);
+                        $deleted = (int) $dedup['deleted'];
+                        $isCf = $isCf || (bool) $dedup['is_cloudflare'];
+                    }
+
                     Notification::make()
                         ->title(RivoLang::label('Mail-DNS aktualisiert', 'Mail DNS updated'))
                         ->body(RivoLang::label(
-                            "Neu angelegt: {$res['created']} · Bereits vorhanden (übersprungen): {$res['skipped']}" . ($res['is_cloudflare'] ? ' · Mit Cloudflare synchronisiert.' : '.'),
-                            "Created: {$res['created']} · Already present (skipped): {$res['skipped']}" . ($res['is_cloudflare'] ? ' · Synced to Cloudflare.' : '.')
+                            "Neu angelegt: {$created} · Duplikate entfernt: {$deleted}" . ($isCf ? ' · Mit Cloudflare synchronisiert.' : '.'),
+                            "Created: {$created} · Duplicates removed: {$deleted}" . ($isCf ? ' · Synced to Cloudflare.' : '.')
                         ))
                         ->success()
                         ->send();

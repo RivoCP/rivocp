@@ -224,6 +224,10 @@ class AutoMailDnsProvisioner
                 'aux' => (int) ($rec['aux'] ?? 0),
                 'ttl' => (int) ($rec['ttl'] ?? 3600),
                 'existing' => $existingValues,
+                'existing_records' => $matches->map(fn ($r) => [
+                    'id' => (int) $r->id,
+                    'data' => trim((string) $r->data, '"'),
+                ])->values()->all(),
             ];
         }
 
@@ -284,6 +288,56 @@ class AutoMailDnsProvisioner
         return [
             'created' => $created,
             'skipped' => $skipped,
+            'is_cloudflare' => $report['is_cloudflare'],
+        ];
+    }
+
+    /**
+     * Remove duplicate single-value Mail DNS records (e.g. multiple _dmarc or SPF TXT records),
+     * keeping the user-selected record ID (or the first matching record) and deleting extras
+     * via Eloquent so Cloudflare / BIND9 sync observers fire cleanly.
+     *
+     * @param  array<string, int>  $keepRecordIds  Map of item key (e.g. "TXT:_dmarc.example.com") => dns_rr.id to keep
+     * @return array{deleted: int, kept: int, is_cloudflare: bool}
+     */
+    public function deduplicateMailDns(MailDomain $domain, array $keepRecordIds = []): array
+    {
+        $report = $this->inspectMailDns($domain->fresh() ?? $domain);
+        $deleted = 0;
+        $kept = 0;
+
+        foreach ($report['items'] as $item) {
+            if ($item['status'] !== 'duplicate') {
+                continue;
+            }
+            $records = (array) ($item['existing_records'] ?? []);
+            if (count($records) < 2) {
+                continue;
+            }
+
+            $key = (string) $item['key'];
+            $keepId = isset($keepRecordIds[$key]) ? (int) $keepRecordIds[$key] : (int) ($records[0]['id'] ?? 0);
+            $validIds = array_map(static fn (array $r): int => (int) $r['id'], $records);
+            if (! in_array($keepId, $validIds, true)) {
+                $keepId = $validIds[0];
+            }
+
+            foreach ($validIds as $id) {
+                if ($id === $keepId) {
+                    $kept++;
+                    continue;
+                }
+                $rec = DnsRecord::withoutGlobalScopes()->find($id);
+                if ($rec) {
+                    $rec->delete();
+                    $deleted++;
+                }
+            }
+        }
+
+        return [
+            'deleted' => $deleted,
+            'kept' => $kept,
             'is_cloudflare' => $report['is_cloudflare'],
         ];
     }
