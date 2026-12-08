@@ -7,6 +7,7 @@ use RivoCP\Dns\DnsModule;
 use RivoCP\Docker\DockerModule;
 use RivoCP\FileManager\FileManagerModule;
 use RivoCP\Ftp\FtpModule;
+use RivoCP\GitHub\GitHubModule;
 use RivoCP\Mail\MailModule;
 use RivoCP\PhpMyAdmin\PhpMyAdminModule;
 use RivoCP\Web\WebModule;
@@ -31,6 +32,7 @@ return [
         PhpMyAdminModule::class,
         FileManagerModule::class,
         DockerModule::class,
+        GitHubModule::class,
     ],
 
     /*
