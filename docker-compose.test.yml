@@ -11,6 +11,7 @@ x-panel-test-common: &panel-test-common
   working_dir: /app
   volumes:
     - ./panel:/app
+    - ../rivocp-autoinstaller:/autoinstaller:ro
   depends_on:
     mariadb:
       condition: service_healthy
@@ -153,3 +154,44 @@ services:
         "-c",
         "php -d memory_limit=512M vendor/bin/phpunit tests/Feature/MultiServerClusterTest.php tests/Feature/MultiServerAgentTopologyTest.php tests/Feature/AgentApiTest.php"
       ]
+
+  # AutoInstaller Multi-OS Stress Test Matrix (Debian 12/13, Ubuntu 22.04/24.04)
+  autoinstaller-debian12:
+    profiles: ["autoinstaller"]
+    build:
+      context: .
+      dockerfile: tests/docker/Dockerfile.autoinstaller-test
+      args:
+        BASE_IMAGE: debian:12-slim
+    volumes:
+      - ../rivocp-autoinstaller:/autoinstaller:ro
+
+  autoinstaller-debian13:
+    profiles: ["autoinstaller"]
+    build:
+      context: .
+      dockerfile: tests/docker/Dockerfile.autoinstaller-test
+      args:
+        BASE_IMAGE: debian:13-slim
+    volumes:
+      - ../rivocp-autoinstaller:/autoinstaller:ro
+
+  autoinstaller-ubuntu2204:
+    profiles: ["autoinstaller"]
+    build:
+      context: .
+      dockerfile: tests/docker/Dockerfile.autoinstaller-test
+      args:
+        BASE_IMAGE: ubuntu:22.04
+    volumes:
+      - ../rivocp-autoinstaller:/autoinstaller:ro
+
+  autoinstaller-ubuntu2404:
+    profiles: ["autoinstaller"]
+    build:
+      context: .
+      dockerfile: tests/docker/Dockerfile.autoinstaller-test
+      args:
+        BASE_IMAGE: ubuntu:24.04
+    volumes:
+      - ../rivocp-autoinstaller:/autoinstaller:ro

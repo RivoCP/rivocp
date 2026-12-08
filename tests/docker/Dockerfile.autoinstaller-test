@@ -1,0 +1,20 @@
+# RivoCP AutoInstaller Multi-OS Stress Test Image
+# Tests rivocp-ai.sh, rivocp-update.sh, PHP OS classes, CLI concurrency & live APT package resolution
+# across Debian 12, Debian 13, Ubuntu 22.04, and Ubuntu 24.04.
+
+ARG BASE_IMAGE=debian:12-slim
+FROM ${BASE_IMAGE}
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
+        bash ca-certificates curl php-cli lsb-release procps coreutils; \
+    rm -rf /var/lib/apt/lists/*
+
+COPY tests/docker/stress-autoinstaller.sh /usr/local/bin/stress-autoinstaller.sh
+RUN chmod +x /usr/local/bin/stress-autoinstaller.sh
+
+WORKDIR /autoinstaller
+CMD ["/usr/local/bin/stress-autoinstaller.sh"]

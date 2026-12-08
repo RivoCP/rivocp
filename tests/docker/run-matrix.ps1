@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("debian12", "debian13", "debiantesting", "ubuntu2204", "ubuntu2404", "ubuntu2604", "el9", "el10", "multiserver", "agent", "all")]
+    [ValidateSet("debian12", "debian13", "debiantesting", "ubuntu2204", "ubuntu2404", "ubuntu2604", "el9", "el10", "multiserver", "agent", "autoinstaller", "all")]
     [string]$Os = "debian12",
     [string]$Filter = ""
 )
@@ -8,10 +8,11 @@ $ErrorActionPreference = "Stop"
 $ComposeFile = Join-Path $PSScriptRoot "..\..\docker-compose.test.yml"
 
 $Targets = switch ($Os) {
-    "all"         { @("panel-debian12", "panel-debian13", "panel-debiantesting", "panel-ubuntu2204", "panel-ubuntu2404", "panel-ubuntu2604", "panel-el9", "panel-el10") }
-    "multiserver" { @("multiserver-test") }
-    "agent"       { @("agent-go") }
-    default       { @("panel-$Os") }
+    "all"           { @("panel-debian12", "panel-debian13", "panel-debiantesting", "panel-ubuntu2204", "panel-ubuntu2404", "panel-ubuntu2604", "panel-el9", "panel-el10", "autoinstaller-debian12", "autoinstaller-debian13", "autoinstaller-ubuntu2204", "autoinstaller-ubuntu2404") }
+    "multiserver"   { @("multiserver-test") }
+    "agent"         { @("agent-go") }
+    "autoinstaller" { @("autoinstaller-debian12", "autoinstaller-debian13", "autoinstaller-ubuntu2204", "autoinstaller-ubuntu2404") }
+    default         { @("panel-$Os") }
 }
 
 $Results = @()
@@ -22,9 +23,9 @@ try {
         Write-Host "============================================================`n" -ForegroundColor Cyan
 
         $sw = [System.Diagnostics.Stopwatch]::StartNew()
-        $profileArgs = @("--profile", "matrix", "--profile", "multiserver", "--profile", "agent")
+        $profileArgs = @("--profile", "matrix", "--profile", "multiserver", "--profile", "agent", "--profile", "autoinstaller")
 
-        if ($Filter -ne "" -and $svc -ne "agent-go") {
+        if ($Filter -ne "" -and $svc -ne "agent-go" -and -not $svc.StartsWith("autoinstaller-")) {
             & docker compose -f $ComposeFile @profileArgs run --rm --build $svc sh -c "php -v && php -d memory_limit=512M vendor/bin/phpunit --filter=$Filter"
         } else {
             & docker compose -f $ComposeFile @profileArgs run --rm --build $svc
@@ -43,7 +44,7 @@ try {
     }
 } finally {
     Write-Host "`nCleaning up Docker test stack..." -ForegroundColor DarkGray
-    & docker compose -f $ComposeFile --profile matrix --profile multiserver --profile agent down -v --remove-orphans | Out-Null
+    & docker compose -f $ComposeFile --profile matrix --profile multiserver --profile agent --profile autoinstaller down -v --remove-orphans | Out-Null
 }
 
 Write-Host "`n================ RivoCP Test Matrix Summary ================" -ForegroundColor Green
