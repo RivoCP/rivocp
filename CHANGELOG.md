@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.1] - 2026-12-08
+
+> **First Public Beta (`0.x.x` development series)** — Modular Multi-Server Linux Hosting Control Panel (Laravel 13 + Filament 5 + Go `rivocpd` + OpenAPI 3.1).
+
 ### Security
 - **API Brute-Force Rate Limiting, Atomic Single-Use Login Tokens & Defense-in-Depth HTTP Security Headers (`routes/api.php`, `OneTimeLoginController`, `SecurityHeaders`, `bootstrap/app.php`):**
   - Added `throttle:10,1` rate limiting to `POST /api/v1/auth/token` and `throttle:30,1` to `POST /api/v1/webhooks/github/docker/{stackName}`.
