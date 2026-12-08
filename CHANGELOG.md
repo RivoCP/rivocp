@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.2] - 2026-12-08
+
 ### Security
 - **Remediated All 8 Actionable GitHub Code Scanning Alerts (`#24`, `#58`, `#66`–`#72`):**
   - Fixed CodeQL `js/xss-through-dom` (`#24`) in `interface/web/themes/default/assets/javascripts/ispconfig.js` (`submitUploadForm`) by reading `#OKMsg`, `#errorMsg`, and CSRF inputs directly from `loadedFrame.contentDocument` without `.innerHTML` / `.html()` reinterpretation.

@@ -3,7 +3,7 @@
 
   # RivoCP
 
-  **Modern, Modular Multi-Server Linux Hosting Control Panel (Laravel 13 + Filament 5 + Go `rivocpd` Daemon + OpenAPI 3.1) — `v0.0.1` Beta**
+  **Modern, Modular Multi-Server Linux Hosting Control Panel (Laravel 13 + Filament 5 + Go `rivocpd` Daemon + OpenAPI 3.1) — `v0.0.2` Beta**
 
   [![Code Quality](https://github.com/RivoCP/rivocp/actions/workflows/quality.yml/badge.svg)](https://github.com/RivoCP/rivocp/actions/workflows/quality.yml)
   [![Security Scanning](https://github.com/RivoCP/rivocp/actions/workflows/security.yml/badge.svg)](https://github.com/RivoCP/rivocp/actions/workflows/security.yml)
