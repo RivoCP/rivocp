@@ -2,7 +2,10 @@
 
 namespace App\Filament\Resources\MailDomains\Schemas;
 
+use App\Livewire\MailDomainArchiveManager;
+use App\Livewire\MailDomainDmarcReportsManager;
 use App\Livewire\MailDomainForwardingsManager;
+use App\Livewire\MailDomainLogsQueueManager;
 use App\Livewire\MailDomainMailboxesManager;
 use App\Livewire\MailDomainRspamdManager;
 use App\Models\MailDomain;
@@ -212,6 +215,15 @@ class MailDomainForm
                                         })
                                         ->default('quarantine'),
                                 ]),
+                            Section::make(RivoLang::label('DMARC-Report-Auswertung (RUA)', 'DMARC Report Analytics (RUA)'))
+                                ->compact()
+                                ->visibleOn('edit')
+                                ->schema([
+                                    Livewire::make(
+                                        MailDomainDmarcReportsManager::class,
+                                        fn ($record): array => ['record' => $record]
+                                    )->key('mail-domain-dmarc-reports-mgr'),
+                                ]),
                         ]),
 
                     Tab::make(RivoLang::label('Spamfilter (Rspamd)', 'Spamfilter (Rspamd)'))
@@ -222,6 +234,26 @@ class MailDomainForm
                                 MailDomainRspamdManager::class,
                                 fn ($record): array => ['record' => $record]
                             )->key('mail-domain-rspamd-mgr'),
+                        ]),
+
+                    Tab::make(RivoLang::label('Archivierung (GoBD)', 'Archiving (Compliance)'))
+                        ->icon(Heroicon::OutlinedArchiveBox)
+                        ->visibleOn('edit')
+                        ->schema([
+                            Livewire::make(
+                                MailDomainArchiveManager::class,
+                                fn ($record): array => ['record' => $record]
+                            )->key('mail-domain-archive-mgr'),
+                        ]),
+
+                    Tab::make(RivoLang::label('Logs & Warteschlange', 'Logs & Queue'))
+                        ->icon(Heroicon::OutlinedDocumentText)
+                        ->visibleOn('edit')
+                        ->schema([
+                            Livewire::make(
+                                MailDomainLogsQueueManager::class,
+                                fn ($record): array => ['record' => $record]
+                            )->key('mail-domain-logs-queue-mgr'),
                         ]),
                 ]),
         ]);

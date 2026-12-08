@@ -5,15 +5,18 @@ namespace App\Livewire;
 use App\Models\MailDomain;
 use App\Models\MailForwarding;
 use App\Support\RivoLang;
+use Filament\Actions\Action;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Concerns\InteractsWithSchemas;
 use Filament\Schemas\Contracts\HasSchemas;
 use Filament\Support\Icons\Heroicon;
@@ -23,6 +26,7 @@ use Filament\Tables\Concerns\InteractsWithTable;
 use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\HtmlString;
 use Livewire\Component;
 
 class MailDomainForwardingsManager extends Component implements HasActions, HasSchemas, HasTable
@@ -70,6 +74,82 @@ class MailDomainForwardingsManager extends Component implements HasActions, HasS
                     ->getStateUsing(fn ($record): bool => ($record?->active ?? 'y') === 'y'),
             ])
             ->headerActions([
+                Action::make('catchall_wizard')
+                    ->label(RivoLang::label('Catch-All Assistent', 'Catch-All Wizard'))
+                    ->icon(Heroicon::OutlinedInboxArrowDown)
+                    ->color('warning')
+                    ->modalHeading(RivoLang::label("Catch-All für @{$domain}", "Catch-All for @{$domain}"))
+                    ->fillForm(function () use ($domain): array {
+                        $existing = MailForwarding::query()
+                            ->where('source', '@' . $domain)
+                            ->where('type', 'catchall')
+                            ->first();
+
+                        return [
+                            'enabled' => $existing !== null && ($existing->active ?? 'n') === 'y',
+                            'destination' => (string) ($existing?->destination ?? ''),
+                        ];
+                    })
+                    ->form([
+                        Placeholder::make('spam_notice')
+                            ->label('')
+                            ->content(new HtmlString(
+                                '<div style="padding:10px 12px;border-radius:8px;border:1px solid rgba(245,158,11,0.4);background:rgba(245,158,11,0.08);font-size:12px;">'
+                                . '<strong>Hinweis:</strong> Catch-All fängt alle E-Mails an unbekannte Adressen unter <code>@' . e($domain) . '</code> auf. Das kann das Spam-Aufkommen erhöhen.'
+                                . '</div>'
+                            )),
+                        Toggle::make('enabled')
+                            ->label(RivoLang::label('Catch-All aktivieren', 'Enable Catch-All')),
+                        TextInput::make('destination')
+                            ->label(RivoLang::label('Ziel-Postfach / E-Mail-Adresse', 'Destination Mailbox / Email'))
+                            ->placeholder('info@' . $domain)
+                            ->email(),
+                    ])
+                    ->action(function (array $data) use ($domain): void {
+                        $existing = MailForwarding::query()
+                            ->where('source', '@' . $domain)
+                            ->where('type', 'catchall')
+                            ->first();
+
+                        if (empty($data['enabled'])) {
+                            if ($existing) {
+                                $existing->update(['active' => 'n']);
+                            }
+                            Notification::make()
+                                ->title(RivoLang::label('Catch-All deaktiviert', 'Catch-All disabled'))
+                                ->success()
+                                ->send();
+
+                            return;
+                        }
+
+                        $dest = trim((string) ($data['destination'] ?? ''));
+                        if ($dest === '') {
+                            Notification::make()
+                                ->title(RivoLang::label('Bitte Ziel-E-Mail angeben', 'Please provide a destination email'))
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+
+                        if ($existing) {
+                            $existing->update(['destination' => $dest, 'active' => 'y']);
+                        } else {
+                            MailForwarding::query()->create([
+                                'server_id' => (int) ($this->record->server_id ?: 1),
+                                'type' => 'catchall',
+                                'source' => '@' . $domain,
+                                'destination' => $dest,
+                                'active' => 'y',
+                            ]);
+                        }
+
+                        Notification::make()
+                            ->title(RivoLang::label("Catch-All aktiv → {$dest}", "Catch-All active → {$dest}"))
+                            ->success()
+                            ->send();
+                    }),
                 CreateAction::make('create_forwarding')
                     ->label(RivoLang::label('Weiterleitung anlegen', 'Add Forward / Alias'))
                     ->icon(Heroicon::OutlinedPlus)
