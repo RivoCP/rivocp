@@ -4,6 +4,7 @@ use RivoCP\Certificates\CertificatesModule;
 use RivoCP\CrowdSec\CrowdSecModule;
 use RivoCP\Database\DatabaseModule;
 use RivoCP\Dns\DnsModule;
+use RivoCP\Docker\DockerModule;
 use RivoCP\FileManager\FileManagerModule;
 use RivoCP\Ftp\FtpModule;
 use RivoCP\Mail\MailModule;
@@ -29,6 +30,7 @@ return [
         CrowdSecModule::class,
         PhpMyAdminModule::class,
         FileManagerModule::class,
+        DockerModule::class,
     ],
 
     /*
