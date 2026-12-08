@@ -13,6 +13,7 @@ use App\Models\MailForwarding;
 use App\Models\MailUser;
 use App\Support\RivoLang;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -26,6 +27,8 @@ use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
 use RivoCP\Mail\Services\AutoMailDnsProvisioner;
 
 class MailDomainForm
@@ -63,6 +66,73 @@ class MailDomainForm
                                         ->dehydrateStateUsing(fn ($state): string => $state ? 'y' : 'n')
                                         ->default(true)
                                         ->columnSpanFull(),
+                                ]),
+                            Section::make(RivoLang::label('Mail-DNS-Übersicht (Live-Status)', 'Mail DNS Overview (Live Status)'))
+                                ->description(RivoLang::label(
+                                    'Automatischer Abgleich aller benötigten Mail-DNS-Einträge (MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT). Korrekturen oder fehlende Einträge lassen sich oben über „Mail-DNS prüfen & einrichten“ direkt anwenden.',
+                                    'Live verification of all required mail DNS records (MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT). Fix duplicates or add missing entries via "Audit & Provision Mail DNS" above.'
+                                ))
+                                ->compact()
+                                ->visibleOn('edit')
+                                ->schema([
+                                    Placeholder::make('mail_dns_overview')
+                                        ->label('')
+                                        ->content(function (?MailDomain $record): HtmlString {
+                                            if (! $record instanceof MailDomain) {
+                                                return new HtmlString('');
+                                            }
+
+                                            $rep = app(AutoMailDnsProvisioner::class)->inspectMailDns($record);
+                                            $allOk = ((int) $rep['missing'] === 0) && ((int) $rep['duplicates'] === 0);
+
+                                            $srcBadge = $rep['is_cloudflare']
+                                                ? '<span class="rivo-fa-badge rivo-tone-amber"><i class="fa-solid fa-cloud"></i> Cloudflare DNS</span>'
+                                                : '<span class="rivo-fa-badge rivo-tone-slate"><i class="fa-solid fa-server"></i> Lokal (BIND9)</span>';
+
+                                            $overallBadge = $allOk
+                                                ? '<span class="rivo-fa-badge rivo-tone-emerald"><i class="fa-solid fa-circle-check"></i> Alles in Ordnung (' . (int) $rep['present'] . '/' . count($rep['items']) . ')</span>'
+                                                : '<span class="rivo-fa-badge rivo-tone-red"><i class="fa-solid fa-triangle-exclamation"></i> Handlungsbedarf (' . (int) $rep['missing'] . ' fehlt · ' . (int) $rep['duplicates'] . ' doppelt)</span>';
+
+                                            $header = '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">'
+                                                . $overallBadge
+                                                . $srcBadge
+                                                . '<span class="rivo-fa-badge rivo-tone-emerald"><i class="fa-solid fa-check"></i> ' . (int) $rep['present'] . ' OK</span>'
+                                                . ($rep['missing'] > 0 ? '<span class="rivo-fa-badge rivo-tone-sky"><i class="fa-solid fa-plus"></i> ' . (int) $rep['missing'] . ' Fehlt</span>' : '')
+                                                . ($rep['duplicates'] > 0 ? '<span class="rivo-fa-badge rivo-tone-red"><i class="fa-solid fa-copy"></i> ' . (int) $rep['duplicates'] . ' Doppelt</span>' : '')
+                                                . '</div>';
+
+                                            $rows = '';
+                                            foreach ($rep['items'] as $it) {
+                                                $chip = match ($it['status']) {
+                                                    'present' => '<span class="rivo-fa-chip rivo-tone-emerald"><i class="fa-solid fa-check"></i> OK</span>',
+                                                    'duplicate' => '<span class="rivo-fa-chip rivo-tone-red"><i class="fa-solid fa-triangle-exclamation"></i> Doppelt (' . count($it['existing']) . 'x)</span>',
+                                                    default => '<span class="rivo-fa-chip rivo-tone-sky"><i class="fa-solid fa-plus"></i> Fehlt</span>',
+                                                };
+                                                $val = $it['status'] === 'missing'
+                                                    ? 'Soll: ' . (string) $it['proposed']
+                                                    : implode(' | ', (array) $it['existing']);
+
+                                                $rows .= '<tr style="border-bottom:1px solid rgba(148,163,184,0.16);">'
+                                                    . '<td style="padding:8px 10px 8px 0;white-space:nowrap;font-weight:600;">' . e((string) $it['type']) . '</td>'
+                                                    . '<td style="padding:8px 10px;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;">' . e(rtrim((string) $it['name'], '.')) . '</td>'
+                                                    . '<td style="padding:8px 10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:#64748b;word-break:break-all;">' . e(Str::limit($val, 130)) . '</td>'
+                                                    . '<td style="padding:8px 0 8px 10px;text-align:right;white-space:nowrap;">' . $chip . '</td>'
+                                                    . '</tr>';
+                                            }
+
+                                            $table = '<div style="overflow-x:auto;">'
+                                                . '<table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:left;">'
+                                                . '<thead><tr style="border-bottom:1px solid rgba(148,163,184,0.28);font-size:11px;text-transform:uppercase;letter-spacing:0.04em;color:#64748b;">'
+                                                . '<th style="padding:6px 10px 6px 0;">Typ</th>'
+                                                . '<th style="padding:6px 10px;">Name</th>'
+                                                . '<th style="padding:6px 10px;">Aktueller Wert</th>'
+                                                . '<th style="padding:6px 0 6px 10px;text-align:right;">Status</th>'
+                                                . '</tr></thead>'
+                                                . '<tbody>' . $rows . '</tbody>'
+                                                . '</table></div>';
+
+                                            return new HtmlString($header . $table);
+                                        }),
                                 ]),
                         ]),
 
