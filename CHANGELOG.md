@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **Remediated All 8 Actionable GitHub Code Scanning Alerts (`#24`, `#58`, `#66`–`#72`):**
+  - Fixed CodeQL `js/xss-through-dom` (`#24`) in `interface/web/themes/default/assets/javascripts/ispconfig.js` (`submitUploadForm`) by reading `#OKMsg`, `#errorMsg`, and CSRF inputs directly from `loadedFrame.contentDocument` without `.innerHTML` / `.html()` reinterpretation.
+  - Hardened `tests/docker/Dockerfile.panel-test` and `tests/docker/Dockerfile.autoinstaller-test` (`#66`–`#72`): SHA-256 pinned default `debian:12-slim` base image, removed `curl | php` Composer download-then-run in favor of OS `composer` package, added non-root `USER tester`, and added `HEALTHCHECK` instructions.
+  - Pinned frontend CI builds in `.github/workflows/quality.yml` (`#58`) to `npm ci --no-fund` with committed `panel/package-lock.json`.
+
 ## [0.0.1] - 2026-12-08
 
 > **First Public Beta (`0.x.x` development series)** — Modular Multi-Server Linux Hosting Control Panel (Laravel 13 + Filament 5 + Go `rivocpd` + OpenAPI 3.1).

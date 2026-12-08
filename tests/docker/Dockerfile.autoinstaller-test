@@ -2,7 +2,7 @@
 # Tests rivocp-ai.sh, rivocp-update.sh, PHP OS classes, CLI concurrency & live APT package resolution
 # across Debian 12, Debian 13, Ubuntu 22.04, and Ubuntu 24.04.
 
-ARG BASE_IMAGE=debian:12-slim
+ARG BASE_IMAGE=debian:12-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 FROM ${BASE_IMAGE}
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -11,10 +11,14 @@ RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
         bash ca-certificates curl php-cli lsb-release procps coreutils; \
-    rm -rf /var/lib/apt/lists/*
+    useradd -m -s /bin/bash tester || true
 
 COPY tests/docker/stress-autoinstaller.sh /usr/local/bin/stress-autoinstaller.sh
 RUN chmod +x /usr/local/bin/stress-autoinstaller.sh
 
 WORKDIR /autoinstaller
+USER tester
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD php -v >/dev/null 2>&1 || exit 1
+
 CMD ["/usr/local/bin/stress-autoinstaller.sh"]

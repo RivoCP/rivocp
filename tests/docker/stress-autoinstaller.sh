@@ -45,7 +45,9 @@ echo "  ✓ 40 concurrent CLI invocations completed without crash"
 
 # 4. OS Class Detection & Live APT Package Resolution Check
 echo "[4/5] Verifying OS class bootstrap & live APT package availability..."
-apt-get update -qq
+if [ "$(id -u)" -eq 0 ]; then
+    apt-get update -qq
+fi
 php -r '
 define("APP_DIR", $argv[1]);
 define("LIB_DIR", APP_DIR . "/lib");
@@ -96,13 +98,24 @@ if (!empty($missing)) {
 
 # 5. Non-root guardrail test on rivocp-ai.sh & rivocp-update.sh
 echo "[5/5] Testing non-root privilege guardrails..."
-if su -s /bin/bash nobody -c "bash '$AI_DIR/rivocp-update.sh'" >/dev/null 2>&1; then
-    echo "  ✗ ERROR: rivocp-update.sh allowed non-root execution!" >&2
-    exit 1
-fi
-if su -s /bin/bash nobody -c "bash '$AI_DIR/rivocp-ai.sh'" >/dev/null 2>&1; then
-    echo "  ✗ ERROR: rivocp-ai.sh allowed non-root execution!" >&2
-    exit 1
+if [ "$(id -u)" -eq 0 ]; then
+    if su -s /bin/bash nobody -c "bash '$AI_DIR/rivocp-update.sh'" >/dev/null 2>&1; then
+        echo "  ✗ ERROR: rivocp-update.sh allowed non-root execution!" >&2
+        exit 1
+    fi
+    if su -s /bin/bash nobody -c "bash '$AI_DIR/rivocp-ai.sh'" >/dev/null 2>&1; then
+        echo "  ✗ ERROR: rivocp-ai.sh allowed non-root execution!" >&2
+        exit 1
+    fi
+else
+    if bash "$AI_DIR/rivocp-update.sh" >/dev/null 2>&1; then
+        echo "  ✗ ERROR: rivocp-update.sh allowed non-root execution!" >&2
+        exit 1
+    fi
+    if bash "$AI_DIR/rivocp-ai.sh" >/dev/null 2>&1; then
+        echo "  ✗ ERROR: rivocp-ai.sh allowed non-root execution!" >&2
+        exit 1
+    fi
 fi
 echo "  ✓ Non-root guardrails enforced on both scripts"
 

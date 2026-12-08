@@ -4,7 +4,7 @@
 #   - Ubuntu 22.04 LTS, Ubuntu 24.04 LTS, Ubuntu 26.04 LTS
 #   - Enterprise Linux 9 & 10 (AlmaLinux / Rocky Linux / RHEL 9 & 10 via Remi PHP 8.5)
 
-ARG BASE_IMAGE=debian:12-slim
+ARG BASE_IMAGE=debian:12-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 FROM ${BASE_IMAGE}
 
 ARG PHP_VERSION=8.5
@@ -40,7 +40,8 @@ RUN set -eux; \
             php${PHP_VERSION}-mysql \
             php${PHP_VERSION}-redis \
             php${PHP_VERSION}-bcmath \
-            php${PHP_VERSION}-gd; \
+            php${PHP_VERSION}-gd \
+            composer; \
         update-alternatives --set php /usr/bin/php${PHP_VERSION} || true; \
         rm -rf /var/lib/apt/lists/*; \
     elif command -v dnf >/dev/null 2>&1; then \
@@ -61,7 +62,8 @@ RUN set -eux; \
             php-pecl-redis \
             php-bcmath \
             php-gd \
-            php-json || \
+            php-json \
+            composer || \
         dnf -y install \
             "php${PHP_REMI_VER}-php-cli" \
             "php${PHP_REMI_VER}-php-intl" \
@@ -72,7 +74,8 @@ RUN set -eux; \
             "php${PHP_REMI_VER}-php-mysqlnd" \
             "php${PHP_REMI_VER}-php-pecl-redis" \
             "php${PHP_REMI_VER}-php-bcmath" \
-            "php${PHP_REMI_VER}-php-gd"; \
+            "php${PHP_REMI_VER}-php-gd" \
+            composer; \
         if ! command -v php >/dev/null 2>&1 && [ -x "/usr/bin/php${PHP_REMI_VER}" ]; then \
             ln -sf "/usr/bin/php${PHP_REMI_VER}" /usr/local/bin/php; \
         fi; \
@@ -80,8 +83,11 @@ RUN set -eux; \
     else \
         echo "Unsupported package manager" >&2; exit 1; \
     fi; \
-    curl -fsSL https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+    useradd -m -s /bin/sh tester || true
 
 WORKDIR /app
+USER tester
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD php -v >/dev/null 2>&1 || exit 1
 
 CMD ["sh", "-c", "php -v && composer audit --no-interaction && php -d memory_limit=512M vendor/bin/phpunit"]

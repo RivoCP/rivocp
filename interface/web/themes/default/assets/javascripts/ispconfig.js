@@ -194,26 +194,25 @@ var ISPConfig = {
 
 	submitUploadForm: function(formname, target) {
 		var handleResponse = function(loadedFrame) {
-			var response, responseStr = loadedFrame.contentWindow.document.body.innerHTML;
-
-			try {
-				response = JSON.parse(responseStr);
-			} catch(e) {
-				response = responseStr;
-			}
-			var $response = $('<div></div>').html(response);
+			var frameDoc = loadedFrame.contentDocument || (loadedFrame.contentWindow && loadedFrame.contentWindow.document);
 			var $fragment = $(document.createDocumentFragment());
-			var $okEl = $response.find('#OKMsg');
-			if($okEl.length){
-				$fragment.append($('<div id="OKMsg"></div>').text($okEl.text()));
-			}
-			var $errEl = $response.find('#errorMsg');
-			if($errEl.length){
-				$fragment.append($('<div id="errorMsg"></div>').text($errEl.text()));
+			if(!frameDoc) {
+				return $fragment;
 			}
 
-			var csrf_key = $response.find('input[name="_csrf_key"]').val() || '';
-			var csrf_id = $response.find('input[name="_csrf_id"]').val() || '';
+			var okEl = frameDoc.getElementById('OKMsg');
+			if(okEl) {
+				$fragment.append($('<div id="OKMsg"></div>').text(okEl.textContent || ''));
+			}
+			var errEl = frameDoc.getElementById('errorMsg');
+			if(errEl) {
+				$fragment.append($('<div id="errorMsg"></div>').text(errEl.textContent || ''));
+			}
+
+			var csrfKeyEl = frameDoc.querySelector('input[name="_csrf_key"]');
+			var csrfIdEl = frameDoc.querySelector('input[name="_csrf_id"]');
+			var csrf_key = csrfKeyEl ? (csrfKeyEl.value || '') : '';
+			var csrf_id = csrfIdEl ? (csrfIdEl.value || '') : '';
 
 			$fragment.append($('<input type="hidden" name="_csrf_id" />').val(csrf_id));
 			$fragment.append($('<input type="hidden" name="_csrf_key" />').val(csrf_key));
