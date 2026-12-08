@@ -75,14 +75,13 @@ class ListDatabaseInstances extends ListRecords
                 ->visible($pmaInstalled),
         ];
 
-        // Dynamically add toolbar shortcuts for any installed Open-Source DB Web UIs (Adminer, Redis Commander, Mongo Express, pgAdmin 4)
+        // Dynamically add toolbar shortcuts for all installed DB Web UIs (Adminer, Redis Commander, Mongo Express, pgAdmin 4) for every authenticated user
         foreach (DatabaseAdminAppCatalog::installedApps() as $app) {
             $actions[] = Action::make('db_app_' . $app['id'])
                 ->label($app['name'])
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                 ->color('gray')
-                ->url($app['url'], shouldOpenInNewTab: true)
-                ->visible(fn (): bool => (bool) auth()->user()?->isAdmin());
+                ->url($app['url'], shouldOpenInNewTab: true);
         }
 
         $actions[] = Action::make('engine_status_pill')
