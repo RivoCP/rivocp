@@ -5,6 +5,7 @@ namespace App\Filament\Resources\WebDomains\Schemas;
 use App\Filament\Resources\WebDomains\Pages\EditWebDomain;
 use App\Filament\Resources\WebDomains\RelationManagers\DatabasesRelationManager;
 use App\Filament\Resources\WebDomains\RelationManagers\FtpUsersRelationManager;
+use App\Livewire\GitDeployTargetManager;
 use App\Livewire\WebsiteAppsManager;
 use App\Livewire\WebsiteBackupsManager;
 use App\Livewire\WebsiteDnsManager;
@@ -408,6 +409,21 @@ class WebDomainForm
                                 WebsiteAppsManager::class,
                                 fn ($record): array => ['record' => $record]
                             )->key('web-domain-apps-manager'),
+                        ]),
+
+                    Tab::make(RivoLang::label('Git-Deploy', 'Git Deploy'))
+                        ->icon(Heroicon::OutlinedCodeBracketSquare)
+                        ->visible(fn ($record): bool => $record !== null && app(\App\Services\ModuleRegistry::class)->isEnabled('github'))
+                        ->schema([
+                            Livewire::make(
+                                GitDeployTargetManager::class,
+                                fn ($record): array => [
+                                    'targetType' => 'website',
+                                    'targetId' => (int) ($record?->domain_id ?? 0),
+                                    'targetLabel' => (string) ($record?->domain ?? ''),
+                                    'serverId' => (int) ($record?->server_id ?? 1),
+                                ]
+                            )->key('web-domain-git-deploy-manager'),
                         ]),
                 ]),
         ]);

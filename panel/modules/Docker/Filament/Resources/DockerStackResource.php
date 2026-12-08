@@ -6,6 +6,7 @@ use App\Livewire\DockerStackBackupsManager;
 use App\Livewire\DockerStackContainersManager;
 use App\Livewire\DockerStackCronsManager;
 use App\Livewire\DockerStackDeploymentsManager;
+use App\Livewire\GitDeployTargetManager;
 use App\Models\DockerStack;
 use App\Services\DatalogService;
 use App\Services\ModuleRegistry;
@@ -293,6 +294,17 @@ class DockerStackResource extends Resource
                                             );
                                         }),
                                 ]),
+                            Livewire::make(
+                                GitDeployTargetManager::class,
+                                fn ($record): array => [
+                                    'targetType' => 'docker_stack',
+                                    'targetId' => (int) ($record?->id ?? 0),
+                                    'targetLabel' => (string) ($record?->stack_name ?? ''),
+                                    'serverId' => (int) ($record?->server_id ?? 1),
+                                ]
+                            )
+                                ->key('docker-stack-git-deploy-manager')
+                                ->visible(fn ($record): bool => $record !== null && app(ModuleRegistry::class)->isEnabled('github')),
                         ]),
                 ]),
         ]);

@@ -2,6 +2,8 @@
 
 namespace App\Filament\Pages;
 
+use App\Livewire\GitConnectionsManager;
+use App\Services\ModuleRegistry;
 use App\Support\RivoLang;
 use App\Support\ServerConfigIni;
 use BackedEnum;
@@ -13,6 +15,7 @@ use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -192,6 +195,14 @@ class PanelSettingsPage extends Page implements HasForms
                                         TextInput::make('ini.misc.maintenance_mode_exclude_ips')
                                             ->label(RivoLang::label('Ausgenommene IPs (kommagetrennt)', 'Excluded IPs (comma-separated)')),
                                     ]),
+                            ]),
+
+                        Tab::make(RivoLang::label('Git & Repositories', 'Git & Repositories'))
+                            ->icon(Heroicon::OutlinedCodeBracketSquare)
+                            ->visible(fn (): bool => app(ModuleRegistry::class)->isEnabled('github'))
+                            ->schema([
+                                Livewire::make(GitConnectionsManager::class)
+                                    ->key('panel-settings-git-connections'),
                             ]),
                     ]),
             ])

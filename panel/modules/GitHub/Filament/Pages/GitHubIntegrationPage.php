@@ -22,6 +22,8 @@ class GitHubIntegrationPage extends Page
 
     protected static ?int $navigationSort = 3;
 
+    protected static bool $shouldRegisterNavigation = false;
+
     protected string $view = 'filament.pages.github-integration';
 
     public string $activeTab = 'deployments';
