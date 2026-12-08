@@ -63,14 +63,16 @@ class ListDatabaseInstances extends ListRecords
     {
         $detected = DatabaseEngineProvisioner::detectInstalledMariaDbVersion();
 
+        $pmaInstalled = is_dir('/usr/share/phpmyadmin') || is_dir('/var/www/phpmyadmin');
+
         $actions = [
             CreateAction::make(),
             Action::make('phpmyadmin_shortcut')
                 ->label('phpMyAdmin')
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                 ->color('gray')
-                ->url('/admin/php-my-admin-instances')
-                ->visible(fn (): bool => (bool) auth()->user()?->isAdmin()),
+                ->url('/phpmyadmin/', shouldOpenInNewTab: true)
+                ->visible($pmaInstalled),
         ];
 
         // Dynamically add toolbar shortcuts for any installed Open-Source DB Web UIs (Adminer, Redis Commander, Mongo Express, pgAdmin 4)

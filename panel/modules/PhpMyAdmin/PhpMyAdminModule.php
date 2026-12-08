@@ -56,8 +56,9 @@ class PhpMyAdminModule implements RivoModule
 
     public function register(Panel $panel): void
     {
+        // phpMyAdmin is served directly at /phpmyadmin/ for all authenticated users when installed;
+        // the empty PhpMyAdminInstanceResource management table is no longer registered in the UI.
         $panel->resources([
-            PhpMyAdminInstanceResource::class,
             PhpMyAdminSsoLogResource::class,
         ]);
     }
