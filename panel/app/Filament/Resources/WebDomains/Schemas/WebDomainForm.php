@@ -6,7 +6,9 @@ use App\Filament\Resources\WebDomains\Pages\EditWebDomain;
 use App\Filament\Resources\WebDomains\RelationManagers\DatabasesRelationManager;
 use App\Filament\Resources\WebDomains\RelationManagers\FtpUsersRelationManager;
 use App\Livewire\GitDeployTargetManager;
+use App\Livewire\WebDomainAppInstaller;
 use App\Livewire\WebsiteAppsManager;
+use RivoCP\AppInstaller\Services\AppCatalog;
 use App\Livewire\WebsiteBackupsManager;
 use App\Livewire\WebsiteDnsManager;
 use App\Livewire\WebsiteLogsManager;
@@ -228,6 +230,11 @@ class WebDomainForm
                                         ])
                                         ->default('nginx_apache_proxy')
                                         ->live(),
+                                    Select::make('vhost_profile')
+                                        ->label(RivoLang::label('VHost-Profil (App-Optimierung)', 'VHost Profile (App Optimization)'))
+                                        ->options(AppCatalog::vhostProfiles())
+                                        ->default('default')
+                                        ->helperText(RivoLang::label('Wählt optimierte NGINX- / Caddy-Regeln für WordPress, Laravel (/public), Nextcloud oder SPAs.', 'Selects optimized NGINX / Caddy rules for WordPress, Laravel (/public), Nextcloud, or SPAs.')),
                                     TextInput::make('profile_backend_port')
                                         ->label(RivoLang::label('Backend App-Port (127.0.0.1)', 'Backend App Port (127.0.0.1)'))
                                         ->numeric()
@@ -333,6 +340,21 @@ class WebDomainForm
                                         ->rows(7)
                                         ->placeholder("# handle /api/* {\n#     reverse_proxy 127.0.0.1:4000\n# }")
                                         ->extraInputAttributes(['class' => 'font-mono text-xs']),
+                                ]),
+                        ]),
+
+                    Tab::make(RivoLang::label('1-Klick Apps', '1-Click Apps'))
+                        ->icon(Heroicon::OutlinedRocketLaunch)
+                        ->visibleOn('edit')
+                        ->schema([
+                            Section::make(RivoLang::label('1-Klick App-Installer', '1-Click Application Installer'))
+                                ->description(RivoLang::label('Installiert WordPress, Nextcloud, Laravel, Matomo, BookStack u. v. m. automatisch inkl. Datenbank & VHost-Profil.', 'Automatically deploys WordPress, Nextcloud, Laravel, Matomo, BookStack, and more with database & VHost profile.'))
+                                ->compact()
+                                ->schema([
+                                    Livewire::make(
+                                        WebDomainAppInstaller::class,
+                                        fn ($record): array => ['webDomainId' => (int) ($record?->domain_id ?? 0)]
+                                    )->key('web-domain-app-installer'),
                                 ]),
                         ]),
 

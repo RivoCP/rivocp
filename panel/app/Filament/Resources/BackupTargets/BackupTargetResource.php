@@ -49,7 +49,7 @@ class BackupTargetResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('Offsite-Backups (Borg / S3 / SFTP)', 'Offsite Backups (Borg / S3 / SFTP)');
+        return \App\Support\RivoLang::label('Offsite-Backups (Restic / Rclone / Borg / S3)', 'Offsite Backups (Restic / Rclone / Borg / S3)');
     }
 
     public static function canAccess(): bool
@@ -72,6 +72,8 @@ class BackupTargetResource extends Resource
                     Select::make('driver')
                         ->label('Backup Driver')
                         ->options([
+                            'restic' => 'Restic (Verschlüsselte deduplizierte Snapshots — S3/B2/SFTP/Local)',
+                            'rclone' => 'Rclone (50+ Cloud-Speicher: Hetzner Storage Box, B2, Google Drive, WebDAV, S3)',
                             'borg_remote' => 'BorgBackup Remote SSH (BorgBase / rsync.net)',
                             's3' => 'S3-Compatible Object Storage (R2 / MinIO / AWS)',
                             'sftp' => 'Remote SFTP Mirror',
@@ -161,7 +163,13 @@ class BackupTargetResource extends Resource
             "# Driver: {$record->driver} (Async: {$record->async_execution})",
             "mysqldump {$dumpFlags} --all-databases > /var/backup/dump.sql",
         ];
-        if ($record->driver === 'borg_remote') {
+        if ($record->driver === 'restic') {
+            $paths = '/var/www /var/backup/dump.sql'.($record->mail_backup_enabled === 'y' ? ' /var/vmail' : '');
+            $lines[] = "restic -r {$repo} backup {$paths}";
+            $lines[] = "restic -r {$repo} forget --keep-daily {$record->retention_daily} --keep-weekly {$record->retention_weekly} --keep-monthly {$record->retention_monthly} --prune";
+        } elseif ($record->driver === 'rclone') {
+            $lines[] = "rclone sync /var/backup {$repo} --transfers 4 --fast-list";
+        } elseif ($record->driver === 'borg_remote') {
             $paths = '/var/www /var/backup/dump.sql' . ($record->mail_backup_enabled === 'y' ? ' /var/vmail' : '');
             $lines[] = "borg create --compression zstd,3 {$repo}::'rivocp-{now}' {$paths}";
             $lines[] = "borg prune --keep-daily={$record->retention_daily} --keep-weekly={$record->retention_weekly} --keep-monthly={$record->retention_monthly} {$repo}";

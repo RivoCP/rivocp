@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Servers\Schemas;
 
 use App\Livewire\CrowdSecCollectionsManager;
+use App\Livewire\ServerMigrationManager;
 use App\Livewire\ServiceTemplateEditor;
 use App\Models\TurnstileSetting;
 use App\Services\CloudflareTurnstileProvisioner;
@@ -726,6 +727,24 @@ class ServerForm
                                             ServiceTemplateEditor::class,
                                             fn ($record): array => ['serverId' => (int) ($record?->server_id ?? 1)]
                                         )->key('service-template-editor'),
+                                    ]),
+                            ]),
+
+                        Tab::make(RivoLang::label('Migration & Import', 'Migration & Import'))
+                            ->icon(Heroicon::OutlinedArrowDownTray)
+                            ->visible(fn (): bool => auth()->user()?->typ === 'admin')
+                            ->schema([
+                                Section::make(RivoLang::label('Server-Migration & Backup-Konverter', 'Server Migration & Backup Converter'))
+                                    ->description(RivoLang::label(
+                                        'Analysiert und importiert Websites, Datenbanken, Postfächer und DNS-Zonen aus bestehenden Hosting-Backups mit Dry-Run-Vorschau.',
+                                        'Analyzes and imports websites, databases, mailboxes, and DNS zones from existing hosting backups with dry-run previews.'
+                                    ))
+                                    ->compact()
+                                    ->schema([
+                                        Livewire::make(
+                                            ServerMigrationManager::class,
+                                            fn ($record): array => ['serverId' => (int) ($record?->server_id ?? 1)]
+                                        )->key('server-migration-manager'),
                                     ]),
                             ]),
 

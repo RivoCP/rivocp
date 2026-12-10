@@ -64,8 +64,15 @@ class MailDomainForm
                                         ->helperText(RivoLang::label('Deaktivierte Domains nehmen keine E-Mails mehr an.', 'Inactive domains stop accepting incoming mail.'))
                                         ->formatStateUsing(fn ($state): bool => $state === 'y' || $state === true)
                                         ->dehydrateStateUsing(fn ($state): string => $state ? 'y' : 'n')
-                                        ->default(true)
-                                        ->columnSpanFull(),
+                                        ->default(true),
+                                    TextInput::make('outbound_rate_limit_per_hour')
+                                        ->label(RivoLang::label('Versand-Limit pro Stunde (Anti-Spam)', 'Outbound Rate Limit / Hour (Anti-Spam)'))
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->maxValue(50000)
+                                        ->default(500)
+                                        ->suffix('Mails/Std.')
+                                        ->helperText(RivoLang::label('Über Rspamd-Ratelimit durchgesetzt (0 = unbegrenzt). Schützt die Server-IP vor Spam-Wellen bei kompromittierten Konten.', 'Enforced via Rspamd ratelimit (0 = unlimited). Protects server IP reputation against compromised accounts.')),
                                 ]),
                             Section::make(RivoLang::label('Mail-DNS-Übersicht (Live-Status)', 'Mail DNS Overview (Live Status)'))
                                 ->description(RivoLang::label(

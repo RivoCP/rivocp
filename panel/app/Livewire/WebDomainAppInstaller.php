@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Models\WebDomain;
+use App\Services\DatalogService;
+use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\Schema;
+use Livewire\Component;
+use RivoCP\AppInstaller\Models\AppInstallation;
+use RivoCP\AppInstaller\Services\AppCatalog;
+
+class WebDomainAppInstaller extends Component
+{
+    public int $webDomainId = 0;
+
+    public string $selectedApp = 'wordpress';
+
+    public string $adminEmail = '';
+
+    public string $siteTitle = '';
+
+    public string $installPath = '/web';
+
+    public function mount(int $webDomainId = 0): void
+    {
+        $this->webDomainId = $webDomainId;
+        $domain = WebDomain::query()->find($webDomainId);
+        $this->adminEmail = 'admin@'.($domain?->domain ?? 'example.org');
+        $this->siteTitle = $domain?->domain ?? 'RivoCP Website';
+    }
+
+    public function installApp(): void
+    {
+        $catalog = AppCatalog::all();
+        if (! array_key_exists($this->selectedApp, $catalog)) {
+            return;
+        }
+        $domain = WebDomain::query()->find($this->webDomainId);
+        if (! $domain) {
+            return;
+        }
+
+        $meta = $catalog[$this->selectedApp];
+        $cleanPath = '/'.ltrim(preg_replace('/[^a-zA-Z0-9_\/-]/', '', $this->installPath) ?: 'web', '/');
+        $dbName = $meta['needs_db'] ? 'c'.max(1, (int) $domain->sys_groupid).'_'.$this->selectedApp.'_'.$domain->domain_id : null;
+        $adminUrl = 'https://'.$domain->domain.$meta['admin_path'];
+
+        $instId = 0;
+        if (Schema::hasTable('rivo_app_installations')) {
+            $inst = AppInstallation::query()->create([
+                'server_id' => (int) ($domain->server_id ?: 1),
+                'web_domain_id' => (int) $domain->domain_id,
+                'domain' => (string) $domain->domain,
+                'app_slug' => $this->selectedApp,
+                'app_name' => $meta['name'],
+                'app_version' => $meta['version'],
+                'install_path' => $cleanPath,
+                'database_name' => $dbName,
+                'admin_email' => trim($this->adminEmail) ?: 'admin@'.$domain->domain,
+                'admin_url' => $adminUrl,
+                'status' => 'queued',
+            ]);
+            $instId = (int) $inst->id;
+        }
+
+        // Automatically align domain VHost profile if column exists
+        if (Schema::hasColumn('web_domain', 'vhost_profile') && $meta['vhost_profile'] !== 'default') {
+            $domain->vhost_profile = $meta['vhost_profile'];
+            $domain->save();
+        }
+
+        if (Schema::hasTable('sys_datalog')) {
+            app(DatalogService::class)->record(
+                table: 'rivo_app_installations',
+                action: 'i',
+                primaryField: 'id',
+                primaryId: max(1, $instId),
+                oldRecord: [],
+                newRecord: [
+                    'id' => $instId,
+                    'web_domain_id' => (int) $domain->domain_id,
+                    'domain' => (string) $domain->domain,
+                    'document_root' => (string) ($domain->document_root ?: '/var/www/clients/client1/web'.$domain->domain_id),
+                    'system_user' => (string) ($domain->system_user ?: 'web'.$domain->domain_id),
+                    'system_group' => (string) ($domain->system_group ?: 'client1'),
+                    'app_slug' => $this->selectedApp,
+                    'install_path' => $cleanPath,
+                    'database_name' => $dbName ?? '',
+                    'admin_email' => trim($this->adminEmail) ?: 'admin@'.$domain->domain,
+                    'site_title' => trim($this->siteTitle) ?: $domain->domain,
+                    'vhost_profile' => $meta['vhost_profile'],
+                ],
+                serverId: (int) ($domain->server_id ?: 1),
+            );
+        }
+
+        Notification::make()
+            ->title("{$meta['name']}-Installation für {$domain->domain} gestartet")
+            ->body("rivocpd richtet {$meta['name']} inkl. VHost-Profil „{$meta['vhost_profile']}“ ein.")
+            ->success()
+            ->send();
+    }
+
+    public function render()
+    {
+        $installations = Schema::hasTable('rivo_app_installations')
+            ? AppInstallation::query()
+                ->where('web_domain_id', $this->webDomainId)
+                ->latest('id')
+                ->limit(10)
+                ->get()
+            : collect();
+
+        return view('livewire.web-domain-app-installer', [
+            'catalog' => AppCatalog::all(),
+            'installations' => $installations,
+        ]);
+    }
+}
