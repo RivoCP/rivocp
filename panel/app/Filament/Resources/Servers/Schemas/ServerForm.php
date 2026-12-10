@@ -142,6 +142,57 @@ class ServerForm
                                                 'nginx' => 'NGINX (empfohlen)',
                                                 'apache' => 'Apache2',
                                             ]),
+                                        Select::make('ini.web.nginx_repo_channel')
+                                            ->label(RivoLang::label('NGINX Paketquelle (nginx.org)', 'NGINX Package Source (nginx.org)'))
+                                            ->options([
+                                                'mainline' => 'Offizielles NGINX Mainline (nginx.org — HTTP/3 QUIC empfohlen)',
+                                                'stable' => 'Offizielles NGINX Stable (nginx.org)',
+                                                'distro' => 'Distro-Standard (Debian / Ubuntu / EL)',
+                                            ])
+                                            ->default('mainline')
+                                            ->helperText(function (): string {
+                                                $ver = trim((string) @shell_exec('nginx -v 2>&1'));
+                                                $src = is_file('/etc/apt/sources.list.d/nginx.list') || is_file('/etc/yum.repos.d/nginx.repo')
+                                                    ? 'nginx.org aktiv'
+                                                    : 'Distro-Paket';
+
+                                                return ($ver !== '' ? $ver . ' · ' : '') . "Quelle: {$src}";
+                                            })
+                                            ->hintAction(
+                                                Action::make('switch_nginx_repo')
+                                                    ->label(RivoLang::label('Quelle anwenden & NGINX aktualisieren', 'Apply Source & Upgrade NGINX'))
+                                                    ->icon(Heroicon::OutlinedArrowPath)
+                                                    ->requiresConfirmation()
+                                                    ->modalDescription(RivoLang::label(
+                                                        'Konfiguriert die gewählte NGINX-Paketquelle (GPG-Key, APT-Pinning/DNF-Repo), aktualisiert NGINX, stellt /etc/nginx/sites-enabled/* sicher und prüft mit nginx -t vor dem Reload.',
+                                                        'Configures the selected NGINX package source (GPG key, APT pinning/DNF repo), upgrades NGINX, ensures /etc/nginx/sites-enabled/*, and verifies with nginx -t before reload.'
+                                                    ))
+                                                    ->action(function ($record, $get): void {
+                                                        $channel = (string) ($get('ini.web.nginx_repo_channel') ?: 'mainline');
+                                                        if (! in_array($channel, ['mainline', 'stable', 'distro'], true)) {
+                                                            $channel = 'mainline';
+                                                        }
+                                                        if (\Illuminate\Support\Facades\Schema::hasTable('sys_datalog')) {
+                                                            app(\App\Services\DatalogService::class)->record(
+                                                                table: 'rivo_nginx_repo',
+                                                                action: 'u',
+                                                                primaryField: 'server_id',
+                                                                primaryId: (int) ($record?->server_id ?? 1),
+                                                                oldRecord: [],
+                                                                newRecord: [
+                                                                    'server_id' => (int) ($record?->server_id ?? 1),
+                                                                    'channel' => $channel,
+                                                                ],
+                                                                serverId: (int) ($record?->server_id ?? 1),
+                                                            );
+                                                        }
+                                                        Notification::make()
+                                                            ->title("NGINX-Paketquelle „{$channel}“ in Warteschlange eingereiht")
+                                                            ->body('rivocpd konfiguriert das offizielle nginx.org-Repository, aktualisiert NGINX und lädt nach erfolgreichem nginx -t neu.')
+                                                            ->success()
+                                                            ->send();
+                                                    })
+                                            ),
                                         Select::make('ini.web.php_fpm_reload_mode')
                                             ->label('PHP-FPM Reload-Modus')
                                             ->options([

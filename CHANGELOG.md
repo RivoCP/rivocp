@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Official `nginx.org` Package Source Switcher (`ServerForm`):** Added a **NGINX Paketquelle (nginx.org)** selector (`Offizielles NGINX Mainline`, `Offizielles NGINX Stable`, `Distro-Standard`) with live installed NGINX version/source detection and a 1-click **„Quelle anwenden & NGINX aktualisieren“** action directly inside **Server konfigurieren → Web & SSL**.
+
 ## [0.0.2] - 2026-12-08
 
 ### Security
