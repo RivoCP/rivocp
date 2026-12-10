@@ -3,6 +3,8 @@
 namespace RivoCP\Docker\Services;
 
 use App\Models\DockerStack;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -13,6 +15,10 @@ use Illuminate\Support\Facades\Schema;
  */
 final class DockerTemplateCatalog
 {
+    public const REGISTRY_URL = 'https://raw.githubusercontent.com/RivoCP/registry/main/docker-templates.json';
+
+    private const CACHE_KEY = 'rivocp.docker.templates.v1';
+
     /** @var array<int, int> */
     private const RESERVED_SYSTEM_PORTS = [22, 25, 53, 80, 443, 465, 587, 993, 995, 3306, 6379, 8080, 8081, 8082, 8085, 8088, 8090, 8091, 11334];
 
@@ -28,6 +34,111 @@ final class DockerTemplateCatalog
      * }>
      */
     public static function templates(): array
+    {
+        try {
+            if (! app()->runningUnitTests()) {
+                $remote = Cache::remember(self::CACHE_KEY, now()->addHours(6), static function (): ?array {
+                    $resp = Http::timeout(4)->acceptJson()->get(self::REGISTRY_URL);
+                    if (! $resp->successful()) {
+                        return null;
+                    }
+                    $json = $resp->json();
+                    if (! is_array($json) || ! is_array($json['templates'] ?? null)) {
+                        return null;
+                    }
+                    $valid = [];
+                    foreach ($json['templates'] as $key => $tpl) {
+                        if (! is_string($key) || ! is_array($tpl) || empty($tpl['compose']) || empty($tpl['label'])) {
+                            continue;
+                        }
+                        $valid[$key] = [
+                            'category' => (string) ($tpl['category'] ?? 'Apps'),
+                            'label' => (string) $tpl['label'],
+                            'stack_name' => (string) ($tpl['stack_name'] ?? $key),
+                            'port' => (int) ($tpl['port'] ?? 8120),
+                            'memory' => (string) ($tpl['memory'] ?? '512m'),
+                            'env' => (string) ($tpl['env'] ?? ''),
+                            'compose' => (string) $tpl['compose'],
+                        ];
+                    }
+
+                    return $valid !== [] ? $valid : null;
+                });
+                if (is_array($remote) && $remote !== []) {
+                    return array_merge(self::defaultTemplates(), $remote);
+                }
+            }
+        } catch (\Throwable) {
+            // Fall through to built-in defaults
+        }
+
+        return self::defaultTemplates();
+    }
+
+    /**
+     * SSRF-safe import of an official docker-compose.yml / compose.yaml from an HTTPS URL
+     * (automatically normalizes GitHub blob URLs to raw.githubusercontent.com).
+     *
+     * @return array{ok: bool, yaml?: string, error?: string}
+     */
+    public static function importComposeFromUrl(string $url): array
+    {
+        $url = trim($url);
+        if ($url === '' || ! str_starts_with(strtolower($url), 'https://')) {
+            return ['ok' => false, 'error' => 'Nur HTTPS-URLs sind für den Compose-Import zulässig.'];
+        }
+
+        // Normalize GitHub blob URLs to raw.githubusercontent.com
+        if (preg_match('#^https://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/blob/(.+)$#', $url, $m)) {
+            $url = 'https://raw.githubusercontent.com/'.$m[1].'/'.$m[2];
+        }
+
+        $host = (string) parse_url($url, PHP_URL_HOST);
+        if ($host === '' || in_array(strtolower($host), ['localhost', '127.0.0.1', '::1'], true)) {
+            return ['ok' => false, 'error' => 'Ungültiger oder interner Hostname.'];
+        }
+
+        $ips = @gethostbynamel($host) ?: [];
+        if ($ips === []) {
+            return ['ok' => false, 'error' => "Hostname '{$host}' konnte nicht aufgelöst werden."];
+        }
+        foreach ($ips as $ip) {
+            if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                return ['ok' => false, 'error' => 'Import aus privaten/internen Netzwerken ist aus Sicherheitsgründen blockiert (SSRF-Schutz).'];
+            }
+        }
+
+        try {
+            $resp = Http::timeout(8)->withHeaders(['User-Agent' => 'RivoCP-Compose-Importer/0.1'])->get($url);
+            if (! $resp->successful()) {
+                return ['ok' => false, 'error' => 'HTTP-Fehler '.$resp->status().' beim Laden der URL.'];
+            }
+            $body = (string) $resp->body();
+            if (strlen($body) > 262144) {
+                return ['ok' => false, 'error' => 'Die Compose-Datei überschreitet das Limit von 256 KB.'];
+            }
+            if (! preg_match('/^\s*services\s*:/m', $body)) {
+                return ['ok' => false, 'error' => 'Die geladene Datei enthält keinen gültigen "services:"-Block.'];
+            }
+
+            return ['ok' => true, 'yaml' => $body];
+        } catch (\Throwable $e) {
+            return ['ok' => false, 'error' => 'Abruf fehlgeschlagen: '.$e->getMessage()];
+        }
+    }
+
+    /**
+     * @return array<string, array{
+     *   category: string,
+     *   label: string,
+     *   stack_name: string,
+     *   port: int,
+     *   memory: string,
+     *   env: string,
+     *   compose: string
+     * }>
+     */
+    public static function defaultTemplates(): array
     {
         return [
             'uptime-kuma' => [

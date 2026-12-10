@@ -1,6 +1,41 @@
 <div class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+            <button
+                type="button"
+                wire:click="$set('selectedCategory', 'all')"
+                class="px-2.5 py-1 rounded-md text-[11px] font-medium transition {{ $selectedCategory === 'all' ? 'bg-primary-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700' }}"
+            >
+                Alle ({{ count($catalog) }})
+            </button>
+            @foreach($categories as $cat)
+                <button
+                    type="button"
+                    wire:click="$set('selectedCategory', '{{ $cat }}')"
+                    class="px-2.5 py-1 rounded-md text-[11px] font-medium transition {{ $selectedCategory === $cat ? 'bg-primary-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700' }}"
+                >
+                    {{ $cat }}
+                </button>
+            @endforeach
+        </div>
+        <button
+            type="button"
+            wire:click="refreshCatalog"
+            class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
+        >
+            Katalog aus Registry aktualisieren
+        </button>
+    </div>
+
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-        @foreach($catalog as $slug => $app)
+        @foreach($filteredCatalog as $slug => $app)
+            @php
+                $sourceLabel = match($app['source_type'] ?? 'archive') {
+                    'composer' => 'Composer',
+                    'github_release' => 'GitHub Release',
+                    default => 'Upstream-Archiv',
+                };
+            @endphp
             <button
                 type="button"
                 wire:click="$set('selectedApp', '{{ $slug }}')"
@@ -10,7 +45,10 @@
                     <span class="text-xs font-semibold text-gray-900 dark:text-gray-100">{{ $app['name'] }}</span>
                     <span class="text-[10px] font-mono text-gray-500">{{ $app['version'] }}</span>
                 </div>
-                <div class="text-[11px] text-primary-600 dark:text-primary-400 mt-0.5">{{ $app['category'] }} · PHP {{ $app['min_php'] }}+</div>
+                <div class="flex items-center justify-between gap-1 text-[10px] mt-0.5">
+                    <span class="text-primary-600 dark:text-primary-400">{{ $app['category'] }} · PHP {{ $app['min_php'] }}+</span>
+                    <span class="font-mono text-gray-400">{{ $sourceLabel }}</span>
+                </div>
                 <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5 line-clamp-2">{{ $app['summary'] }}</p>
             </button>
         @endforeach
@@ -31,9 +69,11 @@
                 <input type="text" wire:model="installPath" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-3 py-1.5 font-mono text-xs" />
             </div>
         </div>
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-[11px] text-gray-500 dark:text-gray-400">
-                Setzt automatisch das empfohlene VHost-Profil (<code class="font-mono">{{ $catalog[$selectedApp]['vhost_profile'] ?? 'default' }}</code>) und startet das Deployment über <code>rivocpd</code>.
+                Quelle: <code class="font-mono">{{ $catalog[$selectedApp]['source_type'] ?? 'archive' }}</code> ·
+                VHost-Profil: <code class="font-mono">{{ $catalog[$selectedApp]['vhost_profile'] ?? 'default' }}</code> ·
+                DB: <code class="font-mono">{{ ($catalog[$selectedApp]['needs_db'] ?? true) ? 'MariaDB automatisch' : 'Keine DB nötig' }}</code>
             </span>
             <button
                 type="button"

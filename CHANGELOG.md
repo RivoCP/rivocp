@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Registry-Powered 1-Click PHP App Catalog (14 Apps) & Docker Compose URL Importer (`AppCatalog`, `WebDomainAppInstaller`, `DockerTemplateCatalog`, `DockerStackResource`):**
+  - Connected `AppCatalog` to `RivoCP/registry/apps.json` (6-hour cache + manual refresh button + built-in fallback of 14 curated apps: WordPress, Nextcloud, Laravel, Matomo, BookStack, Joomla, Drupal, MediaWiki, TYPO3, Contao, Flarum, PrestaShop, Grav, FreshRSS) with category filtering and source-type badges (`Archiv`, `Composer`, `GitHub Release`).
+  - Connected `DockerTemplateCatalog` to `RivoCP/registry/docker-templates.json` and added an SSRF-protected **„Offizielle Compose-URL importieren (GitHub / HTTPS)“** action directly inside the Docker Stack editor.
 - **Enterprise Hosting Suite (`panel/modules/AppInstaller/`, `panel/modules/Migrator/`, `RivoCliCommand`, `WebDomainForm`, `MailDomainForm`, `BackupTargetResource`, `ServerForm`, `0021_enterprise_hosting_suite.sql`):**
   - **1-Click App Installer (`panel/modules/AppInstaller/`):** Embedded directly inside **Websites → 1-Klick Apps** for WordPress, Nextcloud, Laravel, Matomo, BookStack, Joomla, Drupal, and MediaWiki with automatic database naming and VHost profile alignment.
   - **Per-Domain VHost Profiles (`WebDomainForm`):** Selectable `vhost_profile` (`default`, `wordpress`, `laravel`, `nextcloud`, `spa`, `proxy`) for NGINX and Caddy.

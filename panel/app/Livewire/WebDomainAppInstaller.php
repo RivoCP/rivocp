@@ -16,6 +16,8 @@ class WebDomainAppInstaller extends Component
 
     public string $selectedApp = 'wordpress';
 
+    public string $selectedCategory = 'all';
+
     public string $adminEmail = '';
 
     public string $siteTitle = '';
@@ -28,6 +30,17 @@ class WebDomainAppInstaller extends Component
         $domain = WebDomain::query()->find($webDomainId);
         $this->adminEmail = 'admin@'.($domain?->domain ?? 'example.org');
         $this->siteTitle = $domain?->domain ?? 'RivoCP Website';
+    }
+
+    public function refreshCatalog(): void
+    {
+        $catalog = AppCatalog::refresh();
+
+        Notification::make()
+            ->title('App-Katalog aktualisiert')
+            ->body(count($catalog).' kuratierte 1-Klick-Apps aus RivoCP/registry geladen.')
+            ->success()
+            ->send();
     }
 
     public function installApp(): void
@@ -86,10 +99,16 @@ class WebDomainAppInstaller extends Component
                     'system_group' => (string) ($domain->system_group ?: 'client1'),
                     'app_slug' => $this->selectedApp,
                     'install_path' => $cleanPath,
+                    'needs_db' => $meta['needs_db'] ? 'y' : 'n',
                     'database_name' => $dbName ?? '',
                     'admin_email' => trim($this->adminEmail) ?: 'admin@'.$domain->domain,
                     'site_title' => trim($this->siteTitle) ?: $domain->domain,
                     'vhost_profile' => $meta['vhost_profile'],
+                    'source_type' => $meta['source_type'] ?? 'archive',
+                    'source_url' => $meta['source_url'] ?? '',
+                    'composer_package' => $meta['composer_package'] ?? '',
+                    'github_repo' => $meta['github_repo'] ?? '',
+                    'github_asset_pattern' => $meta['github_asset_pattern'] ?? '',
                 ],
                 serverId: (int) ($domain->server_id ?: 1),
             );
@@ -97,13 +116,19 @@ class WebDomainAppInstaller extends Component
 
         Notification::make()
             ->title("{$meta['name']}-Installation für {$domain->domain} gestartet")
-            ->body("rivocpd richtet {$meta['name']} inkl. VHost-Profil „{$meta['vhost_profile']}“ ein.")
+            ->body("rivocpd lädt {$meta['name']} direkt von der offiziellen Quelle, legt bei Bedarf die MariaDB-Datenbank an und setzt VHost-Profil „{$meta['vhost_profile']}“.")
             ->success()
             ->send();
     }
 
     public function render()
     {
+        $catalog = AppCatalog::all();
+        $categories = collect($catalog)->pluck('category')->unique()->values()->all();
+        $filtered = $this->selectedCategory === 'all'
+            ? $catalog
+            : array_filter($catalog, fn (array $app): bool => $app['category'] === $this->selectedCategory);
+
         $installations = Schema::hasTable('rivo_app_installations')
             ? AppInstallation::query()
                 ->where('web_domain_id', $this->webDomainId)
@@ -113,7 +138,9 @@ class WebDomainAppInstaller extends Component
             : collect();
 
         return view('livewire.web-domain-app-installer', [
-            'catalog' => AppCatalog::all(),
+            'catalog' => $catalog,
+            'filteredCatalog' => $filtered,
+            'categories' => $categories,
             'installations' => $installations,
         ]);
     }

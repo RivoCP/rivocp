@@ -167,6 +167,38 @@ class DockerStackResource extends Resource
                             Section::make('docker compose.yaml & Sicherheits-Check')
                                 ->compact()
                                 ->schema([
+                                    TextInput::make('compose_import_url')
+                                        ->label(RivoLang::label('Offizielle Compose-URL importieren (GitHub / HTTPS)', 'Import Official Compose URL (GitHub / HTTPS)'))
+                                        ->placeholder('https://github.com/owner/repo/blob/main/docker-compose.yml')
+                                        ->helperText(RivoLang::label(
+                                            'Lädt eine offizielle docker-compose.yml direkt per HTTPS (inkl. SSRF-Schutz) und prüft sie automatisch im Sicherheits-Check.',
+                                            'Fetches an official docker-compose.yml over HTTPS (with SSRF protection) and runs the security check automatically.'
+                                        ))
+                                        ->dehydrated(false)
+                                        ->suffixAction(
+                                            Action::make('import_compose_url')
+                                                ->label(RivoLang::label('Importieren', 'Import'))
+                                                ->icon(Heroicon::OutlinedArrowDownTray)
+                                                ->action(function (?string $state, Set $set): void {
+                                                    $res = DockerTemplateCatalog::importComposeFromUrl((string) ($state ?? ''));
+                                                    if (! ($res['ok'] ?? false)) {
+                                                        Notification::make()
+                                                            ->title('Compose-Import fehlgeschlagen')
+                                                            ->body((string) ($res['error'] ?? 'Unbekannter Fehler'))
+                                                            ->danger()
+                                                            ->send();
+
+                                                        return;
+                                                    }
+                                                    $set('compose_yaml', $res['yaml']);
+                                                    Notification::make()
+                                                        ->title('compose.yaml erfolgreich importiert')
+                                                        ->body('Bitte Ports (127.0.0.1) und .env-Variablen im Sicherheits-Check prüfen.')
+                                                        ->success()
+                                                        ->send();
+                                                })
+                                        )
+                                        ->columnSpanFull(),
                                     Placeholder::make('compose_security_check')
                                         ->label('')
                                         ->content(function (Get $get): HtmlString {
