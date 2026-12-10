@@ -2,7 +2,7 @@
 # Copy to /usr/local/rivocp/server/conf-custom/caddy_vhost.conf.master to customize.
 # Caddy manages Auto-HTTPS (ACME) and HTTP/3 QUIC natively; external acme.sh/Certbot is disabled.
 
-<tmpl_var name='domain'> {
+<tmpl_var name='server_names'> {
 	root * <tmpl_var name='web_document_root'>
 	encode zstd gzip
 
