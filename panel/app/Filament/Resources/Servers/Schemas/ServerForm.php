@@ -50,7 +50,7 @@ class ServerForm
                                         Toggle::make('active')
                                             ->label(RivoLang::label('Server aktiv', 'Server active'))
                                             ->default(true),
-                                        Toggle::make('web_server')->label(RivoLang::label('Webserver (NGINX / Apache2)', 'Web Server (NGINX / Apache2)')),
+                                        Toggle::make('web_server')->label(RivoLang::label('Webserver (NGINX / Apache2 / Caddy)', 'Web Server (NGINX / Apache2 / Caddy)')),
                                         Toggle::make('mail_server')->label(RivoLang::label('Mailserver (Postfix / Dovecot / Rspamd)', 'Mail Server (Postfix / Dovecot / Rspamd)')),
                                         Toggle::make('dns_server')->label(RivoLang::label('Lokaler DNS-Server (BIND9)', 'Local DNS Server (BIND9)')),
                                         Toggle::make('db_server')->label(RivoLang::label('Datenbankserver (MariaDB / MySQL / PostgreSQL)', 'Database Server (MariaDB / MySQL / PostgreSQL)')),
@@ -140,10 +140,14 @@ class ServerForm
                                             ->label(RivoLang::label('Webserver-Typ', 'Web Server Type'))
                                             ->options([
                                                 'nginx' => 'NGINX (empfohlen)',
+                                                'caddy' => 'Caddy (Auto-HTTPS & HTTP/3 QUIC)',
+                                                'hybrid' => 'Hybrid (NGINX HTTP/3 → Apache2)',
                                                 'apache' => 'Apache2',
-                                            ]),
+                                            ])
+                                            ->live(),
                                         Select::make('ini.web.nginx_repo_channel')
                                             ->label(RivoLang::label('NGINX Paketquelle (nginx.org)', 'NGINX Package Source (nginx.org)'))
+                                            ->visible(fn ($get): bool => in_array((string) ($get('ini.web.server_type') ?: 'nginx'), ['nginx', 'hybrid'], true))
                                             ->options([
                                                 'mainline' => 'Offizielles NGINX Mainline (nginx.org — HTTP/3 QUIC empfohlen)',
                                                 'stable' => 'Offizielles NGINX Stable (nginx.org)',
@@ -193,6 +197,51 @@ class ServerForm
                                                             ->send();
                                                     })
                                             ),
+                                        TextInput::make('ini.web.caddy_acme_email')
+                                            ->label(RivoLang::label('Caddy Auto-HTTPS E-Mail (ACME)', 'Caddy Auto-HTTPS Email (ACME)'))
+                                            ->email()
+                                            ->placeholder('admin@example.com')
+                                            ->visible(fn ($get): bool => (string) ($get('ini.web.server_type') ?? '') === 'caddy')
+                                            ->helperText(function (): string {
+                                                $ver = trim((string) @shell_exec('caddy version 2>/dev/null'));
+
+                                                return $ver !== ''
+                                                    ? "Installiert: {$ver} · /etc/caddy/sites-enabled/*.caddy"
+                                                    : RivoLang::label('Caddy ist noch nicht installiert — über den Button rechts automatisch installieren.', 'Caddy is not installed yet — click the button on the right to install.');
+                                            })
+                                            ->hintAction(
+                                                Action::make('setup_caddy')
+                                                    ->label(RivoLang::label('Caddy installieren & konfigurieren', 'Install & Configure Caddy'))
+                                                    ->icon(Heroicon::OutlinedArrowPath)
+                                                    ->requiresConfirmation()
+                                                    ->modalDescription(RivoLang::label(
+                                                        'Installiert Caddy aus dem offiziellen Repository (Cloudsmith APT / COPR DNF), richtet /etc/caddy/sites-enabled/*.caddy & Auto-HTTPS ein und validiert mit caddy validate.',
+                                                        'Installs Caddy from the official repository (Cloudsmith APT / COPR DNF), sets up /etc/caddy/sites-enabled/*.caddy & Auto-HTTPS, and validates with caddy validate.'
+                                                    ))
+                                                    ->action(function ($record, $get): void {
+                                                        $email = trim((string) ($get('ini.web.caddy_acme_email') ?? ''));
+                                                        if (\Illuminate\Support\Facades\Schema::hasTable('sys_datalog')) {
+                                                            app(\App\Services\DatalogService::class)->record(
+                                                                table: 'rivo_caddy_setup',
+                                                                action: 'u',
+                                                                primaryField: 'server_id',
+                                                                primaryId: (int) ($record?->server_id ?? 1),
+                                                                oldRecord: [],
+                                                                newRecord: [
+                                                                    'server_id' => (int) ($record?->server_id ?? 1),
+                                                                    'action' => 'install',
+                                                                    'acme_email' => $email,
+                                                                ],
+                                                                serverId: (int) ($record?->server_id ?? 1),
+                                                            );
+                                                        }
+                                                        Notification::make()
+                                                            ->title(RivoLang::label('Caddy-Installation & Konfiguration eingereiht', 'Caddy setup queued'))
+                                                            ->body(RivoLang::label('rivocpd installiert Caddy aus dem offiziellen Repo, richtet /etc/caddy/Caddyfile ein und startet den Dienst.', 'rivocpd is installing Caddy from the official repo, configuring /etc/caddy/Caddyfile, and starting the service.'))
+                                                            ->success()
+                                                            ->send();
+                                                    })
+                                            ),
                                         Select::make('ini.web.php_fpm_reload_mode')
                                             ->label('PHP-FPM Reload-Modus')
                                             ->options([
@@ -235,6 +284,12 @@ class ServerForm
                                         TextInput::make('ini.web.nginx_group')
                                             ->label('NGINX Gruppe')
                                             ->placeholder('www-data'),
+                                        TextInput::make('ini.web.caddy_vhost_conf_dir')
+                                            ->label('Caddy VHost Config-Dir')
+                                            ->placeholder('/etc/caddy/sites-available'),
+                                        TextInput::make('ini.web.caddy_vhost_conf_enabled_dir')
+                                            ->label('Caddy VHost Enabled-Dir')
+                                            ->placeholder('/etc/caddy/sites-enabled'),
                                         TextInput::make('ini.web.php_fpm_ini_path')
                                             ->label('PHP-FPM php.ini Pfad')
                                             ->placeholder('/etc/php/8.5/fpm'),

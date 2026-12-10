@@ -221,7 +221,8 @@ class WebDomainForm
                                         ->label(RivoLang::label('Routing-Modus', 'Routing Mode'))
                                         ->options([
                                             'nginx_apache_proxy' => RivoLang::label('Standard (NGINX → Apache2 Proxy)', 'Standard (NGINX → Apache2 Proxy)'),
-                                            'app_proxy' => RivoLang::label('Reverse Proxy (NGINX → Lokaler Port)', 'Reverse Proxy (NGINX → Local Port)'),
+                                            'caddy' => RivoLang::label('Caddy (Auto-HTTPS & HTTP/3 QUIC)', 'Caddy (Auto-HTTPS & HTTP/3 QUIC)'),
+                                            'app_proxy' => RivoLang::label('Reverse Proxy (NGINX / Caddy → Lokaler Port)', 'Reverse Proxy (NGINX / Caddy → Local Port)'),
                                         ])
                                         ->default('nginx_apache_proxy')
                                         ->live(),
@@ -308,11 +309,11 @@ class WebDomainForm
                                 ]),
                         ]),
 
-                    Tab::make(RivoLang::label('NGINX / Apache2 Config', 'NGINX / Apache2 Config'))
+                    Tab::make(RivoLang::label('NGINX / Apache2 / Caddy Config', 'NGINX / Apache2 / Caddy Config'))
                         ->icon(Heroicon::OutlinedCodeBracket)
                         ->schema([
                             Section::make(RivoLang::label('Benutzerdefinierte Webserver-Direktiven', 'Custom Web Server Directives'))
-                                ->description(RivoLang::label('Eigene NGINX- oder Apache2-Snippets werden direkt in den Vhost dieser Domain eingebunden.', 'Custom NGINX or Apache2 snippets are merged directly into this domain\'s vhost.'))
+                                ->description(RivoLang::label('Eigene NGINX-, Apache2- oder Caddyfile-Snippets werden direkt in den Vhost dieser Domain eingebunden.', 'Custom NGINX, Apache2, or Caddyfile snippets are merged directly into this domain\'s vhost.'))
                                 ->compact()
                                 ->schema([
                                     Textarea::make('nginx_directives')
@@ -324,6 +325,11 @@ class WebDomainForm
                                         ->label('Apache2 Directives')
                                         ->rows(7)
                                         ->placeholder("# <Directory /var/www/...>\n#     AllowOverride All\n# </Directory>")
+                                        ->extraInputAttributes(['class' => 'font-mono text-xs']),
+                                    Textarea::make('caddy_directives')
+                                        ->label('Caddyfile Directives')
+                                        ->rows(7)
+                                        ->placeholder("# handle /api/* {\n#     reverse_proxy 127.0.0.1:4000\n# }")
                                         ->extraInputAttributes(['class' => 'font-mono text-xs']),
                                 ]),
                         ]),
