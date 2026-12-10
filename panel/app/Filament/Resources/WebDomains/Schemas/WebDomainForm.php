@@ -190,7 +190,9 @@ class WebDomainForm
                                         ->default(true),
                                     Toggle::make('ssl_letsencrypt')
                                         ->label("Let's Encrypt Auto-SSL")
-                                        ->helperText(RivoLang::label('Bezieht und erneuert kostenlose TLS-Zertifikate automatisch.', 'Issues and renews free TLS certificates automatically.'))
+                                        ->helperText(fn (Get $get): string => (string) ($get('profile_stack_mode') ?? '') === 'caddy'
+                                            ? RivoLang::label('Wird im Caddy-Modus nativ über Caddy Auto-HTTPS verwaltet (externes acme.sh / Certbot ist deaktiviert).', 'Managed natively by Caddy Auto-HTTPS in Caddy mode (external acme.sh / Certbot is disabled).')
+                                            : RivoLang::label('Bezieht und erneuert kostenlose TLS-Zertifikate automatisch.', 'Issues and renews free TLS certificates automatically.'))
                                         ->formatStateUsing(fn ($state): bool => $state === 'y' || $state === true)
                                         ->dehydrateStateUsing(fn ($state): string => $state ? 'y' : 'n')
                                         ->default(true),

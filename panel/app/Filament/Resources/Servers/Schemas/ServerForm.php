@@ -105,7 +105,9 @@ class ServerForm
                             ->icon(Heroicon::OutlinedGlobeAlt)
                             ->schema([
                                 Section::make(RivoLang::label('SSL / Let\'s Encrypt & Schutz', 'SSL / Let\'s Encrypt & Protection'))
-                                    ->description(RivoLang::label('Zertifikatseinstellungen, Ordner-Schutz und Quota-/Traffic-Benachrichtigungen.', 'Certificate settings, folder protection, and quota/traffic notifications.'))
+                                    ->description(fn ($get): string => (string) ($get('ini.web.server_type') ?? '') === 'caddy'
+                                        ? RivoLang::label('Caddy Auto-HTTPS ist aktiv — externes acme.sh / Certbot ist automatisch deaktiviert.', 'Caddy Auto-HTTPS is active — external acme.sh / Certbot is automatically disabled.')
+                                        : RivoLang::label('Zertifikatseinstellungen, Ordner-Schutz und Quota-/Traffic-Benachrichtigungen.', 'Certificate settings, folder protection, and quota/traffic notifications.'))
                                     ->compact()
                                     ->columns(2)
                                     ->schema([
@@ -115,13 +117,17 @@ class ServerForm
                                                 'ec-256' => 'ECDSA P-256 (empfohlen)',
                                                 'ec-384' => 'ECDSA P-384',
                                                 'rsa-4096' => 'RSA 4096-bit',
-                                            ]),
+                                            ])
+                                            ->visible(fn ($get): bool => (string) ($get('ini.web.server_type') ?? '') !== 'caddy'),
                                         Toggle::make('ini.web.enable_sni')
-                                            ->label('SNI aktivieren'),
+                                            ->label('SNI aktivieren')
+                                            ->visible(fn ($get): bool => (string) ($get('ini.web.server_type') ?? '') !== 'caddy'),
                                         Toggle::make('ini.web.skip_le_check')
-                                            ->label(RivoLang::label('Let\'s Encrypt DNS/HTTP-Vorprüfung überspringen', 'Skip Let\'s Encrypt Pre-Check')),
+                                            ->label(RivoLang::label('Let\'s Encrypt DNS/HTTP-Vorprüfung überspringen', 'Skip Let\'s Encrypt Pre-Check'))
+                                            ->visible(fn ($get): bool => (string) ($get('ini.web.server_type') ?? '') !== 'caddy'),
                                         Toggle::make('ini.web.le_auto_cleanup')
-                                            ->label(RivoLang::label('Alte LE-Zertifikate automatisch bereinigen', 'Auto-cleanup old LE certs')),
+                                            ->label(RivoLang::label('Alte LE-Zertifikate automatisch bereinigen', 'Auto-cleanup old LE certs'))
+                                            ->visible(fn ($get): bool => (string) ($get('ini.web.server_type') ?? '') !== 'caddy'),
                                         Toggle::make('ini.web.web_folder_protection')
                                             ->label(RivoLang::label('Web-Ordner Schreibschutz (chattr +i)', 'Web Folder Protection (chattr +i)')),
                                         Toggle::make('ini.web.overtraffic_disable_web')

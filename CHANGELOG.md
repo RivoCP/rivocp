@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Caddy Webserver Support (`ServerForm`, `WebDomainForm`, `0019_caddy_support.sql`):** Added full Caddy support (Auto-HTTPS & native HTTP/3 QUIC) as a selectable server type in **Server konfigurieren → Web & SSL** with live installed version status, Auto-HTTPS ACME email, `/etc/caddy/sites-{available,enabled}` path settings, 1-click **„Caddy installieren & konfigurieren“** action (`rivo_caddy_setup`), and per-domain **Caddyfile Directives** (`web_domain.caddy_directives`) plus `caddy` routing mode in `WebDomainForm`.
+- **Caddy Webserver Support (`ServerForm`, `WebDomainForm`, `0019_caddy_support.sql`):** Added full Caddy support (Auto-HTTPS & native HTTP/3 QUIC) as a selectable server type in **Server konfigurieren → Web & SSL** with live installed version status, Auto-HTTPS ACME email, `/etc/caddy/sites-{available,enabled}` path settings, automatic hiding/disabling of external `acme.sh`/Certbot options when Caddy is active, 1-click **„Caddy installieren & konfigurieren“** action (`rivo_caddy_setup`), and per-domain **Caddyfile Directives** (`web_domain.caddy_directives`) plus `caddy` routing mode in `WebDomainForm`.
 - **Official `nginx.org` Package Source Switcher (`ServerForm`):** Added a **NGINX Paketquelle (nginx.org)** selector (`Offizielles NGINX Mainline`, `Offizielles NGINX Stable`, `Distro-Standard`) with live installed NGINX version/source detection and a 1-click **„Quelle anwenden & NGINX aktualisieren“** action directly inside **Server konfigurieren → Web & SSL**.
 
 ## [0.0.2] - 2026-12-08
