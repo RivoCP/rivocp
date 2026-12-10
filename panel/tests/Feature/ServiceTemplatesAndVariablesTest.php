@@ -186,6 +186,11 @@ class ServiceTemplatesAndVariablesTest extends TestCase
         $this->assertStringContainsString("<tmpl_var name='server_names'>", $caddy);
         $this->assertStringContainsString('php_fastcgi', $caddy);
 
+        // 8. Rspamd controller must bind strictly to 127.0.0.1:11334
+        foreach (['server/conf/rspamd_worker-controller.inc.master', 'install/tpl/rspamd_worker-controller.inc.master'] as $rc) {
+            $this->assertStringContainsString('bind_socket = "127.0.0.1:11334";', (string) file_get_contents($root.'/'.$rc), $rc);
+        }
+
         // 8. No legacy upstream URLs in mail templates or install config/jailkit templates
         $legacyHits = [];
         $checkFiles = array_merge(

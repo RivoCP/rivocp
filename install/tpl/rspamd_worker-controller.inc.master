@@ -1,5 +1,7 @@
 # Included from top-level .conf file
+# Bind strictly to localhost so the Rspamd controller UI is never exposed publicly.
 
 count = 1;
+bind_socket = "127.0.0.1:11334";
 password = "<tmpl_var name='rspamd_password'>";
 static_dir = "${WWWDIR}";
