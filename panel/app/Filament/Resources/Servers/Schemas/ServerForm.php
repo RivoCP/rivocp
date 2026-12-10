@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Servers\Schemas;
 
 use App\Livewire\CrowdSecCollectionsManager;
+use App\Livewire\ServiceTemplateEditor;
 use App\Models\TurnstileSetting;
 use App\Services\CloudflareTurnstileProvisioner;
 use App\Support\DnsModeResolver;
@@ -707,6 +708,24 @@ class ServerForm
                                             CrowdSecCollectionsManager::class,
                                             fn ($record): array => ['serverId' => (int) ($record?->server_id ?? 1)]
                                         )->key('crowdsec-collections-mgr'),
+                                    ]),
+                            ]),
+
+                        Tab::make(RivoLang::label('Service-Templates', 'Service Templates'))
+                            ->icon(Heroicon::OutlinedDocumentText)
+                            ->visible(fn (): bool => auth()->user()?->typ === 'admin')
+                            ->schema([
+                                Section::make(RivoLang::label('Service-Template-Editor (conf-custom)', 'Service Template Editor (conf-custom)'))
+                                    ->description(RivoLang::label(
+                                        'Bearbeite NGINX-, Caddy-, Apache2-, PHP-FPM-, Rspamd-, Sieve- und BIND9-Templates Update-sicher als conf-custom-Override mit Live-Vorschau, Diff, Validierung und Auto-Rollback.',
+                                        'Edit NGINX, Caddy, Apache2, PHP-FPM, Rspamd, Sieve, and BIND9 templates safely as conf-custom overrides with live preview, diff, validation, and automatic rollback.'
+                                    ))
+                                    ->compact()
+                                    ->schema([
+                                        Livewire::make(
+                                            ServiceTemplateEditor::class,
+                                            fn ($record): array => ['serverId' => (int) ($record?->server_id ?? 1)]
+                                        )->key('service-template-editor'),
                                     ]),
                             ]),
 

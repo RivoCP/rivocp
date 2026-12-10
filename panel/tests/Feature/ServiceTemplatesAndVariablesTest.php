@@ -242,4 +242,27 @@ class ServiceTemplatesAndVariablesTest extends TestCase
         $this->assertGreaterThan(0, $checked, 'Expected Blade views to be checked');
         $this->assertSame([], $errors, "Blade template directive errors:\n".implode("\n", $errors));
     }
+
+    #[Test]
+    public function service_template_registry_validates_renders_preview_and_blocks_unsafe_directives(): void
+    {
+        $catalog = \RivoCP\Templates\Services\ServiceTemplateRegistry::catalog();
+        $this->assertArrayHasKey('nginx_vhost.conf.master', $catalog);
+        $this->assertArrayHasKey('caddy_vhost.conf.master', $catalog);
+        $this->assertFalse(\RivoCP\Templates\Services\ServiceTemplateRegistry::isAllowed('../../etc/passwd'));
+
+        // Valid Caddy master template passes validation & renders clean preview
+        $caddyMaster = \RivoCP\Templates\Services\ServiceTemplateRegistry::readMaster('caddy_vhost.conf.master');
+        $this->assertSame([], \RivoCP\Templates\Services\ServiceTemplateRegistry::validate('caddy_vhost.conf.master', $caddyMaster));
+        $preview = \RivoCP\Templates\Services\ServiceTemplateRegistry::preview('caddy_vhost.conf.master', $caddyMaster, 'demo.rivocp.com');
+        $this->assertStringContainsString('demo.rivocp.com, www.demo.rivocp.com', $preview);
+        $this->assertStringNotContainsString('<tmpl_var', $preview);
+
+        // Unsafe directives & unbalanced tags are rejected
+        $badErrors = \RivoCP\Templates\Services\ServiceTemplateRegistry::validate(
+            'nginx_vhost.conf.master',
+            "<tmpl_if name='ssl_enabled'>ssl_ciphers DES-CBC3-SHA; php_value magic_quotes_gpc 0;"
+        );
+        $this->assertGreaterThanOrEqual(3, count($badErrors));
+    }
 }
