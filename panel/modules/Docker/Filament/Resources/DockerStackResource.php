@@ -133,6 +133,7 @@ class DockerStackResource extends Resource
                                         ->label('Reverse Proxy Modus')
                                         ->options([
                                             'nginx' => 'NGINX (HTTP/2+3 + WebSocket — Empfohlen)',
+                                            'caddy' => 'Caddy (Auto-HTTPS & HTTP/3 QUIC)',
                                             'traefik' => 'Traefik v3 (Docker-Labels + ACME)',
                                             'none' => 'Kein Proxy (nur interner Container)',
                                         ])
@@ -328,6 +329,7 @@ class DockerStackResource extends Resource
                     ->badge()
                     ->color(fn (?string $state): string => match ($state) {
                         'traefik' => 'info',
+                        'caddy' => 'primary',
                         'nginx' => 'success',
                         default => 'gray',
                     }),
