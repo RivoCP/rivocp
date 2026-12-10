@@ -129,4 +129,5 @@ namespace inbox {
   }
 }
 
+!include_try conf.d/99-rivocp-custom-config.conf
 !include_try conf.d/99-ispconfig-custom-config.conf

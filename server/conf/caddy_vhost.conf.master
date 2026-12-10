@@ -1,0 +1,30 @@
+# Managed by RivoCP — Caddyfile VirtualHost Master Template
+# Copy to /usr/local/rivocp/server/conf-custom/caddy_vhost.conf.master to customize.
+# Caddy manages Auto-HTTPS (ACME) and HTTP/3 QUIC natively; external acme.sh/Certbot is disabled.
+
+<tmpl_var name='domain'> {
+	root * <tmpl_var name='web_document_root'>
+	encode zstd gzip
+
+	log {
+		output file <tmpl_var name='document_root'>/log/access.log
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	@dotfiles path_regexp ^/\.(?!well-known)
+	respond @dotfiles 403
+
+<tmpl_if name='php_socket'>
+	php_fastcgi unix/<tmpl_var name='php_socket'>
+</tmpl_if>
+	file_server
+
+	<tmpl_var name='caddy_directives'>
+}

@@ -1,8 +1,8 @@
 # jk_init.ini:  jailkit initialization config
 
 # Includes paths to handle Enterprise Linux systems like RHEL and its derivatives AlmaLinux, Rocky Linux et cetera
-# if other paths are needed please create an issue with the details or even a merge request at:
-# https://git.ispconfig.org/ispconfig/ispconfig3
+# if other paths are needed please create an issue or pull request at:
+# https://github.com/RivoCP/rivocp/issues
 
 [uidbasics]
 comment = common files for all jails that need user/group information

@@ -5,10 +5,10 @@
 # up blocked here, so this is not enabled by default, but it is useful if you are prepared
 # to address those cases.
 #
-# See docs/extras/blacklist_helo.master from ispconfig source for a more complete example list.
+# See docs/extras/blacklist_helo.master from the RivoCP repository for a more complete example list.
 #
 # If you make changes here, also copy them to /usr/local/rivocp/server/conf-custom/install/blacklist_helo.master,
-# so your changes are not overwritten with ispconfig updates.
+# so your changes are not overwritten during RivoCP updates.
 
 
 #/.*\.administrator$/    REJECT HELO hostname is using a top level domain that does not exist.  See RFC 2821 section 3.6.

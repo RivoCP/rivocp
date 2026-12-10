@@ -1,8 +1,8 @@
 # jk_init.ini:  jailkit initialization config
 
-# Includes paths to handle Debian 10/9,
+# Includes paths to handle Debian / Ubuntu systems,
 # if other paths are needed please create an issue with the details:
-# https://git.ispconfig.org/ispconfig/ispconfig3/-/issues
+# https://github.com/RivoCP/rivocp/issues
 
 [uidbasics]
 comment = common files for all jails that need user/group information

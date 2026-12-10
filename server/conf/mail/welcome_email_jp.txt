@@ -9,4 +9,4 @@ Thank you for using our services.
 
 --
 RivoCP システム / RivoCP System
-https://www.ispconfig.org
+https://rivocp.com

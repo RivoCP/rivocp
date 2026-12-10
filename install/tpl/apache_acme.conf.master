@@ -7,7 +7,7 @@ Alias /.well-known/acme-challenge /usr/local/rivocp/interface/acme/.well-known/a
         Allow from all
 		</tmpl_if>
         <IfModule mpm_itk_module>
-           AssignUserid rivocp ispconfig
+           AssignUserid rivocp rivocp
         </IfModule>
 </Directory>
 

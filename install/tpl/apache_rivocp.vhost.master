@@ -29,8 +29,8 @@ NameVirtualHost *:<tmpl_var name="vhost_port">
   </Directory>
 
   # Do not expose theme version and meta files
-  <DirectoryMatch "^/(var/www/ispconfig|usr/local/ispconfig/interface/web)/themes/[^/]+">
-    <FilesMatch "^(ispconfig_version|ISPC_VERSION|BUILT-AGAINST\.txt|README\.md)$">
+  <DirectoryMatch "^/(var/www/rivocp|usr/local/rivocp/interface/web|usr/local/rivocp/panel)/themes/[^/]+">
+    <FilesMatch "^(rivocp_version|BUILT-AGAINST\.txt|README\.md)$">
         Require all denied
     </FilesMatch>
   </DirectoryMatch>
@@ -58,7 +58,7 @@ NameVirtualHost *:<tmpl_var name="vhost_port">
 
   <IfModule mpm_itk_module>
     DocumentRoot /usr/local/rivocp/interface/web/
-    AssignUserid rivocp ispconfig
+    AssignUserid rivocp rivocp
     AddType application/x-httpd-php .php
     <Directory /usr/local/rivocp/interface/web>
       # php_admin_value open_basedir "/usr/local/rivocp/interface:/usr/share:/tmp"
@@ -70,7 +70,6 @@ NameVirtualHost *:<tmpl_var name="vhost_port">
       Order allow,deny
       Allow from all
       </tmpl_if>
-      php_value magic_quotes_gpc        0
     </Directory>
   </IfModule>
 

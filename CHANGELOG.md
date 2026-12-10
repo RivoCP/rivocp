@@ -8,8 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Caddy Master Template (`server/conf/caddy_vhost.conf.master`):** Added official Caddyfile VirtualHost master template for `conf-custom` overrides alongside NGINX and Apache2.
 - **Caddy Webserver Support (`ServerForm`, `WebDomainForm`, `0019_caddy_support.sql`):** Added full Caddy support (Auto-HTTPS & native HTTP/3 QUIC) as a selectable server type in **Server konfigurieren → Web & SSL** with live installed version status, Auto-HTTPS ACME email, `/etc/caddy/sites-{available,enabled}` path settings, automatic hiding/disabling of external `acme.sh`/Certbot options when Caddy is active, 1-click **„Caddy installieren & konfigurieren“** action (`rivo_caddy_setup`), and per-domain **Caddyfile Directives** (`web_domain.caddy_directives`) plus `caddy` routing mode in `WebDomainForm`.
 - **Official `nginx.org` Package Source Switcher (`ServerForm`):** Added a **NGINX Paketquelle (nginx.org)** selector (`Offizielles NGINX Mainline`, `Offizielles NGINX Stable`, `Distro-Standard`) with live installed NGINX version/source detection and a 1-click **„Quelle anwenden & NGINX aktualisieren“** action directly inside **Server konfigurieren → Web & SSL**.
+
+### Security & Fixed
+- **Service Templates Audit & TLS Hardening (`install/tpl/*`, `server/conf/*`):**
+  - Fixed critical TLS protocol bug in `install/tpl/debian6_dovecot2.conf.master` (removed broken `ssl_protocols = !SSLv2 !SSLv3 !TLSv1 !TLSv1.2` which disabled TLS 1.2 while leaving TLS 1.1 enabled, enabled `disable_plaintext_auth = yes`, and added `!include_try conf.d/99-rivocp-custom-config.conf` across all Dovecot 2 / 2.4 templates).
+  - Hardened `install/tpl/nginx_rivocp.vhost.master`, `install/tpl/nginx_apps.vhost.master`, `server/conf/nginx_apps.vhost.master`, and `server/conf/nginx_vhost.conf.master`: upgraded to `http2 on;`, `ssl_protocols TLSv1.2 TLSv1.3;`, `ssl_prefer_server_ciphers off;`, removed weak 3DES/CBC/SHA1 ciphers (SWEET32), and added `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers.
+  - Fixed `install/tpl/apache_rivocp.vhost.master` and `install/tpl/apache_acme.conf.master`: corrected `AssignUserid rivocp rivocp`, updated theme deny paths to `/var/www/rivocp` & `/usr/local/rivocp`, and removed obsolete PHP 5 `php_value magic_quotes_gpc 0`.
+  - Replaced remaining legacy branding/URLs in `server/conf/mail/welcome_email_jp.txt`, `install/tpl/config.inc.php.master`, `install/tpl/blacklist_helo.master`, `install/tpl/jk_init.ini.master`, and `install/tpl/jk_init_el.ini.master`.
 
 ## [0.0.2] - 2026-12-08
 
