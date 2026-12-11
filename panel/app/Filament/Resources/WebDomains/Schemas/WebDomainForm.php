@@ -450,6 +450,7 @@ class WebDomainForm
                             Section::make(RivoLang::label('1-Klick Staging', '1-Click Staging'))
                                 ->description(RivoLang::label('Erstellt eine isolierte Test-Kopie (Subdomain + Dateien) mit 1-Klick-Sync zwischen Live und Staging.', 'Creates an isolated test copy (subdomain + files) with 1-click sync between live and staging.'))
                                 ->compact()
+                                ->visible(fn ($record): bool => $record !== null && ($record->routing_mode ?? 'standard') !== 'proxy')
                                 ->schema([
                                     Livewire::make(
                                         WebDomainStagingManager::class,
@@ -459,6 +460,7 @@ class WebDomainForm
                             Section::make(RivoLang::label('Hintergrund-Worker & Queues', 'Background Workers & Queues'))
                                 ->description(RivoLang::label('Verwaltet dauerhafte Hintergrund-Prozesse (z. B. Laravel Queue, Horizon, Node-Daemons) als systemd-Dienst.', 'Manages long-running background processes (e.g. Laravel Queue, Horizon, Node daemons) as systemd services.'))
                                 ->compact()
+                                ->visible(fn ($record): bool => $record !== null && app(\App\Services\ModuleRegistry::class)->isEnabled('workers'))
                                 ->schema([
                                     Livewire::make(
                                         BackgroundWorkersManager::class,

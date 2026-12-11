@@ -280,8 +280,11 @@ class GitDeployTargetManager extends Component
 
     public function render()
     {
+        $isAdmin = auth()->user()?->typ === 'admin';
+
         return view('livewire.git-deploy-target-manager', [
-            'settingsUrl' => \App\Filament\Pages\PanelSettingsPage::getUrl(),
+            'isAdmin' => $isAdmin,
+            'settingsUrl' => $isAdmin ? \App\Filament\Pages\PanelSettingsPage::getUrl() : null,
         ]);
     }
 }

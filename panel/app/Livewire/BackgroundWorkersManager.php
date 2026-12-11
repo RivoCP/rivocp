@@ -63,10 +63,20 @@ class BackgroundWorkersManager extends Component
         if ($slug === '' || strlen($slug) < 2) {
             $slug = 'worker-' . random_int(100, 999);
         }
-        $slug = substr($slug, 0, 48);
+        $slug = substr($slug, 0, 44);
+        if (Schema::hasTable('rivo_background_workers')) {
+            $baseSlug = $slug;
+            $suffix = 2;
+            while (BackgroundWorker::query()->where('server_id', $this->serverId)->where('slug', $slug)->exists()) {
+                $slug = substr($baseSlug, 0, 44) . '-' . $suffix++;
+            }
+        }
 
         $sysUser = preg_match('/^[a-z][a-z0-9_-]{1,31}$/', $this->systemUser) ? $this->systemUser : 'www-data';
         $workDir = str_starts_with(trim($this->workingDir), '/') ? trim($this->workingDir) : '/var/www';
+        if (str_contains($workDir, '..')) {
+            $workDir = '/var/www';
+        }
 
         // Lock website-scoped workers strictly to the domain's own system_user and docroot
         if ($this->webDomainId > 0) {
@@ -74,9 +84,12 @@ class BackgroundWorkersManager extends Component
             if (! $domain) {
                 return;
             }
+            if ($user->typ !== 'admin' && (int) $domain->sys_groupid !== (int) $user->default_group) {
+                abort(403);
+            }
             $sysUser = (string) ($domain->system_user ?: 'www-data');
             $baseDir = rtrim((string) $domain->document_root, '/');
-            if (! str_starts_with($workDir, $baseDir)) {
+            if ($workDir !== $baseDir && ! str_starts_with($workDir, $baseDir . '/')) {
                 $workDir = $baseDir . '/web';
             }
         }
@@ -114,10 +127,19 @@ class BackgroundWorkersManager extends Component
 
     public function controlWorker(int $id, string $state): void
     {
+        $user = auth()->user();
+        abort_unless($user !== null, 403);
+        if ($this->webDomainId === 0) {
+            abort_unless($user->typ === 'admin', 403);
+        }
         if (! Schema::hasTable('rivo_background_workers')) {
             return;
         }
-        $w = BackgroundWorker::query()->find($id);
+        $q = BackgroundWorker::query()->where('server_id', $this->serverId);
+        if ($this->webDomainId > 0) {
+            $q->where('web_domain_id', $this->webDomainId);
+        }
+        $w = $q->find($id);
         if (! $w) {
             return;
         }

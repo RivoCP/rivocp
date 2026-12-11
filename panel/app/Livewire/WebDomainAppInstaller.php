@@ -53,6 +53,24 @@ class WebDomainAppInstaller extends Component
         if (! $domain) {
             return;
         }
+        if (($domain->routing_mode ?? 'standard') === 'proxy') {
+            Notification::make()
+                ->title('1-Klick-Apps im Reverse-Proxy-Modus nicht verfügbar')
+                ->body('Bitte stelle den Routing-Modus im Tab „Webserver & Routing“ zuerst auf Standard/PHP um.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+        if (($domain->php ?? 'php-fpm') === 'no') {
+            Notification::make()
+                ->title('PHP ist für diese Domain deaktiviert')
+                ->body('Bitte aktiviere zuerst PHP-FPM im Tab „Domain & PHP“, bevor du eine PHP-App installierst.')
+                ->warning()
+                ->send();
+
+            return;
+        }
 
         $meta = $catalog[$this->selectedApp];
         $cleanPath = '/'.ltrim(preg_replace('/[^a-zA-Z0-9_\/-]/', '', $this->installPath) ?: 'web', '/');

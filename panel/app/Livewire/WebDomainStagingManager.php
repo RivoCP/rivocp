@@ -21,13 +21,54 @@ class WebDomainStagingManager extends Component
 
     public function createStaging(): void
     {
-        $domain = WebDomain::query()->find($this->webDomainId);
+        $domain = $this->resolveAuthorizedDomain();
         if (! $domain) {
             return;
         }
-        $sub = preg_replace('/[^a-z0-9-]/', '', strtolower(trim($this->stagingSubdomain))) ?: 'staging';
+        if (($domain->routing_mode ?? 'standard') === 'proxy') {
+            Notification::make()
+                ->title('Staging im Reverse-Proxy-Modus nicht verfügbar')
+                ->body('Diese Domain leitet per Reverse Proxy weiter und besitzt kein eigenes lokales Webroot.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+        if (Schema::hasTable('rivo_staging_clones') && StagingClone::query()->where('staging_domain', $domain->domain)->exists()) {
+            Notification::make()
+                ->title('Staging von Staging nicht möglich')
+                ->body('Diese Domain ist bereits eine Staging-Umgebung.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $sub = trim(preg_replace('/[^a-z0-9-]/', '', strtolower(trim($this->stagingSubdomain))), '-');
+        if ($sub === '' || strlen($sub) > 40) {
+            Notification::make()
+                ->title('Ungültiges Subdomain-Präfix')
+                ->body('Erlaubt sind Kleinbuchstaben, Ziffern und Bindestriche (z. B. staging, dev, test).')
+                ->danger()
+                ->send();
+
+            return;
+        }
+
         $stagingDomain = $sub . '.' . $domain->domain;
-        $stagingRoot = rtrim((string) ($domain->document_root ?: '/var/www/clients/client1/web' . $domain->domain_id), '/') . '-staging';
+        $alreadyExists = WebDomain::query()->where('domain', $stagingDomain)->exists()
+            || (Schema::hasTable('rivo_staging_clones') && StagingClone::query()->where('staging_domain', $stagingDomain)->exists());
+        if ($alreadyExists) {
+            Notification::make()
+                ->title("Subdomain {$stagingDomain} existiert bereits")
+                ->body('Bitte wähle ein anderes Subdomain-Präfix oder synchronisiere die bestehende Staging-Umgebung.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $stagingRoot = rtrim((string) ($domain->document_root ?: '/var/www/clients/client1/web' . $domain->domain_id), '/') . '-staging-' . $sub;
         $stagingDb = 'c' . max(1, (int) $domain->sys_groupid) . '_staging_' . $domain->domain_id;
 
         $cloneId = 0;
@@ -67,8 +108,10 @@ class WebDomainStagingManager extends Component
 
     public function syncToStaging(int $id): void
     {
-        $clone = Schema::hasTable('rivo_staging_clones') ? StagingClone::query()->find($id) : null;
-        $domain = WebDomain::query()->find($this->webDomainId);
+        $domain = $this->resolveAuthorizedDomain();
+        $clone = ($domain && Schema::hasTable('rivo_staging_clones'))
+            ? StagingClone::query()->where('source_domain_id', $this->webDomainId)->find($id)
+            : null;
         if (! $clone || ! $domain) {
             return;
         }
@@ -88,8 +131,10 @@ class WebDomainStagingManager extends Component
 
     public function promoteToLive(int $id): void
     {
-        $clone = Schema::hasTable('rivo_staging_clones') ? StagingClone::query()->find($id) : null;
-        $domain = WebDomain::query()->find($this->webDomainId);
+        $domain = $this->resolveAuthorizedDomain();
+        $clone = ($domain && Schema::hasTable('rivo_staging_clones'))
+            ? StagingClone::query()->where('source_domain_id', $this->webDomainId)->find($id)
+            : null;
         if (! $clone || ! $domain) {
             return;
         }
@@ -108,7 +153,10 @@ class WebDomainStagingManager extends Component
 
     public function deleteStaging(int $id): void
     {
-        $clone = Schema::hasTable('rivo_staging_clones') ? StagingClone::query()->find($id) : null;
+        $domain = $this->resolveAuthorizedDomain();
+        $clone = ($domain && Schema::hasTable('rivo_staging_clones'))
+            ? StagingClone::query()->where('source_domain_id', $this->webDomainId)->find($id)
+            : null;
         if (! $clone) {
             return;
         }
@@ -119,6 +167,22 @@ class WebDomainStagingManager extends Component
         ], (int) $clone->server_id);
         $clone->delete();
         Notification::make()->title('Staging-Umgebung entfernt')->info()->send();
+    }
+
+    private function resolveAuthorizedDomain(): ?WebDomain
+    {
+        $user = auth()->user();
+        abort_unless($user !== null, 403);
+
+        $domain = WebDomain::query()->find($this->webDomainId);
+        if (! $domain) {
+            return null;
+        }
+        if ($user->typ !== 'admin' && (int) $domain->sys_groupid !== (int) $user->default_group) {
+            abort(403);
+        }
+
+        return $domain;
     }
 
     private function queueStagingOp(string $action, int $id, array $payload, int $serverId): void
