@@ -251,7 +251,12 @@ class ModulesOverview extends Page
 
     protected function getViewData(): array
     {
-        $all = app(ExtensionCatalogService::class)->listAll(1);
+        // Exclude entries that already have dedicated management cards in Tab 1 (DB Engines) or Tab 2 (DB Web UIs)
+        $tabManagedIds = ['phpmyadmin', 'addon-valkey'];
+        $all = array_values(array_filter(
+            app(ExtensionCatalogService::class)->listAll(1),
+            static fn (array $e): bool => ! in_array($e['id'] ?? '', $tabManagedIds, true)
+        ));
         $categories = array_values(array_unique(array_merge(['All'], array_column($all, 'category'))));
 
         $search = mb_strtolower(trim($this->moduleSearch));
