@@ -13,6 +13,7 @@ use RivoCP\Mail\MailModule;
 use RivoCP\NodeJs\NodeJsModule;
 use RivoCP\Notifications\NotificationsModule;
 use RivoCP\PhpMyAdmin\PhpMyAdminModule;
+use RivoCP\Python\PythonModule;
 use RivoCP\Web\WebModule;
 
 return [
@@ -37,6 +38,7 @@ return [
         DockerModule::class,
         GitHubModule::class,
         NodeJsModule::class,
+        PythonModule::class,
         NotificationsModule::class,
         BackupsModule::class,
     ],

@@ -2,9 +2,14 @@
 
 namespace App\Filament\Resources\Servers\Schemas;
 
+use App\Livewire\BackgroundWorkersManager;
 use App\Livewire\CrowdSecCollectionsManager;
+use App\Livewire\ServerFirewallSshManager;
 use App\Livewire\ServerMigrationManager;
+use App\Livewire\ServerPhpManager;
+use App\Livewire\ServerProcessPortMonitor;
 use App\Livewire\ServiceTemplateEditor;
+use App\Livewire\WebTerminalPanel;
 use App\Models\TurnstileSetting;
 use App\Services\CloudflareTurnstileProvisioner;
 use App\Support\DnsModeResolver;
@@ -710,6 +715,56 @@ class ServerForm
                                             fn ($record): array => ['serverId' => (int) ($record?->server_id ?? 1)]
                                         )->key('crowdsec-collections-mgr'),
                                     ]),
+                            ]),
+
+                        Tab::make(RivoLang::label('PHP-Extensions & php.ini', 'PHP Extensions & php.ini'))
+                            ->icon(Heroicon::OutlinedCodeBracketSquare)
+                            ->visible(fn (): bool => auth()->user()?->typ === 'admin')
+                            ->schema([
+                                Livewire::make(
+                                    ServerPhpManager::class,
+                                    fn ($record): array => ['serverId' => (int) ($record?->server_id ?? 1)]
+                                )->key('server-php-manager'),
+                            ]),
+
+                        Tab::make(RivoLang::label('Prozesse & Ports', 'Processes & Ports'))
+                            ->icon(Heroicon::OutlinedCpuChip)
+                            ->visible(fn (): bool => auth()->user()?->typ === 'admin')
+                            ->schema([
+                                Livewire::make(
+                                    ServerProcessPortMonitor::class,
+                                    fn ($record): array => ['serverId' => (int) ($record?->server_id ?? 1)]
+                                )->key('server-process-port-monitor'),
+                            ]),
+
+                        Tab::make(RivoLang::label('Firewall & SSH', 'Firewall & SSH'))
+                            ->icon(Heroicon::OutlinedShieldCheck)
+                            ->visible(fn (): bool => auth()->user()?->typ === 'admin')
+                            ->schema([
+                                Livewire::make(
+                                    ServerFirewallSshManager::class,
+                                    fn ($record): array => ['serverId' => (int) ($record?->server_id ?? 1)]
+                                )->key('server-firewall-ssh-manager'),
+                            ]),
+
+                        Tab::make(RivoLang::label('Worker & Daemons', 'Workers & Daemons'))
+                            ->icon(Heroicon::OutlinedQueueList)
+                            ->visible(fn (): bool => auth()->user()?->typ === 'admin')
+                            ->schema([
+                                Livewire::make(
+                                    BackgroundWorkersManager::class,
+                                    fn ($record): array => ['serverId' => (int) ($record?->server_id ?? 1), 'webDomainId' => 0]
+                                )->key('server-workers-manager'),
+                            ]),
+
+                        Tab::make(RivoLang::label('Web-Terminal', 'Web Terminal'))
+                            ->icon(Heroicon::OutlinedCommandLine)
+                            ->visible(fn (): bool => auth()->user()?->typ === 'admin')
+                            ->schema([
+                                Livewire::make(
+                                    WebTerminalPanel::class,
+                                    fn ($record): array => ['scope' => 'server', 'serverId' => (int) ($record?->server_id ?? 1)]
+                                )->key('server-web-terminal'),
                             ]),
 
                         Tab::make(RivoLang::label('Service-Templates', 'Service Templates'))

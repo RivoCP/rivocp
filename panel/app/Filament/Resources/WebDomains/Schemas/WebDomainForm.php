@@ -5,9 +5,11 @@ namespace App\Filament\Resources\WebDomains\Schemas;
 use App\Filament\Resources\WebDomains\Pages\EditWebDomain;
 use App\Filament\Resources\WebDomains\RelationManagers\DatabasesRelationManager;
 use App\Filament\Resources\WebDomains\RelationManagers\FtpUsersRelationManager;
+use App\Livewire\BackgroundWorkersManager;
 use App\Livewire\GitDeployTargetManager;
 use App\Livewire\WebDomainAppInstaller;
 use App\Livewire\WebsiteAppsManager;
+use App\Livewire\WebTerminalPanel;
 use RivoCP\AppInstaller\Services\AppCatalog;
 use App\Livewire\WebsiteBackupsManager;
 use App\Livewire\WebsiteDnsManager;
@@ -411,14 +413,73 @@ class WebDomainForm
                             )->key('web-domain-dns-manager'),
                         ]),
 
-                    Tab::make(RivoLang::label('Logs', 'Logs'))
+                    Tab::make(RivoLang::label('Logs & Schutz', 'Logs & Protection'))
                         ->icon(Heroicon::OutlinedDocumentText)
                         ->visibleOn('edit')
                         ->schema([
+                            Section::make(RivoLang::label('1-Klick-Schutz (Hotlink & Rate-Limit)', '1-Click Protection (Hotlink & Rate Limit)'))
+                                ->description(RivoLang::label(
+                                    'Schützt Bilder/Medien vor fremder Einbettung und begrenzt Anfragen pro IP (z. B. gegen Login-Bruteforce).',
+                                    'Protects images/media against hotlinking and rate-limits requests per IP.'
+                                ))
+                                ->compact()
+                                ->columns(2)
+                                ->schema([
+                                    Select::make('hotlink_protection')
+                                        ->label(RivoLang::label('Anti-Hotlink-Schutz', 'Hotlink Protection'))
+                                        ->options(['n' => 'Deaktiviert', 'y' => 'Aktiviert (Bilder & Medien schützen)'])
+                                        ->default('n')
+                                        ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'hotlink_protection')),
+                                    TextInput::make('hotlink_allowed_domains')
+                                        ->label(RivoLang::label('Erlaubte Referer-Domains (kommagetrennt)', 'Allowed Referer Domains (comma-separated)'))
+                                        ->placeholder('google.com, bing.com')
+                                        ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'hotlink_allowed_domains')),
+                                    TextInput::make('rate_limit_rps')
+                                        ->label(RivoLang::label('HTTP Rate-Limit (Anfragen/Sek., 0 = aus)', 'HTTP Rate Limit (req/s, 0 = off)'))
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->maxValue(10000)
+                                        ->default(0)
+                                        ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'rate_limit_rps')),
+                                    TextInput::make('rate_limit_burst')
+                                        ->label(RivoLang::label('Rate-Limit Burst (Puffer)', 'Rate Limit Burst'))
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->maxValue(10000)
+                                        ->default(20)
+                                        ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'rate_limit_burst')),
+                                ]),
                             Livewire::make(
                                 WebsiteLogsManager::class,
                                 fn ($record): array => ['record' => $record]
                             )->key('web-domain-logs-manager'),
+                        ]),
+
+                    Tab::make(RivoLang::label('Worker & Queues', 'Workers & Queues'))
+                        ->icon(Heroicon::OutlinedQueueList)
+                        ->visibleOn('edit')
+                        ->schema([
+                            Livewire::make(
+                                BackgroundWorkersManager::class,
+                                fn ($record): array => [
+                                    'serverId' => (int) ($record?->server_id ?? 1),
+                                    'webDomainId' => (int) ($record?->domain_id ?? 0),
+                                ]
+                            )->key('web-domain-workers-manager'),
+                        ]),
+
+                    Tab::make(RivoLang::label('Web-Terminal', 'Web Terminal'))
+                        ->icon(Heroicon::OutlinedCommandLine)
+                        ->visibleOn('edit')
+                        ->schema([
+                            Livewire::make(
+                                WebTerminalPanel::class,
+                                fn ($record): array => [
+                                    'scope' => 'website',
+                                    'serverId' => (int) ($record?->server_id ?? 1),
+                                    'webDomainId' => (int) ($record?->domain_id ?? 0),
+                                ]
+                            )->key('web-domain-web-terminal'),
                         ]),
 
                     Tab::make(RivoLang::label('Backups', 'Backups'))

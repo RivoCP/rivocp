@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Server Operations Suite (7 All-in-One Hosting Features, `0022_server_operations_suite.sql`):**
+  - **PHP Extensions & `php.ini` 1-Click Manager (`PhpManagerService`, `ServerPhpManager`, `ServerForm`):** Per-version PHP 8.1–8.5 extension installer/remover (`imagick`, `redis`, `apcu`, `intl`, `gd`, `bcmath`, `zip`, `soap`, `pgsql`, `sqlite3`, `mongodb`, `curl`, `mbstring`, `xml`, `opcache`) plus visual `php.ini` limit tuner (`99-rivocp-custom.ini`).
+  - **Background Workers & Daemons (`panel/modules/Workers/`, `BackgroundWorkersManager`):** Create, start, stop, and delete hardened `systemd` background workers (e.g. Laravel Queue Workers, bots, Go binaries) directly inside **Websites → Worker & Queues** (scoped to the website user) and **Server konfigurieren → Worker & Daemons**.
+  - **Live Process & Port Monitor (`SystemInspectorService`, `ServerProcessPortMonitor`):** Live `ss -tulnpH` open-port audit with automatic red security warnings for publicly bound internal ports (`3306`, `5432`, `6379`, `8085`, `11334`, `27017`) plus Top-CPU process list with Admin-only `SIGTERM` control.
+  - **Visual Firewall (UFW) & SSH Hardening (`ServerFirewallSshManager`):** Manage UFW rules visually, harden SSH (`Port`, `PasswordAuthentication no`, `PermitRootLogin prohibit-password`) with `sshd -t` rollback guard, inspect 24h failed logins, and add SSH public keys.
+  - **Python Apps Module (`panel/modules/Python/`, `PythonModule`, `PythonAppResource`):** Full WSGI/ASGI (`gunicorn`/`uvicorn`) Python app management with isolated `venv` and automatic NGINX/Caddy reverse proxy.
+  - **Per-Website 1-Click Protection (`WebDomainForm`):** Added Anti-Hotlink protection and HTTP Rate-Limit (`rate_limit_rps` / `rate_limit_burst`) directly inside **Websites → Logs & Schutz**.
+  - **Audited Web-SSH Console (`WebTerminalPanel`):** Integrated browser console for Admins (**Server → Web-Terminal**) AND strictly sandboxed for regular hosting users inside their own website (**Websites → Web-Terminal**, locked to `document_root/web`, non-admin privilege-escalation blocklist, 15s timeout, full `rivo_audit_log`).
+
 ### Changed
 - **Modern 4-Tab Docker Workspace (`ListDockerStacks`, `list-docker-stacks.blade.php`, `DockerHostInspector`, `CreateDockerStack`):** Upgraded Docker & Compose into a full 4-tab workspace (**Übersicht & Engine**, **Stacks**, **Container**, **Images, Volumes & Netzwerke**) with live engine telemetry (Engine/API/Compose versions, Storage driver, Cgroup version, `docker system df` disk usage), smart detection of stopped daemon vs. missing `/var/run/docker.sock` permissions with 1-click fix buttons, live container logs & controls, image removal, and Quick-Start curated templates with `?template=` prefill.
 - **Strict Modular Separation (`ManageDatabaseEngines`, `DatabaseModule`, `ListDatabaseInstances`, `ModulesOverview`):** Moved **Database Engines & Versions** and **Database Management Apps** out of the global Module Store directly into `panel/modules/Database/` (`/admin/database-engines`, reachable via **Datenbanken → Engines & Tools** for Admins, and automatically unavailable when the Database module is disabled). Simplified **Module & Erweiterungen** (`ModulesOverview`) to exclusively manage RivoCP modules, server add-ons, and themes without redundant tabs or duplicate cards.
@@ -17,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **Registry-Powered 1-Click PHP App Catalog (14 Apps) & Docker Compose URL Importer (`AppCatalog`, `WebDomainAppInstaller`, `DockerTemplateCatalog`, `DockerStackResource`):**
   - Connected `AppCatalog` to `RivoCP/registry/apps.json` (6-hour cache + manual refresh button + built-in fallback of 14 curated apps: WordPress, Nextcloud, Laravel, Matomo, BookStack, Joomla, Drupal, MediaWiki, TYPO3, Contao, Flarum, PrestaShop, Grav, FreshRSS) with category filtering and source-type badges (`Archiv`, `Composer`, `GitHub Release`).
-  - Connected `DockerTemplateCatalog` to `RivoCP/registry/docker-templates.json` and added an SSRF-protected **„Offizielle Compose-URL importieren (GitHub / HTTPS)“** action directly inside the Docker Stack editor.
+  - Connected `DockerTemplateCatalog` to `RivoCP/regwwwwwwwwwwwwwwistry/docker-templates.json` and added an SSRF-protected **„Offizielle Compose-URL importieren (GitHub / HTTPS)“** action directly inside the Docker Stack editor.
 - **Enterprise Hosting Suite (`panel/modules/AppInstaller/`, `panel/modules/Migrator/`, `RivoCliCommand`, `WebDomainForm`, `MailDomainForm`, `BackupTargetResource`, `ServerForm`, `0021_enterprise_hosting_suite.sql`):**
   - **1-Click App Installer (`panel/modules/AppInstaller/`):** Embedded directly inside **Websites → 1-Klick Apps** for WordPress, Nextcloud, Laravel, Matomo, BookStack, Joomla, Drupal, and MediaWiki with automatic database naming and VHost profile alignment.
   - **Per-Domain VHost Profiles (`WebDomainForm`):** Selectable `vhost_profile` (`default`, `wordpress`, `laravel`, `nextcloud`, `spa`, `proxy`) for NGINX and Caddy.
