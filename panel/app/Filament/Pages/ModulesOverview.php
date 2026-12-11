@@ -24,6 +24,10 @@ class ModulesOverview extends Page
 
     public string $selectedCategory = 'All';
 
+    public string $moduleSearch = '';
+
+    public string $moduleStatusFilter = 'all';
+
     public string $targetMariaDbVersion = '11.8';
 
     /** @var array<string, string> */
@@ -250,9 +254,26 @@ class ModulesOverview extends Page
         $all = app(ExtensionCatalogService::class)->listAll(1);
         $categories = array_values(array_unique(array_merge(['All'], array_column($all, 'category'))));
 
-        $filtered = $this->selectedCategory === 'All'
-            ? $all
-            : array_values(array_filter($all, fn (array $e) => $e['category'] === $this->selectedCategory));
+        $search = mb_strtolower(trim($this->moduleSearch));
+        $filtered = array_values(array_filter($all, function (array $e) use ($search): bool {
+            if ($this->selectedCategory !== 'All' && ($e['category'] ?? '') !== $this->selectedCategory) {
+                return false;
+            }
+            if ($this->moduleStatusFilter === 'active' && empty($e['enabled'])) {
+                return false;
+            }
+            if ($this->moduleStatusFilter === 'available' && ! empty($e['enabled'])) {
+                return false;
+            }
+            if ($search !== '') {
+                $haystack = mb_strtolower(($e['name'] ?? '').' '.($e['summary'] ?? '').' '.($e['category'] ?? '').' '.($e['id'] ?? ''));
+                if (! str_contains($haystack, $search)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }));
 
         $installedEngines = DatabaseEngineProvisioner::detectInstalledEngines();
         $allVersions = DatabaseEngineProvisioner::engineVersions();

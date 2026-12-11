@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **App Store & Module Store Redesign (`ModulesOverview`, `modules-overview.blade.php`):** Redesigned the **Module & Erweiterungen** tab into a clean 3-column card grid with live search, category dropdown, status filter (`Alle` / `Aktiv` / `Verfügbar`), full German/English localization, collapsible technical details (`Rollen`, `API`, `Nodes`, `Install-Befehl`), and streamlined tab labels.
 - **App Store & Server-Software DB Engine Cards (`ModulesOverview`, `DatabaseEngineProvisioner`, `modules-overview.blade.php`):** Removed raw port labels from database engine cards in favor of concise engine subtitles + clean version badges, added selectable version dropdowns for PostgreSQL (18/17/16/15/Distro), Redis (8.0/7.4/Distro), Valkey (8.1/8.0/Distro), MongoDB (8.0/7.0), and MariaDB (LTS & Rolling), and aligned `ModulesOverview` datalog queueing with `rivo_server_operations` (`db_engine_install`, `mariadb_switch_version`, `db_admin_app_install`).
 - **Licensing (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `panel/composer.json`, `README.md`):** Switched RivoCP and all new components to **GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`)** while preserving the original ISPConfig 3 BSD-3-Clause copyright notice in `THIRD_PARTY_NOTICES.md`.
 

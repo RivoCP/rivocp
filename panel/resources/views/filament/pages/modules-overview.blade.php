@@ -3,9 +3,9 @@
         {{-- Clean 3-Tab App Store Switcher --}}
         <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 dark:border-white/10 pb-3">
             @foreach([
-                'software' => app()->getLocale() === 'de' ? 'Server-Software (DB-Engines & MariaDB)' : 'Server Software (DB Engines & MariaDB)',
-                'apps' => app()->getLocale() === 'de' ? 'Verwaltungs-Apps (Open Source)' : 'Management Web UIs (Open Source)',
-                'modules' => app()->getLocale() === 'de' ? 'RivoCP Module & Registry' : 'RivoCP Modules & Registry',
+                'software' => app()->getLocale() === 'de' ? 'Datenbank-Engines' : 'Database Engines',
+                'apps' => app()->getLocale() === 'de' ? 'DB-Verwaltungs-Apps' : 'DB Management Apps',
+                'modules' => app()->getLocale() === 'de' ? 'Module & Erweiterungen' : 'Modules & Extensions',
             ] as $tabKey => $tabLabel)
                 <button
                     type="button"
@@ -179,123 +179,176 @@
         @if($activeTab === 'modules')
         <x-filament::section>
             <x-slot name="heading">
-                RivoCP Extension Store & OpenAPI 3.1 Control Plane
+                {{ app()->getLocale() === 'de' ? 'Module & Erweiterungen' : 'Modules & Extensions' }}
             </x-slot>
             <x-slot name="description">
-                Install, enable, disable, or uninstall modular RivoCP services and server add-ons per cluster node. Every module exposes standardized REST endpoints under <code>/api/v1/&lt;module&gt;</code>.
+                {{ app()->getLocale() === 'de'
+                    ? 'Aktiviere, deaktiviere oder installiere modulare RivoCP-Funktionen, Server-Add-ons und Themes.'
+                    : 'Enable, disable, or install modular RivoCP features, server add-ons, and themes.' }}
             </x-slot>
 
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap gap-2">
-                    @foreach($categories as $cat)
-                        <button
-                            type="button"
-                            wire:click="setCategory('{{ $cat }}')"
-                            class="rounded-lg px-3 py-1.5 text-xs font-semibold transition {{ $selectedCategory === $cat ? 'bg-sky-600 text-white shadow-sm' : 'border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5' }}"
-                        >
-                            {{ $cat }}
-                        </button>
-                    @endforeach
+            {{-- Compact Filter & Search Toolbar --}}
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+                    <input
+                        type="search"
+                        wire:model.live.debounce.250ms="moduleSearch"
+                        placeholder="{{ app()->getLocale() === 'de' ? 'Module durchsuchen...' : 'Search modules...' }}"
+                        class="w-full sm:w-64 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900 px-3 py-1.5 text-xs text-gray-800 dark:text-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
+                    />
+
+                    <select
+                        wire:model.live="selectedCategory"
+                        class="rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900 px-2.5 py-1.5 text-xs text-gray-800 dark:text-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
+                    >
+                        @foreach($categories as $cat)
+                            <option value="{{ $cat }}">
+                                {{ $cat === 'All' ? (app()->getLocale() === 'de' ? 'Alle Kategorien' : 'All Categories') : $cat }}
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <div class="inline-flex rounded-lg border border-gray-200 dark:border-white/10 p-0.5 bg-gray-50 dark:bg-white/5">
+                        @foreach([
+                            'all' => app()->getLocale() === 'de' ? 'Alle' : 'All',
+                            'active' => app()->getLocale() === 'de' ? 'Aktiv' : 'Active',
+                            'available' => app()->getLocale() === 'de' ? 'Verfügbar' : 'Available',
+                        ] as $stKey => $stLabel)
+                            <button
+                                type="button"
+                                wire:click="$set('moduleStatusFilter', '{{ $stKey }}')"
+                                class="rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer {{ $moduleStatusFilter === $stKey ? 'bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-xs' : 'text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200' }}"
+                            >
+                                {{ $stLabel }}
+                            </button>
+                        @endforeach
+                    </div>
                 </div>
 
-                <div class="flex flex-wrap gap-2">
+                <div class="flex items-center gap-2">
                     <button
                         type="button"
                         wire:click="syncRegistry"
-                        class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-500"
+                        class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 cursor-pointer"
                     >
-                        Sync Registry
+                        {{ app()->getLocale() === 'de' ? 'Registry aktualisieren' : 'Sync Registry' }}
                     </button>
-                    <a href="/docs/api" target="_blank" class="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-sky-500">
-                        OpenAPI Docs (/docs/api)
-                    </a>
-                    <a href="/docs/api.json" target="_blank" class="inline-flex items-center gap-2 rounded-lg border border-gray-300 dark:border-white/15 px-3 py-1.5 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5">
-                        OpenAPI 3.1 JSON
+                    <a
+                        href="/docs/api"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="rounded-lg border border-gray-300 dark:border-white/15 px-2.5 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5"
+                    >
+                        API-Docs ↗
                     </a>
                 </div>
             </div>
+
+            {{-- Clean 3-Column Module Cards --}}
+            @if(count($extensions) === 0)
+                <div class="rounded-xl border border-dashed border-gray-300 dark:border-white/15 p-8 text-center text-xs text-gray-500 dark:text-gray-400">
+                    {{ app()->getLocale() === 'de' ? 'Keine Module für die aktuelle Filterauswahl gefunden.' : 'No modules match the current filter.' }}
+                </div>
+            @else
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    @foreach($extensions as $ext)
+                        <div class="flex flex-col justify-between rounded-xl border border-gray-200 dark:border-white/10 p-4 space-y-3 bg-white dark:bg-gray-900/40">
+                            <div class="space-y-2">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="flex flex-wrap items-center gap-1.5">
+                                            <h4 class="text-sm font-semibold text-gray-900 dark:text-white">{{ $ext['name'] }}</h4>
+                                            <span class="rounded bg-gray-100 dark:bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-gray-600 dark:text-gray-300">
+                                                v{{ $ext['version'] }}
+                                            </span>
+                                        </div>
+                                        <span class="text-[11px] font-medium text-primary-600 dark:text-primary-400">
+                                            {{ $ext['category'] }}
+                                        </span>
+                                    </div>
+
+                                    <span @class([
+                                        'shrink-0 inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+                                        'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' => $ext['enabled'],
+                                        'bg-gray-500/10 text-gray-500 dark:text-gray-400' => ! $ext['enabled'],
+                                    ])>
+                                        {{ $ext['enabled']
+                                            ? (app()->getLocale() === 'de' ? 'Aktiv' : 'Active')
+                                            : ($ext['status'] === 'disabled'
+                                                ? (app()->getLocale() === 'de' ? 'Deaktiviert' : 'Disabled')
+                                                : (app()->getLocale() === 'de' ? 'Verfügbar' : 'Available')) }}
+                                    </span>
+                                </div>
+
+                                <p class="text-xs leading-relaxed text-gray-600 dark:text-gray-300 line-clamp-2">
+                                    {{ $ext['summary'] }}
+                                </p>
+
+                                @if(!empty($ext['theme_colors']))
+                                    <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                        @foreach($ext['theme_colors'] as $label => $hex)
+                                            <span class="inline-flex items-center gap-1 rounded border border-gray-200 dark:border-white/10 px-1.5 py-0.5 text-[10px] text-gray-500 dark:text-gray-400">
+                                                <span class="inline-block h-2.5 w-2.5 rounded-full" style="background-color: {{ $hex }}"></span>
+                                                {{ $label }}
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                @endif
+
+                                <details class="pt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                                    <summary class="cursor-pointer select-none font-medium text-gray-500 hover:text-gray-800 dark:hover:text-gray-200">
+                                        {{ app()->getLocale() === 'de' ? 'Technische Details' : 'Technical Details' }}
+                                    </summary>
+                                    <div class="mt-2 space-y-1 rounded-lg bg-gray-50 dark:bg-white/5 p-2.5">
+                                        <div><strong>Rollen:</strong> <code>{{ implode(', ', $ext['capabilities']) }}</code></div>
+                                        @if($ext['api_base'])
+                                            <div><strong>API:</strong> <code>{{ $ext['api_base'] }}</code></div>
+                                        @endif
+                                        <div>
+                                            <strong>Nodes:</strong>
+                                            {{ count($ext['nodes']) > 0 ? implode(', ', $ext['nodes']) : '—' }}
+                                        </div>
+                                        @if(!empty($ext['install_command']))
+                                            <pre class="mt-1.5 overflow-x-auto rounded bg-gray-900 p-2 text-[10px] text-emerald-300">{{ $ext['install_command'] }}</pre>
+                                        @endif
+                                    </div>
+                                </details>
+                            </div>
+
+                            <div class="flex items-center gap-2 pt-2 border-t border-gray-100 dark:border-white/5">
+                                @if(!$ext['enabled'])
+                                    <button
+                                        type="button"
+                                        wire:click="installExtension('{{ $ext['id'] }}')"
+                                        class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 cursor-pointer"
+                                    >
+                                        {{ $ext['status'] === 'disabled'
+                                            ? (app()->getLocale() === 'de' ? 'Aktivieren' : 'Enable')
+                                            : (app()->getLocale() === 'de' ? 'Installieren' : 'Install') }}
+                                    </button>
+                                @else
+                                    <button
+                                        type="button"
+                                        wire:click="disableExtension('{{ $ext['id'] }}')"
+                                        class="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-500 cursor-pointer"
+                                    >
+                                        {{ app()->getLocale() === 'de' ? 'Deaktivieren' : 'Disable' }}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        wire:click="uninstallExtension('{{ $ext['id'] }}')"
+                                        wire:confirm="{{ app()->getLocale() === 'de' ? $ext['name'] . ' wirklich deinstallieren?' : 'Uninstall ' . $ext['name'] . '?' }}"
+                                        class="rounded-lg border border-red-400/40 px-3 py-1.5 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/10 cursor-pointer"
+                                    >
+                                        {{ app()->getLocale() === 'de' ? 'Entfernen' : 'Remove' }}
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
         </x-filament::section>
-
-        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-            @foreach($extensions as $ext)
-                <x-filament::section>
-                    <x-slot name="heading">
-                        {{ $ext['name'] }}
-                        <span class="text-xs font-normal text-gray-400">v{{ $ext['version'] }}</span>
-                    </x-slot>
-                    <x-slot name="headerEnd">
-                        <div class="flex items-center gap-1.5">
-                            <span class="inline-flex items-center rounded-full bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-600 dark:text-sky-400">
-                                {{ $ext['category'] }}
-                            </span>
-                            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $ext['enabled'] ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-gray-500/10 text-gray-500' }}">
-                                {{ ucfirst($ext['status']) }}
-                            </span>
-                        </div>
-                    </x-slot>
-
-                    <p class="text-sm text-gray-600 dark:text-gray-300 mb-3">{{ $ext['summary'] }}</p>
-
-                    @if(!empty($ext['theme_colors']))
-                        <div class="mb-3 flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
-                            <strong>Palette:</strong>
-                            @foreach($ext['theme_colors'] as $label => $hex)
-                                <span class="inline-flex items-center gap-1 rounded border border-gray-300/40 px-1.5 py-0.5">
-                                    <span class="inline-block h-3 w-3 rounded-full" style="background-color: {{ $hex }}"></span>
-                                    {{ $label }}
-                                </span>
-                            @endforeach
-                        </div>
-                    @endif
-
-                    <div class="space-y-1.5 text-xs text-gray-500 dark:text-gray-400 mb-4">
-                        <div><strong>Server Roles:</strong> <code>{{ implode(', ', $ext['capabilities']) }}</code></div>
-                        @if($ext['api_base'])
-                            <div><strong>OpenAPI Base:</strong> <code>{{ $ext['api_base'] }}</code></div>
-                        @endif
-                        <div>
-                            <strong>Cluster Nodes:</strong>
-                            @if(count($ext['nodes']) > 0)
-                                {{ implode(', ', $ext['nodes']) }}
-                            @else
-                                <span class="text-amber-600 dark:text-amber-400">No active node with this role</span>
-                            @endif
-                        </div>
-                        <details class="pt-1">
-                            <summary class="cursor-pointer font-medium text-sky-600 dark:text-sky-400">Server Install Command</summary>
-                            <pre class="mt-1 overflow-x-auto rounded bg-gray-900 p-2 text-[11px] text-emerald-300">{{ $ext['install_command'] }}</pre>
-                        </details>
-                    </div>
-
-                    <div class="flex flex-wrap gap-2">
-                        @if(!$ext['enabled'])
-                            <button
-                                type="button"
-                                wire:click="installExtension('{{ $ext['id'] }}')"
-                                class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
-                            >
-                                {{ $ext['status'] === 'disabled' ? 'Enable' : 'Install & Enable' }}
-                            </button>
-                        @else
-                            <button
-                                type="button"
-                                wire:click="disableExtension('{{ $ext['id'] }}')"
-                                class="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-500"
-                            >
-                                Disable
-                            </button>
-                            <button
-                                type="button"
-                                wire:click="uninstallExtension('{{ $ext['id'] }}')"
-                                class="rounded-lg border border-red-400/40 px-3 py-1.5 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-500/10"
-                            >
-                                Uninstall
-                            </button>
-                        @endif
-                    </div>
-                </x-filament::section>
-            @endforeach
-        </div>
         @endif
     </div>
 </x-filament-panels::page>
