@@ -232,10 +232,10 @@ class WebDomainForm
                                         ->visible(fn (): bool => \App\Support\WebServerDetector::isModSecurityAvailable())
                                         ->default(false),
                                 ]),
-                            Section::make(RivoLang::label('1-Klick-Schutz (Hotlink & Rate-Limit)', '1-Click Protection (Hotlink & Rate Limit)'))
+                            Section::make(RivoLang::label('1-Klick-Schutz (Hotlink, Rate-Limit, IP- & Bot-Blocker)', '1-Click Protection (Hotlink, Rate Limit, IP & Bot Blocker)'))
                                 ->description(RivoLang::label(
-                                    'Schützt Bilder/Medien vor fremder Einbettung und begrenzt Anfragen pro IP (z. B. gegen Login-Bruteforce).',
-                                    'Protects images/media against hotlinking and rate-limits requests per IP.'
+                                    'Schützt Bilder/Medien vor fremder Einbettung, begrenzt Anfragen pro IP und blockiert Bad-Bots/AI-Scraper sowie unerwünschte IPs.',
+                                    'Protects media against hotlinking, rate-limits requests per IP, and blocks bad bots/scrapers or unwanted IPs.'
                                 ))
                                 ->compact()
                                 ->columns(2)
@@ -264,6 +264,56 @@ class WebDomainForm
                                         ->maxValue(10000)
                                         ->default(20)
                                         ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'rate_limit_burst')),
+                                    Toggle::make('block_bad_bots')
+                                        ->label(RivoLang::label('Bad-Bots & AI-Scraper blockieren', 'Block Bad Bots & AI Scrapers'))
+                                        ->helperText(RivoLang::label('Blockiert bekannte Scraper (GPTBot, Bytespider, CCBot, ClaudeBot, SemrushBot, AhrefsBot) mit HTTP 403.', 'Blocks known scrapers (GPTBot, Bytespider, CCBot, ClaudeBot, SemrushBot, AhrefsBot) with HTTP 403.'))
+                                        ->formatStateUsing(fn ($state): bool => $state === 'y' || $state === true)
+                                        ->dehydrateStateUsing(fn ($state): string => $state ? 'y' : 'n')
+                                        ->default(false)
+                                        ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'block_bad_bots')),
+                                    Textarea::make('blocked_ips')
+                                        ->label(RivoLang::label('Gesperrte IPs / CIDR-Bereiche', 'Blocked IPs / CIDR Ranges'))
+                                        ->rows(2)
+                                        ->placeholder("198.51.100.42\n203.0.113.0/24")
+                                        ->helperText(RivoLang::label('Eine IP-Adresse oder CIDR pro Zeile (IPv4/IPv6).', 'One IP address or CIDR per line (IPv4/IPv6).'))
+                                        ->extraInputAttributes(['class' => 'font-mono text-xs'])
+                                        ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'blocked_ips')),
+                                ]),
+                            Section::make(RivoLang::label('HTTP Basic Auth (Passwortschutz)', 'HTTP Basic Auth (Password Protection)'))
+                                ->description(RivoLang::label(
+                                    'Schützt die gesamte Domain oder einen bestimmten Pfad (z. B. /admin) direkt auf Webserver-Ebene mit Benutzername & Passwort.',
+                                    'Protects the entire domain or a specific path (e.g. /admin) at the webserver level with username & password.'
+                                ))
+                                ->compact()
+                                ->columns(2)
+                                ->collapsible()
+                                ->collapsed(fn ($record): bool => ($record?->basic_auth_enabled ?? 'n') !== 'y')
+                                ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'basic_auth_enabled'))
+                                ->schema([
+                                    Toggle::make('basic_auth_enabled')
+                                        ->label(RivoLang::label('Passwortschutz aktivieren', 'Enable Password Protection'))
+                                        ->formatStateUsing(fn ($state): bool => $state === 'y' || $state === true)
+                                        ->dehydrateStateUsing(fn ($state): string => $state ? 'y' : 'n')
+                                        ->live()
+                                        ->default(false),
+                                    TextInput::make('basic_auth_path')
+                                        ->label(RivoLang::label('Geschützter Pfad', 'Protected Path'))
+                                        ->placeholder('/')
+                                        ->default('/')
+                                        ->visible(fn (Get $get): bool => (bool) $get('basic_auth_enabled')),
+                                    TextInput::make('basic_auth_user')
+                                        ->label(RivoLang::label('Benutzername', 'Username'))
+                                        ->placeholder('preview')
+                                        ->maxLength(64)
+                                        ->visible(fn (Get $get): bool => (bool) $get('basic_auth_enabled')),
+                                    TextInput::make('basic_auth_hash')
+                                        ->label(RivoLang::label('Neues Passwort (leer = unverändert)', 'New Password (blank = unchanged)'))
+                                        ->password()
+                                        ->revealable()
+                                        ->dehydrated(fn ($state): bool => filled($state))
+                                        ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? password_hash($state, PASSWORD_BCRYPT) : null)
+                                        ->formatStateUsing(fn (): string => '')
+                                        ->visible(fn (Get $get): bool => (bool) $get('basic_auth_enabled')),
                                 ]),
                         ]),
 
@@ -321,6 +371,36 @@ class WebDomainForm
                                         ->visible(fn (Get $get): bool => trim((string) ($get('redirect_type') ?? '')) !== ''),
                                 ]),
                             Section::make(RivoLang::label('Performance & Caching', 'Performance & Caching'))
+                                ->headerActions([
+                                    \Filament\Actions\Action::make('purgeFastCgiCache')
+                                        ->label(RivoLang::label('Cache leeren', 'Purge Cache'))
+                                        ->icon('heroicon-m-trash')
+                                        ->color('warning')
+                                        ->size('sm')
+                                        ->visible(fn ($record): bool => $record !== null && \App\Support\WebServerDetector::isNginxAvailable())
+                                        ->action(function ($record): void {
+                                            if (! $record) {
+                                                return;
+                                            }
+                                            app(\App\Services\DatalogService::class)->record(
+                                                table: 'rivo_server_operations',
+                                                action: 'i',
+                                                primaryField: 'id',
+                                                primaryId: (int) $record->domain_id,
+                                                oldRecord: [],
+                                                newRecord: [
+                                                    'operation' => 'web_cache_purge',
+                                                    'domain_id' => (int) $record->domain_id,
+                                                    'domain' => (string) $record->domain,
+                                                ],
+                                                serverId: (int) ($record->server_id ?: 1),
+                                            );
+                                            \Filament\Notifications\Notification::make()
+                                                ->title(RivoLang::label("FastCGI-Cache für {$record->domain} wird geleert", "Purging FastCGI cache for {$record->domain}"))
+                                                ->success()
+                                                ->send();
+                                        }),
+                                ])
                                 ->compact()
                                 ->columns(2)
                                 ->schema([
@@ -331,6 +411,27 @@ class WebDomainForm
                                         ->label(RivoLang::label('Static File Cache (NGINX)', 'Static File Cache (NGINX)'))
                                         ->visible(fn (): bool => \App\Support\WebServerDetector::isNginxAvailable())
                                         ->default(false),
+                                    Toggle::make('fastcgi_cache')
+                                        ->label(RivoLang::label('FastCGI Page-Cache (NGINX)', 'FastCGI Page Cache (NGINX)'))
+                                        ->helperText(RivoLang::label('Cached PHP-Antworten direkt in NGINX für <15 ms Ladezeiten (ideal für WordPress & Shops).', 'Caches PHP responses directly in NGINX for <15 ms TTFB (ideal for WordPress & stores).'))
+                                        ->formatStateUsing(fn ($state): bool => $state === 'y' || $state === true)
+                                        ->dehydrateStateUsing(fn ($state): string => $state ? 'y' : 'n')
+                                        ->live()
+                                        ->default(false)
+                                        ->visible(fn (): bool => \App\Support\WebServerDetector::isNginxAvailable() && DbSchema::hasColumn('web_domain', 'fastcgi_cache')),
+                                    TextInput::make('fastcgi_cache_ttl')
+                                        ->label(RivoLang::label('Cache-Lebensdauer (Minuten)', 'Cache TTL (Minutes)'))
+                                        ->numeric()
+                                        ->minValue(1)
+                                        ->maxValue(1440)
+                                        ->default(60)
+                                        ->visible(fn (Get $get): bool => \App\Support\WebServerDetector::isNginxAvailable() && (bool) $get('fastcgi_cache')),
+                                    TextInput::make('fastcgi_cache_exclude')
+                                        ->label(RivoLang::label('Cache-Ausschlüsse (Pfade, |-getrennt)', 'Cache Bypass Paths (|-separated)'))
+                                        ->placeholder('/wp-admin|/wp-login.php|/cart|/checkout|/my-account')
+                                        ->default('/wp-admin|/wp-login.php|/cart|/checkout|/my-account')
+                                        ->columnSpanFull()
+                                        ->visible(fn (Get $get): bool => \App\Support\WebServerDetector::isNginxAvailable() && (bool) $get('fastcgi_cache')),
                                 ]),
                             Section::make(RivoLang::label('Benutzerdefinierte Webserver-Direktiven', 'Custom Web Server Directives'))
                                 ->description(RivoLang::label('Eigene Direktiven-Snippets werden direkt in den VHost dieser Domain eingebunden. Es werden nur installierte Webserver angezeigt.', 'Custom directive snippets are merged directly into this domain\'s vhost. Only installed webservers are shown.'))

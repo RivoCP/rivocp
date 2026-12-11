@@ -4,6 +4,7 @@ namespace App\Filament\Resources\MailDomains\Schemas;
 
 use App\Livewire\MailDomainArchiveManager;
 use App\Livewire\MailDomainDmarcReportsManager;
+use App\Livewire\MailDomainEnterpriseToolsManager;
 use App\Livewire\MailDomainForwardingsManager;
 use App\Livewire\MailDomainLogsQueueManager;
 use App\Livewire\MailDomainMailboxesManager;
@@ -83,15 +84,43 @@ class MailDomainForm
                                             }
                                             $dom = e((string) $record->domain);
                                             $appleUrl = route('rivocp.mail.apple-profile', ['domain' => $record->domain]);
+                                            $hasWebmail = is_dir('/var/lib/snappymail') || is_dir('/usr/share/roundcube') || is_dir('/var/lib/roundcube') || is_executable('/usr/sbin/sogod');
+                                            $webmailBtn = $hasWebmail
+                                                ? '<a href="/webmail" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-500">Webmail öffnen (/webmail)</a>'
+                                                : '';
 
                                             return new HtmlString(
                                                 '<div class="flex flex-wrap items-center gap-2 text-xs">'
+                                                . $webmailBtn
                                                 . '<a href="' . e($appleUrl) . '" class="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 font-semibold text-white hover:bg-primary-500">Apple iOS / macOS Profil (.mobileconfig) laden</a>'
                                                 . '<span class="rounded bg-gray-100 dark:bg-white/10 px-2 py-1 font-mono text-[11px]">Thunderbird: /mail/config-v1.1.xml?emailaddress=user@' . $dom . '</span>'
                                                 . '<span class="rounded bg-gray-100 dark:bg-white/10 px-2 py-1 font-mono text-[11px]">Outlook: /autodiscover/autodiscover.xml</span>'
                                                 . '</div>'
                                             );
                                         }),
+                                ]),
+                            Section::make(RivoLang::label('Ausgehender SMTP-Relayhost / Smarthost', 'Outbound SMTP Relayhost / Smarthost'))
+                                ->description(RivoLang::label('Optionaler authentifizierter SMTP-Relay pro Domain (z. B. bei gesperrtem Port 25 oder externen Transactional-Relays).', 'Optional authenticated SMTP relay per domain (e.g. when port 25 is blocked).'))
+                                ->compact()
+                                ->columns(3)
+                                ->collapsible()
+                                ->collapsed(fn ($record): bool => empty($record?->relayhost))
+                                ->visible(fn (): bool => \Illuminate\Support\Facades\Schema::hasColumn('mail_domain', 'relayhost'))
+                                ->schema([
+                                    TextInput::make('relayhost')
+                                        ->label(RivoLang::label('Relay-Server ([host]:port)', 'Relay Server ([host]:port)'))
+                                        ->placeholder('[smtp.eu.mailgun.org]:587')
+                                        ->maxLength(255),
+                                    TextInput::make('relayhost_user')
+                                        ->label(RivoLang::label('SMTP-Benutzername', 'SMTP Username'))
+                                        ->maxLength(191),
+                                    TextInput::make('relayhost_pass_encrypted')
+                                        ->label(RivoLang::label('SMTP-Passwort (leer = unverändert)', 'SMTP Password (blank = unchanged)'))
+                                        ->password()
+                                        ->revealable()
+                                        ->dehydrated(fn ($state): bool => filled($state))
+                                        ->dehydrateStateUsing(fn (?string $state): ?string => filled($state) ? \Illuminate\Support\Facades\Crypt::encryptString($state) : null)
+                                        ->formatStateUsing(fn (): string => ''),
                                 ]),
                             Section::make(RivoLang::label('Mail-DNS-Übersicht (Live-Status)', 'Mail DNS Overview (Live Status)'))
                                 ->description(RivoLang::label(
@@ -330,6 +359,21 @@ class MailDomainForm
                                 MailDomainRspamdManager::class,
                                 fn ($record): array => ['record' => $record]
                             )->key('mail-domain-rspamd-mgr'),
+                        ]),
+
+                    Tab::make(RivoLang::label('App-PW, Aliase, Sync & Quarantäne', 'App PW, Aliases, Sync & Quarantine'))
+                        ->icon(Heroicon::OutlinedKey)
+                        ->visibleOn('edit')
+                        ->schema([
+                            Section::make(RivoLang::label('Enterprise Mail-Werkzeuge', 'Enterprise Mail Tools'))
+                                ->description(RivoLang::label('App-Passwörter, zeitlich begrenzte Wegwerf-Aliasse, Rspamd Spam-Quarantäne und IMAP-Postfach-Sync.', 'App passwords, temporary aliases, Rspamd spam quarantine, and IMAP mailbox sync.'))
+                                ->compact()
+                                ->schema([
+                                    Livewire::make(
+                                        MailDomainEnterpriseToolsManager::class,
+                                        fn ($record): array => ['record' => $record]
+                                    )->key('mail-domain-enterprise-tools-mgr'),
+                                ]),
                         ]),
 
                     Tab::make(RivoLang::label('Archivierung (GoBD)', 'Archiving (Compliance)'))

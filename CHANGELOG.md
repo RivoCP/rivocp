@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Web Performance & Protection + Enterprise Mail Suite & 1-Click Webmail Switch (`0024_web_cache_security_and_mail_suite.sql`, `WebDomainForm`, `MailDomainForm`, `MailDomainEnterpriseToolsManager`, `ManageWebmailPage`):**
+  - **Website Performance & Security:** NGINX FastCGI Page-Cache (`fastcgi_cache`, TTL, bypass paths, 1-click **Cache leeren**), IP/CIDR blocker & Bad-Bot/AI-Scraper blocker, and 1-click HTTP Basic Auth directly inside **Websites**.
+  - **Enterprise Mail Suite:** Per-domain outbound SMTP Relayhost/Smarthost, Device App Passwords (`rivo_mail_app_passwords`), Temporary/Expiring Email Aliases (`rivo_mail_temp_aliases`), Rspamd Spam Quarantine release/Ham-training (`rivo_mail_quarantine`), and IMAP Mailbox Sync jobs (`rivo_mail_sync_jobs`).
+  - **1-Click Webmail Switch & Version-Checked Addon Installer (`panel/modules/Mail/Filament/Pages/ManageWebmailPage.php`):** Switch `/webmail` seamlessly between **SnappyMail**, **Roundcube**, and **SOGo Groupware** with live version detection and `version_compare()`-guarded plugin/addon installation for all three clients.
+
 ## [0.0.3] - 2026-12-11
 
 ### Added
