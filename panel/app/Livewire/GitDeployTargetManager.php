@@ -133,7 +133,18 @@ class GitDeployTargetManager extends Component
 
     public function saveBinding(): void
     {
+        if (empty($this->connections)) {
+            Notification::make()
+                ->title('Kein GitHub-Konto verknüpft')
+                ->body('Bitte verknüpfe zuerst ein GitHub-Konto unter System → Panel-Einstellungen → Git & Repositories.')
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         $this->validate([
+            'connectionId' => ['required', 'integer', 'exists:rivo_github_connections,id'],
             'repoFullName' => ['required', 'regex:/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/'],
             'branch' => ['required', 'string', 'max:128'],
         ]);
@@ -144,7 +155,7 @@ class GitDeployTargetManager extends Component
 
         if ($this->deploymentId) {
             DB::table('rivo_github_deployments')->where('id', $this->deploymentId)->update([
-                'connection_id' => $this->connectionId !== '' ? (int) $this->connectionId : null,
+                'connection_id' => (int) $this->connectionId,
                 'repo_full_name' => trim($this->repoFullName),
                 'branch' => trim($this->branch) ?: 'main',
                 'deploy_path' => trim($this->deployPath),
@@ -153,7 +164,7 @@ class GitDeployTargetManager extends Component
             ]);
         } else {
             $this->deploymentId = (int) DB::table('rivo_github_deployments')->insertGetId([
-                'connection_id' => $this->connectionId !== '' ? (int) $this->connectionId : null,
+                'connection_id' => (int) $this->connectionId,
                 'server_id' => $this->serverId,
                 'target_type' => $this->targetType,
                 'target_id' => $this->targetId,
@@ -269,6 +280,8 @@ class GitDeployTargetManager extends Component
 
     public function render()
     {
-        return view('livewire.git-deploy-target-manager');
+        return view('livewire.git-deploy-target-manager', [
+            'settingsUrl' => \App\Filament\Pages\PanelSettingsPage::getUrl(),
+        ]);
     }
 }

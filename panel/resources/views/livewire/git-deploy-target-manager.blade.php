@@ -7,30 +7,40 @@
         }
     </style>
 
-    <div class="space-y-3">
-        @if ($githubHookId || $deployKeyPublic !== '')
-            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-                @if ($githubHookId)
-                    <x-filament::badge color="success" size="sm">Webhook #{{ $githubHookId }}</x-filament::badge>
-                @endif
-                @if ($deployKeyPublic !== '')
-                    <x-filament::badge color="success" size="sm">SSH Deploy Key</x-filament::badge>
-                @endif
+    @if (empty($connections))
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+            <div class="text-xs text-gray-500">
+                Kein GitHub-Konto verknüpft. Verbinde zuerst ein GitHub-Konto, um Repositories automatisch zu deployen.
             </div>
-        @endif
+            <x-filament::button tag="a" :href="$settingsUrl" size="sm" color="primary" icon="heroicon-m-link">
+                GitHub-Konto verknüpfen
+            </x-filament::button>
+        </div>
+    @else
+        <div class="space-y-3">
+            @if ($githubHookId || $deployKeyPublic !== '')
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+                    @if ($githubHookId)
+                        <x-filament::badge color="success" size="sm">Webhook #{{ $githubHookId }}</x-filament::badge>
+                    @endif
+                    @if ($deployKeyPublic !== '')
+                        <x-filament::badge color="success" size="sm">SSH Deploy Key</x-filament::badge>
+                    @endif
+                </div>
+            @endif
 
-        <div class="rivo-gdt-grid">
-            <div>
-                <label class="block text-xs font-medium mb-1">GitHub-Konto</label>
-                <x-filament::input.wrapper>
-                    <x-filament::input.select wire:model="connectionId">
-                        <option value="">Ohne API-Konto (nur Webhook)</option>
-                        @foreach ($connections as $c)
-                            <option value="{{ $c['id'] }}">{{ $c['label'] }} (@{{ $c['github_login'] }})</option>
-                        @endforeach
-                    </x-filament::input.select>
-                </x-filament::input.wrapper>
-            </div>
+            <div class="rivo-gdt-grid">
+                <div>
+                    <label class="block text-xs font-medium mb-1">GitHub-Konto</label>
+                    <x-filament::input.wrapper>
+                        <x-filament::input.select wire:model="connectionId">
+                            @foreach ($connections as $c)
+                                <option value="{{ $c['id'] }}">{{ $c['label'] }} (@{{ $c['github_login'] }})</option>
+                            @endforeach
+                        </x-filament::input.select>
+                    </x-filament::input.wrapper>
+                    @error('connectionId') <p class="text-xs text-danger-600 mt-1">{{ $message }}</p> @enderror
+                </div>
 
             <div>
                 <label class="block text-xs font-medium mb-1">Repository (owner/repo)</label>
@@ -93,7 +103,8 @@
                 Webhook-URL: {{ $webhookUrl }} · Status: {{ $lastStatus }} @if($lastCommitSha) · Commit: {{ $lastCommitSha }} @endif
             </div>
         @endif
-    </div>
+        </div>
+    @endif
 
     @if (! empty($deliveries))
         <div style="border-top:1px solid rgba(148,163,184,0.2);padding-top:12px;">
