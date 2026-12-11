@@ -433,6 +433,7 @@ class WebDomainForm
                         ->visibleOn('edit')
                         ->schema([
                             Section::make(RivoLang::label('Git Auto-Deploy', 'Git Auto-Deploy'))
+                                ->description(RivoLang::label('Automatisches Deployment bei jedem Git-Push über GitHub-Webhook oder SSH Deploy Key.', 'Automatic deployment on every Git push via GitHub webhook or SSH deploy key.'))
                                 ->compact()
                                 ->visible(fn ($record): bool => $record !== null && app(\App\Services\ModuleRegistry::class)->isEnabled('github'))
                                 ->schema([
@@ -447,6 +448,7 @@ class WebDomainForm
                                     )->key('web-domain-git-deploy-manager'),
                                 ]),
                             Section::make(RivoLang::label('1-Klick Staging', '1-Click Staging'))
+                                ->description(RivoLang::label('Erstellt eine isolierte Test-Kopie (Subdomain + Dateien) mit 1-Klick-Sync zwischen Live und Staging.', 'Creates an isolated test copy (subdomain + files) with 1-click sync between live and staging.'))
                                 ->compact()
                                 ->schema([
                                     Livewire::make(
@@ -455,6 +457,7 @@ class WebDomainForm
                                     )->key('web-domain-staging-manager'),
                                 ]),
                             Section::make(RivoLang::label('Hintergrund-Worker & Queues', 'Background Workers & Queues'))
+                                ->description(RivoLang::label('Verwaltet dauerhafte Hintergrund-Prozesse (z. B. Laravel Queue, Horizon, Node-Daemons) als systemd-Dienst.', 'Manages long-running background processes (e.g. Laravel Queue, Horizon, Node daemons) as systemd services.'))
                                 ->compact()
                                 ->schema([
                                     Livewire::make(

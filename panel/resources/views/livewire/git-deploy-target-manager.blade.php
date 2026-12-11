@@ -1,28 +1,15 @@
 <div class="space-y-4">
     <style>
-        .rivo-gdt-box {
-            border: 1px solid rgba(148, 163, 184, 0.25);
-            border-radius: 12px;
-            padding: 14px;
-            background: rgba(15, 23, 42, 0.02);
-        }
-        .dark .rivo-gdt-box { background: rgba(15, 23, 42, 0.4); }
         .rivo-gdt-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-            gap: 10px;
+            gap: 12px;
         }
     </style>
 
-    <div class="rivo-gdt-box space-y-3">
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
-            <div>
-                <h3 class="text-sm font-semibold">Git Auto-Deploy ({{ $targetLabel }})</h3>
-                <p class="text-xs text-gray-500">
-                    Automatisches Deployment bei jedem Git-Push. Globale GitHub-Konten &amp; Tokens verwaltest du unter <strong>System → Panel- &amp; Präfix-Einstellungen → Git &amp; Repositories</strong>.
-                </p>
-            </div>
-            <div style="display:flex;gap:6px;">
+    <div class="space-y-3">
+        @if ($githubHookId || $deployKeyPublic !== '')
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
                 @if ($githubHookId)
                     <x-filament::badge color="success" size="sm">Webhook #{{ $githubHookId }}</x-filament::badge>
                 @endif
@@ -30,7 +17,7 @@
                     <x-filament::badge color="success" size="sm">SSH Deploy Key</x-filament::badge>
                 @endif
             </div>
-        </div>
+        @endif
 
         <div class="rivo-gdt-grid">
             <div>
@@ -77,23 +64,28 @@
             </div>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;gap:8px;">
-            <x-filament::button size="sm" color="primary" wire:click="saveBinding">
-                Verknüpfung speichern
-            </x-filament::button>
-            @if ($deploymentId)
-                <x-filament::button size="sm" color="success" wire:click="deployNow">
-                    Jetzt deployen
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <x-filament::button size="sm" color="primary" wire:click="saveBinding">
+                    Verknüpfung speichern
                 </x-filament::button>
-                @if ($connectionId !== '' && ! $githubHookId)
-                    <x-filament::button size="sm" color="info" wire:click="registerWebhook">
-                        Webhook in GitHub anlegen
+                @if ($deploymentId)
+                    <x-filament::button size="sm" color="success" wire:click="deployNow">
+                        Jetzt deployen
+                    </x-filament::button>
+                    @if ($connectionId !== '' && ! $githubHookId)
+                        <x-filament::button size="sm" color="info" wire:click="registerWebhook">
+                            Webhook in GitHub anlegen
+                        </x-filament::button>
+                    @endif
+                    <x-filament::button size="sm" color="gray" wire:click="provisionDeployKey">
+                        SSH Deploy Key generieren
                     </x-filament::button>
                 @endif
-                <x-filament::button size="sm" color="gray" wire:click="provisionDeployKey">
-                    SSH Deploy Key generieren
-                </x-filament::button>
-            @endif
+            </div>
+            <span class="text-xs text-gray-500">
+                GitHub-Konten &amp; Tokens: <strong>System → Panel-Einstellungen → Git</strong>
+            </span>
         </div>
 
         @if ($webhookUrl !== '')
@@ -104,8 +96,8 @@
     </div>
 
     @if (! empty($deliveries))
-        <div class="rivo-gdt-box">
-            <h3 class="text-sm font-semibold mb-2">Letzte Git-Webhook-Ereignisse ({{ count($deliveries) }})</h3>
+        <div style="border-top:1px solid rgba(148,163,184,0.2);padding-top:12px;">
+            <h4 class="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">Letzte Git-Webhook-Ereignisse ({{ count($deliveries) }})</h4>
             <table class="w-full text-left text-xs">
                 <thead>
                     <tr class="border-b border-gray-200 dark:border-white/10">
