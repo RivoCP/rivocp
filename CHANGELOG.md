@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Licensing (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `panel/composer.json`, `README.md`):** Switched RivoCP and all new components to **GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`)** while preserving the original ISPConfig 3 BSD-3-Clause copyright notice in `THIRD_PARTY_NOTICES.md`.
+
 ### Added
 - **Registry-Powered 1-Click PHP App Catalog (14 Apps) & Docker Compose URL Importer (`AppCatalog`, `WebDomainAppInstaller`, `DockerTemplateCatalog`, `DockerStackResource`):**
   - Connected `AppCatalog` to `RivoCP/registry/apps.json` (6-hour cache + manual refresh button + built-in fallback of 14 curated apps: WordPress, Nextcloud, Laravel, Matomo, BookStack, Joomla, Drupal, MediaWiki, TYPO3, Contao, Flarum, PrestaShop, Grav, FreshRSS) with category filtering and source-type badges (`Archiv`, `Composer`, `GitHub Release`).

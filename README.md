@@ -11,7 +11,7 @@
   [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/RivoCP/rivocp/badge)](https://scorecard.dev/viewer/?uri=github.com/RivoCP/rivocp)
   [![GitHub Release](https://img.shields.io/github/v/release/RivoCP/rivocp?include_prereleases&label=Version&color=brightgreen&logo=github)](https://github.com/RivoCP/rivocp/releases/latest)
   [![PHP](https://img.shields.io/badge/PHP-8.2%20%7C%208.3%20%7C%208.4%20%7C%208.5-777bb4?logo=php&logoColor=white)](#-supported-php-versions)
-  [![License](https://img.shields.io/badge/License-BSD--3--Clause-blue.svg)](LICENSE)
+  [![License](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
   [![Support](https://img.shields.io/badge/Support-donate.goover.dev-ff69b4?logo=ko-fi&logoColor=white)](https://donate.goover.dev)
 </div>
 
@@ -142,4 +142,4 @@ Fork-specific database migrations live in [`install/sql/fork/`](install/sql/fork
 - **Changelog:** [CHANGELOG.md](CHANGELOG.md)
 - **Contributors:** [CONTRIBUTORS.md](CONTRIBUTORS.md)
 - **Contributing Guide:** [CONTRIBUTING.md](CONTRIBUTING.md)
-- **License:** [LICENSE](LICENSE) (BSD-3-Clause)
+- **License:** [LICENSE](LICENSE) (`AGPL-3.0-or-later`; upstream ISPConfig 3 BSD-3-Clause notices preserved in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md))
