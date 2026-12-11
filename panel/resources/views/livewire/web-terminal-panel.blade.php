@@ -1,50 +1,175 @@
-<div class="space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-1.5">
+<div
+    wire:ignore
+    x-data="{
+        term: null,
+        fitAddon: null,
+        ws: null,
+        status: 'disconnected',
+        statusText: 'Bereit zum Verbinden',
+        fullscreen: false,
+        async ensureAssets() {
+            if (!document.getElementById('rivocp-xterm-css')) {
+                const link = document.createElement('link');
+                link.id = 'rivocp-xterm-css';
+                link.rel = 'stylesheet';
+                link.href = '/vendor/xterm/xterm.css';
+                document.head.appendChild(link);
+            }
+            const loadScript = (id, src) => new Promise((resolve, reject) => {
+                if (document.getElementById(id)) return resolve();
+                const s = document.createElement('script');
+                s.id = id;
+                s.src = src;
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+            await loadScript('rivocp-xterm-js', '/vendor/xterm/xterm.js');
+            await loadScript('rivocp-xterm-fit-js', '/vendor/xterm/addon-fit.js');
+        },
+        async connect() {
+            this.disconnect();
+            this.status = 'connecting';
+            this.statusText = 'Verbinde mit PTY...';
+            try {
+                await this.ensureAssets();
+                if (!this.term) {
+                    const TermCtor = window.Terminal;
+                    const FitCtor = window.FitAddon?.FitAddon || window.FitAddon;
+                    this.term = new TermCtor({
+                        cursorBlink: true,
+                        fontSize: 13,
+                        fontFamily: '\'JetBrains Mono\', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+                        theme: {
+                            background: '#090d16',
+                            foreground: '#e2e8f0',
+                            cursor: '#10b981',
+                            selectionBackground: 'rgba(16, 185, 129, 0.28)',
+                        },
+                    });
+                    if (FitCtor) {
+                        this.fitAddon = new FitCtor();
+                        this.term.loadAddon(this.fitAddon);
+                    }
+                    this.term.open(this.$refs.termContainer);
+                    this.term.onData((data) => {
+                        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                            this.ws.send(data);
+                        }
+                    });
+                    this.term.onResize(({ cols, rows }) => {
+                        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                            this.ws.send(JSON.stringify({ type: 'resize', cols, rows }));
+                        }
+                    });
+                    window.addEventListener('resize', () => this.fit());
+                }
+                this.term.reset();
+                const res = await $wire.requestSessionToken();
+                if (!res || !res.ok) {
+                    this.status = 'error';
+                    this.statusText = res?.error || 'Token-Fehler';
+                    this.term.writeln('\x1b[31mFehler: ' + this.statusText + '\x1b[0m');
+                    return;
+                }
+                this.ws = new WebSocket(res.ws_url);
+                this.ws.onopen = () => {
+                    this.status = 'connected';
+                    this.statusText = 'Verbunden ({{ $targetUser }} · {{ $cwd }})';
+                    setTimeout(() => { this.fit(); this.term.focus(); }, 60);
+                };
+                this.ws.onmessage = (ev) => {
+                    if (typeof ev.data === 'string') {
+                        this.term.write(ev.data);
+                    }
+                };
+                this.ws.onerror = () => {
+                    this.status = 'error';
+                    this.statusText = 'WebSocket-Verbindungsfehler';
+                };
+                this.ws.onclose = () => {
+                    if (this.status !== 'error') {
+                        this.status = 'disconnected';
+                        this.statusText = 'Verbindung getrennt';
+                    }
+                };
+            } catch (e) {
+                this.status = 'error';
+                this.statusText = 'Initialisierung fehlgeschlagen';
+            }
+        },
+        disconnect() {
+            if (this.ws) {
+                try { this.ws.close(); } catch (_) {}
+                this.ws = null;
+            }
+            this.status = 'disconnected';
+            this.statusText = 'Getrennt';
+        },
+        fit() {
+            if (this.fitAddon && this.term) {
+                try { this.fitAddon.fit(); } catch (_) {}
+            }
+        },
+        sendQuick(cmd) {
+            if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                this.ws.send(cmd + '\n');
+                this.term?.focus();
+            } else {
+                this.connect().then(() => {
+                    setTimeout(() => {
+                        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                            this.ws.send(cmd + '\n');
+                        }
+                    }, 500);
+                });
+            }
+        }
+    }"
+    :style="fullscreen ? 'position:fixed;inset:0;z-index:9999;background:#090d16;padding:16px;display:flex;flex-direction:column;' : ''"
+    class="space-y-3"
+>
+    {{-- Toolbar --}}
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
             <x-filament::badge :color="$scope === 'website' ? 'info' : 'warning'">
-                {{ $scope === 'website' ? 'Benutzer-Sandbox: ' . $cwd : 'Admin-Konsole: ' . $cwd }}
+                {{ $scope === 'website' ? 'Sandbox (' . $targetUser . '): ' . $cwd : 'Admin-Shell (root)' }}
             </x-filament::badge>
-            @foreach($quickCommands as $qc)
-                <x-filament::button size="xs" color="gray" outlined wire:click="runQuickCommand('{{ addslashes($qc) }}')">
-                    {{ $qc }}
-                </x-filament::button>
-            @endforeach
+            <span
+                x-text="statusText"
+                :style="status === 'connected' ? 'color:#10b981;font-size:12px;font-weight:600;' : (status === 'error' ? 'color:#ef4444;font-size:12px;font-weight:600;' : 'color:#64748b;font-size:12px;')"
+            ></span>
         </div>
-        @if(count($history) > 0)
-            <x-filament::button size="xs" color="gray" outlined wire:click="clearHistory">
-                Verlauf leeren
+
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <x-filament::button size="xs" color="success" icon="heroicon-m-play" x-on:click="connect()">
+                <span x-text="status === 'connected' ? 'Neu verbinden' : 'Terminal verbinden'"></span>
             </x-filament::button>
-        @endif
+            <x-filament::button size="xs" color="gray" outlined x-on:click="term?.clear()">
+                Leeren
+            </x-filament::button>
+            <x-filament::button size="xs" color="gray" outlined x-on:click="fullscreen = !fullscreen; setTimeout(() => fit(), 80)">
+                <span x-text="fullscreen ? 'Verkleinern' : 'Vollbild'"></span>
+            </x-filament::button>
+            <x-filament::button size="xs" color="danger" outlined x-show="status === 'connected'" x-on:click="disconnect()">
+                Trennen
+            </x-filament::button>
+        </div>
     </div>
 
-    <div class="rounded-xl border border-gray-800 bg-gray-950 p-4 font-mono text-xs text-gray-100 space-y-3 min-h-[240px] max-h-[420px] overflow-y-auto">
-        @forelse($history as $entry)
-            <div class="space-y-1">
-                <div class="flex items-center justify-between text-[11px]">
-                    <span class="text-emerald-400">$ {{ $entry['cmd'] }}</span>
-                    <span class="{{ $entry['exit_code'] === 0 ? 'text-gray-500' : 'text-red-400' }}">
-                        exit {{ $entry['exit_code'] }} · {{ $entry['time'] }}
-                    </span>
-                </div>
-                <pre class="whitespace-pre-wrap break-words text-[11px] leading-relaxed text-gray-300">{{ $entry['output'] }}</pre>
-            </div>
-        @empty
-            <div class="text-gray-500 text-[11px]">
-                Bereit. Gib unten einen Befehl ein oder nutze einen der Schnellbefehle oben. Alle Befehle werden im Audit-Log protokolliert (15s Timeout).
-            </div>
-        @endforelse
+    {{-- Quick Command Chips --}}
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+        @foreach($quickCommands as $qc)
+            <x-filament::button size="xs" color="gray" outlined x-on:click="sendQuick('{{ addslashes($qc) }}')">
+                {{ $qc }}
+            </x-filament::button>
+        @endforeach
     </div>
 
-    <form wire:submit.prevent="executeCommand" class="flex items-center gap-2">
-        <input
-            type="text"
-            wire:model="commandInput"
-            placeholder="{{ $scope === 'website' ? 'Befehl im Website-Verzeichnis ausführen (z. B. ls -la, php artisan --version)...' : 'Server-Befehl ausführen (z. B. df -h, systemctl status rivocpd)...' }}"
-            class="flex-1 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-2 font-mono text-xs"
-            autocomplete="off"
-        />
-        <x-filament::button type="submit" size="sm" icon="heroicon-m-play">
-            Ausführen
-        </x-filament::button>
-    </form>
+    {{-- Real xterm.js Canvas --}}
+    <div
+        x-ref="termContainer"
+        id="{{ $terminalId }}"
+        :style="fullscreen ? 'flex:1;min-height:0;background:#090d16;border-radius:10px;padding:10px;border:1px solid #1e293b;overflow:hidden;' : 'width:100%;height:460px;background:#090d16;border-radius:10px;padding:10px;border:1px solid #1e293b;overflow:hidden;'"
+    ></div>
 </div>

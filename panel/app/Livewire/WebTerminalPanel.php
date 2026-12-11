@@ -5,13 +5,14 @@ namespace App\Livewire;
 use App\Models\WebDomain;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Livewire\Component;
 
 /**
- * Sandboxed Web-SSH Console:
- * - Admin mode (`scope === 'server'`): Admin-only server shell in `/root` or `/var/www` with full audit log.
- * - Website user mode (`scope === 'website'`): Strictly locked to the user's own `web_domain` (`document_root/web`),
- *   verified via ownership check, executed with strict timeout, zero path escape, and full audit logging.
+ * Interactive xterm.js Web-SSH Terminal powered by rivocpd's native Go PTY WebSocket server.
+ * Issues short-lived (45s), single-use HMAC-SHA256 session tokens:
+ * - Admin scope (`server`): Root shell in `/root`
+ * - User scope (`website`): Strictly isolated shell as the domain's Linux user inside `document_root/web`
  */
 class WebTerminalPanel extends Component
 {
@@ -21,122 +22,86 @@ class WebTerminalPanel extends Component
 
     public int $webDomainId = 0;
 
-    public string $commandInput = '';
+    public string $targetUser = 'root';
 
-    public string $cwd = '/var/www';
+    public string $cwd = '/root';
 
-    /** @var array<int, array{cmd: string, output: string, exit_code: int, time: string}> */
-    public array $history = [];
+    public string $terminalId = '';
 
     public function mount(string $scope = 'server', int $serverId = 1, int $webDomainId = 0): void
     {
         $this->scope = $scope;
         $this->serverId = $serverId;
         $this->webDomainId = $webDomainId;
+        $this->terminalId = 'rivo-xterm-' . $scope . '-' . ($webDomainId ?: $serverId);
 
         if ($this->scope === 'website' && $this->webDomainId > 0) {
             $domain = $this->resolveAuthorizedDomain();
             $this->cwd = $domain ? rtrim((string) $domain->document_root, '/') . '/web' : '/var/www';
+            $this->targetUser = $domain && preg_match('/^[a-z][a-z0-9_-]{1,31}$/', (string) $domain->system_user)
+                ? (string) $domain->system_user
+                : 'www-data';
         } else {
-            $this->cwd = '/usr/local/rivocp';
+            $this->cwd = '/root';
+            $this->targetUser = 'root';
         }
     }
 
-    public function runQuickCommand(string $cmd): void
-    {
-        $this->commandInput = $cmd;
-        $this->executeCommand();
-    }
-
-    public function clearHistory(): void
-    {
-        $this->history = [];
-    }
-
-    public function executeCommand(): void
+    /**
+     * Issue a 45-second single-use HMAC-SHA256 token for rivocpd's PTY WebSocket endpoint.
+     *
+     * @return array{ok: bool, ws_url?: string, error?: string}
+     */
+    public function requestSessionToken(): array
     {
         $user = auth()->user();
         abort_unless($user !== null, 403);
 
-        $cmd = trim($this->commandInput);
-        if ($cmd === '') {
-            return;
-        }
-        $this->commandInput = '';
-
-        $isAdmin = ($user->typ === 'admin');
-        $targetDir = $this->cwd;
-        $runAsUser = null;
-
         if ($this->scope === 'server') {
-            abort_unless($isAdmin, 403);
+            abort_unless($user->typ === 'admin', 403);
+            $termUser = 'root';
+            $termCwd = '/root';
         } else {
             $domain = $this->resolveAuthorizedDomain();
             abort_unless($domain !== null, 403);
-            $baseRoot = rtrim((string) $domain->document_root, '/') . '/web';
-            $targetDir = $baseRoot;
-            $sysUser = trim((string) ($domain->system_user ?? ''));
-            if (preg_match('/^[a-z][a-z0-9_-]{1,31}$/', $sysUser)) {
-                $runAsUser = $sysUser;
-            }
-            // Block obvious privilege escalation or cross-tenant reads for non-admin users
-            if (! $isAdmin && preg_match('/\b(sudo|su|passwd|chsh|usermod|useradd|systemctl|reboot|shutdown|dd|mkfs|iptables|ufw)\b|\/etc\/shadow|\/root\b/i', $cmd)) {
-                $this->appendOutput($cmd, 'Zugriff verweigert: Befehl ist in der Benutzer-Sandbox nicht erlaubt.', 126);
-
-                return;
+            $termCwd = rtrim((string) $domain->document_root, '/') . '/web';
+            $termUser = preg_match('/^[a-z][a-z0-9_-]{1,31}$/', (string) $domain->system_user)
+                ? (string) $domain->system_user
+                : 'www-data';
+            if ($termUser === 'root') {
+                return ['ok' => false, 'error' => 'Website-Terminal darf nicht als root gestartet werden.'];
             }
         }
 
-        // Handle simple `cd` inside allowed root
-        if (preg_match('/^cd\s+(.+)$/', $cmd, $m)) {
-            $reqDir = trim($m[1], "\"' ");
-            $candidate = str_starts_with($reqDir, '/') ? $reqDir : rtrim($this->cwd, '/') . '/' . $reqDir;
-            $real = realpath($candidate);
-            if ($this->scope === 'website') {
-                $domain = $this->resolveAuthorizedDomain();
-                $baseReal = realpath(rtrim((string) ($domain?->document_root ?? ''), '/') . '/web') ?: $targetDir;
-                if ($real === false || ! str_starts_with($real, $baseReal)) {
-                    $this->appendOutput($cmd, 'Verzeichniswechsel außerhalb des eigenen Website-Verzeichnisses blockiert.', 1);
-
-                    return;
-                }
-            }
-            if ($real !== false && is_dir($real)) {
-                $this->cwd = $real;
-                $this->appendOutput($cmd, "Arbeitsverzeichnis: {$this->cwd}", 0);
-
-                return;
-            }
-            $this->appendOutput($cmd, "Verzeichnis nicht gefunden: {$reqDir}", 1);
-
-            return;
+        $secretPath = '/etc/rivocpd/terminal.secret';
+        if (! is_readable($secretPath)) {
+            return ['ok' => false, 'error' => 'Terminal-Secret (/etc/rivocpd/terminal.secret) nicht lesbar. Bitte rivocpd neu starten.'];
+        }
+        $secret = trim((string) @file_get_contents($secretPath));
+        if (strlen($secret) < 32) {
+            return ['ok' => false, 'error' => 'Ungültiges Terminal-Secret.'];
         }
 
-        $this->auditLog($cmd, $targetDir);
+        $claims = [
+            'jti' => (string) Str::uuid(),
+            'exp' => time() + 45,
+            'scope' => $this->scope,
+            'user' => $termUser,
+            'cwd' => $termCwd,
+        ];
+        $payloadB64 = rtrim(strtr(base64_encode((string) json_encode($claims, JSON_UNESCAPED_SLASHES)), '+/', '-_'), '=');
+        $sig = hash_hmac('sha256', $payloadB64, $secret);
+        $token = $payloadB64 . '.' . $sig;
 
-        if (PHP_OS_FAMILY === 'Windows') {
-            $this->appendOutput($cmd, "[Windows Dev-Host] Befehl würde auf Linux in {$targetDir} ausgeführt: {$cmd}", 0);
+        $this->auditLog($termUser, $termCwd);
 
-            return;
-        }
+        $scheme = request()->isSecure() ? 'wss' : 'ws';
+        $host = request()->getHttpHost();
 
-        $safeDir = is_dir($this->cwd) ? $this->cwd : (is_dir($targetDir) ? $targetDir : '/tmp');
-        $innerCmd = 'cd ' . escapeshellarg($safeDir) . ' && timeout 15s bash -lc ' . escapeshellarg($cmd);
-        if ($this->scope === 'website' && $runAsUser !== null && ! $isAdmin) {
-            $fullCmd = 'sudo -n -u ' . escapeshellarg($runAsUser) . ' bash -c ' . escapeshellarg($innerCmd) . ' 2>&1';
-        } else {
-            $fullCmd = $innerCmd . ' 2>&1';
-        }
-
-        $outputLines = [];
-        $exitCode = 0;
-        @exec($fullCmd, $outputLines, $exitCode);
-        $output = implode("\n", array_slice($outputLines, 0, 200));
-        if (count($outputLines) > 200) {
-            $output .= "\n... (Ausgabe nach 200 Zeilen gekürzt)";
-        }
-
-        $this->appendOutput($cmd, $output !== '' ? $output : '(keine Ausgabe)', $exitCode);
+        return [
+            'ok' => true,
+            'ws_url' => "{$scheme}://{$host}/_terminal/ws?token=" . rawurlencode($token),
+        ];
     }
 
     private function resolveAuthorizedDomain(): ?WebDomain
@@ -160,36 +125,23 @@ class WebTerminalPanel extends Component
         return null;
     }
 
-    private function appendOutput(string $cmd, string $output, int $exitCode): void
-    {
-        $this->history[] = [
-            'cmd' => $cmd,
-            'output' => $output,
-            'exit_code' => $exitCode,
-            'time' => now()->format('H:i:s'),
-        ];
-        if (count($this->history) > 25) {
-            $this->history = array_slice($this->history, -25);
-        }
-    }
-
-    private function auditLog(string $cmd, string $dir): void
+    private function auditLog(string $termUser, string $dir): void
     {
         try {
             if (Schema::hasTable('rivo_audit_log')) {
                 DB::table('rivo_audit_log')->insert([
                     'user_id' => (int) (auth()->user()?->userid ?? 0),
                     'username' => (string) (auth()->user()?->username ?? 'unknown'),
-                    'action' => 'web_terminal_' . $this->scope,
+                    'action' => 'xterm_pty_' . $this->scope,
                     'entity_type' => $this->scope === 'website' ? 'web_domain' : 'server',
                     'entity_id' => $this->scope === 'website' ? $this->webDomainId : $this->serverId,
-                    'details' => json_encode(['cwd' => $dir, 'command' => mb_substr($cmd, 0, 300)]),
+                    'details' => json_encode(['linux_user' => $termUser, 'cwd' => $dir]),
                     'ip_address' => (string) request()->ip(),
                     'created_at' => now(),
                 ]);
             }
         } catch (\Throwable) {
-            // Non-blocking audit write
+            // Non-blocking audit log
         }
     }
 
@@ -197,7 +149,7 @@ class WebTerminalPanel extends Component
     {
         $quickCommands = $this->scope === 'website'
             ? ['ls -la', 'php -v', 'composer --version', 'git status', 'du -sh .']
-            : ['uptime', 'df -h', 'free -h', 'systemctl is-active nginx caddy mariadb rivocpd', 'rivocpd --version'];
+            : ['htop', 'df -h', 'free -h', 'systemctl status rivocpd --no-pager', 'tail -n 30 /var/log/nginx/error.log'];
 
         return view('livewire.web-terminal-panel', [
             'quickCommands' => $quickCommands,
