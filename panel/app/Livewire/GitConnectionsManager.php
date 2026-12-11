@@ -18,6 +18,11 @@ class GitConnectionsManager extends Component
     /** @var array<int, array<string, mixed>> */
     public array $connections = [];
 
+    public function boot(): void
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+    }
+
     public function mount(): void
     {
         $this->reload();

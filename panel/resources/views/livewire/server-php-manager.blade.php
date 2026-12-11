@@ -1,5 +1,5 @@
 <div class="space-y-5">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
         <x-filament::tabs>
             @foreach($installedVersions as $ver)
                 <x-filament::tabs.item
@@ -18,57 +18,69 @@
     </div>
 
     {{-- php.ini Visual Quick-Tuner --}}
-    <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900/40 p-4 space-y-4">
-        <div class="flex items-center justify-between gap-2">
+    <div class="space-y-3">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
             <div>
                 <h4 class="text-sm font-semibold text-gray-900 dark:text-white">php.ini Grenzwerte (PHP {{ $selectedVersion }} FPM)</h4>
                 <p class="text-xs text-gray-500 dark:text-gray-400">Wird update-sicher als <code>99-rivocp-custom.ini</code> geschrieben und lädt <code>php{{ $selectedVersion }}-fpm</code> neu.</p>
             </div>
-            <x-filament::button size="sm" wire:click="saveIniSettings">
+            <x-filament::button size="sm" color="primary" wire:click="saveIniSettings">
                 php.ini anwenden
             </x-filament::button>
         </div>
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">memory_limit</label>
-                <input type="text" wire:model="memoryLimit" class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-1.5 font-mono text-xs" />
+                <label class="block text-xs font-medium mb-1">memory_limit</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input type="text" wire:model="memoryLimit" />
+                </x-filament::input.wrapper>
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">upload_max_filesize</label>
-                <input type="text" wire:model="uploadMaxFilesize" class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-1.5 font-mono text-xs" />
+                <label class="block text-xs font-medium mb-1">upload_max_filesize</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input type="text" wire:model="uploadMaxFilesize" />
+                </x-filament::input.wrapper>
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">post_max_size</label>
-                <input type="text" wire:model="postMaxSize" class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-1.5 font-mono text-xs" />
+                <label class="block text-xs font-medium mb-1">post_max_size</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input type="text" wire:model="postMaxSize" />
+                </x-filament::input.wrapper>
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">max_execution_time (s)</label>
-                <input type="number" wire:model="maxExecutionTime" class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-1.5 font-mono text-xs" />
+                <label class="block text-xs font-medium mb-1">max_execution_time (s)</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input type="number" wire:model="maxExecutionTime" />
+                </x-filament::input.wrapper>
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">max_input_vars</label>
-                <input type="number" wire:model="maxInputVars" class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-1.5 font-mono text-xs" />
+                <label class="block text-xs font-medium mb-1">max_input_vars</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input type="number" wire:model="maxInputVars" />
+                </x-filament::input.wrapper>
             </div>
         </div>
 
         <div>
-            <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">disable_functions (kommagetrennt)</label>
-            <input type="text" wire:model="disableFunctions" class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-1.5 font-mono text-xs" />
+            <label class="block text-xs font-medium mb-1">disable_functions (kommagetrennt)</label>
+            <x-filament::input.wrapper>
+                <x-filament::input type="text" wire:model="disableFunctions" />
+            </x-filament::input.wrapper>
         </div>
     </div>
 
     {{-- 1-Click PHP Extensions Grid --}}
-    <div class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+    <div style="border-top:1px solid rgba(148,163,184,0.2);padding-top:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;">
         @foreach($catalog as $extKey => $meta)
             @php($isLoaded = in_array(strtolower($meta['module']), $loadedModules, true))
-            <div class="flex flex-col justify-between rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900/40 p-3.5 space-y-2.5">
-                <div class="flex items-start justify-between gap-2">
+            <div style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:12px;border-radius:10px;border:1px solid rgba(148,163,184,0.2);">
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
                     <div>
                         <div class="text-xs font-semibold text-gray-900 dark:text-white">{{ $meta['label'] }}</div>
-                        <p class="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">{{ $meta['desc'] }}</p>
+                        <p style="margin-top:2px;font-size:11px;" class="text-gray-500 dark:text-gray-400">{{ $meta['desc'] }}</p>
                     </div>
-                    <x-filament::badge :color="$isLoaded ? 'success' : 'gray'">
+                    <x-filament::badge size="sm" :color="$isLoaded ? 'success' : 'gray'">
                         {{ $isLoaded ? 'Aktiv' : 'Verfügbar' }}
                     </x-filament::badge>
                 </div>

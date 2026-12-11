@@ -34,7 +34,7 @@
         @endif
     </div>
 
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
         <div style="padding:14px 16px;border-radius:10px;border:1px solid rgba(148,163,184,0.22);">
             <div style="font-size:11px;font-weight:600;text-transform:uppercase;color:#64748b;">
                 <i class="fa-solid fa-envelope-open-text" style="margin-right:4px;"></i> Gescannt
@@ -72,12 +72,16 @@
             Steuert Schwellenwerte für Greylisting, Spam-Markierung und Ablehnung für alle Postfächer dieser Domain.
         </p>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-            <select wire:model="policyId" class="fi-input rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 px-3 py-2 text-sm" style="min-width:260px;">
-                <option value="0">— Standard / Keine eigene Richtlinie —</option>
-                @foreach ($policies as $id => $name)
-                    <option value="{{ $id }}">{{ $name }}</option>
-                @endforeach
-            </select>
+            <div style="min-width:260px;">
+                <x-filament::input.wrapper>
+                    <x-filament::input.select wire:model="policyId">
+                        <option value="0">— Standard / Keine eigene Richtlinie —</option>
+                        @foreach ($policies as $id => $name)
+                            <option value="{{ $id }}">{{ $name }}</option>
+                        @endforeach
+                    </x-filament::input.select>
+                </x-filament::input.wrapper>
+            </div>
             <x-filament::button wire:click="savePolicy" icon="heroicon-o-check" size="sm">
                 Richtlinie speichern
             </x-filament::button>
@@ -93,21 +97,25 @@
             Schützt Ihre Server-IP und Postfächer nativ über Rspamd (Ratelimiting, gefährliche Anhänge, Greylisting &amp; Phishing-Schutz).
         </p>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3" style="margin-bottom:14px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px;">
             <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.2);cursor:pointer;">
-                <input type="checkbox" wire:model="ratelimitEnabled" class="mt-1 rounded border-gray-300 text-emerald-600" />
+                <x-filament::input.checkbox wire:model="ratelimitEnabled" class="mt-1" />
                 <div>
                     <div style="font-weight:600;font-size:13px;">Ausgehendes Ratelimiting (Redis)</div>
                     <div style="font-size:11.5px;color:#64748b;">Stoppt Spam-Wellen bei gehackten Postfächern automatisch.</div>
                     <div style="margin-top:6px;display:flex;align-items:center;gap:6px;">
                         <span style="font-size:11.5px;color:#64748b;">Max. Mails / Stunde:</span>
-                        <input type="number" min="10" max="10000" wire:model="ratelimitPerHour" class="fi-input rounded border border-gray-300 dark:border-gray-700 dark:bg-gray-900 px-2 py-0.5 text-xs" style="width:82px;" />
+                        <div style="width:96px;">
+                            <x-filament::input.wrapper>
+                                <x-filament::input type="number" min="10" max="10000" wire:model="ratelimitPerHour" />
+                            </x-filament::input.wrapper>
+                        </div>
                     </div>
                 </div>
             </label>
 
             <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.2);cursor:pointer;">
-                <input type="checkbox" wire:model="blockDangerousAttachments" class="mt-1 rounded border-gray-300 text-emerald-600" />
+                <x-filament::input.checkbox wire:model="blockDangerousAttachments" class="mt-1" />
                 <div>
                     <div style="font-weight:600;font-size:13px;">Gefährliche Anhänge blocken (<code>mime_types</code>)</div>
                     <div style="font-size:11.5px;color:#64748b;">Blockiert <code>.exe</code>, <code>.scr</code>, <code>.vbs</code>, <code>.js</code>, <code>.bat</code>, <code>.iso</code> (auch in ZIPs).</div>
@@ -115,7 +123,7 @@
             </label>
 
             <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.2);cursor:pointer;">
-                <input type="checkbox" wire:model="greylistingEnabled" class="mt-1 rounded border-gray-300 text-emerald-600" />
+                <x-filament::input.checkbox wire:model="greylistingEnabled" class="mt-1" />
                 <div>
                     <div style="font-weight:600;font-size:13px;">Intelligentes Greylisting (Redis)</div>
                     <div style="font-size:11.5px;color:#64748b;">Verzögert nur verdächtige unbekannte Absender (saubere Mails gehen direkt durch).</div>
@@ -123,7 +131,7 @@
             </label>
 
             <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.2);cursor:pointer;">
-                <input type="checkbox" wire:model="phishingProtection" class="mt-1 rounded border-gray-300 text-emerald-600" />
+                <x-filament::input.checkbox wire:model="phishingProtection" class="mt-1" />
                 <div>
                     <div style="font-weight:600;font-size:13px;">Phishing-, RBL- &amp; URL-Schutz</div>
                     <div style="font-size:11.5px;color:#64748b;">Prüft Links, gefälschte Absender-Domains &amp; MX-Reputation in Echtzeit.</div>
@@ -145,17 +153,19 @@
             Erlauben oder blockieren Sie bestimmte Absender-Adressen oder ganze Domains (z. B. <code>&#64;partner.de</code>).
         </p>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-            <select wire:model="newWbType" class="fi-input rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 px-3 py-2 text-sm">
-                <option value="W">Whitelist (Erlauben)</option>
-                <option value="B">Blacklist (Blockieren)</option>
-            </select>
-            <input
-                type="text"
-                wire:model="newWbEmail"
-                placeholder="absender@example.com oder @example.com"
-                class="fi-input rounded-lg border border-gray-300 dark:border-gray-700 dark:bg-gray-900 px-3 py-2 text-sm"
-                style="min-width:260px;flex:1;"
-            />
+            <div style="min-width:190px;">
+                <x-filament::input.wrapper>
+                    <x-filament::input.select wire:model="newWbType">
+                        <option value="W">Whitelist (Erlauben)</option>
+                        <option value="B">Blacklist (Blockieren)</option>
+                    </x-filament::input.select>
+                </x-filament::input.wrapper>
+            </div>
+            <div style="min-width:260px;flex:1;">
+                <x-filament::input.wrapper>
+                    <x-filament::input type="text" wire:model="newWbEmail" placeholder="absender@example.com oder @example.com" />
+                </x-filament::input.wrapper>
+            </div>
             <x-filament::button wire:click="addWbEntry" icon="heroicon-o-plus" size="sm" color="info">
                 Hinzufügen
             </x-filament::button>

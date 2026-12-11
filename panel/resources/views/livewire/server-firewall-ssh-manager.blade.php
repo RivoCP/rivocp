@@ -1,7 +1,7 @@
 <div class="space-y-5">
     {{-- UFW Firewall Rules --}}
-    <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900/40 p-4 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="space-y-4">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
             <div>
                 <h4 class="text-sm font-semibold text-gray-900 dark:text-white">Firewall-Regeln (UFW / nftables)</h4>
                 <p class="text-xs text-gray-500 dark:text-gray-400">Verwalte eingehende Ports und IP-Freigaben direkt über <code>rivocpd</code>.</p>
@@ -11,33 +11,41 @@
             </x-filament::badge>
         </div>
 
-        <div class="grid grid-cols-1 gap-2 sm:grid-cols-5 items-end">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;">
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Port / Bereich</label>
-                <input type="text" wire:model="newPort" placeholder="z. B. 443" class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-1.5 font-mono text-xs" />
+                <label class="block text-xs font-medium mb-1">Port / Bereich</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input type="text" wire:model="newPort" placeholder="z. B. 443" />
+                </x-filament::input.wrapper>
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Protokoll</label>
-                <select wire:model="newProto" class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-950 px-2.5 py-1.5 text-xs">
-                    <option value="tcp">TCP</option>
-                    <option value="udp">UDP</option>
-                    <option value="any">TCP + UDP</option>
-                </select>
+                <label class="block text-xs font-medium mb-1">Protokoll</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input.select wire:model="newProto">
+                        <option value="tcp">TCP</option>
+                        <option value="udp">UDP</option>
+                        <option value="any">TCP + UDP</option>
+                    </x-filament::input.select>
+                </x-filament::input.wrapper>
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Aktion</label>
-                <select wire:model="newAction" class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-950 px-2.5 py-1.5 text-xs">
-                    <option value="allow">Erlauben (ALLOW)</option>
-                    <option value="limit">Rate-Limit (LIMIT)</option>
-                    <option value="deny">Blockieren (DENY)</option>
-                </select>
+                <label class="block text-xs font-medium mb-1">Aktion</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input.select wire:model="newAction">
+                        <option value="allow">Erlauben (ALLOW)</option>
+                        <option value="limit">Rate-Limit (LIMIT)</option>
+                        <option value="deny">Blockieren (DENY)</option>
+                    </x-filament::input.select>
+                </x-filament::input.wrapper>
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Quell-IP (optional)</label>
-                <input type="text" wire:model="newSource" placeholder="Anywhere / CIDR" class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-1.5 font-mono text-xs" />
+                <label class="block text-xs font-medium mb-1">Quell-IP (optional)</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input type="text" wire:model="newSource" placeholder="Anywhere / CIDR" />
+                </x-filament::input.wrapper>
             </div>
             <div>
-                <x-filament::button size="sm" color="success" wire:click="addFirewallRule" class="w-full">
+                <x-filament::button size="sm" color="primary" wire:click="addFirewallRule">
                     Regel hinzufügen
                 </x-filament::button>
             </div>
@@ -61,7 +69,7 @@
                                 <td class="py-1.5 font-mono text-gray-400">{{ $r['num'] }}</td>
                                 <td class="py-1.5 font-mono font-semibold text-gray-900 dark:text-white">{{ $r['to'] }}</td>
                                 <td class="py-1.5">
-                                    <x-filament::badge :color="str_contains($r['action'], 'DENY') || str_contains($r['action'], 'REJECT') ? 'danger' : 'success'">
+                                    <x-filament::badge size="sm" :color="str_contains($r['action'], 'DENY') || str_contains($r['action'], 'REJECT') ? 'danger' : 'success'">
                                         {{ $r['action'] }}
                                     </x-filament::badge>
                                 </td>
@@ -80,8 +88,8 @@
     </div>
 
     {{-- SSH Hardening & Authorized Keys --}}
-    <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900/40 p-4 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+    <div style="border-top:1px solid rgba(148,163,184,0.2);padding-top:16px;" class="space-y-4">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
             <div>
                 <h4 class="text-sm font-semibold text-gray-900 dark:text-white">SSH-Hardening &amp; Public Keys</h4>
                 <p class="text-xs text-gray-500 dark:text-gray-400">Aktueller SSH-Port: <code>{{ $ssh['port'] }}</code> · Fehlgeschlagene Logins (24h): <code>{{ $ssh['failed_24h'] }}</code></p>
@@ -91,31 +99,36 @@
             </x-filament::badge>
         </div>
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 items-center">
-            <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">SSH-Port</label>
-                <input type="number" wire:model="sshPort" class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-1.5 font-mono text-xs" />
+        <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px;">
+            <div style="width:140px;">
+                <label class="block text-xs font-medium mb-1">SSH-Port</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input type="number" wire:model="sshPort" />
+                </x-filament::input.wrapper>
             </div>
-            <label class="inline-flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300 cursor-pointer pt-4">
-                <input type="checkbox" wire:model="disablePasswordAuth" class="rounded border-gray-300 text-primary-600" />
+            <label style="display:inline-flex;align-items:center;gap:8px;padding-bottom:8px;cursor:pointer;" class="text-xs text-gray-700 dark:text-gray-300">
+                <x-filament::input.checkbox wire:model="disablePasswordAuth" />
                 <span>Passwort-Login deaktivieren (nur SSH-Key)</span>
             </label>
-            <label class="inline-flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300 cursor-pointer pt-4">
-                <input type="checkbox" wire:model="rootKeyOnly" class="rounded border-gray-300 text-primary-600" />
+            <label style="display:inline-flex;align-items:center;gap:8px;padding-bottom:8px;cursor:pointer;" class="text-xs text-gray-700 dark:text-gray-300">
+                <x-filament::input.checkbox wire:model="rootKeyOnly" />
                 <span>Root-Login nur per SSH-Key</span>
             </label>
+            <div style="margin-left:auto;padding-bottom:2px;">
+                <x-filament::button size="sm" color="warning" wire:click="applySshHardening" wire:confirm="SSH-Konfiguration anwenden und sshd neu laden? Stelle sicher, dass dein SSH-Key hinterlegt ist!">
+                    SSH-Hardening anwenden
+                </x-filament::button>
+            </div>
         </div>
 
-        <div>
-            <x-filament::button size="sm" color="warning" wire:click="applySshHardening" wire:confirm="SSH-Konfiguration anwenden und sshd neu laden? Stelle sicher, dass dein SSH-Key hinterlegt ist!">
-                SSH-Hardening anwenden
-            </x-filament::button>
-        </div>
-
-        <div class="border-t border-gray-100 dark:border-white/5 pt-3 space-y-2">
-            <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">SSH Public Key zu <code>authorized_keys</code> hinzufügen</label>
-            <div class="flex flex-wrap gap-2">
-                <input type="text" wire:model="newSshKey" placeholder="ssh-ed25519 AAAA... user@host" class="flex-1 min-w-[240px] rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-1.5 font-mono text-xs" />
+        <div style="border-top:1px solid rgba(148,163,184,0.15);padding-top:12px;" class="space-y-2">
+            <label class="block text-xs font-medium">SSH Public Key zu <code>authorized_keys</code> hinzufügen</label>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                <div style="flex:1 1 260px;">
+                    <x-filament::input.wrapper>
+                        <x-filament::input type="text" wire:model="newSshKey" placeholder="ssh-ed25519 AAAA... user@host" />
+                    </x-filament::input.wrapper>
+                </div>
                 <x-filament::button size="sm" color="gray" wire:click="addSshPublicKey">
                     Key hinzufügen
                 </x-filament::button>

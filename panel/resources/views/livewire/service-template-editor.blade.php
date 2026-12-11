@@ -1,14 +1,15 @@
 <div class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-1.5">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
             @foreach(['all' => 'Alle', 'web' => 'Webserver', 'mail' => 'Mail & Rspamd', 'dns' => 'DNS'] as $key => $label)
-                <button
-                    type="button"
+                <x-filament::button
+                    size="xs"
+                    :color="$categoryFilter === $key ? 'primary' : 'gray'"
+                    :outlined="$categoryFilter !== $key"
                     wire:click="$set('categoryFilter', '{{ $key }}')"
-                    class="px-3 py-1.5 text-xs font-medium rounded-lg border transition {{ $categoryFilter === $key ? 'bg-primary-600 text-white border-primary-600' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800' }}"
                 >
                     {{ $label }}
-                </button>
+                </x-filament::button>
             @endforeach
         </div>
         <div class="text-xs text-gray-500 dark:text-gray-400">
@@ -16,60 +17,60 @@
         </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div style="display:grid;grid-template-columns:minmax(240px,320px) minmax(0,1fr);gap:16px;align-items:start;">
         {{-- Template list --}}
-        <div class="lg:col-span-4 space-y-1.5 max-h-[560px] overflow-y-auto pr-1">
+        <div style="max-height:560px;overflow-y:auto;padding-right:4px;" class="space-y-1.5">
             @foreach($templates as $name => $meta)
                 @php $isSelected = $selectedTemplate === $name; $isOverridden = array_key_exists($name, $overrides); @endphp
                 <button
                     type="button"
                     wire:click="selectTemplate('{{ $name }}')"
-                    class="w-full text-left p-2.5 rounded-lg border transition {{ $isSelected ? 'border-primary-500 bg-primary-50/70 dark:bg-primary-950/30' : 'border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 hover:border-gray-300 dark:hover:border-gray-700' }}"
+                    style="width:100%;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid {{ $isSelected ? '#10b981' : 'rgba(148,163,184,0.22)' }};background:{{ $isSelected ? 'rgba(16,185,129,0.08)' : 'transparent' }};cursor:pointer;"
                 >
-                    <div class="flex items-center justify-between gap-2">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                         <span class="text-xs font-semibold text-gray-900 dark:text-gray-100 truncate">{{ $meta['label'] }}</span>
-                        @if($isOverridden)
-                            <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">Override</span>
-                        @else
-                            <span class="px-1.5 py-0.5 text-[10px] font-medium rounded bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400">Standard</span>
-                        @endif
+                        <x-filament::badge size="sm" :color="$isOverridden ? 'warning' : 'gray'">
+                            {{ $isOverridden ? 'Override' : 'Standard' }}
+                        </x-filament::badge>
                     </div>
-                    <div class="text-[11px] font-mono text-gray-500 dark:text-gray-400 truncate mt-0.5">{{ $name }}</div>
+                    <div style="font-size:11px;margin-top:2px;" class="font-mono text-gray-500 dark:text-gray-400 truncate">{{ $name }}</div>
                 </button>
             @endforeach
         </div>
 
         {{-- Editor / Preview / Diff --}}
-        <div class="lg:col-span-8 space-y-3">
-            <div class="p-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-900/60">
-                <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="space-y-3">
+            <div style="padding:12px;border-radius:10px;border:1px solid rgba(148,163,184,0.22);">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
                     <div>
                         <div class="text-sm font-semibold text-gray-900 dark:text-gray-100">{{ $currentMeta['label'] }}</div>
                         <div class="text-xs text-gray-500 dark:text-gray-400">{{ $currentMeta['description'] }}</div>
                     </div>
-                    <div class="flex items-center gap-1.5">
+                    <div style="display:flex;align-items:center;gap:6px;">
                         @foreach(['editor' => 'Editor', 'preview' => 'Live-Vorschau', 'diff' => 'Diff vs. Original'] as $mode => $modeLabel)
-                            <button
-                                type="button"
+                            <x-filament::button
+                                size="xs"
+                                :color="$viewMode === $mode ? 'primary' : 'gray'"
+                                :outlined="$viewMode !== $mode"
                                 wire:click="setViewMode('{{ $mode }}')"
-                                class="px-2.5 py-1 text-xs font-medium rounded-md border transition {{ $viewMode === $mode ? 'bg-primary-600 text-white border-primary-600' : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700' }}"
                             >
                                 {{ $modeLabel }}
-                            </button>
+                            </x-filament::button>
                         @endforeach
                     </div>
                 </div>
 
                 @if(!empty($currentMeta['variables']))
-                    <div class="mt-2.5 pt-2.5 border-t border-gray-200 dark:border-gray-800">
-                        <div class="text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1.5">Verfügbare Variablen (Klick zum Einfügen):</div>
-                        <div class="flex flex-wrap gap-1">
+                    <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(148,163,184,0.18);">
+                        <div style="font-size:11px;margin-bottom:6px;" class="font-medium text-gray-500 dark:text-gray-400">Verfügbare Variablen (Klick zum Einfügen):</div>
+                        <div style="display:flex;flex-wrap:wrap;gap:4px;">
                             @foreach($currentMeta['variables'] as $varKey => $varDesc)
                                 <button
                                     type="button"
                                     title="{{ $varDesc }}"
                                     wire:click="insertVariable('{{ $varKey }}')"
-                                    class="px-2 py-0.5 text-[11px] font-mono rounded bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:border-primary-500"
+                                    style="padding:2px 8px;font-size:11px;border-radius:6px;border:1px solid rgba(148,163,184,0.3);background:transparent;cursor:pointer;"
+                                    class="font-mono text-gray-700 dark:text-gray-200"
                                 >
                                     {{ $varKey }}
                                 </button>
@@ -80,7 +81,7 @@
             </div>
 
             @if(!empty($validationErrors))
-                <div class="p-3 rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/30 dark:border-red-800 text-xs text-red-700 dark:text-red-300 space-y-1">
+                <div style="padding:12px;border-radius:10px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.08);" class="text-xs text-red-700 dark:text-red-300 space-y-1">
                     <div class="font-semibold">Validierungsfehler:</div>
                     @foreach($validationErrors as $err)
                         <div>• {{ $err }}</div>
@@ -93,53 +94,51 @@
                     wire:model.live.debounce.400ms="editorContent"
                     rows="18"
                     spellcheck="false"
-                    class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 font-mono text-xs p-3 focus:border-primary-500 focus:ring-primary-500"
+                    style="width:100%;border-radius:10px;border:1px solid rgba(148,163,184,0.3);padding:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.5;background:transparent;"
+                    class="text-gray-900 dark:text-gray-100"
                 ></textarea>
             @elseif($viewMode === 'preview')
-                <div class="flex items-center gap-2">
+                <div style="display:flex;align-items:center;gap:8px;">
                     <label class="text-xs text-gray-600 dark:text-gray-400">Beispiel-Domain:</label>
-                    <input
-                        type="text"
-                        wire:model.live.debounce.300ms="sampleDomain"
-                        class="px-2.5 py-1 text-xs font-mono rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100"
-                    />
+                    <div style="width:240px;">
+                        <x-filament::input.wrapper>
+                            <x-filament::input type="text" wire:model.live.debounce.300ms="sampleDomain" />
+                        </x-filament::input.wrapper>
+                    </div>
                 </div>
-                <pre class="w-full max-h-[420px] overflow-auto rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-950 text-emerald-300 font-mono text-xs p-3 whitespace-pre-wrap">{{ $previewOutput }}</pre>
+                <pre style="width:100%;max-height:420px;overflow:auto;border-radius:10px;border:1px solid #1e293b;background:#0b101b;color:#6ee7b7;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:12px;white-space:pre-wrap;">{{ $previewOutput }}</pre>
             @else
-                <div class="w-full max-h-[420px] overflow-auto rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-950 font-mono text-xs p-3 space-y-0.5">
+                <div style="width:100%;max-height:420px;overflow:auto;border-radius:10px;border:1px solid #1e293b;background:#0b101b;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;padding:12px;" class="space-y-0.5">
                     @foreach($diffLines as $dl)
                         @if($dl['type'] === 'added')
-                            <div class="bg-emerald-950/70 text-emerald-300 px-1.5">+ {{ $dl['line'] }}</div>
+                            <div style="background:rgba(16,185,129,0.18);color:#6ee7b7;padding:0 6px;">+ {{ $dl['line'] }}</div>
                         @elseif($dl['type'] === 'removed')
-                            <div class="bg-red-950/70 text-red-300 px-1.5">- {{ $dl['line'] }}</div>
+                            <div style="background:rgba(239,68,68,0.18);color:#fca5a5;padding:0 6px;">- {{ $dl['line'] }}</div>
                         @else
-                            <div class="text-gray-400 px-1.5">&nbsp; {{ $dl['line'] }}</div>
+                            <div style="color:#94a3b8;padding:0 6px;">&nbsp; {{ $dl['line'] }}</div>
                         @endif
                     @endforeach
                 </div>
             @endif
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div class="flex items-center gap-2">
-                    <button
-                        type="button"
-                        wire:click="saveOverride"
-                        class="px-4 py-2 text-xs font-semibold rounded-lg bg-primary-600 text-white hover:bg-primary-500 transition"
-                    >
+            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+                    <x-filament::button size="sm" color="primary" wire:click="saveOverride">
                         Override speichern &amp; auf Server anwenden
-                    </button>
+                    </x-filament::button>
                     @if($hasOverride)
-                        <button
-                            type="button"
+                        <x-filament::button
+                            size="sm"
+                            color="danger"
+                            outlined
                             wire:click="resetToDefault"
                             wire:confirm="Override löschen und auf das RivoCP-Standard-Template zurücksetzen?"
-                            class="px-3 py-2 text-xs font-medium rounded-lg border border-red-300 dark:border-red-800 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 transition"
                         >
                             Auf Standard zurücksetzen
-                        </button>
+                        </x-filament::button>
                     @endif
                 </div>
-                <span class="text-[11px] text-gray-500 dark:text-gray-400">
+                <span style="font-size:11px;" class="text-gray-500 dark:text-gray-400">
                     Auto-Rollback aktiv bei Syntaxfehler im Dienst-Check
                 </span>
             </div>

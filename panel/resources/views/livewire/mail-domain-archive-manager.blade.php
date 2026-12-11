@@ -30,7 +30,7 @@
         </div>
 
         <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;">
-            <input type="checkbox" wire:model.live="active" class="rounded border-gray-300 text-primary-600" />
+            <x-filament::input.checkbox wire:model.live="active" />
             <span>Domain-weite E-Mail-Archivierung aktivieren</span>
         </label>
 
@@ -79,11 +79,11 @@
 
         <div style="display:flex;flex-wrap:wrap;gap:18px;font-size:12.5px;">
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-                <input type="checkbox" wire:model="worm_readonly" class="rounded border-gray-300 text-primary-600" />
+                <x-filament::input.checkbox wire:model="worm_readonly" />
                 <span>WORM Read-Only-Schutz (Dovecot ACL ohne Löschrecht <code>e/t/x</code>)</span>
             </label>
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
-                <input type="checkbox" wire:model="sha256_seal" class="rounded border-gray-300 text-primary-600" />
+                <x-filament::input.checkbox wire:model="sha256_seal" />
                 <span>SHA-256 Integritäts-Versiegelung pro archivierte Nachricht</span>
             </label>
         </div>

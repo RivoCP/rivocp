@@ -45,6 +45,9 @@ class WebDomainAppInstaller extends Component
 
     public function installApp(): void
     {
+        $user = auth()->user();
+        abort_unless($user !== null, 403);
+
         $catalog = AppCatalog::all();
         if (! array_key_exists($this->selectedApp, $catalog)) {
             return;
@@ -52,6 +55,9 @@ class WebDomainAppInstaller extends Component
         $domain = WebDomain::query()->find($this->webDomainId);
         if (! $domain) {
             return;
+        }
+        if ($user->typ !== 'admin' && (int) $domain->sys_groupid !== (int) $user->default_group) {
+            abort(403);
         }
         if (($domain->routing_mode ?? 'standard') === 'proxy') {
             Notification::make()

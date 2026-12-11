@@ -1,5 +1,5 @@
 <div class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-3">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
         <x-filament::tabs>
             <x-filament::tabs.item :active="$viewTab === 'ports'" wire:click="$set('viewTab', 'ports')" icon="heroicon-o-signal" :badge="count($ports)">
                 Offene Ports (ss)
@@ -9,16 +9,20 @@
             </x-filament::tabs.item>
         </x-filament::tabs>
 
-        <div class="flex items-center gap-2">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
             @if($warningsCount > 0)
                 <x-filament::badge color="danger">{{ $warningsCount }} interne Ports öffentlich gebunden</x-filament::badge>
             @endif
-            <input type="search" wire:model.live.debounce.250ms="search" placeholder="Port, Prozess oder User suchen..." class="w-56 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-950 px-3 py-1.5 text-xs" />
+            <div style="min-width:220px;">
+                <x-filament::input.wrapper>
+                    <x-filament::input type="search" wire:model.live.debounce.250ms="search" placeholder="Port, Prozess oder User suchen..." />
+                </x-filament::input.wrapper>
+            </div>
         </div>
     </div>
 
     @if($viewTab === 'ports')
-        <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900/40 p-4">
+        <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead>
                     <tr class="border-b border-gray-200 dark:border-white/10 text-gray-500">
@@ -38,11 +42,11 @@
                             <td class="py-2 font-mono text-gray-700 dark:text-gray-200">{{ $p['process'] }}</td>
                             <td class="py-2">
                                 @if($p['warning'])
-                                    <x-filament::badge color="danger">Öffentlich (Prüfen!)</x-filament::badge>
+                                    <x-filament::badge size="sm" color="danger">Öffentlich (Prüfen!)</x-filament::badge>
                                 @elseif($p['scope'] === 'loopback')
-                                    <x-filament::badge color="success">Nur lokal (127.0.0.1)</x-filament::badge>
+                                    <x-filament::badge size="sm" color="success">Nur lokal (127.0.0.1)</x-filament::badge>
                                 @else
-                                    <x-filament::badge color="info">Öffentlich</x-filament::badge>
+                                    <x-filament::badge size="sm" color="info">Öffentlich</x-filament::badge>
                                 @endif
                             </td>
                         </tr>
@@ -53,7 +57,7 @@
             </table>
         </div>
     @else
-        <div class="overflow-x-auto rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900/40 p-4">
+        <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead>
                     <tr class="border-b border-gray-200 dark:border-white/10 text-gray-500">
@@ -72,7 +76,7 @@
                             <td class="py-1.5 font-mono text-gray-700 dark:text-gray-300">{{ $proc['user'] }}</td>
                             <td class="py-1.5 font-mono font-semibold text-gray-900 dark:text-white">{{ $proc['cpu'] }}%</td>
                             <td class="py-1.5 font-mono text-gray-700 dark:text-gray-300">{{ $proc['mem'] }}%</td>
-                            <td class="py-1.5 font-mono text-[11px] text-gray-600 dark:text-gray-400 truncate max-w-md">{{ $proc['args'] }}</td>
+                            <td class="py-1.5 font-mono text-gray-600 dark:text-gray-400 truncate max-w-md" style="font-size:11px;">{{ $proc['args'] }}</td>
                             <td class="py-1.5 text-right">
                                 @if($proc['pid'] > 1 && $proc['comm'] !== 'systemd' && $proc['comm'] !== 'rivocpd')
                                     <x-filament::button size="xs" color="danger" outlined wire:click="killProcess({{ $proc['pid'] }})" wire:confirm="Prozess PID {{ $proc['pid'] }} ({{ $proc['comm'] }}) beenden?">

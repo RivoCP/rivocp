@@ -1,33 +1,31 @@
 <div class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-1.5">
-            <button
-                type="button"
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <x-filament::button
+                size="xs"
+                :color="$selectedCategory === 'all' ? 'primary' : 'gray'"
+                :outlined="$selectedCategory !== 'all'"
                 wire:click="$set('selectedCategory', 'all')"
-                class="px-2.5 py-1 rounded-md text-[11px] font-medium transition {{ $selectedCategory === 'all' ? 'bg-primary-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700' }}"
             >
                 Alle ({{ count($catalog) }})
-            </button>
+            </x-filament::button>
             @foreach($categories as $cat)
-                <button
-                    type="button"
+                <x-filament::button
+                    size="xs"
+                    :color="$selectedCategory === $cat ? 'primary' : 'gray'"
+                    :outlined="$selectedCategory !== $cat"
                     wire:click="$set('selectedCategory', '{{ $cat }}')"
-                    class="px-2.5 py-1 rounded-md text-[11px] font-medium transition {{ $selectedCategory === $cat ? 'bg-primary-600 text-white' : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700' }}"
                 >
                     {{ $cat }}
-                </button>
+                </x-filament::button>
             @endforeach
         </div>
-        <button
-            type="button"
-            wire:click="refreshCatalog"
-            class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition"
-        >
-            Katalog aus Registry aktualisieren
-        </button>
+        <x-filament::button size="xs" color="gray" outlined icon="heroicon-m-arrow-path" wire:click="refreshCatalog">
+            Katalog aktualisieren
+        </x-filament::button>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;">
         @foreach($filteredCatalog as $slug => $app)
             @php
                 $sourceLabel = match($app['source_type'] ?? 'archive') {
@@ -35,72 +33,80 @@
                     'github_release' => 'GitHub Release',
                     default => 'Upstream-Archiv',
                 };
+                $active = $selectedApp === $slug;
             @endphp
             <button
                 type="button"
                 wire:click="$set('selectedApp', '{{ $slug }}')"
-                class="text-left p-3 rounded-lg border transition {{ $selectedApp === $slug ? 'border-primary-500 bg-primary-50/70 dark:bg-primary-950/30' : 'border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 hover:border-gray-300 dark:hover:border-gray-700' }}"
+                style="text-align:left;padding:12px;border-radius:10px;border:1px solid {{ $active ? '#10b981' : 'rgba(148,163,184,0.25)' }};background:{{ $active ? 'rgba(16,185,129,0.08)' : 'transparent' }};transition:border-color 0.15s;cursor:pointer;"
             >
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-gray-900 dark:text-gray-100">{{ $app['name'] }}</span>
-                    <span class="text-[10px] font-mono text-gray-500">{{ $app['version'] }}</span>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <span class="text-xs font-semibold text-gray-900 dark:text-white">{{ $app['name'] }}</span>
+                    <x-filament::badge size="sm" :color="$active ? 'success' : 'gray'">{{ $app['version'] }}</x-filament::badge>
                 </div>
-                <div class="flex items-center justify-between gap-1 text-[10px] mt-0.5">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;margin-top:4px;">
                     <span class="text-primary-600 dark:text-primary-400">{{ $app['category'] }} · PHP {{ $app['min_php'] }}+</span>
                     <span class="font-mono text-gray-400">{{ $sourceLabel }}</span>
                 </div>
-                <p class="text-[11px] text-gray-500 dark:text-gray-400 mt-1.5 line-clamp-2">{{ $app['summary'] }}</p>
+                <p style="font-size:11px;margin-top:6px;line-height:1.4;" class="text-gray-500 dark:text-gray-400">{{ $app['summary'] }}</p>
             </button>
         @endforeach
     </div>
 
-    <div class="p-4 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-900/60 space-y-3">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+    <div style="border-top:1px solid rgba(148,163,184,0.2);padding-top:14px;" class="space-y-3">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Admin-E-Mail</label>
-                <input type="email" wire:model="adminEmail" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-3 py-1.5 text-xs" />
+                <label class="block text-xs font-medium mb-1">Admin-E-Mail</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input type="email" wire:model="adminEmail" />
+                </x-filament::input.wrapper>
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Seitentitel</label>
-                <input type="text" wire:model="siteTitle" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-3 py-1.5 text-xs" />
+                <label class="block text-xs font-medium mb-1">Seitentitel</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input type="text" wire:model="siteTitle" />
+                </x-filament::input.wrapper>
             </div>
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1">Zielpfad</label>
-                <input type="text" wire:model="installPath" class="w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-3 py-1.5 font-mono text-xs" />
+                <label class="block text-xs font-medium mb-1">Zielpfad</label>
+                <x-filament::input.wrapper>
+                    <x-filament::input type="text" wire:model="installPath" />
+                </x-filament::input.wrapper>
             </div>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[11px] text-gray-500 dark:text-gray-400">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <span style="font-size:11px;" class="text-gray-500 dark:text-gray-400">
                 Quelle: <code class="font-mono">{{ $catalog[$selectedApp]['source_type'] ?? 'archive' }}</code> ·
                 VHost-Profil: <code class="font-mono">{{ $catalog[$selectedApp]['vhost_profile'] ?? 'default' }}</code> ·
                 DB: <code class="font-mono">{{ ($catalog[$selectedApp]['needs_db'] ?? true) ? 'MariaDB automatisch' : 'Keine DB nötig' }}</code>
             </span>
-            <button
-                type="button"
+            <x-filament::button
+                size="sm"
+                color="primary"
+                icon="heroicon-m-rocket-launch"
                 wire:click="installApp"
                 wire:confirm="{{ $catalog[$selectedApp]['name'] ?? 'App' }} jetzt auf dieser Website installieren?"
-                class="px-4 py-2 text-xs font-semibold rounded-lg bg-primary-600 text-white hover:bg-primary-500 transition"
             >
                 {{ $catalog[$selectedApp]['name'] ?? 'App' }} jetzt installieren
-            </button>
+            </x-filament::button>
         </div>
     </div>
 
     @if($installations->isNotEmpty())
-        <div class="space-y-1.5">
+        <div style="border-top:1px solid rgba(148,163,184,0.2);padding-top:12px;" class="space-y-2">
             <div class="text-xs font-semibold text-gray-700 dark:text-gray-300">Installationsverlauf</div>
             @foreach($installations as $inst)
-                <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-xs">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.2);" class="text-xs">
                     <div>
                         <span class="font-semibold">{{ $inst->app_name }}</span>
-                        <span class="font-mono text-[11px] text-gray-500 ml-1">{{ $inst->install_path }}</span>
+                        <span class="font-mono text-gray-500 ml-1" style="font-size:11px;">{{ $inst->install_path }}</span>
                         @if($inst->database_name)
-                            <span class="text-[11px] text-gray-500 ml-2">DB: <code>{{ $inst->database_name }}</code></span>
+                            <span class="text-gray-500 ml-2" style="font-size:11px;">DB: <code>{{ $inst->database_name }}</code></span>
                         @endif
                     </div>
-                    <span class="px-2 py-0.5 rounded text-[10px] font-mono {{ $inst->status === 'installed' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' }}">
+                    <x-filament::badge size="sm" :color="$inst->status === 'installed' ? 'success' : ($inst->status === 'failed' ? 'danger' : 'warning')">
                         {{ $inst->status }}
-                    </span>
+                    </x-filament::badge>
                 </div>
             @endforeach
         </div>
