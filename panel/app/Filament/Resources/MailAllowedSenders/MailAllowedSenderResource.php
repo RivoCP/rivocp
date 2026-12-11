@@ -64,21 +64,21 @@ class MailAllowedSenderResource extends Resource
                         ->default(1)
                         ->required(),
                     TextInput::make('list_address')
-                        ->label('Forwarding / List Address')
+                        ->label(\App\Support\RivoLang::label('Weiterleitungs- / Listenadresse', 'Forwarding / List Address'))
                         ->email()
                         ->placeholder('news@example.com')
                         ->required()
                         ->maxLength(255),
                     TextInput::make('sender_address')
-                        ->label('Allowed Sender Address or @domain')
+                        ->label(\App\Support\RivoLang::label('Erlaubte Absenderadresse oder @domain', 'Allowed Sender Address or @domain'))
                         ->placeholder('editor@example.com')
                         ->required()
                         ->maxLength(255),
                     TextInput::make('notes')
-                        ->label('Notes / Description (#5301)')
+                        ->label(\App\Support\RivoLang::label('Notizen / Beschreibung', 'Notes / Description (#5301)'))
                         ->maxLength(255),
                     Toggle::make('active')
-                        ->label('Active')
+                        ->label(\App\Support\RivoLang::label('Aktiv', 'Active'))
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
@@ -90,10 +90,10 @@ class MailAllowedSenderResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('list_address')->label('List / Forwarding')->searchable()->sortable(),
+                TextColumn::make('list_address')->label(\App\Support\RivoLang::label('Liste / Weiterleitung', 'List / Forwarding'))->searchable()->sortable(),
                 TextColumn::make('sender_address')->label('Allowed Sender')->searchable()->sortable(),
-                TextColumn::make('notes')->label('Notes')->limit(40),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
+                TextColumn::make('notes')->label(\App\Support\RivoLang::label('Notizen', 'Notes'))->limit(40),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
             ])
             ->recordActions([
                 EditAction::make(),

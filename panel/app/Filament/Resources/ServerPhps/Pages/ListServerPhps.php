@@ -26,7 +26,7 @@ class ListServerPhps extends ListRecords
                 ->color('success')
                 ->form([
                     Select::make('server_id')
-                        ->label('Target Web Server')
+                        ->label(\App\Support\RivoLang::label('Ziel-Webserver', 'Target Web Server'))
                         ->options(fn () => app(ModuleRegistry::class)->serverOptionsForModule('web'))
                         ->default(1)
                         ->required(),
@@ -62,7 +62,7 @@ class ListServerPhps extends ListRecords
                 ->color('info')
                 ->form([
                     Select::make('server_id')
-                        ->label('Target Web Server')
+                        ->label(\App\Support\RivoLang::label('Ziel-Webserver', 'Target Web Server'))
                         ->options(fn () => app(ModuleRegistry::class)->serverOptionsForModule('web'))
                         ->default(1)
                         ->required(),

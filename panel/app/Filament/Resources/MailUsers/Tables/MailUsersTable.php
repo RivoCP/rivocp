@@ -17,12 +17,12 @@ class MailUsersTable
     {
         return $table
             ->columns([
-                TextColumn::make('email')->label('Email')->searchable()->sortable(),
+                TextColumn::make('email')->label(\App\Support\RivoLang::label('E-Mail', 'Email'))->searchable()->sortable(),
                 TextColumn::make('name')->label('Real Name')->searchable()->toggleable(),
-                TextColumn::make('quota')->label('Quota (Bytes)')->sortable(),
+                TextColumn::make('quota')->label(\App\Support\RivoLang::label('Speicherlimit (Bytes)', 'Quota (Bytes)'))->sortable(),
                 IconColumn::make('autoresponder')->label('Autoresponder')->boolean()->getStateUsing(fn ($record): bool => $record->autoresponder === 'y'),
                 IconColumn::make('move_junk')->label('Move Junk')->boolean()->getStateUsing(fn ($record): bool => $record->move_junk === 'y'),
-                IconColumn::make('postfix')->label('Active')->boolean()->getStateUsing(fn ($record): bool => $record->postfix === 'y'),
+                IconColumn::make('postfix')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record): bool => $record->postfix === 'y'),
             ])
             ->recordActions([
                 Action::make('snappymail_sso')

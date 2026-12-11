@@ -24,7 +24,7 @@ class FirewallForm
                 ->label('Open UDP Ports (comma-separated)')
                 ->default('53,443')
                 ->columnSpanFull(),
-            Select::make('active')->label('Firewall Active (UFW)')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
+            Select::make('active')->label(\App\Support\RivoLang::label('Firewall aktiv (UFW)', 'Firewall Active (UFW)'))->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
         ]);
     }
 }

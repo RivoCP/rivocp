@@ -28,7 +28,7 @@ class SysLogsTable
                         1 => 'WARN',
                         default => 'DEBUG',
                     }),
-                TextColumn::make('message')->label('Message')->searchable()->wrap(),
+                TextColumn::make('message')->label(\App\Support\RivoLang::label('Nachricht', 'Message'))->searchable()->wrap(),
             ])
             ->filters([
                 SelectFilter::make('loglevel')->options([

@@ -14,7 +14,7 @@ class SpamfilterUsersTable
             ->columns([
                 TextColumn::make('email')->label('Email / Domain')->searchable()->sortable(),
                 TextColumn::make('fullname')->label('Name')->searchable(),
-                TextColumn::make('priority')->label('Priority')->sortable(),
+                TextColumn::make('priority')->label(\App\Support\RivoLang::label('Priorität', 'Priority'))->sortable(),
                 TextColumn::make('policy_id')->label('Policy ID')->sortable(),
             ])
             ->recordActions([EditAction::make()]);

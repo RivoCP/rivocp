@@ -28,7 +28,7 @@ class DnsZoneForm
             TextInput::make('xfer')->label('Allow Zone Transfers (IPs)'),
             TextInput::make('also_notify')->label('Also Notify (IPs)'),
             Select::make('dnssec_wanted')->label('DNSSEC')->options(['Y' => 'Yes', 'N' => 'No'])->default('N'),
-            Select::make('active')->label('Active')->options(['Y' => 'Yes', 'N' => 'No'])->default('Y'),
+            Select::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->options(['Y' => 'Yes', 'N' => 'No'])->default('Y'),
         ]);
     }
 }

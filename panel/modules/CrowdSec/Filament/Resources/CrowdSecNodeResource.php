@@ -115,7 +115,7 @@ class CrowdSecNodeResource extends Resource
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n'),
                     Toggle::make('active')
-                        ->label('Active')
+                        ->label(\App\Support\RivoLang::label('Aktiv', 'Active'))
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
@@ -128,11 +128,11 @@ class CrowdSecNodeResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name')->label('Node')->searchable()->sortable(),
-                TextColumn::make('role')->label('Role')->badge()->color('info'),
+                TextColumn::make('role')->label(\App\Support\RivoLang::label('Rolle', 'Role'))->badge()->color('info'),
                 TextColumn::make('bouncer_type')->label('Bouncer')->badge()->color('warning'),
                 TextColumn::make('lapi_url')->label('LAPI URL')->limit(30),
                 TextColumn::make('last_status')->label('Status')->placeholder('Not verified'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
             ])
             ->recordActions([
                 Action::make('verify')
@@ -157,7 +157,7 @@ class CrowdSecNodeResource extends Resource
 
                         return [
                             Textarea::make('cmds')
-                                ->label('Install & Collection Commands')
+                                ->label(\App\Support\RivoLang::label('Installations- & Collection-Befehle', 'Install & Collection Commands'))
                                 ->default(implode("\n", $guide['install_commands']))
                                 ->rows(4)
                                 ->disabled(),

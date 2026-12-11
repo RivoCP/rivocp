@@ -20,9 +20,9 @@ class WebDatabasesTable
     {
         return $table
             ->columns([
-                TextColumn::make('database_name')->label('Database Name')->searchable()->sortable(),
-                TextColumn::make('type')->label('Type')->badge()->sortable(),
-                TextColumn::make('database_quota')->label('Quota (MB)')->sortable(),
+                TextColumn::make('database_name')->label(\App\Support\RivoLang::label('Datenbankname', 'Database Name'))->searchable()->sortable(),
+                TextColumn::make('type')->label(\App\Support\RivoLang::label('Typ', 'Type'))->badge()->sortable(),
+                TextColumn::make('database_quota')->label(\App\Support\RivoLang::label('Speicherlimit (MB)', 'Quota (MB)'))->sortable(),
                 IconColumn::make('remote_access')->label('Remote')->boolean()->getStateUsing(fn ($record): bool => $record->remote_access === 'y'),
                 IconColumn::make('active')->boolean()->getStateUsing(fn ($record): bool => $record->active === 'y'),
             ])

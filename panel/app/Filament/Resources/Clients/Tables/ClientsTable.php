@@ -22,25 +22,25 @@ class ClientsTable
                     ->label('ID')
                     ->sortable(),
                 TextColumn::make('company_name')
-                    ->label('Company')
+                    ->label(\App\Support\RivoLang::label('Firma', 'Company'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('contact_name')
-                    ->label('Contact')
+                    ->label(\App\Support\RivoLang::label('Kontakt', 'Contact'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('username')
-                    ->label('Username')
+                    ->label(\App\Support\RivoLang::label('Benutzername', 'Username'))
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('email')
-                    ->label('Email')
+                    ->label(\App\Support\RivoLang::label('E-Mail', 'Email'))
                     ->searchable(),
                 TextColumn::make('city')
-                    ->label('City')
+                    ->label(\App\Support\RivoLang::label('Stadt', 'City'))
                     ->toggleable(),
                 IconColumn::make('canceled')
-                    ->label('Active')
+                    ->label(\App\Support\RivoLang::label('Aktiv', 'Active'))
                     ->boolean()
                     ->getStateUsing(fn ($record): bool => $record->canceled !== 'y'),
             ])

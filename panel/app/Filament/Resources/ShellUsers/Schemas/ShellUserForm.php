@@ -18,16 +18,16 @@ class ShellUserForm
                 ->options(fn () => WebDomain::query()->where('type', 'vhost')->pluck('domain', 'domain_id'))
                 ->searchable()
                 ->required(),
-            TextInput::make('username')->label('Shell Username')->required()->maxLength(64),
+            TextInput::make('username')->label(\App\Support\RivoLang::label('Shell-Benutzername', 'Shell Username'))->required()->maxLength(64),
             TextInput::make('password')
-                ->label('Password (leave blank to keep current)')
+                ->label(\App\Support\RivoLang::label('Passwort (leer lassen zum Beibehalten)', 'Password (leave blank to keep current)'))
                 ->password()
                 ->dehydrated(fn (?string $state): bool => filled($state))
                 ->dehydrateStateUsing(fn (string $state): string => crypt($state, '$6$rounds=5000$'.bin2hex(random_bytes(8)).'$')),
             Select::make('chroot')->label('Chroot Shell')->options(['jailkit' => 'Jailkit', 'no' => 'None'])->default('jailkit'),
-            TextInput::make('quota_size')->label('Quota (MB, -1 = unlimited)')->numeric()->default(-1),
+            TextInput::make('quota_size')->label(\App\Support\RivoLang::label('Speicherlimit (MB, -1 = unbegrenzt)', 'Quota (MB, -1 = unlimited)'))->numeric()->default(-1),
             Textarea::make('ssh_rsa')->label('SSH-RSA / Ed25519 Public Key')->rows(4)->columnSpanFull(),
-            Select::make('active')->label('Active')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
+            Select::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
         ]);
     }
 }

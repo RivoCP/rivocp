@@ -22,14 +22,14 @@ class CronJobForm
                 ->options(['url' => 'URL', 'chrooted' => 'Chrooted', 'full' => 'Full'])
                 ->default('chrooted')
                 ->required(),
-            TextInput::make('command')->label('Command / URL')->required()->maxLength(255)->columnSpanFull(),
+            TextInput::make('command')->label(\App\Support\RivoLang::label('Befehl / URL', 'Command / URL'))->required()->maxLength(255)->columnSpanFull(),
             TextInput::make('run_min')->label('Minutes')->default('*')->required(),
             TextInput::make('run_hour')->label('Hours')->default('*')->required(),
             TextInput::make('run_mday')->label('Days of Month')->default('*')->required(),
             TextInput::make('run_month')->label('Months')->default('*')->required(),
             TextInput::make('run_wday')->label('Days of Week')->default('*')->required(),
             Select::make('log')->label('Log Output')->options(['y' => 'Yes', 'n' => 'No'])->default('n'),
-            Select::make('active')->label('Active')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
+            Select::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
         ]);
     }
 }

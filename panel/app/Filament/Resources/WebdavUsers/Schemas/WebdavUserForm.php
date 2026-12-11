@@ -17,13 +17,13 @@ class WebdavUserForm
                 ->options(fn () => WebDomain::query()->where('type', 'vhost')->pluck('domain', 'domain_id'))
                 ->searchable()
                 ->required(),
-            TextInput::make('username')->label('WebDAV Username')->required()->maxLength(64),
+            TextInput::make('username')->label(\App\Support\RivoLang::label('WebDAV-Benutzername', 'WebDAV Username'))->required()->maxLength(64),
             TextInput::make('password')
-                ->label('Password (leave blank to keep current)')
+                ->label(\App\Support\RivoLang::label('Passwort (leer lassen zum Beibehalten)', 'Password (leave blank to keep current)'))
                 ->password()
                 ->dehydrated(fn (?string $state): bool => filled($state)),
-            TextInput::make('dir')->label('Directory')->required()->maxLength(255),
-            Select::make('active')->label('Active')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
+            TextInput::make('dir')->label(\App\Support\RivoLang::label('Verzeichnis', 'Directory'))->required()->maxLength(255),
+            Select::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
         ]);
     }
 }

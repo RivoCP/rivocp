@@ -93,7 +93,7 @@ class MailServerHardeningResource extends Resource
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('quota_notify_mailbox')
-                        ->label('Send Quota Warnings Directly to Affected Mailbox (#6707)')
+                        ->label(\App\Support\RivoLang::label('Quota-Warnungen direkt an betroffenes Postfach senden', 'Send Quota Warnings Directly to Affected Mailbox (#6707)'))
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
@@ -103,7 +103,7 @@ class MailServerHardeningResource extends Resource
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('recursive_forwarding_cte')
-                        ->label('Multi-Level Mail Forwarding via Recursive SQL CTE (#7001)')
+                        ->label(\App\Support\RivoLang::label('Mehrstufige E-Mail-Weiterleitung (rekursive SQL-CTE)', 'Multi-Level Mail Forwarding via Recursive SQL CTE (#7001)'))
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),

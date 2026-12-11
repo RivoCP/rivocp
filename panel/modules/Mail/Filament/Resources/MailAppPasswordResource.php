@@ -53,7 +53,7 @@ class MailAppPasswordResource extends Resource
     {
         return $schema->components([
             Select::make('mailuser_id')
-                ->label('Mailbox')
+                ->label(\App\Support\RivoLang::label('Postfach', 'Mailbox'))
                 ->options(fn () => MailUser::query()->pluck('email', 'mailuser_id'))
                 ->searchable()
                 ->required(),
@@ -68,7 +68,7 @@ class MailAppPasswordResource extends Resource
                 ->helperText('Comma-separated: imap, smtp, jmap, caldav, carddav')
                 ->required(),
             Toggle::make('active')
-                ->label('Active')
+                ->label(\App\Support\RivoLang::label('Aktiv', 'Active'))
                 ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                 ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                 ->default(true),
@@ -79,11 +79,11 @@ class MailAppPasswordResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('mailUser.email')->label('Mailbox')->searchable()->sortable(),
+                TextColumn::make('mailUser.email')->label(\App\Support\RivoLang::label('Postfach', 'Mailbox'))->searchable()->sortable(),
                 TextColumn::make('label')->label('Label')->searchable(),
                 TextColumn::make('scopes')->label('Scopes')->badge()->color('info'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
-                TextColumn::make('last_used_at')->label('Last Used')->placeholder('Never'),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
+                TextColumn::make('last_used_at')->label(\App\Support\RivoLang::label('Zuletzt genutzt', 'Last Used'))->placeholder('Never'),
             ])
             ->recordActions([
                 DeleteAction::make()->label('Revoke'),

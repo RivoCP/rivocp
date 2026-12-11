@@ -21,7 +21,7 @@ class ServerIpForm
                 ->options(['IPv4' => 'IPv4', 'IPv6' => 'IPv6'])
                 ->default('IPv4')
                 ->required(),
-            TextInput::make('ip_address')->label('IP Address')->required()->maxLength(39),
+            TextInput::make('ip_address')->label(\App\Support\RivoLang::label('IP-Adresse', 'IP Address'))->required()->maxLength(39),
             Select::make('virtualhost')->label('NameVirtualHost')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
             TextInput::make('virtualhost_port')->label('HTTP NameVirtualHost Ports')->default('80,443'),
         ]);

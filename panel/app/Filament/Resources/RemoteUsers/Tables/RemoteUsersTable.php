@@ -14,8 +14,8 @@ class RemoteUsersTable
         return $table
             ->columns([
                 TextColumn::make('remote_userid')->label('ID')->sortable(),
-                TextColumn::make('remote_username')->label('Username')->searchable()->sortable(),
-                IconColumn::make('remote_access')->label('Remote Access')->boolean()->getStateUsing(fn ($record): bool => $record->remote_access === 'y'),
+                TextColumn::make('remote_username')->label(\App\Support\RivoLang::label('Benutzername', 'Username'))->searchable()->sortable(),
+                IconColumn::make('remote_access')->label(\App\Support\RivoLang::label('Fernzugriff', 'Remote Access'))->boolean()->getStateUsing(fn ($record): bool => $record->remote_access === 'y'),
                 TextColumn::make('remote_ips')->label('Allowed IPs')->placeholder('Any'),
             ])
             ->recordActions([EditAction::make()]);

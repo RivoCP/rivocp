@@ -57,7 +57,7 @@ class CertificateResource extends Resource
                 ->columns(2)
                 ->schema([
                     Select::make('server_id')
-                        ->label('Target Server Node')
+                        ->label(\App\Support\RivoLang::label('Ziel-Server-Node', 'Target Server Node'))
                         ->options(fn () => app(ModuleRegistry::class)->serverOptionsForModule('certificates'))
                         ->default(1)
                         ->required(),
@@ -138,7 +138,7 @@ class CertificateResource extends Resource
             ->columns([
                 TextColumn::make('domain')->label('Domain')->searchable()->sortable(),
                 TextColumn::make('acme_provider')->label('CA')->badge()->color('info'),
-                TextColumn::make('key_type')->label('Key')->badge(),
+                TextColumn::make('key_type')->label(\App\Support\RivoLang::label('Schlüssel', 'Key'))->badge(),
                 IconColumn::make('bind_web')->label('Web')->boolean()->getStateUsing(fn ($record) => $record?->bind_web === 'y'),
                 IconColumn::make('bind_mail')->label('Mail')->boolean()->getStateUsing(fn ($record) => $record?->bind_mail === 'y'),
                 IconColumn::make('bind_ftp')->label('FTP')->boolean()->getStateUsing(fn ($record) => $record?->bind_ftp === 'y'),
@@ -148,7 +148,7 @@ class CertificateResource extends Resource
                     'error' => 'danger',
                     default => 'gray',
                 }),
-                TextColumn::make('expires_at')->label('Expires')->dateTime('Y-m-d'),
+                TextColumn::make('expires_at')->label(\App\Support\RivoLang::label('Läuft ab', 'Expires'))->dateTime('Y-m-d'),
             ])
             ->recordActions([
                 EditAction::make(),

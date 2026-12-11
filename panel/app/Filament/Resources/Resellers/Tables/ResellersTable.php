@@ -14,13 +14,13 @@ class ResellersTable
         return $table
             ->columns([
                 TextColumn::make('client_id')->label('ID')->sortable(),
-                TextColumn::make('company_name')->label('Company')->searchable()->sortable(),
-                TextColumn::make('contact_name')->label('Contact')->searchable()->sortable(),
-                TextColumn::make('username')->label('Username')->searchable()->sortable(),
-                TextColumn::make('limit_client')->label('Max Clients')->sortable(),
-                TextColumn::make('limit_web_domain')->label('Max Websites')->sortable(),
-                TextColumn::make('limit_maildomain')->label('Max Mail Domains')->sortable(),
-                IconColumn::make('canceled')->label('Active')->boolean()->getStateUsing(fn ($record): bool => $record->canceled !== 'y'),
+                TextColumn::make('company_name')->label(\App\Support\RivoLang::label('Firma', 'Company'))->searchable()->sortable(),
+                TextColumn::make('contact_name')->label(\App\Support\RivoLang::label('Kontakt', 'Contact'))->searchable()->sortable(),
+                TextColumn::make('username')->label(\App\Support\RivoLang::label('Benutzername', 'Username'))->searchable()->sortable(),
+                TextColumn::make('limit_client')->label(\App\Support\RivoLang::label('Max. Kunden', 'Max Clients'))->sortable(),
+                TextColumn::make('limit_web_domain')->label(\App\Support\RivoLang::label('Max. Websites', 'Max Websites'))->sortable(),
+                TextColumn::make('limit_maildomain')->label(\App\Support\RivoLang::label('Max. E-Mail-Domains', 'Max Mail Domains'))->sortable(),
+                IconColumn::make('canceled')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record): bool => $record->canceled !== 'y'),
             ])
             ->recordActions([EditAction::make()]);
     }

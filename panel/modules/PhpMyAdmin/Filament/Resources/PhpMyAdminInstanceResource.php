@@ -82,16 +82,16 @@ class PhpMyAdminInstanceResource extends Resource
                         ->required()
                         ->maxLength(255),
                     TextInput::make('install_path')
-                        ->label('Install Directory')
+                        ->label(\App\Support\RivoLang::label('Installationsverzeichnis', 'Install Directory'))
                         ->default('/usr/share/phpmyadmin')
                         ->required()
                         ->maxLength(255),
                     TextInput::make('db_host')
-                        ->label('Database Host')
+                        ->label(\App\Support\RivoLang::label('Datenbank-Host', 'Database Host'))
                         ->default('127.0.0.1')
                         ->required(),
                     TextInput::make('db_port')
-                        ->label('Database Port')
+                        ->label(\App\Support\RivoLang::label('Datenbank-Port', 'Database Port'))
                         ->numeric()
                         ->default(3306)
                         ->required(),
@@ -119,7 +119,7 @@ class PhpMyAdminInstanceResource extends Resource
                         ->minValue(15)
                         ->maxValue(300),
                     TextInput::make('max_upload_mb')
-                        ->label('Max SQL Import / Upload (MB)')
+                        ->label(\App\Support\RivoLang::label('Max. SQL-Import / Upload (MB)', 'Max SQL Import / Upload (MB)'))
                         ->numeric()
                         ->default(128)
                         ->minValue(8)
@@ -131,7 +131,7 @@ class PhpMyAdminInstanceResource extends Resource
                         ->minValue(300)
                         ->maxValue(86400),
                     Toggle::make('sso_enabled')
-                        ->label('Enable 1-Click SSO from Databases')
+                        ->label(\App\Support\RivoLang::label('1-Klick-SSO aus Datenbanken aktivieren', 'Enable 1-Click SSO from Databases'))
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
@@ -141,7 +141,7 @@ class PhpMyAdminInstanceResource extends Resource
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('hide_system_databases')
-                        ->label('Hide System Databases (mysql, sys, information_schema)')
+                        ->label(\App\Support\RivoLang::label('System-Datenbanken ausblenden (mysql, sys, information_schema)', 'Hide System Databases (mysql, sys, information_schema)'))
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
@@ -151,7 +151,7 @@ class PhpMyAdminInstanceResource extends Resource
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('active')
-                        ->label('Active')
+                        ->label(\App\Support\RivoLang::label('Aktiv', 'Active'))
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
@@ -173,7 +173,7 @@ class PhpMyAdminInstanceResource extends Resource
                 TextColumn::make('auth_type')->label('Auth')->badge()->color('info'),
                 IconColumn::make('sso_enabled')->label('SSO')->boolean()->getStateUsing(fn ($record): bool => $record?->sso_enabled === 'y'),
                 IconColumn::make('force_ssl')->label('HTTPS')->boolean()->getStateUsing(fn ($record): bool => $record?->force_ssl === 'y'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record): bool => $record?->active === 'y'),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record): bool => $record?->active === 'y'),
             ])
             ->recordActions([
                 Action::make('preview_config')

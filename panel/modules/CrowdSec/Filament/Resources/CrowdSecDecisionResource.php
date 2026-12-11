@@ -52,7 +52,7 @@ class CrowdSecDecisionResource extends Resource
     {
         return $schema->components([
             Select::make('scope')
-                ->label('Scope')
+                ->label(\App\Support\RivoLang::label('Bereich', 'Scope'))
                 ->options([
                     'Ip' => 'IP Address',
                     'Range' => 'CIDR Range',
@@ -62,11 +62,11 @@ class CrowdSecDecisionResource extends Resource
                 ->default('Ip')
                 ->required(),
             TextInput::make('value')
-                ->label('Target Value')
+                ->label(\App\Support\RivoLang::label('Zielwert', 'Target Value'))
                 ->placeholder('198.51.100.42')
                 ->required(),
             Select::make('decision_type')
-                ->label('Action')
+                ->label(\App\Support\RivoLang::label('Aktion', 'Action'))
                 ->options([
                     'ban' => 'Ban (Drop)',
                     'captcha' => 'Captcha Challenge',
@@ -75,12 +75,12 @@ class CrowdSecDecisionResource extends Resource
                 ->default('ban')
                 ->required(),
             TextInput::make('duration')
-                ->label('Duration')
+                ->label(\App\Support\RivoLang::label('Dauer', 'Duration'))
                 ->default('24h')
                 ->placeholder('4h, 24h, 7d')
                 ->required(),
             TextInput::make('reason')
-                ->label('Reason')
+                ->label(\App\Support\RivoLang::label('Grund', 'Reason'))
                 ->default('manual')
                 ->required(),
         ]);
@@ -90,16 +90,16 @@ class CrowdSecDecisionResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('scope')->label('Scope')->badge(),
-                TextColumn::make('value')->label('Target')->searchable()->sortable(),
-                TextColumn::make('decision_type')->label('Action')->badge()->color(fn (?string $s) => match ($s) {
+                TextColumn::make('scope')->label(\App\Support\RivoLang::label('Bereich', 'Scope'))->badge(),
+                TextColumn::make('value')->label(\App\Support\RivoLang::label('Ziel', 'Target'))->searchable()->sortable(),
+                TextColumn::make('decision_type')->label(\App\Support\RivoLang::label('Aktion', 'Action'))->badge()->color(fn (?string $s) => match ($s) {
                     'ban' => 'danger',
                     'captcha' => 'warning',
                     default => 'info',
                 }),
-                TextColumn::make('duration')->label('Duration'),
-                TextColumn::make('reason')->label('Reason')->limit(35),
-                TextColumn::make('origin')->label('Origin')->badge()->color('gray'),
+                TextColumn::make('duration')->label(\App\Support\RivoLang::label('Dauer', 'Duration')),
+                TextColumn::make('reason')->label(\App\Support\RivoLang::label('Grund', 'Reason'))->limit(35),
+                TextColumn::make('origin')->label(\App\Support\RivoLang::label('Herkunft', 'Origin'))->badge()->color('gray'),
             ])
             ->recordActions([
                 DeleteAction::make()->label('Unban'),

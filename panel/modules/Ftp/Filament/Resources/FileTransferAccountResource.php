@@ -71,7 +71,7 @@ class FileTransferAccountResource extends Resource
                         ->searchable()
                         ->default(0),
                     Select::make('protocol')
-                        ->label('Protocol')
+                        ->label(\App\Support\RivoLang::label('Protokoll', 'Protocol'))
                         ->options([
                             'sftp' => 'SFTP-only (OpenSSH internal-sftp Chroot · Recommended)',
                             'ftps' => 'FTPS (Pure-FTPd · TLS 1.2/1.3)',
@@ -80,16 +80,16 @@ class FileTransferAccountResource extends Resource
                         ->default('sftp')
                         ->required(),
                     TextInput::make('username')
-                        ->label('Username')
+                        ->label(\App\Support\RivoLang::label('Benutzername', 'Username'))
                         ->required()
                         ->maxLength(64),
                     TextInput::make('plain_password')
-                        ->label('Password (hashed at rest)')
+                        ->label(\App\Support\RivoLang::label('Passwort (verschlüsselt gespeichert)', 'Password (hashed at rest)'))
                         ->password()
                         ->revealable()
                         ->helperText('Optional for SSH-Key-only SFTP accounts. Leave blank on edit to keep current password.'),
                     TextInput::make('chroot_dir')
-                        ->label('Chroot Directory')
+                        ->label(\App\Support\RivoLang::label('Chroot-Verzeichnis', 'Chroot Directory'))
                         ->placeholder('/var/www/clients/client1/web1')
                         ->required()
                         ->maxLength(255),
@@ -108,15 +108,15 @@ class FileTransferAccountResource extends Resource
                         ->searchable()
                         ->nullable(),
                     TextInput::make('quota_mb')
-                        ->label('Quota (MB, -1 = unlimited)')
+                        ->label(\App\Support\RivoLang::label('Speicherlimit (MB, -1 = unbegrenzt)', 'Quota (MB, -1 = unlimited)'))
                         ->numeric()
                         ->default(-1),
                     TextInput::make('ul_bandwidth_kb')
-                        ->label('Upload Limit (KB/s, -1 = unlimited)')
+                        ->label(\App\Support\RivoLang::label('Upload-Limit (KB/s, -1 = unbegrenzt)', 'Upload Limit (KB/s, -1 = unlimited)'))
                         ->numeric()
                         ->default(-1),
                     TextInput::make('dl_bandwidth_kb')
-                        ->label('Download Limit (KB/s, -1 = unlimited)')
+                        ->label(\App\Support\RivoLang::label('Download-Limit (KB/s, -1 = unbegrenzt)', 'Download Limit (KB/s, -1 = unlimited)'))
                         ->numeric()
                         ->default(-1),
                     TextInput::make('allowed_ips')
@@ -129,12 +129,12 @@ class FileTransferAccountResource extends Resource
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('password_auth_enabled')
-                        ->label('Allow Password Auth (SFTP)')
+                        ->label(\App\Support\RivoLang::label('Passwort-Anmeldung erlauben (SFTP)', 'Allow Password Auth (SFTP)'))
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('active')
-                        ->label('Active')
+                        ->label(\App\Support\RivoLang::label('Aktiv', 'Active'))
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
@@ -146,8 +146,8 @@ class FileTransferAccountResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('username')->label('Username')->searchable()->sortable(),
-                TextColumn::make('protocol')->label('Protocol')->badge()->color(fn (?string $p) => match ($p) {
+                TextColumn::make('username')->label(\App\Support\RivoLang::label('Benutzername', 'Username'))->searchable()->sortable(),
+                TextColumn::make('protocol')->label(\App\Support\RivoLang::label('Protokoll', 'Protocol'))->badge()->color(fn (?string $p) => match ($p) {
                     'sftp' => 'success',
                     'both' => 'info',
                     default => 'warning',
@@ -155,7 +155,7 @@ class FileTransferAccountResource extends Resource
                 TextColumn::make('chroot_dir')->label('Chroot Dir')->limit(32),
                 IconColumn::make('require_tls')->label('TLS')->boolean()->getStateUsing(fn ($record) => $record?->require_tls === 'y'),
                 IconColumn::make('password_auth_enabled')->label('PW Auth')->boolean()->getStateUsing(fn ($record) => $record?->password_auth_enabled === 'y'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
             ])
             ->recordActions([
                 Action::make('preview_config')

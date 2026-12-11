@@ -28,7 +28,7 @@ class ServersTable
                 TextColumn::make('updated')
                     ->label('Datalog ID')
                     ->sortable(),
-                IconColumn::make('active')->label('Active')->boolean(),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean(),
             ])
             ->recordActions([
                 EditAction::make(),

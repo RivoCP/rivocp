@@ -67,7 +67,7 @@ class DatabaseInstanceResource extends Resource
                 ->columns(2)
                 ->schema([
                     Select::make('server_id')
-                        ->label('Database Server Node')
+                        ->label(\App\Support\RivoLang::label('Datenbank-Server-Node', 'Database Server Node'))
                         ->options(fn () => app(ModuleRegistry::class)->serverOptionsForModule('database'))
                         ->default(1)
                         ->required(),
@@ -198,11 +198,11 @@ class DatabaseInstanceResource extends Resource
                     default => 'primary',
                 }),
                 TextColumn::make('name')->label('DB / Prefix')->searchable()->sortable(),
-                TextColumn::make('username')->label('User')->searchable(),
+                TextColumn::make('username')->label(\App\Support\RivoLang::label('Benutzer', 'User'))->searchable(),
                 TextColumn::make('port')->label('Port'),
                 IconColumn::make('require_tls')->label('TLS')->boolean()->getStateUsing(fn ($record) => $record?->require_tls === 'y'),
                 IconColumn::make('remote_access')->label('Remote')->boolean()->getStateUsing(fn ($record) => $record?->remote_access === 'y'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
             ])
             ->filters([
                 SelectFilter::make('engine')
@@ -211,7 +211,7 @@ class DatabaseInstanceResource extends Resource
             ])
             ->recordActions([
                 Action::make('connection_info')
-                    ->label('Connection & Commands')
+                    ->label(\App\Support\RivoLang::label('Verbindung & Befehle', 'Connection & Commands'))
                     ->icon(Heroicon::OutlinedCommandLine)
                     ->color('info')
                     ->modalHeading('Connection URI, APT Install & Provisioning Commands')
@@ -230,11 +230,11 @@ class DatabaseInstanceResource extends Resource
                                 ->rows(4)
                                 ->disabled(),
                             TextInput::make('backup')
-                                ->label('Backup Command')
+                                ->label(\App\Support\RivoLang::label('Backup-Befehl', 'Backup Command'))
                                 ->default((string) ($info['backup_command'] ?? ''))
                                 ->disabled(),
                             Textarea::make('apt_install')
-                                ->label('Debian / Ubuntu APT Install Command')
+                                ->label(\App\Support\RivoLang::label('Debian / Ubuntu APT-Installationsbefehl', 'Debian / Ubuntu APT Install Command'))
                                 ->default(DatabaseEngineProvisioner::installCommand((string) $record->engine))
                                 ->rows(2)
                                 ->disabled(),

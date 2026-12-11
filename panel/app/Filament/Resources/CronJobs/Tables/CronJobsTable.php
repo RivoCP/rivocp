@@ -18,7 +18,7 @@ class CronJobsTable
                 TextColumn::make('run_mday')->label('Day'),
                 TextColumn::make('run_month')->label('Month'),
                 TextColumn::make('run_wday')->label('Weekday'),
-                TextColumn::make('command')->label('Command / URL')->searchable()->limit(60),
+                TextColumn::make('command')->label(\App\Support\RivoLang::label('Befehl / URL', 'Command / URL'))->searchable()->limit(60),
                 TextColumn::make('type')->badge(),
                 IconColumn::make('active')->boolean()->getStateUsing(fn ($record): bool => $record->active === 'y'),
             ])

@@ -14,7 +14,7 @@ class DirectiveSnippetsTable
         return $table
             ->columns([
                 TextColumn::make('name')->label('Name')->searchable()->sortable(),
-                TextColumn::make('type')->label('Type')->badge()->sortable(),
+                TextColumn::make('type')->label(\App\Support\RivoLang::label('Typ', 'Type'))->badge()->sortable(),
                 IconColumn::make('customer_viewable')->label('Customer Viewable')->boolean()->getStateUsing(fn ($record): bool => $record->customer_viewable === 'y'),
                 IconColumn::make('active')->boolean()->getStateUsing(fn ($record): bool => $record->active === 'y'),
             ])

@@ -82,7 +82,7 @@ class FileManagerInstanceResource extends Resource
                         ->required()
                         ->maxLength(255),
                     TextInput::make('install_path')
-                        ->label('Install Directory')
+                        ->label(\App\Support\RivoLang::label('Installationsverzeichnis', 'Install Directory'))
                         ->default('/var/www/rivocp-filemanager')
                         ->required()
                         ->maxLength(255),
@@ -111,7 +111,7 @@ class FileManagerInstanceResource extends Resource
                         ->minValue(15)
                         ->maxValue(300),
                     TextInput::make('max_upload_mb')
-                        ->label('Max Upload Size (MB)')
+                        ->label(\App\Support\RivoLang::label('Max. Upload-Größe (MB)', 'Max Upload Size (MB)'))
                         ->numeric()
                         ->default(256)
                         ->minValue(8)
@@ -150,7 +150,7 @@ class FileManagerInstanceResource extends Resource
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('active')
-                        ->label('Active')
+                        ->label(\App\Support\RivoLang::label('Aktiv', 'Active'))
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
@@ -170,7 +170,7 @@ class FileManagerInstanceResource extends Resource
                 TextColumn::make('filegator_version')->label('Version')->badge()->color('info'),
                 TextColumn::make('public_url')->label('URL')->url(fn ($record) => $record?->public_url, true),
                 IconColumn::make('sso_enabled')->label('SSO')->boolean()->getStateUsing(fn ($record): bool => $record?->sso_enabled === 'y'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record): bool => $record?->active === 'y'),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record): bool => $record?->active === 'y'),
             ])
             ->recordActions([
                 Action::make('preview_config')

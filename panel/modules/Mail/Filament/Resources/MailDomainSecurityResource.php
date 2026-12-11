@@ -59,7 +59,7 @@ class MailDomainSecurityResource extends Resource
                 ->columns(2)
                 ->schema([
                     Select::make('mail_domain_id')
-                        ->label('Mail Domain')
+                        ->label(\App\Support\RivoLang::label('E-Mail-Domain', 'Mail Domain'))
                         ->options(fn () => MailDomain::query()->pluck('domain', 'domain_id'))
                         ->searchable()
                         ->required(),
@@ -108,7 +108,7 @@ class MailDomainSecurityResource extends Resource
                         ->default('testing')
                         ->required(),
                     TextInput::make('mta_sts_max_age')
-                        ->label('MTA-STS Max Age (sec)')
+                        ->label(\App\Support\RivoLang::label('MTA-STS Max-Age (Sek.)', 'MTA-STS Max Age (sec)'))
                         ->numeric()
                         ->default(604800),
                     TextInput::make('tls_rpt_email')
@@ -142,7 +142,7 @@ class MailDomainSecurityResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('mailDomain.domain')->label('Mail Domain')->searchable()->sortable(),
+                TextColumn::make('mailDomain.domain')->label(\App\Support\RivoLang::label('E-Mail-Domain', 'Mail Domain'))->searchable()->sortable(),
                 TextColumn::make('dkim_algo')->label('DKIM')->badge()->color('info'),
                 IconColumn::make('arc_enabled')->label('ARC')->boolean()->getStateUsing(fn ($record) => $record?->arc_enabled === 'y'),
                 TextColumn::make('mta_sts_mode')->label('MTA-STS')->badge()->color(fn (?string $s) => match ($s) {

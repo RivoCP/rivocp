@@ -128,10 +128,10 @@ class NodeAppResource extends Resource
                                         ->default('main')
                                         ->required(),
                                     TextInput::make('build_command')
-                                        ->label('Build Command')
+                                        ->label(\App\Support\RivoLang::label('Build-Befehl', 'Build Command'))
                                         ->default('npm ci && npm run build'),
                                     TextInput::make('start_command')
-                                        ->label('Start Command')
+                                        ->label(\App\Support\RivoLang::label('Start-Befehl', 'Start Command'))
                                         ->default('npm start')
                                         ->required(),
                                     Textarea::make('env_vars_plain')

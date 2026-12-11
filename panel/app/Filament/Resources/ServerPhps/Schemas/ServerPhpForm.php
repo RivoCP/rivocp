@@ -73,7 +73,7 @@ class ServerPhpForm
                         ->placeholder('PHP 8.5')
                         ->required(),
                     Select::make('active')
-                        ->label('Active')
+                        ->label(\App\Support\RivoLang::label('Aktiv', 'Active'))
                         ->options(['y' => 'Yes', 'n' => 'No'])
                         ->default('y'),
                     TextInput::make('sortprio')

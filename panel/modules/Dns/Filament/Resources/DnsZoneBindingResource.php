@@ -137,11 +137,11 @@ class DnsZoneBindingResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('zone.origin')->label('DNS Zone')->searchable()->sortable(),
-                TextColumn::make('provider.name')->label('Provider')->badge()->color('warning'),
+                TextColumn::make('provider.name')->label(\App\Support\RivoLang::label('Anbieter', 'Provider'))->badge()->color('warning'),
                 TextColumn::make('external_zone_id')->label('External Zone ID')->limit(20),
-                TextColumn::make('sync_mode')->label('Mode')->badge(),
+                TextColumn::make('sync_mode')->label(\App\Support\RivoLang::label('Modus', 'Mode'))->badge(),
                 IconColumn::make('proxied_default')->label('CF Proxy')->boolean()->getStateUsing(fn ($record) => $record?->proxied_default === 'y'),
-                TextColumn::make('last_synced_at')->label('Last Sync')->placeholder('Never'),
+                TextColumn::make('last_synced_at')->label(\App\Support\RivoLang::label('Letzter Sync', 'Last Sync'))->placeholder('Never'),
             ])
             ->recordActions([
                 Action::make('pull_now')

@@ -143,7 +143,7 @@ class Login extends BaseLogin
     protected function getEmailFormComponent(): Component
     {
         return TextInput::make('username')
-            ->label('Username')
+            ->label(\App\Support\RivoLang::label('Benutzername', 'Username'))
             ->required()
             ->autocomplete('username')
             ->autofocus()

@@ -14,10 +14,10 @@ class RivoUsersTable
         return $table
             ->columns([
                 TextColumn::make('userid')->label('ID')->sortable(),
-                TextColumn::make('username')->label('Username')->searchable()->sortable(),
-                TextColumn::make('typ')->label('Role')->badge()->color(fn (string $state): string => $state === 'admin' ? 'danger' : 'info'),
+                TextColumn::make('username')->label(\App\Support\RivoLang::label('Benutzername', 'Username'))->searchable()->sortable(),
+                TextColumn::make('typ')->label(\App\Support\RivoLang::label('Rolle', 'Role'))->badge()->color(fn (string $state): string => $state === 'admin' ? 'danger' : 'info'),
                 TextColumn::make('language')->label('Language')->badge(),
-                IconColumn::make('active')->label('Active')->boolean(),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean(),
             ])
             ->recordActions([EditAction::make()]);
     }

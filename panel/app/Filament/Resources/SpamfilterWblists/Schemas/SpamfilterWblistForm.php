@@ -23,7 +23,7 @@ class SpamfilterWblistForm
                 ->options(fn () => SpamfilterUser::query()->pluck('email', 'id'))
                 ->searchable()
                 ->required(),
-            Select::make('wb')->label('Type')->options(['W' => 'Whitelist', 'B' => 'Blacklist'])->default('W')->required(),
+            Select::make('wb')->label(\App\Support\RivoLang::label('Typ', 'Type'))->options(['W' => 'Whitelist', 'B' => 'Blacklist'])->default('W')->required(),
             TextInput::make('email')->label('Sender Email / @domain')->required(),
             TextInput::make('priority')->numeric()->default(5),
             Select::make('active')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),

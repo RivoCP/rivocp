@@ -55,11 +55,11 @@ class PhpMyAdminSsoLogResource extends Resource
         return $table
             ->defaultSort('token_id', 'desc')
             ->columns([
-                TextColumn::make('database_name')->label('Database')->searchable(),
+                TextColumn::make('database_name')->label(\App\Support\RivoLang::label('Datenbank', 'Database'))->searchable(),
                 TextColumn::make('db_username')->label('DB User')->searchable(),
                 TextColumn::make('rivo_user_id')->label('RivoCP User #'),
                 TextColumn::make('ip_address')->label('Client IP'),
-                TextColumn::make('expires_at')->label('Expires')->dateTime()->sortable(),
+                TextColumn::make('expires_at')->label(\App\Support\RivoLang::label('Läuft ab', 'Expires'))->dateTime()->sortable(),
                 TextColumn::make('created_at')->label('Issued')->dateTime()->sortable(),
             ]);
     }

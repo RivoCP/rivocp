@@ -24,8 +24,8 @@ class MailForwardingForm
                 'catchall' => 'Email Catchall',
                 'aliasdomain' => 'Email Alias Domain',
             ])->default('alias')->required(),
-            TextInput::make('source')->label('Source Address / @domain')->required(),
-            Textarea::make('destination')->label('Destination Address(es)')->rows(3)->required()->columnSpanFull(),
+            TextInput::make('source')->label(\App\Support\RivoLang::label('Quelladresse / @domain', 'Source Address / @domain'))->required(),
+            Textarea::make('destination')->label(\App\Support\RivoLang::label('Zieladresse(n)', 'Destination Address(es)'))->rows(3)->required()->columnSpanFull(),
             Select::make('active')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
         ]);
     }

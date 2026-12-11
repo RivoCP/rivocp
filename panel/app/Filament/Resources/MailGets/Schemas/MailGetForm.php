@@ -17,10 +17,10 @@ class MailGetForm
                 ->options(fn () => app(\App\Services\ModuleRegistry::class)->serverOptionsForModule('mail'))
                 ->default(1)
                 ->required(),
-            Select::make('type')->label('Protocol')->options(['imap' => 'IMAP', 'imapssl' => 'IMAP SSL', 'pop3' => 'POP3', 'pop3ssl' => 'POP3 SSL'])->default('imapssl'),
-            TextInput::make('source_server')->label('Source Server')->required(),
-            TextInput::make('source_username')->label('Source Username')->required(),
-            TextInput::make('source_password')->label('Source Password')->password()->dehydrated(fn (?string $state): bool => filled($state)),
+            Select::make('type')->label(\App\Support\RivoLang::label('Protokoll', 'Protocol'))->options(['imap' => 'IMAP', 'imapssl' => 'IMAP SSL', 'pop3' => 'POP3', 'pop3ssl' => 'POP3 SSL'])->default('imapssl'),
+            TextInput::make('source_server')->label(\App\Support\RivoLang::label('Quell-Server', 'Source Server'))->required(),
+            TextInput::make('source_username')->label(\App\Support\RivoLang::label('Quell-Benutzername', 'Source Username'))->required(),
+            TextInput::make('source_password')->label(\App\Support\RivoLang::label('Quell-Passwort', 'Source Password'))->password()->dehydrated(fn (?string $state): bool => filled($state)),
             TextInput::make('destination')->label('Destination Mailbox')->email()->required(),
             Select::make('source_delete')->label('Delete after Retrieval')->options(['y' => 'Yes', 'n' => 'No'])->default('n'),
             Select::make('active')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),

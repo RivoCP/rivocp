@@ -101,7 +101,7 @@ class ServerOperationResource extends Resource
                 ->columns(2)
                 ->schema([
                     TextInput::make('bind_rate_limit_rps')
-                        ->label('BIND9 Rate Limit (responses-per-second)')
+                        ->label(\App\Support\RivoLang::label('BIND9 Rate-Limit (Antworten pro Sekunde)', 'BIND9 Rate Limit (responses-per-second)'))
                         ->numeric()
                         ->minValue(0)
                         ->maxValue(1000)

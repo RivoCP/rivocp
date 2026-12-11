@@ -18,7 +18,7 @@ class WebFolderForm
                 ->searchable()
                 ->required(),
             TextInput::make('path')->label('Path (relative to web root, e.g. /admin)')->required()->maxLength(255),
-            Select::make('active')->label('Active')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
+            Select::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
         ]);
     }
 }

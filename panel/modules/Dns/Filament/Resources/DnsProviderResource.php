@@ -93,7 +93,7 @@ class DnsProviderResource extends Resource
                         ->autocomplete('new-password')
                         ->helperText('For Cloudflare: scoped Zone:Read + DNS:Edit token. Leave blank on edit to keep existing token.'),
                     TextInput::make('account_id')
-                        ->label('Account ID (optional)')
+                        ->label(\App\Support\RivoLang::label('Account-ID (optional)', 'Account ID (optional)'))
                         ->live(onBlur: true)
                         ->maxLength(128),
                     Toggle::make('default_proxied')
@@ -102,7 +102,7 @@ class DnsProviderResource extends Resource
                         ->dehydrateStateUsing(fn ($state) => $state ? 'y' : 'n')
                         ->default(false),
                     Toggle::make('active')
-                        ->label('Active')
+                        ->label(\App\Support\RivoLang::label('Aktiv', 'Active'))
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($state) => $state ? 'y' : 'n')
                         ->default('y'),
@@ -188,15 +188,15 @@ class DnsProviderResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->label('Provider')->searchable()->sortable(),
+                TextColumn::make('name')->label(\App\Support\RivoLang::label('Anbieter', 'Provider'))->searchable()->sortable(),
                 TextColumn::make('driver')->label('Driver')->badge()->color(fn (?string $state) => match ($state) {
                     'cloudflare' => 'warning',
                     'powerdns' => 'info',
                     default => 'gray',
                 }),
-                TextColumn::make('account_id')->label('Account ID')->placeholder('-'),
+                TextColumn::make('account_id')->label(\App\Support\RivoLang::label('Account-ID', 'Account ID'))->placeholder('-'),
                 IconColumn::make('default_proxied')->label('CF Proxy')->boolean()->getStateUsing(fn ($record) => $record?->default_proxied === 'y'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
             ])
             ->recordActions([
                 Action::make('verify')

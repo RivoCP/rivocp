@@ -19,8 +19,8 @@ class SysDatalogsTable
                 TextColumn::make('datalog_id')->label('ID')->sortable(),
                 TextColumn::make('tstamp')->label('Time')->dateTime('Y-m-d H:i:s')->sortable(),
                 TextColumn::make('server_id')->label('Server')->sortable(),
-                TextColumn::make('dbtable')->label('Table')->searchable()->badge()->color('gray'),
-                TextColumn::make('dbidx')->label('Record')->searchable(),
+                TextColumn::make('dbtable')->label(\App\Support\RivoLang::label('Tabelle', 'Table'))->searchable()->badge()->color('gray'),
+                TextColumn::make('dbidx')->label(\App\Support\RivoLang::label('Eintrag', 'Record'))->searchable(),
                 TextColumn::make('action')
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
@@ -35,7 +35,7 @@ class SysDatalogsTable
                         'd' => 'DELETE',
                         default => $state,
                     }),
-                TextColumn::make('user')->label('User')->searchable(),
+                TextColumn::make('user')->label(\App\Support\RivoLang::label('Benutzer', 'User'))->searchable(),
                 TextColumn::make('status')
                     ->badge()
                     ->color(fn (?string $state): string => match (strtolower((string) $state)) {

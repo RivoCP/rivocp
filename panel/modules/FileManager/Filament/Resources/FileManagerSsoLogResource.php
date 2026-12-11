@@ -60,7 +60,7 @@ class FileManagerSsoLogResource extends Resource
                 TextColumn::make('system_user')->label('System User'),
                 TextColumn::make('rivo_user_id')->label('RivoCP User #'),
                 TextColumn::make('ip_address')->label('Client IP'),
-                TextColumn::make('expires_at')->label('Expires')->dateTime()->sortable(),
+                TextColumn::make('expires_at')->label(\App\Support\RivoLang::label('Läuft ab', 'Expires'))->dateTime()->sortable(),
                 TextColumn::make('created_at')->label('Issued')->dateTime()->sortable(),
             ]);
     }

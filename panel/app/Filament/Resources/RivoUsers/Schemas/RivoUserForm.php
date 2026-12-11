@@ -21,12 +21,12 @@ class RivoUserForm
         return $schema->components([
             TextInput::make('username')->required()->maxLength(64),
             TextInput::make('passwort')
-                ->label('Password (leave blank to keep current)')
+                ->label(\App\Support\RivoLang::label('Passwort (leer lassen zum Beibehalten)', 'Password (leave blank to keep current)'))
                 ->password()
                 ->dehydrated(fn (?string $state): bool => filled($state))
                 ->dehydrateStateUsing(fn (string $state): string => Hash::make($state)),
             Select::make('typ')
-                ->label('Role')
+                ->label(\App\Support\RivoLang::label('Rolle', 'Role'))
                 ->options(['admin' => 'Administrator', 'user' => 'User / Client'])
                 ->default('user')
                 ->required(),
@@ -65,7 +65,7 @@ class RivoUserForm
 
                     return empty($existing) ? null : json_encode($existing, JSON_UNESCAPED_SLASHES);
                 }),
-            Toggle::make('active')->label('Active')->default(true),
+            Toggle::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->default(true),
         ]);
     }
 }

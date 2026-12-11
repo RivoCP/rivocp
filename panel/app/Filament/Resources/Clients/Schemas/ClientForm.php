@@ -13,22 +13,22 @@ class ClientForm
         return $schema
             ->components([
                 TextInput::make('company_name')
-                    ->label('Company Name')
+                    ->label(\App\Support\RivoLang::label('Firmenname', 'Company Name'))
                     ->maxLength(64),
                 TextInput::make('contact_name')
-                    ->label('Contact Name')
+                    ->label(\App\Support\RivoLang::label('Ansprechpartner', 'Contact Name'))
                     ->required()
                     ->maxLength(64),
                 TextInput::make('username')
-                    ->label('Username')
+                    ->label(\App\Support\RivoLang::label('Benutzername', 'Username'))
                     ->required()
                     ->maxLength(64),
                 TextInput::make('email')
-                    ->label('Email')
+                    ->label(\App\Support\RivoLang::label('E-Mail', 'Email'))
                     ->email()
                     ->maxLength(255),
                 TextInput::make('city')
-                    ->label('City')
+                    ->label(\App\Support\RivoLang::label('Stadt', 'City'))
                     ->maxLength(64),
                 Select::make('canceled')
                     ->label('Canceled')

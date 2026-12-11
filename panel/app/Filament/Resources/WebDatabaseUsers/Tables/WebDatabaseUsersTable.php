@@ -13,7 +13,7 @@ class WebDatabaseUsersTable
         return $table
             ->columns([
                 TextColumn::make('database_user_id')->label('ID')->sortable(),
-                TextColumn::make('database_user')->label('Database User')->searchable()->sortable(),
+                TextColumn::make('database_user')->label(\App\Support\RivoLang::label('Datenbank-Benutzer', 'Database User'))->searchable()->sortable(),
                 TextColumn::make('server_id')->label('Server ID')->sortable(),
             ])
             ->recordActions([EditAction::make()]);

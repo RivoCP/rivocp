@@ -13,9 +13,9 @@ class ShellUsersTable
     {
         return $table
             ->columns([
-                TextColumn::make('username')->label('Shell Username')->searchable()->sortable(),
+                TextColumn::make('username')->label(\App\Support\RivoLang::label('Shell-Benutzername', 'Shell Username'))->searchable()->sortable(),
                 TextColumn::make('chroot')->label('Chroot')->badge(),
-                TextColumn::make('dir')->label('Home Directory')->searchable(),
+                TextColumn::make('dir')->label(\App\Support\RivoLang::label('Heimverzeichnis', 'Home Directory'))->searchable(),
                 IconColumn::make('active')->boolean()->getStateUsing(fn ($record): bool => $record->active === 'y'),
             ])
             ->recordActions([EditAction::make()]);

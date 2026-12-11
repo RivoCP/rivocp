@@ -68,7 +68,7 @@ class BackupTargetResource extends Resource
                         ->options(fn () => Server::query()->pluck('server_name', 'server_id'))
                         ->default(1)
                         ->required(),
-                    TextInput::make('name')->label('Target Name')->placeholder('BorgBase EU Offsite')->required()->maxLength(128),
+                    TextInput::make('name')->label(\App\Support\RivoLang::label('Zielname', 'Target Name'))->placeholder('BorgBase EU Offsite')->required()->maxLength(128),
                     Select::make('driver')
                         ->label('Backup Driver')
                         ->options([
@@ -116,7 +116,7 @@ class BackupTargetResource extends Resource
                     TextInput::make('retention_weekly')->label('Keep Weekly')->numeric()->default(4),
                     TextInput::make('retention_monthly')->label('Keep Monthly')->numeric()->default(3),
                     Toggle::make('active')
-                        ->label('Active')
+                        ->label(\App\Support\RivoLang::label('Aktiv', 'Active'))
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
@@ -128,24 +128,24 @@ class BackupTargetResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('name')->label('Target')->searchable()->sortable(),
+                TextColumn::make('name')->label(\App\Support\RivoLang::label('Ziel', 'Target'))->searchable()->sortable(),
                 TextColumn::make('server.server_name')->label('Server')->sortable(),
                 TextColumn::make('driver')->label('Driver')->badge(),
                 TextColumn::make('repository_url')->label('Repository')->limit(45),
                 IconColumn::make('innodb_single_transaction')->label('InnoDB TX')->boolean()->getStateUsing(fn ($record) => $record?->innodb_single_transaction === 'y'),
                 IconColumn::make('mail_backup_enabled')->label('Mail Borg')->boolean()->getStateUsing(fn ($record) => $record?->mail_backup_enabled === 'y'),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
             ])
             ->recordActions([
                 Action::make('preview_command')
-                    ->label('Command Preview')
+                    ->label(\App\Support\RivoLang::label('Befehlsvorschau', 'Command Preview'))
                     ->icon(Heroicon::OutlinedCommandLine)
                     ->color('info')
                     ->modalHeading('Generated Offsite Backup & Prune Commands')
                     ->modalSubmitAction(false)
                     ->form(fn (BackupTarget $record): array => [
                         Textarea::make('cmd')
-                            ->label('CLI Commands')
+                            ->label(\App\Support\RivoLang::label('CLI-Befehle', 'CLI Commands'))
                             ->default(self::buildCommands($record))
                             ->rows(10)
                             ->disabled(),

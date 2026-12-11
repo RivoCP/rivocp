@@ -62,7 +62,7 @@ class CrowdSecAllowlistResource extends Resource
                 ->required()
                 ->maxLength(64),
             TextInput::make('label')
-                ->label('Description')
+                ->label(\App\Support\RivoLang::label('Beschreibung', 'Description'))
                 ->placeholder('Admin Office VPN')
                 ->maxLength(128),
             TextInput::make('server_id')
@@ -71,7 +71,7 @@ class CrowdSecAllowlistResource extends Resource
                 ->default(0)
                 ->required(),
             Toggle::make('active')
-                ->label('Active')
+                ->label(\App\Support\RivoLang::label('Aktiv', 'Active'))
                 ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                 ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                 ->default(true),
@@ -83,9 +83,9 @@ class CrowdSecAllowlistResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('cidr')->label('IP / CIDR')->searchable()->sortable(),
-                TextColumn::make('label')->label('Description')->searchable(),
-                TextColumn::make('server_id')->label('Scope')->formatStateUsing(fn ($s) => (int) $s === 0 ? 'Global Cluster' : "Server #{$s}")->badge(),
-                IconColumn::make('active')->label('Active')->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
+                TextColumn::make('label')->label(\App\Support\RivoLang::label('Beschreibung', 'Description'))->searchable(),
+                TextColumn::make('server_id')->label(\App\Support\RivoLang::label('Bereich', 'Scope'))->formatStateUsing(fn ($s) => (int) $s === 0 ? 'Global Cluster' : "Server #{$s}")->badge(),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
             ])
             ->recordActions([
                 EditAction::make(),

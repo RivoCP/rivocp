@@ -15,12 +15,12 @@ class ClientTemplatesTable
                 TextColumn::make('template_id')->label('ID')->sortable(),
                 TextColumn::make('template_name')->label('Template Name')->searchable()->sortable(),
                 TextColumn::make('template_type')
-                    ->label('Type')
+                    ->label(\App\Support\RivoLang::label('Typ', 'Type'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => $state === 'm' ? 'Master' : 'Addon'),
                 TextColumn::make('limit_web_domain')->label('Websites'),
                 TextColumn::make('limit_mailbox')->label('Mailboxes'),
-                TextColumn::make('limit_database')->label('Databases'),
+                TextColumn::make('limit_database')->label(\App\Support\RivoLang::label('Datenbanken', 'Databases')),
                 TextColumn::make('limit_dns_zone')->label('DNS Zones'),
             ])
             ->recordActions([EditAction::make()]);

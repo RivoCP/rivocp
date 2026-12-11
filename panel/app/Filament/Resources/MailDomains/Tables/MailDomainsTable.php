@@ -24,7 +24,7 @@ class MailDomainsTable
         return $table
             ->columns([
                 TextColumn::make('domain')
-                    ->label('Mail Domain')
+                    ->label(\App\Support\RivoLang::label('E-Mail-Domain', 'Mail Domain'))
                     ->searchable()
                     ->sortable(),
                 IconColumn::make('dkim')

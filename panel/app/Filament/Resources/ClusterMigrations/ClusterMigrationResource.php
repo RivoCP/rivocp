@@ -70,11 +70,11 @@ class ClusterMigrationResource extends Resource
                     TextInput::make('resource_id')->label('Resource ID')->numeric()->required(),
                     TextInput::make('resource_label')->label('Label / Domain / DB Name')->placeholder('example.com')->required()->maxLength(255),
                     Select::make('source_server_id')
-                        ->label('Source Server')
+                        ->label(\App\Support\RivoLang::label('Quell-Server', 'Source Server'))
                         ->options(fn () => Server::query()->pluck('server_name', 'server_id'))
                         ->required(),
                     Select::make('target_server_id')
-                        ->label('Target Server')
+                        ->label(\App\Support\RivoLang::label('Ziel-Server', 'Target Server'))
                         ->options(fn () => Server::query()->pluck('server_name', 'server_id'))
                         ->different('source_server_id')
                         ->required(),
@@ -86,7 +86,7 @@ class ClusterMigrationResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('resource_type')->label('Type')->badge(),
+                TextColumn::make('resource_type')->label(\App\Support\RivoLang::label('Typ', 'Type'))->badge(),
                 TextColumn::make('resource_label')->label('Resource')->searchable()->sortable(),
                 TextColumn::make('sourceServer.server_name')->label('From'),
                 TextColumn::make('targetServer.server_name')->label('To'),

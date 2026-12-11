@@ -36,7 +36,7 @@ class RecentDatalogTable extends TableWidget
                     ->label('Job #')
                     ->sortable(),
                 TextColumn::make('action')
-                    ->label('Action')
+                    ->label(\App\Support\RivoLang::label('Aktion', 'Action'))
                     ->badge()
                     ->formatStateUsing(fn (string $state): string => match ($state) {
                         'i' => 'INSERT',
@@ -51,11 +51,11 @@ class RecentDatalogTable extends TableWidget
                         default => 'gray',
                     }),
                 TextColumn::make('dbtable')
-                    ->label('Target Table')
+                    ->label(\App\Support\RivoLang::label('Zieltabelle', 'Target Table'))
                     ->badge()
                     ->color('info'),
                 TextColumn::make('dbidx')
-                    ->label('Record')
+                    ->label(\App\Support\RivoLang::label('Eintrag', 'Record'))
                     ->limit(32),
                 TextColumn::make('user')
                     ->label('Triggered By'),

@@ -13,9 +13,9 @@ class FtpUsersTable
     {
         return $table
             ->columns([
-                TextColumn::make('username')->label('FTP Username')->searchable()->sortable(),
-                TextColumn::make('dir')->label('Directory')->searchable(),
-                TextColumn::make('quota_size')->label('Quota (MB)')->sortable(),
+                TextColumn::make('username')->label(\App\Support\RivoLang::label('FTP-Benutzername', 'FTP Username'))->searchable()->sortable(),
+                TextColumn::make('dir')->label(\App\Support\RivoLang::label('Verzeichnis', 'Directory'))->searchable(),
+                TextColumn::make('quota_size')->label(\App\Support\RivoLang::label('Speicherlimit (MB)', 'Quota (MB)'))->sortable(),
                 IconColumn::make('active')->boolean()->getStateUsing(fn ($record): bool => $record->active === 'y'),
             ])
             ->recordActions([EditAction::make()]);
