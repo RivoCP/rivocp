@@ -130,14 +130,10 @@ class DockerStackResource extends Resource
                                         ->label('Domain (optional)')
                                         ->placeholder('status.example.com'),
                                     Select::make('proxy_mode')
-                                        ->label('Reverse Proxy Modus')
-                                        ->options([
-                                            'nginx' => 'NGINX (HTTP/2+3 + WebSocket — Empfohlen)',
-                                            'caddy' => 'Caddy (Auto-HTTPS & HTTP/3 QUIC)',
-                                            'traefik' => 'Traefik v3 (Docker-Labels + ACME)',
-                                            'none' => 'Kein Proxy (nur interner Container)',
-                                        ])
-                                        ->default('nginx')
+                                        ->label(RivoLang::label('Reverse-Proxy-Modus', 'Reverse Proxy Mode'))
+                                        ->options(fn ($record): array => \App\Support\WebServerDetector::proxyModeOptions(true, is_object($record) ? (string) ($record->proxy_mode ?? '') : null))
+                                        ->default(fn (): string => \App\Support\WebServerDetector::defaultProxyMode())
+                                        ->selectablePlaceholder(false)
                                         ->live()
                                         ->required(),
                                     TextInput::make('internal_port')

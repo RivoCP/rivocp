@@ -88,13 +88,10 @@ class PythonAppResource extends Resource
                     TextInput::make('workers')->label('Worker-Prozesse')->numeric()->minValue(1)->maxValue(16)->default(2)->required(),
                     TextInput::make('internal_port')->label('Interner Port (127.0.0.1)')->numeric()->minValue(1024)->maxValue(65535)->default(8200)->required(),
                     Select::make('proxy_mode')
-                        ->label('Reverse Proxy')
-                        ->options([
-                            'nginx' => 'NGINX (HTTP/2+3 + WebSocket)',
-                            'caddy' => 'Caddy (Auto-HTTPS & HTTP/3)',
-                            'none' => 'Kein Proxy (nur intern)',
-                        ])
-                        ->default('nginx')
+                        ->label(RivoLang::label('Reverse-Proxy', 'Reverse Proxy'))
+                        ->options(fn ($record): array => \App\Support\WebServerDetector::proxyModeOptions(false, is_object($record) ? (string) ($record->proxy_mode ?? '') : null))
+                        ->default(fn (): string => \App\Support\WebServerDetector::defaultProxyMode())
+                        ->selectablePlaceholder(false)
                         ->required(),
                     Select::make('desired_state')
                         ->label('Status')

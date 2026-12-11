@@ -226,12 +226,9 @@ class WebDomainForm
                                 ->schema([
                                     Select::make('profile_stack_mode')
                                         ->label(RivoLang::label('Routing-Modus', 'Routing Mode'))
-                                        ->options([
-                                            'nginx_apache_proxy' => RivoLang::label('Standard (NGINX → Apache2 Proxy)', 'Standard (NGINX → Apache2 Proxy)'),
-                                            'caddy' => RivoLang::label('Caddy (Auto-HTTPS & HTTP/3 QUIC)', 'Caddy (Auto-HTTPS & HTTP/3 QUIC)'),
-                                            'app_proxy' => RivoLang::label('Reverse Proxy (NGINX / Caddy → Lokaler Port)', 'Reverse Proxy (NGINX / Caddy → Local Port)'),
-                                        ])
-                                        ->default('nginx_apache_proxy')
+                                        ->options(fn ($record): array => \App\Support\WebServerDetector::routingModeOptions(is_object($record) ? (string) ($record->profile_stack_mode ?? '') : null))
+                                        ->default(fn (): string => \App\Support\WebServerDetector::isCaddyAvailable() && ! \App\Support\WebServerDetector::isNginxAvailable() ? 'caddy' : 'nginx_apache_proxy')
+                                        ->selectablePlaceholder(false)
                                         ->live(),
                                     Select::make('vhost_profile')
                                         ->label(RivoLang::label('VHost-Profil (App-Optimierung)', 'VHost Profile (App Optimization)'))
