@@ -213,12 +213,20 @@ class WebDomainForm
                                         ->formatStateUsing(fn ($state): bool => $state === 'y' || $state === true)
                                         ->dehydrateStateUsing(fn ($state): string => $state ? 'y' : 'n')
                                         ->default(true),
+                                    Toggle::make('profile_http3_quic')
+                                        ->label('HTTP/3 (QUIC)')
+                                        ->helperText(RivoLang::label('Aktiviert HTTP/3 über UDP 443 (erfordert TLS & Webserver mit HTTP/3-Modul).', 'Enables HTTP/3 over UDP 443 (requires TLS & webserver with HTTP/3 support).'))
+                                        ->visible(fn (): bool => \App\Support\WebServerDetector::isHttp3Supported())
+                                        ->default(false),
                                     Toggle::make('profile_hsts')
                                         ->label('HSTS (Strict-Transport-Security)')
                                         ->default(true),
                                     Toggle::make('profile_security_headers')
                                         ->label(RivoLang::label('Security-Header (XFO, XCTO, Referrer)', 'Security Headers (XFO, XCTO, Referrer)'))
                                         ->default(true),
+                                    Toggle::make('profile_force_http11')
+                                        ->label('Force HTTP/1.1 (Safari 421 Fix)')
+                                        ->default(false),
                                     Toggle::make('profile_modsecurity')
                                         ->label('ModSecurity WAF (OWASP CRS)')
                                         ->visible(fn (): bool => \App\Support\WebServerDetector::isModSecurityAvailable())
@@ -262,7 +270,7 @@ class WebDomainForm
                     Tab::make(RivoLang::label('Webserver & Routing', 'Webserver & Routing'))
                         ->icon(Heroicon::OutlinedArrowsRightLeft)
                         ->schema([
-                            Section::make(RivoLang::label('Routing, Performance & Weiterleitung', 'Routing, Performance & Redirects'))
+                            Section::make(RivoLang::label('Routing, Weiterleitung & Statistik', 'Routing, Redirects & Statistics'))
                                 ->compact()
                                 ->columns(2)
                                 ->schema([
@@ -301,32 +309,28 @@ class WebDomainForm
                                         ->selectablePlaceholder(false)
                                         ->live()
                                         ->default(''),
-                                    TextInput::make('redirect_path')
-                                        ->label(RivoLang::label('Ziel-URL / Pfad', 'Redirect Path / URL'))
-                                        ->placeholder('https://ziel-domain.de/')
-                                        ->visible(fn (Get $get): bool => trim((string) ($get('redirect_type') ?? '')) !== ''),
                                     Select::make('stats_type')
                                         ->label(RivoLang::label('Web-Statistik', 'Webstats Program'))
                                         ->options(fn ($record): array => \App\Support\WebServerDetector::webStatsOptions(is_object($record) ? (string) ($record->stats_type ?? '') : null))
                                         ->default(fn (): string => array_key_first(\App\Support\WebServerDetector::webStatsOptions()) ?? '')
                                         ->selectablePlaceholder(false),
-                                    Select::make('backup_interval')
-                                        ->label(RivoLang::label('Backup-Intervall', 'Backup Interval'))
-                                        ->options([
-                                            'none' => RivoLang::label('Kein automatisches Backup', 'No automated backup'),
-                                            'daily' => RivoLang::label('Täglich', 'Daily'),
-                                            'weekly' => RivoLang::label('Wöchentlich', 'Weekly'),
-                                            'monthly' => RivoLang::label('Monatlich', 'Monthly'),
-                                        ])
-                                        ->selectablePlaceholder(false)
-                                        ->default('none'),
-                                    Toggle::make('profile_http3_quic')->label('HTTP/3 (QUIC)')->default(false),
-                                    Toggle::make('profile_brotli')->label(RivoLang::label('Brotli-Komprimierung', 'Brotli Compression'))->default(true),
+                                    TextInput::make('redirect_path')
+                                        ->label(RivoLang::label('Ziel-URL / Pfad', 'Redirect Path / URL'))
+                                        ->placeholder('https://ziel-domain.de/')
+                                        ->columnSpanFull()
+                                        ->visible(fn (Get $get): bool => trim((string) ($get('redirect_type') ?? '')) !== ''),
+                                ]),
+                            Section::make(RivoLang::label('Performance & Caching', 'Performance & Caching'))
+                                ->compact()
+                                ->columns(2)
+                                ->schema([
+                                    Toggle::make('profile_brotli')
+                                        ->label(RivoLang::label('Brotli-Komprimierung', 'Brotli Compression'))
+                                        ->default(true),
                                     Toggle::make('profile_static_cache')
                                         ->label(RivoLang::label('Static File Cache (NGINX)', 'Static File Cache (NGINX)'))
                                         ->visible(fn (): bool => \App\Support\WebServerDetector::isNginxAvailable())
                                         ->default(false),
-                                    Toggle::make('profile_force_http11')->label('Force HTTP/1.1 (Safari 421 Fix)')->default(false),
                                 ]),
                             Section::make(RivoLang::label('Benutzerdefinierte Webserver-Direktiven', 'Custom Web Server Directives'))
                                 ->description(RivoLang::label('Eigene Direktiven-Snippets werden direkt in den VHost dieser Domain eingebunden. Es werden nur installierte Webserver angezeigt.', 'Custom directive snippets are merged directly into this domain\'s vhost. Only installed webservers are shown.'))
@@ -478,6 +482,16 @@ class WebDomainForm
                             Section::make(RivoLang::label('Backups & Wiederherstellung', 'Backups & Restore'))
                                 ->compact()
                                 ->schema([
+                                    Select::make('backup_interval')
+                                        ->label(RivoLang::label('Automatisches Backup-Intervall', 'Automated Backup Interval'))
+                                        ->options([
+                                            'none' => RivoLang::label('Kein automatisches Backup', 'No automated backup'),
+                                            'daily' => RivoLang::label('Täglich', 'Daily'),
+                                            'weekly' => RivoLang::label('Wöchentlich', 'Weekly'),
+                                            'monthly' => RivoLang::label('Monatlich', 'Monthly'),
+                                        ])
+                                        ->selectablePlaceholder(false)
+                                        ->default('none'),
                                     Livewire::make(
                                         WebsiteBackupsManager::class,
                                         fn ($record): array => ['record' => $record]

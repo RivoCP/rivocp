@@ -73,6 +73,28 @@ final class WebServerDetector
     }
 
     /**
+     * Checks whether the installed webserver actually supports HTTP/3 (QUIC):
+     * - Caddy supports HTTP/3 natively
+     * - NGINX supports HTTP/3 only if compiled with --with-http_v3_module
+     */
+    public static function isHttp3Supported(): bool
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            return true;
+        }
+        if (self::isCaddyAvailable()) {
+            return true;
+        }
+        if (self::isNginxAvailable()) {
+            $out = (string) @shell_exec('nginx -V 2>&1');
+
+            return str_contains($out, 'http_v3_module');
+        }
+
+        return false;
+    }
+
+    /**
      * @return array<string, string>
      */
     public static function routingModeOptions(?string $currentValue = null): array
