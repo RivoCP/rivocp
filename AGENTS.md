@@ -36,6 +36,13 @@ Whenever adding or modifying a webserver or core service, verify **all** layers 
 - Prefer a single `tar -C ... -cf - <files> | ssh ... "tar -xf - -C ..."` stream over multiple sequential `scp` calls when deploying several panel files from Windows.
 - Always delete temporary cross-compiled binaries (`rivocpd-linux-amd64`) immediately after uploading so git working trees remain clean.
 
-## 6. Filament 5 UI & Blade Guardrails
-- Always use native Filament 5 Blade components (`<x-filament::tabs>`, `<x-filament::tabs.item>`, `<x-filament::badge>`, `<x-filament::button>`, `<x-filament::section>`) in custom panel views instead of hand-styled buttons with uncompiled fractional Tailwind classes (e.g. `px-3.5`) that break padding in Filament's prebuilt CSS.
+## 6. Filament 5 UI, Localization & Blade Guardrails
+- Always use native Filament 5 Blade components (`<x-filament::tabs>`, `<x-filament::tabs.item>`, `<x-filament::badge>`, `<x-filament::button>`, `<x-filament::section>`, `<x-filament::input.wrapper>`, `<x-filament::input>`, `<x-filament::input.select>`, `<x-filament::input.checkbox>`) instead of raw HTML inputs or uncompiled Tailwind classes (e.g. `px-3.5`, `p-3.5`, `sm:grid-cols-3`, `md:grid-cols-2`) that break in Filament's prebuilt CSS.
+- **No Card-in-Card Nesting:** Livewire components mounted inside a Filament `Section` must not render an extra outer bordered card or duplicate heading.
 - Never redeclare `public string $activeTab` in `Filament\Resources\Pages\ListRecords` subclasses (collides with Filament's `public ?string $activeTab = null;`); use a distinct property such as `$workspaceTab`.
+- Keep all UI labels, table headers, and sidebar groups consistently localized via `RivoLang::label('DE', 'EN')` (never mix German and English titles).
+
+## 7. Plausibility, Authorization & Web-Terminal Invariants
+- **Only Offer Installed & Compatible Software:** Filter all web/proxy, HTTP/3 (`WebServerDetector::isHttp3Supported()`), backup-driver, webstats, DNS-engine, and runtime options to what is actually installed and supported on the server.
+- **Domain & Role Plausibility (UI + Backend):** Gate features by module status and domain mode (e.g. no 1-Click PHP Apps on `php=no` or `routing_mode=proxy`; no Staging on `proxy` or existing staging domains; Git Auto-Deploy only with a linked `rivo_github_connections` account; never show Admin-only settings links to non-admin users). Always enforce ownership, duplicate checks, and path-traversal guards (`..`) in Livewire/backend handlers.
+- **Web-SSH Terminal (`xterm.js` + Go PTY):** Bind `rivocpd`'s PTY WebSocket server to `127.0.0.1:8095` (port `8091` is reserved for Beszel Hub), use dark auto-hiding scrollbars (`overflow-y: auto`) with a full 16-color ANSI theme, and enable `dircolors` + colorized `PS1`/`ls`/`grep` in PTY sessions.
