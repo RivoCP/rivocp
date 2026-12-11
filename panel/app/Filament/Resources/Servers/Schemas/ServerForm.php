@@ -4,7 +4,10 @@ namespace App\Filament\Resources\Servers\Schemas;
 
 use App\Livewire\BackgroundWorkersManager;
 use App\Livewire\CrowdSecCollectionsManager;
+use App\Livewire\ServerBackupSchedulesManager;
+use App\Livewire\ServerDiagnosticsPanel;
 use App\Livewire\ServerFirewallSshManager;
+use App\Livewire\ServerHostingPlansManager;
 use App\Livewire\ServerMigrationManager;
 use App\Livewire\ServerPhpManager;
 use App\Livewire\ServerProcessPortMonitor;
@@ -715,6 +718,35 @@ class ServerForm
                                             fn ($record): array => ['serverId' => (int) ($record?->server_id ?? 1)]
                                         )->key('crowdsec-collections-mgr'),
                                     ]),
+                            ]),
+
+                        Tab::make(RivoLang::label('System-Diagnose', 'System Diagnostics'))
+                            ->icon(Heroicon::OutlinedCheckBadge)
+                            ->visible(fn (): bool => auth()->user()?->typ === 'admin')
+                            ->schema([
+                                Livewire::make(
+                                    ServerDiagnosticsPanel::class,
+                                    fn ($record): array => ['serverId' => (int) ($record?->server_id ?? 1)]
+                                )->key('server-diagnostics-panel'),
+                            ]),
+
+                        Tab::make(RivoLang::label('Hosting-Tarife', 'Hosting Plans'))
+                            ->icon(Heroicon::OutlinedRectangleStack)
+                            ->visible(fn (): bool => auth()->user()?->typ === 'admin')
+                            ->schema([
+                                Livewire::make(
+                                    ServerHostingPlansManager::class
+                                )->key('server-hosting-plans-manager'),
+                            ]),
+
+                        Tab::make(RivoLang::label('Backup-Pläne & Restore', 'Backup Schedules & Restore'))
+                            ->icon(Heroicon::OutlinedClock)
+                            ->visible(fn (): bool => auth()->user()?->typ === 'admin')
+                            ->schema([
+                                Livewire::make(
+                                    ServerBackupSchedulesManager::class,
+                                    fn ($record): array => ['serverId' => (int) ($record?->server_id ?? 1)]
+                                )->key('server-backup-schedules-manager'),
                             ]),
 
                         Tab::make(RivoLang::label('PHP-Extensions & php.ini', 'PHP Extensions & php.ini'))

@@ -73,6 +73,25 @@ class MailDomainForm
                                         ->default(500)
                                         ->suffix('Mails/Std.')
                                         ->helperText(RivoLang::label('Über Rspamd-Ratelimit durchgesetzt (0 = unbegrenzt). Schützt die Server-IP vor Spam-Wellen bei kompromittierten Konten.', 'Enforced via Rspamd ratelimit (0 = unlimited). Protects server IP reputation against compromised accounts.')),
+                                    Placeholder::make('mail_autoconfig_links')
+                                        ->label(RivoLang::label('Mail-Client Autokonfiguration (Thunderbird / Outlook / Apple)', 'Mail Client Auto-Configuration'))
+                                        ->visibleOn('edit')
+                                        ->columnSpanFull()
+                                        ->content(function (?MailDomain $record): HtmlString {
+                                            if (! $record instanceof MailDomain) {
+                                                return new HtmlString('');
+                                            }
+                                            $dom = e((string) $record->domain);
+                                            $appleUrl = route('rivocp.mail.apple-profile', ['domain' => $record->domain]);
+
+                                            return new HtmlString(
+                                                '<div class="flex flex-wrap items-center gap-2 text-xs">'
+                                                . '<a href="' . e($appleUrl) . '" class="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 font-semibold text-white hover:bg-primary-500">Apple iOS / macOS Profil (.mobileconfig) laden</a>'
+                                                . '<span class="rounded bg-gray-100 dark:bg-white/10 px-2 py-1 font-mono text-[11px]">Thunderbird: /mail/config-v1.1.xml?emailaddress=user@' . $dom . '</span>'
+                                                . '<span class="rounded bg-gray-100 dark:bg-white/10 px-2 py-1 font-mono text-[11px]">Outlook: /autodiscover/autodiscover.xml</span>'
+                                                . '</div>'
+                                            );
+                                        }),
                                 ]),
                             Section::make(RivoLang::label('Mail-DNS-Übersicht (Live-Status)', 'Mail DNS Overview (Live Status)'))
                                 ->description(RivoLang::label(

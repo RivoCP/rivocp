@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Hosting Plans, 1-Click Staging, System Diagnostics, Mail Autoconfig & Backup Schedules (`0023_enterprise_hosting_plans_and_tools.sql`):**
+  - **Hosting Plans & Quota Thresholds (`panel/modules/Plans/`, `ServerHostingPlansManager`):** Pre-seeded `Starter`, `Business`, and `Agency` account plans with disk/domain/DB/mailbox quotas, feature flags (Terminal, Workers, Python), and configurable quota warning thresholds under **Server konfigurieren → Hosting-Tarife**.
+  - **1-Click Website Staging (`StagingClone`, `WebDomainStagingManager`):** Clone any website to `staging.<domain>` with `X-Robots-Tag: noindex, nofollow`, sync Live → Staging, or promote Staging → Live directly under **Websites → Staging**.
+  - **System Configuration Self-Check & Bulk Domain Validator (`SystemDiagnosticsService`, `ServerDiagnosticsPanel`):** 1-click server health audit (rivocpd, webserver, MariaDB, mail stack, disk usage, SSL certs expiring `< 14` days, UFW) and bulk DNS/SSL/DKIM validation across all active web & mail domains under **Server konfigurieren → System-Diagnose**.
+  - **Mail Client Auto-Configuration (`MailAutoconfigController`, `MailDomainForm`):** Native Thunderbird (`/mail/config-v1.1.xml`), Outlook (`/autodiscover/autodiscover.xml`), and Apple iOS/macOS (`.mobileconfig` download) endpoints with direct download links inside **E-Mail-Domains**.
+  - **Recurring Backup Schedules & Selective Restore (`BackupSchedule`, `ServerBackupSchedulesManager`):** Daily/weekly/monthly retention schedules and selective restore (`files`, `databases`, `mail`, `full`) under **Server konfigurieren → Backup-Pläne & Restore**.
+- **Security Dependencies (`panel/composer.lock`):** Updated `laravel/framework` to `13.46.0` and `guzzlehttp/guzzle` to `8.7.0`, resolving all 7 Composer security advisories in CI.
 - **Server Operations Suite (7 All-in-One Hosting Features, `0022_server_operations_suite.sql`):**
   - **PHP Extensions & `php.ini` 1-Click Manager (`PhpManagerService`, `ServerPhpManager`, `ServerForm`):** Per-version PHP 8.1–8.5 extension installer/remover (`imagick`, `redis`, `apcu`, `intl`, `gd`, `bcmath`, `zip`, `soap`, `pgsql`, `sqlite3`, `mongodb`, `curl`, `mbstring`, `xml`, `opcache`) plus visual `php.ini` limit tuner (`99-rivocp-custom.ini`).
   - **Background Workers & Daemons (`panel/modules/Workers/`, `BackgroundWorkersManager`):** Create, start, stop, and delete hardened `systemd` background workers (e.g. Laravel Queue Workers, bots, Go binaries) directly inside **Websites → Worker & Queues** (scoped to the website user) and **Server konfigurieren → Worker & Daemons**.

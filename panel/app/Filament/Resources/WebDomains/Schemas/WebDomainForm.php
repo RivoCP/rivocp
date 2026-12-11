@@ -8,6 +8,7 @@ use App\Filament\Resources\WebDomains\RelationManagers\FtpUsersRelationManager;
 use App\Livewire\BackgroundWorkersManager;
 use App\Livewire\GitDeployTargetManager;
 use App\Livewire\WebDomainAppInstaller;
+use App\Livewire\WebDomainStagingManager;
 use App\Livewire\WebsiteAppsManager;
 use App\Livewire\WebTerminalPanel;
 use RivoCP\AppInstaller\Services\AppCatalog;
@@ -453,6 +454,16 @@ class WebDomainForm
                                 WebsiteLogsManager::class,
                                 fn ($record): array => ['record' => $record]
                             )->key('web-domain-logs-manager'),
+                        ]),
+
+                    Tab::make(RivoLang::label('Staging', 'Staging'))
+                        ->icon(Heroicon::OutlinedDocumentDuplicate)
+                        ->visibleOn('edit')
+                        ->schema([
+                            Livewire::make(
+                                WebDomainStagingManager::class,
+                                fn ($record): array => ['webDomainId' => (int) ($record?->domain_id ?? 0)]
+                            )->key('web-domain-staging-manager'),
                         ]),
 
                     Tab::make(RivoLang::label('Worker & Queues', 'Workers & Queues'))

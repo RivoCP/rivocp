@@ -5,58 +5,41 @@ namespace App\Http\Controllers;
 use App\Models\Server;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Str;
 
 /**
- * Serves standard Mail Client Auto-Configuration endpoints:
- * - Mozilla Thunderbird / K-9 Mail / Evolution: /.well-known/autoconfig/mail/config-v1.1.xml
- * - Microsoft Outlook / Windows Mail: /autodiscover/autodiscover.xml
- * - Apple iOS / macOS Mail: /mail/apple-profile/{domain}.mobileconfig
+ * Automatic Mail Client Configuration endpoints:
+ * - Thunderbird / K-9 / FairEmail: GET /mail/config-v1.1.xml?emailaddress=user@domain.tld
+ * - Microsoft Outlook: POST|GET /autodiscover/autodiscover.xml
+ * - Apple iOS / macOS Mail: GET /mail/apple-profile/{domain}.mobileconfig
  */
 class MailAutoconfigController extends Controller
 {
     public function thunderbird(Request $request): Response
     {
-        $email = strtolower(trim((string) $request->query('emailaddress', '')));
-        $domain = str_contains($email, '@')
-            ? substr($email, strpos($email, '@') + 1)
-            : $this->extractDomainFromHost($request->getHost());
-
+        $email = trim((string) $request->query('emailaddress', ''));
+        $domain = str_contains($email, '@') ? strtolower(substr(strrchr($email, '@'), 1)) : strtolower($request->getHost());
+        $domain = $this->sanitizeDomain($domain);
         $mailHost = $this->resolveMailHost($domain);
-        $safeDomain = htmlspecialchars($domain, ENT_XML1, 'UTF-8');
-        $safeMailHost = htmlspecialchars($mailHost, ENT_XML1, 'UTF-8');
 
         $xml = <<<XML
 <?xml version="1.0" encoding="UTF-8"?>
 <clientConfig version="1.1">
-  <emailProvider id="{$safeDomain}">
-    <domain>{$safeDomain}</domain>
-    <displayName>{$safeDomain} Mail</displayName>
-    <displayShortName>{$safeDomain}</displayShortName>
+  <emailProvider id="{$domain}">
+    <domain>{$domain}</domain>
+    <displayName>{$domain} Mail</displayName>
+    <displayShortName>{$domain}</displayShortName>
     <incomingServer type="imap">
-      <hostname>{$safeMailHost}</hostname>
+      <hostname>{$mailHost}</hostname>
       <port>993</port>
       <socketType>SSL</socketType>
       <authentication>password-cleartext</authentication>
       <username>%EMAILADDRESS%</username>
     </incomingServer>
-    <incomingServer type="pop3">
-      <hostname>{$safeMailHost}</hostname>
-      <port>995</port>
-      <socketType>SSL</socketType>
-      <authentication>password-cleartext</authentication>
-      <username>%EMAILADDRESS%</username>
-    </incomingServer>
     <outgoingServer type="smtp">
-      <hostname>{$safeMailHost}</hostname>
+      <hostname>{$mailHost}</hostname>
       <port>465</port>
       <socketType>SSL</socketType>
-      <authentication>password-cleartext</authentication>
-      <username>%EMAILADDRESS%</username>
-    </outgoingServer>
-    <outgoingServer type="smtp">
-      <hostname>{$safeMailHost}</hostname>
-      <port>587</port>
-      <socketType>STARTTLS</socketType>
       <authentication>password-cleartext</authentication>
       <username>%EMAILADDRESS%</username>
     </outgoingServer>
@@ -69,19 +52,20 @@ XML;
 
     public function outlook(Request $request): Response
     {
-        $rawBody = (string) $request->getContent();
+        return $this->autodiscover($request);
+    }
+
+    public function autodiscover(Request $request): Response
+    {
+        $body = (string) $request->getContent();
         $email = '';
-        if (preg_match('/<EMailAddress>\s*([^<\s]+@[^<\s]+)\s*<\/EMailAddress>/i', $rawBody, $m)) {
-            $email = strtolower(trim($m[1]));
+        if (preg_match('/<EMailAddress>([^<]+)<\/EMailAddress>/i', $body, $m)) {
+            $email = trim($m[1]);
         }
-
-        $domain = str_contains($email, '@')
-            ? substr($email, strpos($email, '@') + 1)
-            : $this->extractDomainFromHost($request->getHost());
-
+        $domain = str_contains($email, '@') ? strtolower(substr(strrchr($email, '@'), 1)) : strtolower($request->getHost());
+        $domain = $this->sanitizeDomain($domain);
         $mailHost = $this->resolveMailHost($domain);
-        $safeEmail = htmlspecialchars($email, ENT_XML1, 'UTF-8');
-        $safeMailHost = htmlspecialchars($mailHost, ENT_XML1, 'UTF-8');
+        $safeEmail = htmlspecialchars($email !== '' ? $email : 'user@' . $domain, ENT_XML1);
 
         $xml = <<<XML
 <?xml version="1.0" encoding="utf-8"?>
@@ -92,7 +76,7 @@ XML;
       <Action>settings</Action>
       <Protocol>
         <Type>IMAP</Type>
-        <Server>{$safeMailHost}</Server>
+        <Server>{$mailHost}</Server>
         <Port>993</Port>
         <DomainRequired>off</DomainRequired>
         <LoginName>{$safeEmail}</LoginName>
@@ -102,13 +86,14 @@ XML;
       </Protocol>
       <Protocol>
         <Type>SMTP</Type>
-        <Server>{$safeMailHost}</Server>
+        <Server>{$mailHost}</Server>
         <Port>465</Port>
         <DomainRequired>off</DomainRequired>
         <LoginName>{$safeEmail}</LoginName>
         <SPA>off</SPA>
         <SSL>on</SSL>
         <AuthRequired>on</AuthRequired>
+        <UsePOPAuth>on</UsePOPAuth>
       </Protocol>
     </Account>
   </Response>
@@ -118,15 +103,14 @@ XML;
         return response($xml, 200, ['Content-Type' => 'application/xml; charset=utf-8']);
     }
 
-    public function appleProfile(string $domain): Response
+    public function appleProfile(string $domain, Request $request): Response
     {
-        $cleanDomain = strtolower(preg_replace('/[^a-z0-9.-]/', '', $domain) ?: 'example.com');
-        $mailHost = $this->resolveMailHost($cleanDomain);
-        $uuid1 = strtoupper(sprintf('%04x%04x-%04x-%04x-%04x-%04x%04x%04x', mt_rand(0, 65535), mt_rand(0, 65535), mt_rand(0, 65535), mt_rand(16384, 20479), mt_rand(32768, 49151), mt_rand(0, 65535), mt_rand(0, 65535), mt_rand(0, 65535)));
-        $uuid2 = strtoupper(sprintf('%04x%04x-%04x-%04x-%04x-%04x%04x%04x', mt_rand(0, 65535), mt_rand(0, 65535), mt_rand(0, 65535), mt_rand(16384, 20479), mt_rand(32768, 49151), mt_rand(0, 65535), mt_rand(0, 65535), mt_rand(0, 65535)));
-
-        $safeDomain = htmlspecialchars($cleanDomain, ENT_XML1, 'UTF-8');
-        $safeMailHost = htmlspecialchars($mailHost, ENT_XML1, 'UTF-8');
+        $domain = $this->sanitizeDomain($domain);
+        $mailHost = $this->resolveMailHost($domain);
+        $email = trim((string) $request->query('email', 'user@' . $domain));
+        $safeEmail = htmlspecialchars($email, ENT_XML1);
+        $uuid1 = (string) Str::uuid();
+        $uuid2 = (string) Str::uuid();
 
         $plist = <<<XML
 <?xml version="1.0" encoding="UTF-8"?>
@@ -136,54 +120,83 @@ XML;
   <key>PayloadContent</key>
   <array>
     <dict>
-      <key>EmailAccountDescription</key><string>{$safeDomain}</string>
-      <key>EmailAccountType</key><string>EmailTypeIMAP</string>
-      <key>IncomingMailServerAuthentication</key><string>EmailAuthPassword</string>
-      <key>IncomingMailServerHostName</key><string>{$safeMailHost}</string>
-      <key>IncomingMailServerPortNumber</key><integer>993</integer>
-      <key>IncomingMailServerUseSSL</key><true/>
-      <key>OutgoingMailServerAuthentication</key><string>EmailAuthPassword</string>
-      <key>OutgoingMailServerHostName</key><string>{$safeMailHost}</string>
-      <key>OutgoingMailServerPortNumber</key><integer>465</integer>
-      <key>OutgoingMailServerUseSSL</key><true/>
-      <key>PayloadIdentifier</key><string>dev.rivocp.mail.{$safeDomain}.account</string>
-      <key>PayloadType</key><string>com.apple.mail.managed</string>
-      <key>PayloadUUID</key><string>{$uuid1}</string>
-      <key>PayloadVersion</key><integer>1</integer>
+      <key>EmailAccountDescription</key>
+      <string>{$domain} Mail</string>
+      <key>EmailAccountType</key>
+      <string>EmailTypeIMAP</string>
+      <key>EmailAddress</key>
+      <string>{$safeEmail}</string>
+      <key>IncomingMailServerAuthentication</key>
+      <string>EmailAuthPassword</string>
+      <key>IncomingMailServerHostName</key>
+      <string>{$mailHost}</string>
+      <key>IncomingMailServerPortNumber</key>
+      <integer>993</integer>
+      <key>IncomingMailServerUseSSL</key>
+      <true/>
+      <key>IncomingMailServerUsername</key>
+      <string>{$safeEmail}</string>
+      <key>OutgoingMailServerAuthentication</key>
+      <string>EmailAuthPassword</string>
+      <key>OutgoingMailServerHostName</key>
+      <string>{$mailHost}</string>
+      <key>OutgoingMailServerPortNumber</key>
+      <integer>465</integer>
+      <key>OutgoingMailServerUseSSL</key>
+      <true/>
+      <key>OutgoingMailServerUsername</key>
+      <string>{$safeEmail}</string>
+      <key>PayloadDescription</key>
+      <string>IMAP/SMTP Mail-Konfiguration für {$domain}</string>
+      <key>PayloadDisplayName</key>
+      <string>{$domain} Mail</string>
+      <key>PayloadIdentifier</key>
+      <string>com.rivocp.mail.{$domain}.account</string>
+      <key>PayloadType</key>
+      <string>com.apple.mail.managed</string>
+      <key>PayloadUUID</key>
+      <string>{$uuid1}</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
     </dict>
   </array>
-  <key>PayloadDisplayName</key><string>{$safeDomain} E-Mail</string>
-  <key>PayloadIdentifier</key><string>dev.rivocp.mail.{$safeDomain}</string>
-  <key>PayloadType</key><string>Configuration</string>
-  <key>PayloadUUID</key><string>{$uuid2}</string>
-  <key>PayloadVersion</key><integer>1</integer>
+  <key>PayloadDisplayName</key>
+  <string>{$domain} E-Mail Profil</string>
+  <key>PayloadIdentifier</key>
+  <string>com.rivocp.mail.{$domain}</string>
+  <key>PayloadType</key>
+  <string>Configuration</string>
+  <key>PayloadUUID</key>
+  <string>{$uuid2}</string>
+  <key>PayloadVersion</key>
+  <integer>1</integer>
 </dict>
 </plist>
 XML;
 
         return response($plist, 200, [
             'Content-Type' => 'application/x-apple-aspen-config; charset=utf-8',
-            'Content-Disposition' => "attachment; filename=\"{$cleanDomain}.mobileconfig\"",
+            'Content-Disposition' => "attachment; filename=\"{$domain}.mobileconfig\"",
         ]);
     }
 
-    private function extractDomainFromHost(string $host): string
+    private function sanitizeDomain(string $domain): string
     {
-        $clean = strtolower(trim($host));
-        $clean = preg_replace('/^(autoconfig|autodiscover|mail|web)\./', '', $clean) ?: $clean;
+        $clean = preg_replace('/[^a-z0-9.-]/', '', strtolower($domain)) ?: 'example.org';
+        $clean = preg_replace('/^(autoconfig|autodiscover)\./', '', $clean) ?: $clean;
 
-        return $clean !== '' ? $clean : 'example.com';
+        return $clean;
     }
 
     private function resolveMailHost(string $domain): string
     {
         try {
-            $srv = Server::query()->where('mail_server', 1)->orderBy('server_id')->value('server_name');
-            if (is_string($srv) && trim($srv) !== '') {
-                return strtolower(trim($srv));
+            $srv = Server::query()->where('mail_server', 1)->first() ?? Server::query()->first();
+            if ($srv && ! empty($srv->server_name)) {
+                return preg_replace('/[^a-z0-9.-]/', '', strtolower((string) $srv->server_name)) ?: ('mail.' . $domain);
             }
         } catch (\Throwable) {
-            // Fall through
+            // fallback
         }
 
         return 'mail.' . $domain;
