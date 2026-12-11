@@ -4,122 +4,134 @@ namespace RivoCP\Docker\Filament\Resources\Pages;
 
 use App\Services\DatalogService;
 use App\Support\RivoLang;
-use App\Support\WebDomainStatusInspector;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\HtmlString;
 use RivoCP\Docker\Filament\Resources\DockerStackResource;
 use RivoCP\Docker\Services\DockerHostInspector;
+use RivoCP\Docker\Services\DockerTemplateCatalog;
 
 class ListDockerStacks extends ListRecords
 {
     protected static string $resource = DockerStackResource::class;
 
-    public function getSubheading(): string | Htmlable | null
-    {
-        $host = DockerHostInspector::hostSummary();
+    protected string $view = 'filament.pages.list-docker-stacks';
 
-        if (! $host['installed']) {
-            return new HtmlString(
-                '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;">'
-                . WebDomainStatusInspector::renderBadge('Docker Engine nicht installiert', 'fa-solid fa-triangle-exclamation', 'amber')->toHtml()
-                . '</div>'
+    public string $activeTab = 'overview';
+
+    public ?string $selectedLogContainer = null;
+
+    public string $containerLogsOutput = '';
+
+    public function getTitle(): string
+    {
+        return RivoLang::label('Docker & Compose', 'Docker & Compose');
+    }
+
+    public function setTab(string $tab): void
+    {
+        if (in_array($tab, ['overview', 'stacks', 'containers', 'resources'], true)) {
+            $this->activeTab = $tab;
+        }
+    }
+
+    public function runHostOperation(string $operation, array $extra = [], string $successTitle = 'Docker-Aktion eingereiht'): void
+    {
+        abort_unless(auth()->user()?->typ === 'admin', 403);
+
+        if (Schema::hasTable('sys_datalog')) {
+            app(DatalogService::class)->record(
+                table: 'rivo_docker_host',
+                action: $operation === 'docker_install' ? 'i' : 'u',
+                primaryField: 'server_id',
+                primaryId: 1,
+                oldRecord: [],
+                newRecord: array_merge(['server_id' => 1, 'operation' => $operation], $extra),
+                serverId: 1,
             );
         }
 
-        $parts = [
-            WebDomainStatusInspector::renderBadge(
-                $host['running'] ? ('Docker ' . $host['version']) : 'Docker gestoppt',
-                $host['running'] ? 'fa-brands fa-docker' : 'fa-solid fa-circle-xmark',
-                $host['running'] ? 'emerald' : 'red'
-            )->toHtml(),
-        ];
+        Notification::make()
+            ->title($successTitle)
+            ->body('rivocpd führt die Aktion im Hintergrund aus.')
+            ->success()
+            ->send();
+    }
 
-        if ($host['compose_version'] !== '') {
-            $parts[] = WebDomainStatusInspector::renderBadge('Compose ' . $host['compose_version'], 'fa-solid fa-layer-group', 'sky')->toHtml();
+    public function viewContainerLogs(string $containerId): void
+    {
+        abort_unless(auth()->user()?->typ === 'admin', 403);
+
+        $this->selectedLogContainer = $containerId;
+        $this->containerLogsOutput = DockerHostInspector::containerLogs($containerId, 120) ?: '(Keine Logs verfügbar)';
+    }
+
+    public function closeContainerLogs(): void
+    {
+        $this->selectedLogContainer = null;
+        $this->containerLogsOutput = '';
+    }
+
+    public function containerAction(string $containerId, string $op): void
+    {
+        if (! in_array($op, ['docker_container_start', 'docker_container_stop', 'docker_container_restart'], true)) {
+            return;
         }
+        $labels = [
+            'docker_container_start' => 'Container-Start eingereiht',
+            'docker_container_stop' => 'Container-Stop eingereiht',
+            'docker_container_restart' => 'Container-Neustart eingereiht',
+        ];
+        $this->runHostOperation($op, ['target' => $containerId], $labels[$op]);
+    }
 
-        $parts[] = WebDomainStatusInspector::renderBadge(
-            $host['containers_running'] . '/' . $host['containers_total'] . ' Container',
-            'fa-solid fa-cubes',
-            'slate'
-        )->toHtml();
-
-        $parts[] = WebDomainStatusInspector::renderBadge(
-            $host['images'] . ' Images · ' . $host['volumes'] . ' Volumes',
-            'fa-solid fa-hard-drive',
-            'slate'
-        )->toHtml();
-
-        return new HtmlString('<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;">' . implode('', $parts) . '</div>');
+    public function removeImage(string $imageId): void
+    {
+        $this->runHostOperation('docker_image_rm', ['target' => $imageId], 'Image-Löschung eingereiht');
     }
 
     protected function getHeaderActions(): array
     {
-        $host = DockerHostInspector::hostSummary();
-
-        $actions = [
+        return [
             CreateAction::make()
                 ->label(RivoLang::label('Neuer Docker-Stack', 'New Docker Stack'))
                 ->icon(Heroicon::OutlinedPlus),
-        ];
-
-        if (! $host['installed']) {
-            $actions[] = Action::make('install_docker_engine')
-                ->label(RivoLang::label('Docker Engine installieren', 'Install Docker Engine'))
-                ->icon(Heroicon::OutlinedArrowDownTray)
-                ->color('warning')
-                ->requiresConfirmation()
-                ->modalDescription('Installiert Docker Engine + Docker Compose v2 über das offizielle Repository via rivocpd.')
-                ->action(function (): void {
-                    if (Schema::hasTable('sys_datalog')) {
-                        app(DatalogService::class)->record(
-                            table: 'rivo_docker_host',
-                            action: 'i',
-                            primaryField: 'server_id',
-                            primaryId: 1,
-                            oldRecord: [],
-                            newRecord: ['server_id' => 1, 'operation' => 'docker_install'],
-                            serverId: 1,
-                        );
-                    }
-                    Notification::make()
-                        ->title('Docker Engine Installation eingereiht')
-                        ->body('rivocpd installiert Docker Engine & Compose v2 im Hintergrund.')
-                        ->success()
-                        ->send();
-                });
-        } else {
-            $actions[] = Action::make('docker_system_prune')
+            Action::make('docker_system_prune')
                 ->label(RivoLang::label('Images & Cache bereinigen', 'Prune Unused Images'))
                 ->icon(Heroicon::OutlinedTrash)
                 ->color('gray')
                 ->requiresConfirmation()
                 ->modalDescription('Entfernt ungenutzte Docker-Images, gestoppte Container und Build-Cache (laufende Stacks & benannte Volumes bleiben unberührt).')
-                ->action(function (): void {
-                    if (Schema::hasTable('sys_datalog')) {
-                        app(DatalogService::class)->record(
-                            table: 'rivo_docker_host',
-                            action: 'u',
-                            primaryField: 'server_id',
-                            primaryId: 1,
-                            oldRecord: [],
-                            newRecord: ['server_id' => 1, 'operation' => 'docker_system_prune'],
-                            serverId: 1,
-                        );
-                    }
-                    Notification::make()
-                        ->title('Docker System-Bereinigung (prune) eingereiht')
-                        ->success()
-                        ->send();
-                });
+                ->action(fn () => $this->runHostOperation('docker_system_prune', [], 'Docker System-Bereinigung (prune) eingereiht')),
+        ];
+    }
+
+    protected function getViewData(): array
+    {
+        $host = DockerHostInspector::hostSummary();
+        $allTemplates = DockerTemplateCatalog::templates();
+        $featuredKeys = ['vaultwarden', 'uptime-kuma', 'n8n', 'forgejo', 'paperless-ngx', 'umami'];
+        $quickTemplates = [];
+        foreach ($featuredKeys as $k) {
+            if (isset($allTemplates[$k])) {
+                $quickTemplates[$k] = $allTemplates[$k];
+            }
+        }
+        if ($quickTemplates === []) {
+            $quickTemplates = array_slice($allTemplates, 0, 6, true);
         }
 
-        return $actions;
+        return [
+            'host' => $host,
+            'quickTemplates' => $quickTemplates,
+            'containers' => $this->activeTab === 'containers' && $host['running'] ? DockerHostInspector::allContainers() : [],
+            'images' => $this->activeTab === 'resources' && $host['running'] ? DockerHostInspector::allImages() : [],
+            'volumes' => $this->activeTab === 'resources' && $host['running'] ? DockerHostInspector::allVolumes() : [],
+            'networks' => $this->activeTab === 'resources' && $host['running'] ? DockerHostInspector::allNetworks() : [],
+            'createStackBaseUrl' => DockerStackResource::getUrl('create'),
+        ];
     }
 }

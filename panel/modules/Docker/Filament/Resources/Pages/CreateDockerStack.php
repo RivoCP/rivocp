@@ -7,10 +7,31 @@ use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use RivoCP\Docker\Filament\Resources\DockerStackResource;
+use RivoCP\Docker\Services\DockerTemplateCatalog;
 
 class CreateDockerStack extends CreateRecord
 {
     protected static string $resource = DockerStackResource::class;
+
+    protected function fillForm(): void
+    {
+        parent::fillForm();
+
+        $tplKey = trim((string) request()->query('template', ''));
+        if ($tplKey !== '') {
+            $tpl = DockerTemplateCatalog::instantiate($tplKey);
+            if (is_array($tpl)) {
+                $this->form->fill(array_merge($this->form->getRawState(), [
+                    'app_template' => $tplKey,
+                    'stack_name' => $tpl['stack_name'],
+                    'internal_port' => $tpl['port'],
+                    'memory_limit' => $tpl['memory'],
+                    'compose_yaml' => $tpl['compose'],
+                    'env_vars_plain' => $tpl['env'],
+                ]));
+            }
+        }
+    }
 
     protected function afterCreate(): void
     {
