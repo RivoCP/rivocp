@@ -72,9 +72,10 @@ class PythonAppResource extends Resource
                     TextInput::make('domain')->label('Domain')->placeholder('api.example.com')->required(),
                     TextInput::make('app_root')->label('App-Verzeichnis')->default('/var/www/python-apps')->required(),
                     Select::make('python_version')
-                        ->label('Python-Version')
-                        ->options(['3.13' => 'Python 3.13', '3.12' => 'Python 3.12 (Standard)', '3.11' => 'Python 3.11'])
-                        ->default('3.12')
+                        ->label(RivoLang::label('Python-Version', 'Python Version'))
+                        ->options(fn ($record): array => \App\Support\WebServerDetector::pythonVersionOptions(is_object($record) ? (string) ($record->python_version ?? '') : null))
+                        ->default(fn (): string => array_key_first(\App\Support\WebServerDetector::pythonVersionOptions()) ?? '3.12')
+                        ->selectablePlaceholder(false)
                         ->required(),
                     Select::make('server_type')
                         ->label('WSGI / ASGI Server')

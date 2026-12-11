@@ -60,7 +60,7 @@ class BackupTargetResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Remote Repository (#6929, #4034)')
+            Section::make(\App\Support\RivoLang::label('Remote-Backup-Repository', 'Remote Repository'))
                 ->columns(2)
                 ->schema([
                     Select::make('server_id')
@@ -70,15 +70,10 @@ class BackupTargetResource extends Resource
                         ->required(),
                     TextInput::make('name')->label(\App\Support\RivoLang::label('Zielname', 'Target Name'))->placeholder('BorgBase EU Offsite')->required()->maxLength(128),
                     Select::make('driver')
-                        ->label('Backup Driver')
-                        ->options([
-                            'restic' => 'Restic (Verschlüsselte deduplizierte Snapshots — S3/B2/SFTP/Local)',
-                            'rclone' => 'Rclone (50+ Cloud-Speicher: Hetzner Storage Box, B2, Google Drive, WebDAV, S3)',
-                            'borg_remote' => 'BorgBackup Remote SSH (BorgBase / rsync.net)',
-                            's3' => 'S3-Compatible Object Storage (R2 / MinIO / AWS)',
-                            'sftp' => 'Remote SFTP Mirror',
-                        ])
-                        ->default('borg_remote')
+                        ->label(\App\Support\RivoLang::label('Backup-Treiber', 'Backup Driver'))
+                        ->options(fn ($record): array => \App\Support\WebServerDetector::backupDriverOptions(is_object($record) ? (string) ($record->driver ?? '') : null))
+                        ->default(fn (): string => array_key_first(\App\Support\WebServerDetector::backupDriverOptions()) ?? 's3')
+                        ->selectablePlaceholder(false)
                         ->required(),
                     TextInput::make('repository_url')
                         ->label('Repository / Endpoint URL')

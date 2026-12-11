@@ -13,12 +13,11 @@ class DirectiveSnippetForm
     {
         return $schema->components([
             TextInput::make('name')->required()->maxLength(255),
-            Select::make('type')->options([
-                'apache' => 'Apache2',
-                'nginx' => 'NGINX',
-                'php' => 'PHP',
-                'proxy' => 'Proxy',
-            ])->required(),
+            Select::make('type')
+                ->label(\App\Support\RivoLang::label('Typ', 'Type'))
+                ->options(fn ($record): array => \App\Support\WebServerDetector::directiveSnippetTypeOptions(is_object($record) ? (string) ($record->type ?? '') : null))
+                ->selectablePlaceholder(false)
+                ->required(),
             Textarea::make('snippet')->rows(10)->extraInputAttributes(['class' => 'font-mono text-xs'])->columnSpanFull(),
             Select::make('customer_viewable')->options(['y' => 'Yes', 'n' => 'No'])->default('n'),
             Select::make('active')->options(['y' => 'Yes', 'n' => 'No'])->default('y'),

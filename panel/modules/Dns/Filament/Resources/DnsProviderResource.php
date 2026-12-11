@@ -77,13 +77,10 @@ class DnsProviderResource extends Resource
                         ->required()
                         ->maxLength(128),
                     Select::make('driver')
-                        ->label('DNS Engine / Provider')
-                        ->options([
-                            'cloudflare' => 'Cloudflare DNS (v4 API + acme.sh dns_cf)',
-                            'bind9' => 'BIND9 (Local Multi-Server)',
-                            'powerdns' => 'PowerDNS (Local Multi-Server)',
-                        ])
+                        ->label(\App\Support\RivoLang::label('DNS-Engine / Anbieter', 'DNS Engine / Provider'))
+                        ->options(fn ($record): array => \App\Support\WebServerDetector::dnsProviderDriverOptions(is_object($record) ? (string) ($record->driver ?? '') : null))
                         ->default('cloudflare')
+                        ->selectablePlaceholder(false)
                         ->live()
                         ->required(),
                     TextInput::make('plain_api_token')

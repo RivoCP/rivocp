@@ -5,27 +5,33 @@ namespace App\Support;
 use App\Models\Server;
 
 /**
- * Detects which webservers (NGINX, Apache2, Caddy) are actually installed/configured
- * so UI dropdowns only offer plausible, working routing & reverse-proxy modes.
+ * Detects which server binaries & web/backup/DNS/Python/stats engines are actually installed
+ * on the host so UI dropdowns and toggles only offer plausible, working options.
  */
 final class WebServerDetector
 {
-    public static function isNginxAvailable(): bool
+    public static function hasAnyBinary(string ...$paths): bool
     {
         if (PHP_OS_FAMILY === 'Windows') {
             return true;
         }
+        foreach ($paths as $p) {
+            if (is_executable($p)) {
+                return true;
+            }
+        }
 
-        return is_executable('/usr/sbin/nginx') || is_executable('/usr/bin/nginx');
+        return false;
+    }
+
+    public static function isNginxAvailable(): bool
+    {
+        return self::hasAnyBinary('/usr/sbin/nginx', '/usr/bin/nginx');
     }
 
     public static function isApacheAvailable(): bool
     {
-        if (PHP_OS_FAMILY === 'Windows') {
-            return true;
-        }
-
-        return is_executable('/usr/sbin/apache2') || is_executable('/usr/sbin/httpd');
+        return self::hasAnyBinary('/usr/sbin/apache2', '/usr/sbin/httpd');
     }
 
     public static function isCaddyAvailable(): bool
@@ -33,11 +39,9 @@ final class WebServerDetector
         if (PHP_OS_FAMILY === 'Windows') {
             return false;
         }
-
         if (is_executable('/usr/bin/caddy') || is_executable('/usr/local/bin/caddy')) {
             return true;
         }
-
         try {
             $srv = Server::query()->where('web_server', 1)->first();
             if ($srv && str_contains(strtolower((string) $srv->config), 'server_type=caddy')) {
@@ -50,9 +54,25 @@ final class WebServerDetector
         return false;
     }
 
+    public static function isTraefikAvailable(): bool
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            return false;
+        }
+
+        return is_executable('/usr/bin/traefik') || is_executable('/usr/local/bin/traefik');
+    }
+
+    public static function isModSecurityAvailable(): bool
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            return true;
+        }
+
+        return is_dir('/etc/modsecurity') || is_file('/usr/lib/apache2/modules/mod_security2.so');
+    }
+
     /**
-     * Plausible website routing modes for the currently installed webserver stack.
-     *
      * @return array<string, string>
      */
     public static function routingModeOptions(?string $currentValue = null): array
@@ -85,8 +105,6 @@ final class WebServerDetector
     }
 
     /**
-     * Plausible reverse-proxy modes for Docker Stacks, Python Apps & Node.js Apps.
-     *
      * @return array<string, string>
      */
     public static function proxyModeOptions(bool $includeTraefik = false, ?string $currentValue = null): array
@@ -101,7 +119,7 @@ final class WebServerDetector
         if ($hasCaddy || $currentValue === 'caddy') {
             $options['caddy'] = RivoLang::label('Caddy (Auto-HTTPS & HTTP/3 QUIC)', 'Caddy (Auto-HTTPS & HTTP/3 QUIC)');
         }
-        if ($includeTraefik) {
+        if ($includeTraefik && (self::isTraefikAvailable() || $currentValue === 'traefik')) {
             $options['traefik'] = RivoLang::label('Traefik v3 (Docker-Labels + ACME)', 'Traefik v3 (Docker Labels + ACME)');
         }
         $options['none'] = RivoLang::label('Kein Proxy (nur intern)', 'No Proxy (internal only)');
@@ -111,10 +129,103 @@ final class WebServerDetector
 
     public static function defaultProxyMode(): string
     {
-        if (self::isCaddyAvailable() && ! self::isNginxAvailable()) {
-            return 'caddy';
+        return (self::isCaddyAvailable() && ! self::isNginxAvailable()) ? 'caddy' : 'nginx';
+    }
+
+    /**
+     * Only offer backup drivers whose CLI binary is installed (plus native S3/SFTP).
+     *
+     * @return array<string, string>
+     */
+    public static function backupDriverOptions(?string $currentValue = null): array
+    {
+        $options = [];
+        if (self::hasAnyBinary('/usr/bin/restic', '/usr/local/bin/restic') || $currentValue === 'restic') {
+            $options['restic'] = 'Restic (Verschlüsselte deduplizierte Snapshots — S3/B2/SFTP/Local)';
+        }
+        if (self::hasAnyBinary('/usr/bin/rclone', '/usr/local/bin/rclone') || $currentValue === 'rclone') {
+            $options['rclone'] = 'Rclone (50+ Cloud-Speicher: Hetzner Storage Box, B2, WebDAV, S3)';
+        }
+        if (self::hasAnyBinary('/usr/bin/borg', '/usr/local/bin/borg') || $currentValue === 'borg_remote') {
+            $options['borg_remote'] = 'BorgBackup Remote SSH (BorgBase / rsync.net)';
+        }
+        $options['s3'] = 'S3-kompatibler Object Storage (R2 / MinIO / AWS)';
+        $options['sftp'] = 'Remote SFTP Mirror';
+
+        return $options;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function directiveSnippetTypeOptions(?string $currentValue = null): array
+    {
+        $options = [];
+        if (self::isApacheAvailable() || $currentValue === 'apache') {
+            $options['apache'] = 'Apache2';
+        }
+        if (self::isNginxAvailable() || $currentValue === 'nginx') {
+            $options['nginx'] = 'NGINX';
+        }
+        if (self::isCaddyAvailable() || $currentValue === 'caddy') {
+            $options['caddy'] = 'Caddy';
+        }
+        $options['php'] = 'PHP';
+        $options['proxy'] = 'Proxy';
+
+        return $options;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function webStatsOptions(?string $currentValue = null): array
+    {
+        $options = [];
+        if (self::hasAnyBinary('/usr/bin/goaccess', '/usr/local/bin/goaccess') || $currentValue === 'goaccess') {
+            $options['goaccess'] = 'GoAccess';
+        }
+        if (self::hasAnyBinary('/usr/lib/cgi-bin/awstats.pl', '/usr/bin/awstats', '/usr/share/awstats/tools/awstats_buildstaticpages.pl') || $currentValue === 'awstats') {
+            $options['awstats'] = 'AWStats';
+        }
+        $options[''] = RivoLang::label('Keine', 'None');
+
+        return $options;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function dnsProviderDriverOptions(?string $currentValue = null): array
+    {
+        $options = [
+            'cloudflare' => 'Cloudflare DNS (v4 API + ACME DNS-01)',
+        ];
+        if (self::hasAnyBinary('/usr/sbin/named', '/usr/bin/named') || $currentValue === 'bind9') {
+            $options['bind9'] = RivoLang::label('BIND9 (Lokaler Multi-Server)', 'BIND9 (Local Multi-Server)');
+        }
+        if (self::hasAnyBinary('/usr/sbin/pdns_server', '/usr/bin/pdnsutil') || $currentValue === 'powerdns') {
+            $options['powerdns'] = RivoLang::label('PowerDNS (Lokaler Multi-Server)', 'PowerDNS (Local Multi-Server)');
         }
 
-        return 'nginx';
+        return $options;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function pythonVersionOptions(?string $currentValue = null): array
+    {
+        $options = [];
+        foreach (['3.13', '3.12', '3.11', '3.10'] as $ver) {
+            if (self::hasAnyBinary("/usr/bin/python{$ver}", "/usr/local/bin/python{$ver}") || $currentValue === $ver) {
+                $options[$ver] = "Python {$ver}";
+            }
+        }
+        if ($options === []) {
+            $options['3.12'] = 'Python 3 (System-Standard)';
+        }
+
+        return $options;
     }
 }

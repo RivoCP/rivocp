@@ -259,6 +259,7 @@ class WebDomainForm
                                         ->default(true),
                                     Toggle::make('profile_static_cache')
                                         ->label(RivoLang::label('Static File Cache (NGINX)', 'Static File Cache (NGINX)'))
+                                        ->visible(fn (): bool => \App\Support\WebServerDetector::isNginxAvailable())
                                         ->default(false),
                                     Toggle::make('profile_hsts')
                                         ->label('HSTS (Strict-Transport-Security)')
@@ -268,6 +269,7 @@ class WebDomainForm
                                         ->default(true),
                                     Toggle::make('profile_modsecurity')
                                         ->label('ModSecurity WAF (OWASP CRS)')
+                                        ->visible(fn (): bool => \App\Support\WebServerDetector::isModSecurityAvailable())
                                         ->default(false),
                                     Toggle::make('profile_force_http11')
                                         ->label('Force HTTP/1.1 (Safari 421 Fix)')
@@ -300,12 +302,8 @@ class WebDomainForm
                                         ->visible(fn (Get $get): bool => trim((string) ($get('redirect_type') ?? '')) !== ''),
                                     Select::make('stats_type')
                                         ->label(RivoLang::label('Web-Statistik', 'Webstats Program'))
-                                        ->options([
-                                            'goaccess' => 'GoAccess',
-                                            'awstats' => 'AWStats',
-                                            '' => RivoLang::label('Keine', 'None'),
-                                        ])
-                                        ->default('goaccess'),
+                                        ->options(fn ($record): array => \App\Support\WebServerDetector::webStatsOptions(is_object($record) ? (string) ($record->stats_type ?? '') : null))
+                                        ->default(fn (): string => array_key_first(\App\Support\WebServerDetector::webStatsOptions()) ?? ''),
                                     Select::make('backup_interval')
                                         ->label(RivoLang::label('Backup-Intervall', 'Backup Interval'))
                                         ->options([
