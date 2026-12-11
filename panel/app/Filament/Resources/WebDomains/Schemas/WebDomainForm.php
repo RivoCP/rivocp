@@ -179,7 +179,7 @@ class WebDomainForm
                                 ]),
                         ]),
 
-                    Tab::make("SSL & Let's Encrypt")
+                    Tab::make(RivoLang::label('SSL & Sicherheit', 'SSL & Security'))
                         ->icon(Heroicon::OutlinedLockClosed)
                         ->schema([
                             Section::make(RivoLang::label('TLS-Verschlüsselung & Zertifikate', 'TLS Encryption & Certificates'))
@@ -209,18 +209,60 @@ class WebDomainForm
                                         ->default(true),
                                     Toggle::make('enable_spdy')
                                         ->label('HTTP/2')
-                                        ->helperText(RivoLang::label('Aktiviert HTTP/2 Multiplexing auf dem NGINX-Frontend.', 'Enables HTTP/2 multiplexing on the NGINX frontend.'))
+                                        ->helperText(RivoLang::label('Aktiviert HTTP/2 Multiplexing auf dem Webserver-Frontend.', 'Enables HTTP/2 multiplexing on the webserver frontend.'))
                                         ->formatStateUsing(fn ($state): bool => $state === 'y' || $state === true)
                                         ->dehydrateStateUsing(fn ($state): string => $state ? 'y' : 'n')
                                         ->default(true),
+                                    Toggle::make('profile_hsts')
+                                        ->label('HSTS (Strict-Transport-Security)')
+                                        ->default(true),
+                                    Toggle::make('profile_security_headers')
+                                        ->label(RivoLang::label('Security-Header (XFO, XCTO, Referrer)', 'Security Headers (XFO, XCTO, Referrer)'))
+                                        ->default(true),
+                                    Toggle::make('profile_modsecurity')
+                                        ->label('ModSecurity WAF (OWASP CRS)')
+                                        ->visible(fn (): bool => \App\Support\WebServerDetector::isModSecurityAvailable())
+                                        ->default(false),
+                                ]),
+                            Section::make(RivoLang::label('1-Klick-Schutz (Hotlink & Rate-Limit)', '1-Click Protection (Hotlink & Rate Limit)'))
+                                ->description(RivoLang::label(
+                                    'Schützt Bilder/Medien vor fremder Einbettung und begrenzt Anfragen pro IP (z. B. gegen Login-Bruteforce).',
+                                    'Protects images/media against hotlinking and rate-limits requests per IP.'
+                                ))
+                                ->compact()
+                                ->columns(2)
+                                ->schema([
+                                    Select::make('hotlink_protection')
+                                        ->label(RivoLang::label('Anti-Hotlink-Schutz', 'Hotlink Protection'))
+                                        ->options(['n' => 'Deaktiviert', 'y' => 'Aktiviert (Bilder & Medien schützen)'])
+                                        ->default('n')
+                                        ->selectablePlaceholder(false)
+                                        ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'hotlink_protection')),
+                                    TextInput::make('hotlink_allowed_domains')
+                                        ->label(RivoLang::label('Erlaubte Referer-Domains (kommagetrennt)', 'Allowed Referer Domains (comma-separated)'))
+                                        ->placeholder('google.com, bing.com')
+                                        ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'hotlink_allowed_domains')),
+                                    TextInput::make('rate_limit_rps')
+                                        ->label(RivoLang::label('HTTP Rate-Limit (Anfragen/Sek., 0 = aus)', 'HTTP Rate Limit (req/s, 0 = off)'))
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->maxValue(10000)
+                                        ->default(0)
+                                        ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'rate_limit_rps')),
+                                    TextInput::make('rate_limit_burst')
+                                        ->label(RivoLang::label('Rate-Limit Burst (Puffer)', 'Rate Limit Burst'))
+                                        ->numeric()
+                                        ->minValue(0)
+                                        ->maxValue(10000)
+                                        ->default(20)
+                                        ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'rate_limit_burst')),
                                 ]),
                         ]),
 
-                    Tab::make(RivoLang::label('Proxy & Optionen', 'Proxy & Options'))
+                    Tab::make(RivoLang::label('Webserver & Routing', 'Webserver & Routing'))
                         ->icon(Heroicon::OutlinedArrowsRightLeft)
                         ->schema([
-                            Section::make(RivoLang::label('Routing & Reverse Proxy', 'Routing & Reverse Proxy'))
-                                ->description(RivoLang::label('Standardmäßig läuft NGINX als Reverse Proxy vor Apache2 (Port 8088). Für eigenständige Proxy-Ziele kann ein lokaler Ziel-Port angegeben werden.', 'By default NGINX proxies to Apache2 (port 8088). For standalone proxy targets you can specify a local backend port.'))
+                            Section::make(RivoLang::label('Routing, Performance & Weiterleitung', 'Routing, Performance & Redirects'))
                                 ->compact()
                                 ->columns(2)
                                 ->schema([
@@ -234,7 +276,7 @@ class WebDomainForm
                                         ->label(RivoLang::label('VHost-Profil (App-Optimierung)', 'VHost Profile (App Optimization)'))
                                         ->options(AppCatalog::vhostProfiles())
                                         ->default('default')
-                                        ->helperText(RivoLang::label('Wählt optimierte NGINX- / Caddy-Regeln für WordPress, Laravel (/public), Nextcloud oder SPAs.', 'Selects optimized NGINX / Caddy rules for WordPress, Laravel (/public), Nextcloud, or SPAs.')),
+                                        ->selectablePlaceholder(false),
                                     TextInput::make('profile_backend_port')
                                         ->label(RivoLang::label('Backend App-Port (127.0.0.1)', 'Backend App Port (127.0.0.1)'))
                                         ->numeric()
@@ -246,44 +288,6 @@ class WebDomainForm
                                         ->label(RivoLang::label('WebSocket-Upgrade (WS/WSS)', 'WebSocket Upgrade (WS/WSS)'))
                                         ->default(false)
                                         ->visible(fn (Get $get): bool => (string) ($get('profile_stack_mode') ?? 'nginx_apache_proxy') === 'app_proxy'),
-                                ]),
-                            Section::make(RivoLang::label('Performance & Sicherheit', 'Performance & Security'))
-                                ->compact()
-                                ->columns(2)
-                                ->schema([
-                                    Toggle::make('profile_http3_quic')
-                                        ->label('HTTP/3 (QUIC)')
-                                        ->default(false),
-                                    Toggle::make('profile_brotli')
-                                        ->label(RivoLang::label('Brotli-Komprimierung', 'Brotli Compression'))
-                                        ->default(true),
-                                    Toggle::make('profile_static_cache')
-                                        ->label(RivoLang::label('Static File Cache (NGINX)', 'Static File Cache (NGINX)'))
-                                        ->visible(fn (): bool => \App\Support\WebServerDetector::isNginxAvailable())
-                                        ->default(false),
-                                    Toggle::make('profile_hsts')
-                                        ->label('HSTS (Strict-Transport-Security)')
-                                        ->default(true),
-                                    Toggle::make('profile_security_headers')
-                                        ->label(RivoLang::label('Security-Header (XFO, XCTO, Referrer)', 'Security Headers (XFO, XCTO, Referrer)'))
-                                        ->default(true),
-                                    Toggle::make('profile_modsecurity')
-                                        ->label('ModSecurity WAF (OWASP CRS)')
-                                        ->visible(fn (): bool => \App\Support\WebServerDetector::isModSecurityAvailable())
-                                        ->default(false),
-                                    Toggle::make('profile_force_http11')
-                                        ->label('Force HTTP/1.1 (Safari 421 Fix)')
-                                        ->default(false),
-                                ]),
-                        ]),
-
-                    Tab::make(RivoLang::label('Weiterleitung & Stats', 'Redirect & Stats'))
-                        ->icon(Heroicon::OutlinedArrowUturnRight)
-                        ->schema([
-                            Section::make(RivoLang::label('Weiterleitung, Statistik & Backup', 'Redirects, Statistics & Backup'))
-                                ->compact()
-                                ->columns(2)
-                                ->schema([
                                     Select::make('redirect_type')
                                         ->label(RivoLang::label('Weiterleitung', 'Redirect Type'))
                                         ->options([
@@ -294,6 +298,7 @@ class WebDomainForm
                                             'R,L' => 'R,L',
                                             'no' => 'No flag',
                                         ])
+                                        ->selectablePlaceholder(false)
                                         ->live()
                                         ->default(''),
                                     TextInput::make('redirect_path')
@@ -303,7 +308,8 @@ class WebDomainForm
                                     Select::make('stats_type')
                                         ->label(RivoLang::label('Web-Statistik', 'Webstats Program'))
                                         ->options(fn ($record): array => \App\Support\WebServerDetector::webStatsOptions(is_object($record) ? (string) ($record->stats_type ?? '') : null))
-                                        ->default(fn (): string => array_key_first(\App\Support\WebServerDetector::webStatsOptions()) ?? ''),
+                                        ->default(fn (): string => array_key_first(\App\Support\WebServerDetector::webStatsOptions()) ?? '')
+                                        ->selectablePlaceholder(false),
                                     Select::make('backup_interval')
                                         ->label(RivoLang::label('Backup-Intervall', 'Backup Interval'))
                                         ->options([
@@ -312,32 +318,37 @@ class WebDomainForm
                                             'weekly' => RivoLang::label('Wöchentlich', 'Weekly'),
                                             'monthly' => RivoLang::label('Monatlich', 'Monthly'),
                                         ])
+                                        ->selectablePlaceholder(false)
                                         ->default('none'),
+                                    Toggle::make('profile_http3_quic')->label('HTTP/3 (QUIC)')->default(false),
+                                    Toggle::make('profile_brotli')->label(RivoLang::label('Brotli-Komprimierung', 'Brotli Compression'))->default(true),
+                                    Toggle::make('profile_static_cache')
+                                        ->label(RivoLang::label('Static File Cache (NGINX)', 'Static File Cache (NGINX)'))
+                                        ->visible(fn (): bool => \App\Support\WebServerDetector::isNginxAvailable())
+                                        ->default(false),
+                                    Toggle::make('profile_force_http11')->label('Force HTTP/1.1 (Safari 421 Fix)')->default(false),
                                 ]),
-                        ]),
-
-                    Tab::make(RivoLang::label('Webserver-Config', 'Webserver Config'))
-                        ->icon(Heroicon::OutlinedCodeBracket)
-                        ->schema([
                             Section::make(RivoLang::label('Benutzerdefinierte Webserver-Direktiven', 'Custom Web Server Directives'))
                                 ->description(RivoLang::label('Eigene Direktiven-Snippets werden direkt in den VHost dieser Domain eingebunden. Es werden nur installierte Webserver angezeigt.', 'Custom directive snippets are merged directly into this domain\'s vhost. Only installed webservers are shown.'))
                                 ->compact()
+                                ->collapsible()
+                                ->collapsed()
                                 ->schema([
                                     Textarea::make('nginx_directives')
                                         ->label(RivoLang::label('NGINX-Direktiven', 'NGINX Directives'))
-                                        ->rows(7)
+                                        ->rows(6)
                                         ->placeholder("# location /custom {\n#     proxy_pass http://127.0.0.1:4000;\n# }")
                                         ->extraInputAttributes(['class' => 'font-mono text-xs'])
                                         ->visible(fn (): bool => \App\Support\WebServerDetector::isNginxAvailable()),
                                     Textarea::make('apache_directives')
                                         ->label(RivoLang::label('Apache2-Direktiven', 'Apache2 Directives'))
-                                        ->rows(7)
+                                        ->rows(6)
                                         ->placeholder("# <Directory /var/www/...>\n#     AllowOverride All\n# </Directory>")
                                         ->extraInputAttributes(['class' => 'font-mono text-xs'])
                                         ->visible(fn (): bool => \App\Support\WebServerDetector::isApacheAvailable()),
                                     Textarea::make('caddy_directives')
                                         ->label(RivoLang::label('Caddyfile-Direktiven', 'Caddyfile Directives'))
-                                        ->rows(7)
+                                        ->rows(6)
                                         ->placeholder("# handle /api/* {\n#     reverse_proxy 127.0.0.1:4000\n# }")
                                         ->extraInputAttributes(['class' => 'font-mono text-xs'])
                                         ->visible(fn (): bool => \App\Support\WebServerDetector::isCaddyAvailable()),
@@ -348,8 +359,8 @@ class WebDomainForm
                         ->icon(Heroicon::OutlinedRocketLaunch)
                         ->visibleOn('edit')
                         ->schema([
-                            Section::make(RivoLang::label('1-Klick App-Installer', '1-Click Application Installer'))
-                                ->description(RivoLang::label('Installiert WordPress, Nextcloud, Laravel, Matomo, BookStack u. v. m. automatisch inkl. Datenbank & VHost-Profil.', 'Automatically deploys WordPress, Nextcloud, Laravel, Matomo, BookStack, and more with database & VHost profile.'))
+                            Section::make(RivoLang::label('1-Klick App-Installer (14 Apps)', '1-Click Application Installer (14 Apps)'))
+                                ->description(RivoLang::label('Installiert WordPress, Nextcloud, Laravel, TYPO3, Contao, Matomo, BookStack u. v. m. automatisch inkl. Datenbank & VHost-Profil.', 'Automatically deploys WordPress, Nextcloud, Laravel, TYPO3, Contao, Matomo, BookStack, and more with database & VHost profile.'))
                                 ->compact()
                                 ->schema([
                                     Livewire::make(
@@ -359,32 +370,33 @@ class WebDomainForm
                                 ]),
                         ]),
 
-                    Tab::make(RivoLang::label('Datenbanken', 'Databases'))
+                    Tab::make(RivoLang::label('Datenbanken & FTP', 'Databases & FTP'))
                         ->icon(Heroicon::OutlinedCircleStack)
-                        ->badge(fn ($record): ?int => $record ? $record->databases()->count() : null)
+                        ->badge(fn ($record): ?int => $record ? ($record->databases()->count() + $record->ftpUsers()->count()) : null)
                         ->visibleOn('edit')
                         ->schema([
-                            Livewire::make(
-                                DatabasesRelationManager::class,
-                                fn ($record): array => [
-                                    'ownerRecord' => $record,
-                                    'pageClass' => EditWebDomain::class,
-                                ]
-                            )->key('web-domain-databases-rm'),
-                        ]),
-
-                    Tab::make(RivoLang::label('FTP-Zugänge', 'FTP Accounts'))
-                        ->icon(Heroicon::OutlinedFolderArrowDown)
-                        ->badge(fn ($record): ?int => $record ? $record->ftpUsers()->count() : null)
-                        ->visibleOn('edit')
-                        ->schema([
-                            Livewire::make(
-                                FtpUsersRelationManager::class,
-                                fn ($record): array => [
-                                    'ownerRecord' => $record,
-                                    'pageClass' => EditWebDomain::class,
-                                ]
-                            )->key('web-domain-ftp-rm'),
+                            Section::make(RivoLang::label('Datenbanken', 'Databases'))
+                                ->compact()
+                                ->schema([
+                                    Livewire::make(
+                                        DatabasesRelationManager::class,
+                                        fn ($record): array => [
+                                            'ownerRecord' => $record,
+                                            'pageClass' => EditWebDomain::class,
+                                        ]
+                                    )->key('web-domain-databases-rm'),
+                                ]),
+                            Section::make(RivoLang::label('FTP-Zugänge', 'FTP Accounts'))
+                                ->compact()
+                                ->schema([
+                                    Livewire::make(
+                                        FtpUsersRelationManager::class,
+                                        fn ($record): array => [
+                                            'ownerRecord' => $record,
+                                            'pageClass' => EditWebDomain::class,
+                                        ]
+                                    )->key('web-domain-ftp-rm'),
+                                ]),
                         ]),
 
                     Tab::make('DNS')
@@ -412,69 +424,65 @@ class WebDomainForm
                             )->key('web-domain-dns-manager'),
                         ]),
 
-                    Tab::make(RivoLang::label('Logs & Schutz', 'Logs & Protection'))
+                    Tab::make(RivoLang::label('Deploy, Staging & Worker', 'Deploy, Staging & Workers'))
+                        ->icon(Heroicon::OutlinedCodeBracketSquare)
+                        ->visibleOn('edit')
+                        ->schema([
+                            Section::make(RivoLang::label('Git Auto-Deploy', 'Git Auto-Deploy'))
+                                ->compact()
+                                ->visible(fn ($record): bool => $record !== null && app(\App\Services\ModuleRegistry::class)->isEnabled('github'))
+                                ->schema([
+                                    Livewire::make(
+                                        GitDeployTargetManager::class,
+                                        fn ($record): array => [
+                                            'targetType' => 'website',
+                                            'targetId' => (int) ($record?->domain_id ?? 0),
+                                            'targetLabel' => (string) ($record?->domain ?? ''),
+                                            'serverId' => (int) ($record?->server_id ?? 1),
+                                        ]
+                                    )->key('web-domain-git-deploy-manager'),
+                                ]),
+                            Section::make(RivoLang::label('1-Klick Staging', '1-Click Staging'))
+                                ->compact()
+                                ->schema([
+                                    Livewire::make(
+                                        WebDomainStagingManager::class,
+                                        fn ($record): array => ['webDomainId' => (int) ($record?->domain_id ?? 0)]
+                                    )->key('web-domain-staging-manager'),
+                                ]),
+                            Section::make(RivoLang::label('Hintergrund-Worker & Queues', 'Background Workers & Queues'))
+                                ->compact()
+                                ->schema([
+                                    Livewire::make(
+                                        BackgroundWorkersManager::class,
+                                        fn ($record): array => [
+                                            'serverId' => (int) ($record?->server_id ?? 1),
+                                            'webDomainId' => (int) ($record?->domain_id ?? 0),
+                                        ]
+                                    )->key('web-domain-workers-manager'),
+                                ]),
+                        ]),
+
+                    Tab::make(RivoLang::label('Logs & Backups', 'Logs & Backups'))
                         ->icon(Heroicon::OutlinedDocumentText)
                         ->visibleOn('edit')
                         ->schema([
-                            Section::make(RivoLang::label('1-Klick-Schutz (Hotlink & Rate-Limit)', '1-Click Protection (Hotlink & Rate Limit)'))
-                                ->description(RivoLang::label(
-                                    'Schützt Bilder/Medien vor fremder Einbettung und begrenzt Anfragen pro IP (z. B. gegen Login-Bruteforce).',
-                                    'Protects images/media against hotlinking and rate-limits requests per IP.'
-                                ))
+                            Section::make(RivoLang::label('Website-Logs', 'Website Logs'))
                                 ->compact()
-                                ->columns(2)
                                 ->schema([
-                                    Select::make('hotlink_protection')
-                                        ->label(RivoLang::label('Anti-Hotlink-Schutz', 'Hotlink Protection'))
-                                        ->options(['n' => 'Deaktiviert', 'y' => 'Aktiviert (Bilder & Medien schützen)'])
-                                        ->default('n')
-                                        ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'hotlink_protection')),
-                                    TextInput::make('hotlink_allowed_domains')
-                                        ->label(RivoLang::label('Erlaubte Referer-Domains (kommagetrennt)', 'Allowed Referer Domains (comma-separated)'))
-                                        ->placeholder('google.com, bing.com')
-                                        ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'hotlink_allowed_domains')),
-                                    TextInput::make('rate_limit_rps')
-                                        ->label(RivoLang::label('HTTP Rate-Limit (Anfragen/Sek., 0 = aus)', 'HTTP Rate Limit (req/s, 0 = off)'))
-                                        ->numeric()
-                                        ->minValue(0)
-                                        ->maxValue(10000)
-                                        ->default(0)
-                                        ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'rate_limit_rps')),
-                                    TextInput::make('rate_limit_burst')
-                                        ->label(RivoLang::label('Rate-Limit Burst (Puffer)', 'Rate Limit Burst'))
-                                        ->numeric()
-                                        ->minValue(0)
-                                        ->maxValue(10000)
-                                        ->default(20)
-                                        ->visible(fn (): bool => DbSchema::hasColumn('web_domain', 'rate_limit_burst')),
+                                    Livewire::make(
+                                        WebsiteLogsManager::class,
+                                        fn ($record): array => ['record' => $record]
+                                    )->key('web-domain-logs-manager'),
                                 ]),
-                            Livewire::make(
-                                WebsiteLogsManager::class,
-                                fn ($record): array => ['record' => $record]
-                            )->key('web-domain-logs-manager'),
-                        ]),
-
-                    Tab::make(RivoLang::label('Staging', 'Staging'))
-                        ->icon(Heroicon::OutlinedDocumentDuplicate)
-                        ->visibleOn('edit')
-                        ->schema([
-                            Livewire::make(
-                                WebDomainStagingManager::class,
-                                fn ($record): array => ['webDomainId' => (int) ($record?->domain_id ?? 0)]
-                            )->key('web-domain-staging-manager'),
-                        ]),
-
-                    Tab::make(RivoLang::label('Worker & Queues', 'Workers & Queues'))
-                        ->icon(Heroicon::OutlinedQueueList)
-                        ->visibleOn('edit')
-                        ->schema([
-                            Livewire::make(
-                                BackgroundWorkersManager::class,
-                                fn ($record): array => [
-                                    'serverId' => (int) ($record?->server_id ?? 1),
-                                    'webDomainId' => (int) ($record?->domain_id ?? 0),
-                                ]
-                            )->key('web-domain-workers-manager'),
+                            Section::make(RivoLang::label('Backups & Wiederherstellung', 'Backups & Restore'))
+                                ->compact()
+                                ->schema([
+                                    Livewire::make(
+                                        WebsiteBackupsManager::class,
+                                        fn ($record): array => ['record' => $record]
+                                    )->key('web-domain-backups-manager'),
+                                ]),
                         ]),
 
                     Tab::make(RivoLang::label('Web-Terminal', 'Web Terminal'))
@@ -489,41 +497,6 @@ class WebDomainForm
                                     'webDomainId' => (int) ($record?->domain_id ?? 0),
                                 ]
                             )->key('web-domain-web-terminal'),
-                        ]),
-
-                    Tab::make(RivoLang::label('Backups', 'Backups'))
-                        ->icon(Heroicon::OutlinedArchiveBox)
-                        ->visibleOn('edit')
-                        ->schema([
-                            Livewire::make(
-                                WebsiteBackupsManager::class,
-                                fn ($record): array => ['record' => $record]
-                            )->key('web-domain-backups-manager'),
-                        ]),
-
-                    Tab::make(RivoLang::label('Apps (1-Klick)', '1-Click Apps'))
-                        ->icon(Heroicon::OutlinedSquaresPlus)
-                        ->visibleOn('edit')
-                        ->schema([
-                            Livewire::make(
-                                WebsiteAppsManager::class,
-                                fn ($record): array => ['record' => $record]
-                            )->key('web-domain-apps-manager'),
-                        ]),
-
-                    Tab::make(RivoLang::label('Git-Deploy', 'Git Deploy'))
-                        ->icon(Heroicon::OutlinedCodeBracketSquare)
-                        ->visible(fn ($record): bool => $record !== null && app(\App\Services\ModuleRegistry::class)->isEnabled('github'))
-                        ->schema([
-                            Livewire::make(
-                                GitDeployTargetManager::class,
-                                fn ($record): array => [
-                                    'targetType' => 'website',
-                                    'targetId' => (int) ($record?->domain_id ?? 0),
-                                    'targetLabel' => (string) ($record?->domain ?? ''),
-                                    'serverId' => (int) ($record?->server_id ?? 1),
-                                ]
-                            )->key('web-domain-git-deploy-manager'),
                         ]),
                 ]),
         ]);
