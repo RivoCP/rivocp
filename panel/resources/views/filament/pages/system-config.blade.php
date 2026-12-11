@@ -100,7 +100,7 @@
 
         <x-filament::section>
             <x-slot name="heading">
-                Global System / Interface Configuration (INI)
+                {{ \App\Support\RivoLang::label('Globale System- & Panel-Konfiguration (INI)', 'Global System / Interface Configuration (INI)') }}
             </x-slot>
 
             <form wire:submit="save" class="space-y-4">

@@ -36,7 +36,10 @@ class RivoUserResource extends Resource
     }
 
 
-    protected static ?string $modelLabel = 'CP User';
+    public static function getModelLabel(): string
+    {
+        return RivoLang::label('Panel-Benutzer', 'CP User');
+    }
 
     public static function canAccess(): bool
     {

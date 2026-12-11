@@ -13,7 +13,7 @@ class FtpUsersRelationManager extends RelationManager
 {
     protected static string $relationship = 'ftpUsers';
 
-    protected static ?string $title = 'FTP Accounts';
+    protected static ?string $title = 'FTP-Zugänge';
 
     public function form(Schema $schema): Schema
     {

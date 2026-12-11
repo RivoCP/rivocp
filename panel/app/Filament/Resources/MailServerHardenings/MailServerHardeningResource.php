@@ -61,7 +61,7 @@ class MailServerHardeningResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Mail Node & Transport Security')
+            Section::make(\App\Support\RivoLang::label('Mail-Node & Transport-Sicherheit', 'Mail Node & Transport Security'))
                 ->columns(2)
                 ->schema([
                     Select::make('server_id')
@@ -84,7 +84,7 @@ class MailServerHardeningResource extends Resource
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                 ]),
-            Section::make('Dovecot Storage, Forwarding, Quota & DKIM Rotation')
+            Section::make(\App\Support\RivoLang::label('Dovecot-Speicher, Weiterleitung, Quota & DKIM-Rotation', 'Dovecot Storage, Forwarding, Quota & DKIM Rotation'))
                 ->columns(2)
                 ->schema([
                     Toggle::make('dovecot_zlib_enabled')

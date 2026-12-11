@@ -34,7 +34,7 @@
     </div>
 
     <x-filament::section class="mb-6">
-        <x-slot name="heading">1-Klick Security Audit starten</x-slot>
+        <x-slot name="heading">{{ \App\Support\RivoLang::label('1-Klick Sicherheits-Audit starten', 'Start 1-Click Security Audit') }}</x-slot>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <div>
                 <label class="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-200">Ziel-Server</label>

@@ -97,7 +97,7 @@ class ServerOperationResource extends Resource
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                 ]),
-            Section::make('BIND9 Security, DNSSEC Policy, Profiling & UI (#6439, #6571, #7004, #7107, #5308)')
+            Section::make(\App\Support\RivoLang::label('BIND9-Sicherheit, DNSSEC-Richtlinie & Profiling', 'BIND9 Security, DNSSEC Policy & Profiling'))
                 ->columns(2)
                 ->schema([
                     TextInput::make('bind_rate_limit_rps')

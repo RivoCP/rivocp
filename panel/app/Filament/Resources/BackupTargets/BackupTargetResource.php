@@ -94,7 +94,7 @@ class BackupTargetResource extends Resource
                         ->rows(3)
                         ->columnSpanFull(),
                 ]),
-            Section::make('Database Consistency, Async Execution & GFS Retention (#3636, #6261, #6402, #6513)')
+            Section::make(\App\Support\RivoLang::label('Datenbank-Konsistenz, Ausführung & Aufbewahrung (GFS)', 'Database Consistency, Async Execution & GFS Retention'))
                 ->columns(3)
                 ->schema([
                     Toggle::make('innodb_single_transaction')

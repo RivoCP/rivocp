@@ -57,7 +57,7 @@ class FileTransferAccountResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('File Transfer Account (Pure-FTPd FTPS & OpenSSH SFTP-only)')
+            Section::make(\App\Support\RivoLang::label('Dateiübertragungs-Konto (FTPS & SFTP)', 'File Transfer Account (Pure-FTPd FTPS & OpenSSH SFTP-only)'))
                 ->columns(2)
                 ->schema([
                     Select::make('server_id')
@@ -99,7 +99,7 @@ class FileTransferAccountResource extends Resource
                         ->rows(2)
                         ->columnSpanFull(),
                 ]),
-            Section::make('TLS, Security & Bandwidth Limits')
+            Section::make(\App\Support\RivoLang::label('TLS, Sicherheit & Bandbreiten-Limits', 'TLS, Security & Bandwidth Limits'))
                 ->columns(3)
                 ->schema([
                     Select::make('certificate_id')

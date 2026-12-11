@@ -55,7 +55,7 @@ class MailDomainSecurityResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Mail Engine & Signing')
+            Section::make(\App\Support\RivoLang::label('Mail-Engine & DKIM-Signatur', 'Mail Engine & Signing'))
                 ->columns(2)
                 ->schema([
                     Select::make('mail_domain_id')

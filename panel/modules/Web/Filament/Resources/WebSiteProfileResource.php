@@ -199,7 +199,7 @@ class WebSiteProfileResource extends Resource
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
                 ]),
-            Section::make('Security Disclosure (/.well-known/security.txt · RFC 9116)')
+            Section::make(\App\Support\RivoLang::label('Sicherheits-Kontakt (/.well-known/security.txt · RFC 9116)', 'Security Disclosure (/.well-known/security.txt · RFC 9116)'))
                 ->columns(1)
                 ->collapsed()
                 ->schema([

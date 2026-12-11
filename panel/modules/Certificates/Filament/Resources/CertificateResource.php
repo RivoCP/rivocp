@@ -53,7 +53,7 @@ class CertificateResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Certificate & ACME Settings')
+            Section::make(\App\Support\RivoLang::label('Zertifikat & ACME-Einstellungen', 'Certificate & ACME Settings'))
                 ->columns(2)
                 ->schema([
                     Select::make('server_id')

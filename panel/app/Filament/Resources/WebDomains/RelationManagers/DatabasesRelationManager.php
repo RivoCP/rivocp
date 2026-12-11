@@ -13,7 +13,7 @@ class DatabasesRelationManager extends RelationManager
 {
     protected static string $relationship = 'databases';
 
-    protected static ?string $title = 'Databases';
+    protected static ?string $title = 'Datenbanken';
 
     public function form(Schema $schema): Schema
     {

@@ -36,7 +36,7 @@ class ServerPhpForm
         };
 
         return $schema->components([
-            Section::make('Automatic PHP Version Configuration')
+            Section::make(\App\Support\RivoLang::label('Automatische PHP-Versions-Konfiguration', 'Automatic PHP Version Configuration'))
                 ->description('Select a PHP version and OS family — all FPM, pool, socket, and CLI paths are auto-populated.')
                 ->columns(2)
                 ->schema([
@@ -81,7 +81,7 @@ class ServerPhpForm
                         ->numeric()
                         ->default(10),
                 ]),
-            Section::make('Auto-Configured Paths (Optional Override)')
+            Section::make(\App\Support\RivoLang::label('Automatisch erkannte Pfade (Optional überschreiben)', 'Auto-Configured Paths (Optional Override)'))
                 ->collapsed()
                 ->columns(2)
                 ->schema([

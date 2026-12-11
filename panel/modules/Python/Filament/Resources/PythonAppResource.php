@@ -35,17 +35,17 @@ class PythonAppResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return 'Python Apps';
+        return RivoLang::label('Python-Apps', 'Python Apps');
     }
 
     public static function getModelLabel(): string
     {
-        return 'Python-App';
+        return RivoLang::label('Python-App', 'Python App');
     }
 
     public static function getPluralModelLabel(): string
     {
-        return 'Python-Apps';
+        return RivoLang::label('Python-Apps', 'Python Apps');
     }
 
     public static function form(Schema $schema): Schema

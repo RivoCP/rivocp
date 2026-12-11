@@ -56,7 +56,7 @@ class ClusterMigrationResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Migrate Resource Between Cluster Nodes (#482, #6738)')
+            Section::make(\App\Support\RivoLang::label('Ressource zwischen Cluster-Nodes migrieren', 'Migrate Resource Between Cluster Nodes'))
                 ->columns(2)
                 ->schema([
                     Select::make('resource_type')

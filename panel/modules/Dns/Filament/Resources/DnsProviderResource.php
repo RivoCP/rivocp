@@ -67,7 +67,7 @@ class DnsProviderResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('DNS Provider Configuration')
+            Section::make(\App\Support\RivoLang::label('DNS-Anbieter-Konfiguration', 'DNS Provider Configuration'))
                 ->columns(2)
                 ->schema([
                     TextInput::make('name')

@@ -71,7 +71,7 @@ class ModulesOverview extends Page
         app(ExtensionCatalogService::class)->setStatus($extensionId, 'installed', 1, (int) auth()->user()?->userid);
 
         Notification::make()
-            ->title("Extension '{$extensionId}' installed & enabled")
+            ->title(RivoLang::label("Erweiterung „{$extensionId}“ installiert & aktiviert", "Extension '{$extensionId}' installed & enabled"))
             ->success()
             ->send();
     }
@@ -83,7 +83,7 @@ class ModulesOverview extends Page
         app(ExtensionCatalogService::class)->setStatus($extensionId, 'disabled', 1, (int) auth()->user()?->userid);
 
         Notification::make()
-            ->title("Extension '{$extensionId}' disabled")
+            ->title(RivoLang::label("Erweiterung „{$extensionId}“ deaktiviert", "Extension '{$extensionId}' disabled"))
             ->warning()
             ->send();
     }
@@ -95,7 +95,7 @@ class ModulesOverview extends Page
         app(ExtensionCatalogService::class)->setStatus($extensionId, 'uninstalled', 1, (int) auth()->user()?->userid);
 
         Notification::make()
-            ->title("Extension '{$extensionId}' uninstalled")
+            ->title(RivoLang::label("Erweiterung „{$extensionId}“ deinstalliert", "Extension '{$extensionId}' uninstalled"))
             ->info()
             ->send();
     }

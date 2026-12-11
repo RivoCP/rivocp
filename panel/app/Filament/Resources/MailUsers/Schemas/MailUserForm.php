@@ -18,7 +18,7 @@ class MailUserForm
             Tabs::make('Mailbox')
                 ->columnSpanFull()
                 ->tabs([
-                    Tab::make('Mailbox')
+                    Tab::make(\App\Support\RivoLang::label('Postfach', 'Mailbox'))
                         ->columns(2)
                         ->schema([
                             Select::make('server_id')
