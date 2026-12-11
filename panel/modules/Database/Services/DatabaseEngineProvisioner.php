@@ -58,6 +58,86 @@ class DatabaseEngineProvisioner
     }
 
     /**
+     * Curated selectable versions for all supported database engines.
+     *
+     * @return array<string, array<string, string>>
+     */
+    public static function engineVersions(): array
+    {
+        return [
+            'mariadb' => [
+                '12.3' => 'MariaDB 12.3 LTS (EOL 06/2029)',
+                '11.8' => 'MariaDB 11.8 LTS (EOL 06/2028)',
+                '11.4' => 'MariaDB 11.4 LTS (EOL 05/2029)',
+                '10.11' => 'MariaDB 10.11 LTS (EOL 02/2028)',
+                '13.0' => 'MariaDB 13.0 (Standard / Rolling)',
+                '12.2' => 'MariaDB 12.2 (Standard / Rolling)',
+            ],
+            'postgresql' => [
+                '18' => 'PostgreSQL 18 (Aktuell)',
+                '17' => 'PostgreSQL 17',
+                '16' => 'PostgreSQL 16 LTS',
+                '15' => 'PostgreSQL 15',
+                'distro' => 'PostgreSQL (Distro-Standard)',
+            ],
+            'redis' => [
+                '8.0' => 'Redis 8.0 (Aktuell)',
+                '7.4' => 'Redis 7.4',
+                'distro' => 'Redis (Distro-Standard)',
+            ],
+            'valkey' => [
+                '8.1' => 'Valkey 8.1 (Aktuell)',
+                '8.0' => 'Valkey 8.0 LTS',
+                'distro' => 'Valkey (Distro-Standard)',
+            ],
+            'mongodb' => [
+                '8.0' => 'MongoDB 8.0 (Aktuell)',
+                '7.0' => 'MongoDB 7.0 LTS',
+            ],
+            'dragonfly' => [
+                'latest' => 'Dragonfly Latest (Offizielles Repo)',
+            ],
+            'keydb' => [
+                'distro' => 'KeyDB (APT-Standard)',
+            ],
+        ];
+    }
+
+    /**
+     * Short human-readable engine tagline (replaces raw port numbers in the UI).
+     */
+    public static function engineSubtitle(string $engine): string
+    {
+        return match ($engine) {
+            'mariadb' => 'Relationale SQL-Datenbank (MySQL-kompatibel)',
+            'mysql' => 'Relationale SQL-Datenbank',
+            'postgresql' => 'Objektrelationale SQL-Datenbank (ACID & JSONB)',
+            'valkey' => 'Open-Source In-Memory Key-Value Store',
+            'redis' => 'In-Memory Cache & Message Broker',
+            'dragonfly' => 'Multi-Threaded In-Memory Data Store',
+            'keydb' => 'Multi-Threaded Redis-Fork',
+            'mongodb' => 'Dokumentenorientierte NoSQL-Datenbank',
+            default => 'Datenbank-Engine',
+        };
+    }
+
+    /**
+     * Default target version key for a given engine.
+     */
+    public static function defaultVersionFor(string $engine): string
+    {
+        return match ($engine) {
+            'mariadb' => '11.8',
+            'postgresql' => '17',
+            'redis' => '8.0',
+            'valkey' => '8.1',
+            'mongodb' => '8.0',
+            'dragonfly' => 'latest',
+            default => 'distro',
+        };
+    }
+
+    /**
      * Build the official Debian/Ubuntu MariaDB repository & upgrade command for a target version.
      */
     public static function mariaDbSwitchCommand(string $version): string

@@ -26,6 +26,17 @@ class ModulesOverview extends Page
 
     public string $targetMariaDbVersion = '11.8';
 
+    /** @var array<string, string> */
+    public array $targetEngineVersions = [
+        'mariadb' => '11.8',
+        'postgresql' => '17',
+        'redis' => '8.0',
+        'valkey' => '8.1',
+        'mongodb' => '8.0',
+        'dragonfly' => 'latest',
+        'keydb' => 'distro',
+    ];
+
     public static function canAccess(): bool
     {
         return (bool) auth()->user()?->isAdmin();
@@ -115,24 +126,79 @@ class ModulesOverview extends Page
             return;
         }
 
+        $allowedVersions = DatabaseEngineProvisioner::engineVersions()[$engine] ?? [];
+        $selectedVersion = trim((string) ($this->targetEngineVersions[$engine] ?? DatabaseEngineProvisioner::defaultVersionFor($engine)));
+        if ($allowedVersions !== [] && ! array_key_exists($selectedVersion, $allowedVersions)) {
+            $selectedVersion = DatabaseEngineProvisioner::defaultVersionFor($engine);
+        }
+
         app(DatalogService::class)->record(
-            dbtable: 'rivo_database_engine_ops',
+            dbtable: 'rivo_server_operations',
             dbidx: "install:{$engine}:1",
             action: 'i',
             serverId: 1,
             newData: [
-                'operation' => 'install_database_engine',
-                'engine' => $engine,
-                'requested_by' => auth()->user()?->username ?? 'admin',
+                'operation_type' => 'db_engine_install',
+                'status' => 'pending',
+                'payload_json' => json_encode([
+                    'engine' => $engine,
+                    'version' => $selectedVersion,
+                    'requested_by' => auth()->user()?->username ?? 'admin',
+                ], JSON_UNESCAPED_SLASHES),
+            ],
+        );
+
+        $label = DatabaseEngineProvisioner::SUPPORTED_ENGINES[$engine];
+        $verSuffix = ($selectedVersion !== '' && $selectedVersion !== 'distro' && $selectedVersion !== 'latest')
+            ? " ({$selectedVersion})"
+            : '';
+        Notification::make()
+            ->title(RivoLang::label("Installation von {$label}{$verSuffix} gestartet", "{$label}{$verSuffix} installation queued"))
+            ->body(RivoLang::label(
+                'Der RivoCP-Daemon installiert die gewählte Version automatisch über APT.',
+                'The RivoCP daemon is installing the selected version automatically via APT.'
+            ))
+            ->success()
+            ->send();
+    }
+
+    public function switchEngineVersion(string $engine): void
+    {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
+
+        if (! isset(DatabaseEngineProvisioner::SUPPORTED_ENGINES[$engine])) {
+            return;
+        }
+
+        $allowedVersions = DatabaseEngineProvisioner::engineVersions()[$engine] ?? [];
+        $version = trim((string) ($this->targetEngineVersions[$engine] ?? ''));
+        if ($version === '' || ! array_key_exists($version, $allowedVersions)) {
+            return;
+        }
+
+        $opType = $engine === 'mariadb' ? 'mariadb_switch_version' : 'db_engine_install';
+        app(DatalogService::class)->record(
+            dbtable: 'rivo_server_operations',
+            dbidx: "{$engine}:version:1",
+            action: 'u',
+            serverId: 1,
+            newData: [
+                'operation_type' => $opType,
+                'status' => 'pending',
+                'payload_json' => json_encode([
+                    'engine' => $engine,
+                    'version' => $version,
+                    'requested_by' => auth()->user()?->username ?? 'admin',
+                ], JSON_UNESCAPED_SLASHES),
             ],
         );
 
         $label = DatabaseEngineProvisioner::SUPPORTED_ENGINES[$engine];
         Notification::make()
-            ->title(RivoLang::label("Installation von {$label} gestartet", "{$label} installation queued"))
+            ->title(RivoLang::label("Wechsel auf {$label} {$version} gestartet", "Switch to {$label} {$version} queued"))
             ->body(RivoLang::label(
-                'Der RivoCP-Daemon installiert die Engine automatisch per APT (/var/log/rivocp/db-engine-ops.log).',
-                'The RivoCP daemon is installing the engine automatically via APT (/var/log/rivocp/db-engine-ops.log).'
+                'Der RivoCP-Daemon führt das Versions-Upgrade automatisch über das offizielle Paket-Repository aus.',
+                'The RivoCP daemon is executing the version switch via the official package repository.'
             ))
             ->success()
             ->send();
@@ -140,33 +206,8 @@ class ModulesOverview extends Page
 
     public function switchMariaDbVersion(): void
     {
-        abort_unless((bool) auth()->user()?->isAdmin(), 403);
-
-        $version = trim($this->targetMariaDbVersion);
-        if (! in_array($version, DatabaseEngineProvisioner::allowedMariaDbVersionKeys(), true)) {
-            return;
-        }
-
-        app(DatalogService::class)->record(
-            dbtable: 'rivo_database_engine_ops',
-            dbidx: "mariadb:1",
-            action: 'u',
-            serverId: 1,
-            newData: [
-                'operation' => 'mariadb_switch_version',
-                'target_version' => $version,
-                'requested_by' => auth()->user()?->username ?? 'admin',
-            ],
-        );
-
-        Notification::make()
-            ->title(RivoLang::label("Wechsel auf MariaDB {$version} gestartet", "Switch to MariaDB {$version} queued"))
-            ->body(RivoLang::label(
-                'Der RivoCP-Daemon führt das Upgrade automatisch über das offizielle MariaDB-Repository aus (/var/log/rivocp/db-engine-ops.log).',
-                'The RivoCP daemon is executing the upgrade via the official MariaDB repository (/var/log/rivocp/db-engine-ops.log).'
-            ))
-            ->success()
-            ->send();
+        $this->targetEngineVersions['mariadb'] = $this->targetMariaDbVersion;
+        $this->switchEngineVersion('mariadb');
     }
 
     public function installDatabaseAdminApp(string $appId): void
@@ -179,14 +220,17 @@ class ModulesOverview extends Page
         }
 
         app(DatalogService::class)->record(
-            dbtable: 'rivo_database_engine_ops',
+            dbtable: 'rivo_server_operations',
             dbidx: "app:{$appId}:1",
             action: 'i',
             serverId: 1,
             newData: [
-                'operation' => 'install_database_admin_app',
-                'app_id' => $appId,
-                'requested_by' => auth()->user()?->username ?? 'admin',
+                'operation_type' => 'db_admin_app_install',
+                'status' => 'pending',
+                'payload_json' => json_encode([
+                    'app' => $appId,
+                    'requested_by' => auth()->user()?->username ?? 'admin',
+                ], JSON_UNESCAPED_SLASHES),
             ],
         );
 
@@ -211,6 +255,7 @@ class ModulesOverview extends Page
             : array_values(array_filter($all, fn (array $e) => $e['category'] === $this->selectedCategory));
 
         $installedEngines = DatabaseEngineProvisioner::detectInstalledEngines();
+        $allVersions = DatabaseEngineProvisioner::engineVersions();
         $dbEngines = [];
         foreach (DatabaseEngineProvisioner::SUPPORTED_ENGINES as $key => $label) {
             if ($key === 'mysql' && in_array('mariadb', $installedEngines, true)) {
@@ -220,9 +265,10 @@ class ModulesOverview extends Page
             $dbEngines[] = [
                 'key' => $key,
                 'label' => $label,
-                'port' => DatabaseEngineProvisioner::defaultPort($key),
+                'subtitle' => DatabaseEngineProvisioner::engineSubtitle($key),
                 'installed' => $isInstalled,
                 'version' => $isInstalled ? DatabaseEngineProvisioner::detectInstalledVersion($key) : null,
+                'versions' => $allVersions[$key] ?? [],
             ];
         }
 
