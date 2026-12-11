@@ -4,6 +4,7 @@ namespace RivoCP\Database;
 
 use App\Contracts\RivoModule;
 use Filament\Panel;
+use RivoCP\Database\Filament\Pages\ManageDatabaseEngines;
 use RivoCP\Database\Filament\Resources\DatabaseInstanceResource;
 
 class DatabaseModule implements RivoModule
@@ -57,6 +58,9 @@ class DatabaseModule implements RivoModule
     {
         $panel->resources([
             DatabaseInstanceResource::class,
+        ]);
+        $panel->pages([
+            ManageDatabaseEngines::class,
         ]);
     }
 

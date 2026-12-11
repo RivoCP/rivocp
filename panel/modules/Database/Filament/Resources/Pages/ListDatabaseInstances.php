@@ -9,6 +9,7 @@ use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
+use RivoCP\Database\Filament\Pages\ManageDatabaseEngines;
 use RivoCP\Database\Filament\Resources\DatabaseInstanceResource;
 use RivoCP\Database\Models\DatabaseInstance;
 use RivoCP\Database\Services\DatabaseAdminAppCatalog;
@@ -85,14 +86,14 @@ class ListDatabaseInstances extends ListRecords
         }
 
         $actions[] = Action::make('engine_status_pill')
-            ->label($detected ?: 'MariaDB')
-            ->icon(Heroicon::OutlinedCheckCircle)
+            ->label(RivoLang::label('Engines & Tools', 'Engines & Tools').($detected ? ' ('.$detected.')' : ''))
+            ->icon(Heroicon::OutlinedCog6Tooth)
             ->color('gray')
             ->tooltip(RivoLang::label(
-                'Version wechseln, weitere Datenbank-Engines & Web-UIs im App Store verwalten',
-                'Switch version, manage database engines & open-source web UIs in App Store'
+                'Datenbank-Engines installieren, Version wechseln & Verwaltungs-Apps einrichten',
+                'Install database engines, switch versions & configure management web UIs'
             ))
-            ->url('/admin/modules-overview')
+            ->url(fn (): string => ManageDatabaseEngines::getUrl())
             ->visible(fn (): bool => (bool) auth()->user()?->isAdmin());
 
         return $actions;
