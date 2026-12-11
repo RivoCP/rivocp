@@ -316,28 +316,31 @@ class WebDomainForm
                                 ]),
                         ]),
 
-                    Tab::make(RivoLang::label('NGINX / Apache2 / Caddy Config', 'NGINX / Apache2 / Caddy Config'))
+                    Tab::make(RivoLang::label('Webserver-Config', 'Webserver Config'))
                         ->icon(Heroicon::OutlinedCodeBracket)
                         ->schema([
                             Section::make(RivoLang::label('Benutzerdefinierte Webserver-Direktiven', 'Custom Web Server Directives'))
-                                ->description(RivoLang::label('Eigene NGINX-, Apache2- oder Caddyfile-Snippets werden direkt in den Vhost dieser Domain eingebunden.', 'Custom NGINX, Apache2, or Caddyfile snippets are merged directly into this domain\'s vhost.'))
+                                ->description(RivoLang::label('Eigene Direktiven-Snippets werden direkt in den VHost dieser Domain eingebunden. Es werden nur installierte Webserver angezeigt.', 'Custom directive snippets are merged directly into this domain\'s vhost. Only installed webservers are shown.'))
                                 ->compact()
                                 ->schema([
                                     Textarea::make('nginx_directives')
-                                        ->label('NGINX Directives')
+                                        ->label(RivoLang::label('NGINX-Direktiven', 'NGINX Directives'))
                                         ->rows(7)
                                         ->placeholder("# location /custom {\n#     proxy_pass http://127.0.0.1:4000;\n# }")
-                                        ->extraInputAttributes(['class' => 'font-mono text-xs']),
+                                        ->extraInputAttributes(['class' => 'font-mono text-xs'])
+                                        ->visible(fn (): bool => \App\Support\WebServerDetector::isNginxAvailable()),
                                     Textarea::make('apache_directives')
-                                        ->label('Apache2 Directives')
+                                        ->label(RivoLang::label('Apache2-Direktiven', 'Apache2 Directives'))
                                         ->rows(7)
                                         ->placeholder("# <Directory /var/www/...>\n#     AllowOverride All\n# </Directory>")
-                                        ->extraInputAttributes(['class' => 'font-mono text-xs']),
+                                        ->extraInputAttributes(['class' => 'font-mono text-xs'])
+                                        ->visible(fn (): bool => \App\Support\WebServerDetector::isApacheAvailable()),
                                     Textarea::make('caddy_directives')
-                                        ->label('Caddyfile Directives')
+                                        ->label(RivoLang::label('Caddyfile-Direktiven', 'Caddyfile Directives'))
                                         ->rows(7)
                                         ->placeholder("# handle /api/* {\n#     reverse_proxy 127.0.0.1:4000\n# }")
-                                        ->extraInputAttributes(['class' => 'font-mono text-xs']),
+                                        ->extraInputAttributes(['class' => 'font-mono text-xs'])
+                                        ->visible(fn (): bool => \App\Support\WebServerDetector::isCaddyAvailable()),
                                 ]),
                         ]),
 
