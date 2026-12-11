@@ -15,6 +15,40 @@
                 link.href = '/vendor/xterm/xterm.css';
                 document.head.appendChild(link);
             }
+            if (!document.getElementById('rivocp-xterm-custom-css')) {
+                const style = document.createElement('style');
+                style.id = 'rivocp-xterm-custom-css';
+                style.textContent = `
+                    .rivocp-xterm-host .xterm-viewport {
+                        overflow-y: auto !important;
+                        scrollbar-width: thin;
+                        scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+                        background-color: transparent !important;
+                    }
+                    .rivocp-xterm-host .xterm-viewport::-webkit-scrollbar {
+                        width: 8px;
+                        height: 8px;
+                    }
+                    .rivocp-xterm-host .xterm-viewport::-webkit-scrollbar-track {
+                        background: transparent;
+                    }
+                    .rivocp-xterm-host .xterm-viewport::-webkit-scrollbar-thumb {
+                        background-color: rgba(148, 163, 184, 0.24);
+                        border-radius: 9999px;
+                        border: 2px solid transparent;
+                        background-clip: content-box;
+                    }
+                    .rivocp-xterm-host .xterm-viewport::-webkit-scrollbar-thumb:hover {
+                        background-color: rgba(16, 185, 129, 0.55);
+                        border: 2px solid transparent;
+                        background-clip: content-box;
+                    }
+                    .rivocp-xterm-host .xterm-viewport::-webkit-scrollbar-corner {
+                        background: transparent;
+                    }
+                `;
+                document.head.appendChild(style);
+            }
             const loadScript = (id, src) => new Promise((resolve, reject) => {
                 if (document.getElementById(id)) return resolve();
                 const s = document.createElement('script');
@@ -38,13 +72,32 @@
                     const FitCtor = window.FitAddon?.FitAddon || window.FitAddon;
                     this.term = new TermCtor({
                         cursorBlink: true,
+                        scrollback: 5000,
                         fontSize: 13,
+                        lineHeight: 1.25,
                         fontFamily: '\'JetBrains Mono\', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
                         theme: {
-                            background: '#090d16',
+                            background: '#0b101b',
                             foreground: '#e2e8f0',
                             cursor: '#10b981',
-                            selectionBackground: 'rgba(16, 185, 129, 0.28)',
+                            cursorAccent: '#0b101b',
+                            selectionBackground: 'rgba(16, 185, 129, 0.30)',
+                            black: '#1e293b',
+                            red: '#f87171',
+                            green: '#34d399',
+                            yellow: '#fbbf24',
+                            blue: '#60a5fa',
+                            magenta: '#c084fc',
+                            cyan: '#22d3ee',
+                            white: '#e2e8f0',
+                            brightBlack: '#475569',
+                            brightRed: '#fca5a5',
+                            brightGreen: '#6ee7b7',
+                            brightYellow: '#fde047',
+                            brightBlue: '#93c5fd',
+                            brightMagenta: '#d8b4fe',
+                            brightCyan: '#67e8f9',
+                            brightWhite: '#f8fafc',
                         },
                     });
                     if (FitCtor) {
@@ -126,7 +179,7 @@
             }
         }
     }"
-    :style="fullscreen ? 'position:fixed;inset:0;z-index:9999;background:#090d16;padding:16px;display:flex;flex-direction:column;' : ''"
+    :style="fullscreen ? 'position:fixed;inset:0;z-index:9999;background:#0b101b;padding:16px;display:flex;flex-direction:column;' : ''"
     class="space-y-3"
 >
     {{-- Toolbar --}}
@@ -170,6 +223,7 @@
     <div
         x-ref="termContainer"
         id="{{ $terminalId }}"
-        :style="fullscreen ? 'flex:1;min-height:0;background:#090d16;border-radius:10px;padding:10px;border:1px solid #1e293b;overflow:hidden;' : 'width:100%;height:460px;background:#090d16;border-radius:10px;padding:10px;border:1px solid #1e293b;overflow:hidden;'"
+        class="rivocp-xterm-host"
+        :style="fullscreen ? 'flex:1;min-height:0;background:#0b101b;border-radius:10px;padding:12px;border:1px solid #1e293b;box-shadow:inset 0 1px 0 rgba(255,255,255,0.04);overflow:hidden;' : 'width:100%;height:460px;background:#0b101b;border-radius:10px;padding:12px;border:1px solid #1e293b;box-shadow:inset 0 1px 0 rgba(255,255,255,0.04);overflow:hidden;'"
     ></div>
 </div>
