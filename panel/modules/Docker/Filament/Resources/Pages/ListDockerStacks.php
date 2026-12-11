@@ -20,7 +20,7 @@ class ListDockerStacks extends ListRecords
 
     protected string $view = 'filament.pages.list-docker-stacks';
 
-    public string $activeTab = 'overview';
+    public string $workspaceTab = 'overview';
 
     public ?string $selectedLogContainer = null;
 
@@ -34,7 +34,7 @@ class ListDockerStacks extends ListRecords
     public function setTab(string $tab): void
     {
         if (in_array($tab, ['overview', 'stacks', 'containers', 'resources'], true)) {
-            $this->activeTab = $tab;
+            $this->workspaceTab = $tab;
         }
     }
 
@@ -127,10 +127,10 @@ class ListDockerStacks extends ListRecords
         return [
             'host' => $host,
             'quickTemplates' => $quickTemplates,
-            'containers' => $this->activeTab === 'containers' && $host['running'] ? DockerHostInspector::allContainers() : [],
-            'images' => $this->activeTab === 'resources' && $host['running'] ? DockerHostInspector::allImages() : [],
-            'volumes' => $this->activeTab === 'resources' && $host['running'] ? DockerHostInspector::allVolumes() : [],
-            'networks' => $this->activeTab === 'resources' && $host['running'] ? DockerHostInspector::allNetworks() : [],
+            'containers' => $this->workspaceTab === 'containers' && $host['running'] ? DockerHostInspector::allContainers() : [],
+            'images' => $this->workspaceTab === 'resources' && $host['running'] ? DockerHostInspector::allImages() : [],
+            'volumes' => $this->workspaceTab === 'resources' && $host['running'] ? DockerHostInspector::allVolumes() : [],
+            'networks' => $this->workspaceTab === 'resources' && $host['running'] ? DockerHostInspector::allNetworks() : [],
             'createStackBaseUrl' => DockerStackResource::getUrl('create'),
         ];
     }

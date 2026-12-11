@@ -12,7 +12,7 @@
                     <button
                         type="button"
                         wire:click="setTab('{{ $tabKey }}')"
-                        class="rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer {{ $activeTab === $tabKey ? 'bg-primary-600 text-white shadow-sm' : 'border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5' }}"
+                        class="rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer {{ $workspaceTab === $tabKey ? 'bg-primary-600 text-white shadow-sm' : 'border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5' }}"
                     >
                         {{ $tabLabel }}
                     </button>
@@ -44,7 +44,7 @@
         </div>
 
         {{-- TAB 1: OVERVIEW & ENGINE --}}
-        @if($activeTab === 'overview')
+        @if($workspaceTab === 'overview')
             {{-- Smart Action Banner when Docker needs attention --}}
             @if(! $host['installed'])
                 <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-300/60 bg-amber-50/70 dark:border-amber-500/30 dark:bg-amber-950/30 p-4">
@@ -216,12 +216,12 @@
         @endif
 
         {{-- TAB 2: MANAGED STACKS (Filament Table) --}}
-        @if($activeTab === 'stacks')
+        @if($workspaceTab === 'stacks')
             {{ $this->table }}
         @endif
 
         {{-- TAB 3: LIVE CONTAINERS --}}
-        @if($activeTab === 'containers')
+        @if($workspaceTab === 'containers')
             <x-filament::section>
                 <x-slot name="heading">Live-Container auf dem Host</x-slot>
                 <x-slot name="description">Alle laufenden und gestoppten Docker-Container direkt vom Host-Daemon.</x-slot>
@@ -282,7 +282,7 @@
         @endif
 
         {{-- TAB 4: IMAGES, VOLUMES & NETWORKS --}}
-        @if($activeTab === 'resources')
+        @if($workspaceTab === 'resources')
             <div class="space-y-6">
                 <x-filament::section compact>
                     <x-slot name="heading">Lokale Images ({{ count($images) }})</x-slot>
