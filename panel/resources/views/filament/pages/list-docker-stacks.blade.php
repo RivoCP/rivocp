@@ -1,44 +1,59 @@
 <x-filament-panels::page>
     <div class="space-y-6">
-        {{-- 4-Tab Workspace Navigation --}}
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 dark:border-white/10 pb-3">
-            <div class="flex flex-wrap items-center gap-2">
-                @foreach([
-                    'overview' => app()->getLocale() === 'de' ? 'Übersicht & Engine' : 'Overview & Engine',
-                    'stacks' => app()->getLocale() === 'de' ? 'Stacks' : 'Stacks',
-                    'containers' => (app()->getLocale() === 'de' ? 'Container' : 'Containers') . ' (' . $host['containers_running'] . '/' . $host['containers_total'] . ')',
-                    'resources' => app()->getLocale() === 'de' ? 'Images, Volumes & Netzwerke' : 'Images, Volumes & Networks',
-                ] as $tabKey => $tabLabel)
-                    <button
-                        type="button"
-                        wire:click="setTab('{{ $tabKey }}')"
-                        class="rounded-lg px-3.5 py-2 text-xs font-semibold transition cursor-pointer {{ $workspaceTab === $tabKey ? 'bg-primary-600 text-white shadow-sm' : 'border border-gray-300 dark:border-white/15 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5' }}"
-                    >
-                        {{ $tabLabel }}
-                    </button>
-                @endforeach
-            </div>
+        {{-- Native Filament 4-Tab Workspace Navigation --}}
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <x-filament::tabs>
+                <x-filament::tabs.item
+                    :active="$workspaceTab === 'overview'"
+                    wire:click="setTab('overview')"
+                    icon="heroicon-o-cpu-chip"
+                >
+                    {{ app()->getLocale() === 'de' ? 'Übersicht & Engine' : 'Overview & Engine' }}
+                </x-filament::tabs.item>
+
+                <x-filament::tabs.item
+                    :active="$workspaceTab === 'stacks'"
+                    wire:click="setTab('stacks')"
+                    icon="heroicon-o-square-3-stack-3d"
+                >
+                    Stacks
+                </x-filament::tabs.item>
+
+                <x-filament::tabs.item
+                    :active="$workspaceTab === 'containers'"
+                    wire:click="setTab('containers')"
+                    icon="heroicon-o-cube"
+                    :badge="$host['containers_running'] . '/' . $host['containers_total']"
+                >
+                    {{ app()->getLocale() === 'de' ? 'Container' : 'Containers' }}
+                </x-filament::tabs.item>
+
+                <x-filament::tabs.item
+                    :active="$workspaceTab === 'resources'"
+                    wire:click="setTab('resources')"
+                    icon="heroicon-o-circle-stack"
+                >
+                    {{ app()->getLocale() === 'de' ? 'Images, Volumes & Netzwerke' : 'Images, Volumes & Networks' }}
+                </x-filament::tabs.item>
+            </x-filament::tabs>
 
             <div class="flex items-center gap-2 text-xs">
                 @if($host['running'])
-                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-700 dark:text-emerald-300">
-                        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                    <x-filament::badge color="success" icon="heroicon-m-check-circle">
                         Docker {{ $host['version'] }}
-                    </span>
+                    </x-filament::badge>
                 @elseif($host['installed'] && $host['systemd_active'] && ! $host['socket_accessible'])
-                    <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-1 font-semibold text-amber-700 dark:text-amber-300">
-                        <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+                    <x-filament::badge color="warning" icon="heroicon-m-exclamation-triangle">
                         Daemon aktiv · Socket-Rechte fehlen
-                    </span>
+                    </x-filament::badge>
                 @elseif($host['installed'])
-                    <span class="inline-flex items-center gap-1.5 rounded-full bg-red-500/15 px-2.5 py-1 font-semibold text-red-700 dark:text-red-300">
-                        <span class="h-2 w-2 rounded-full bg-red-500"></span>
+                    <x-filament::badge color="danger" icon="heroicon-m-x-circle">
                         Docker gestoppt
-                    </span>
+                    </x-filament::badge>
                 @else
-                    <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-1 font-semibold text-amber-700 dark:text-amber-300">
+                    <x-filament::badge color="warning" icon="heroicon-m-exclamation-triangle">
                         Nicht installiert
-                    </span>
+                    </x-filament::badge>
                 @endif
             </div>
         </div>
@@ -52,9 +67,9 @@
                         <h3 class="text-sm font-semibold text-amber-900 dark:text-amber-200">Docker Engine ist noch nicht installiert</h3>
                         <p class="mt-0.5 text-xs text-amber-800/80 dark:text-amber-300/80">Installiere Docker Engine &amp; Docker Compose v2 per 1-Klick über <code>rivocpd</code>.</p>
                     </div>
-                    <button type="button" wire:click="runHostOperation('docker_install', [], 'Docker-Installation eingereiht')" class="rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-500 cursor-pointer">
+                    <x-filament::button color="warning" size="sm" wire:click="runHostOperation('docker_install', [], 'Docker-Installation eingereiht')">
                         Docker Engine installieren
-                    </button>
+                    </x-filament::button>
                 </div>
             @elseif($host['systemd_active'] && ! $host['socket_accessible'])
                 <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-300/60 bg-amber-50/70 dark:border-amber-500/30 dark:bg-amber-950/30 p-4">
@@ -62,9 +77,9 @@
                         <h3 class="text-sm font-semibold text-amber-900 dark:text-amber-200">Docker läuft, aber das Panel hat keinen Socket-Zugriff</h3>
                         <p class="mt-0.5 text-xs text-amber-800/80 dark:text-amber-300/80">Füge den Panel-Benutzer <code>rivocp</code> zur <code>docker</code>-Gruppe hinzu, damit Live-Container, Images &amp; Logs ausgelesen werden können.</p>
                     </div>
-                    <button type="button" wire:click="runHostOperation('docker_fix_socket', [], 'Socket-Berechtigung wird repariert')" class="rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-500 cursor-pointer">
+                    <x-filament::button color="warning" size="sm" wire:click="runHostOperation('docker_fix_socket', [], 'Socket-Berechtigung wird repariert')">
                         Socket-Zugriff reparieren
-                    </button>
+                    </x-filament::button>
                 </div>
             @elseif(! $host['running'])
                 <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-red-300/60 bg-red-50/70 dark:border-red-500/30 dark:bg-red-950/30 p-4">
@@ -72,9 +87,9 @@
                         <h3 class="text-sm font-semibold text-red-900 dark:text-red-200">Docker Engine ist aktuell gestoppt</h3>
                         <p class="mt-0.5 text-xs text-red-800/80 dark:text-red-300/80">Starte den <code>docker.service</code> Daemon per 1-Klick über <code>rivocpd</code>.</p>
                     </div>
-                    <button type="button" wire:click="runHostOperation('docker_start', [], 'Docker-Start eingereiht')" class="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500 cursor-pointer">
+                    <x-filament::button color="success" size="sm" wire:click="runHostOperation('docker_start', [], 'Docker-Start eingereiht')">
                         Docker starten
-                    </button>
+                    </x-filament::button>
                 </div>
             @endif
 
