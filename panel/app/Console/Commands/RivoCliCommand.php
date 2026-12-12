@@ -18,11 +18,16 @@ use RivoCP\Migrator\Services\BackupArchiveAnalyzer;
 class RivoCliCommand extends Command
 {
     protected $signature = 'rivocp:cli
-        {action : doctor | domain:list | domain:create | mail:list | app:catalog | vhost:rebuild | migrate:analyze}
-        {target? : Optional domain, archive path, or server ID}
+        {action : doctor | domain:list | domain:create | mail:list | app:catalog | vhost:rebuild | migrate:adapters | migrate:analyze | migrate:run}
+        {target? : Optional domain, archive path, API URL, or SSH host}
         {--server=1 : Target server ID}
         {--profile=default : VHost profile (default|wordpress|laravel|nextcloud|spa|proxy)}
-        {--format=generic_archive : Migration source format}
+        {--format=auto_detect : Migration source adapter (auto_detect|ispconfig3|hestiacp|cyberpanel|froxlor|cloudpanel|virtualmin|keyhelp|aapanel|mailcow|stalwart|generic_archive)}
+        {--mode=local_path : Connection mode (api|remote_ssh|local_path)}
+        {--user=root : Remote SSH username}
+        {--port=22 : Remote SSH port}
+        {--secret= : API key/token or SSH password}
+        {--live : Execute live migration (default is dry-run)}
         {--json : Output machine-readable JSON}';
 
     protected $description = 'RivoCP Admin CLI for automation, diagnostics, VHost rebuilds, and migrations';
@@ -41,7 +46,9 @@ class RivoCliCommand extends Command
             'mail:list' => $this->cmdMailList($asJson),
             'app:catalog' => $this->cmdAppCatalog($asJson),
             'vhost:rebuild' => $this->cmdVhostRebuild($serverId, $asJson),
+            'migrate:adapters' => $this->cmdMigrateAdapters($asJson),
             'migrate:analyze' => $this->cmdMigrateAnalyze((string) $this->option('format'), $target, $asJson),
+            'migrate:run' => $this->cmdMigrateRun($serverId, (string) $this->option('format'), (string) $this->option('mode'), $target, $asJson),
             default => $this->failWith("Unknown action: {$action}", $asJson),
         };
     }
@@ -152,6 +159,11 @@ class RivoCliCommand extends Command
         return $this->emit(['server_id' => $serverId, 'queued_vhosts' => $queued], $asJson);
     }
 
+    private function cmdMigrateAdapters(bool $asJson): int
+    {
+        return $this->emit(['adapters' => BackupArchiveAnalyzer::adapters()], $asJson);
+    }
+
     private function cmdMigrateAnalyze(string $format, string $sourcePath, bool $asJson): int
     {
         if (! BackupArchiveAnalyzer::isSafeSourcePath($sourcePath)) {
@@ -159,6 +171,69 @@ class RivoCliCommand extends Command
         }
 
         return $this->emit(BackupArchiveAnalyzer::analyze($format, $sourcePath), $asJson);
+    }
+
+    private function cmdMigrateRun(int $serverId, string $format, string $mode, string $target, bool $asJson): int
+    {
+        $adapters = BackupArchiveAnalyzer::adapters();
+        if (! array_key_exists($format, $adapters)) {
+            return $this->failWith("Unknown migration adapter: {$format}", $asJson);
+        }
+        if (! in_array($mode, ['api', 'remote_ssh', 'local_path'], true)) {
+            return $this->failWith("Invalid connection mode: {$mode}", $asJson);
+        }
+
+        $sourcePath = $mode === 'local_path' ? $target : $adapters[$format]['default_path'];
+        $sourceHost = $mode === 'remote_ssh' ? $target : '';
+        $sourceApiUrl = $mode === 'api' ? $target : '';
+
+        if ($mode === 'local_path' && ! BackupArchiveAnalyzer::isSafeSourcePath($sourcePath)) {
+            return $this->failWith('Invalid local source path.', $asJson);
+        }
+        if ($mode === 'remote_ssh' && ! BackupArchiveAnalyzer::isSafeRemoteHost($sourceHost)) {
+            return $this->failWith('Invalid remote SSH host.', $asJson);
+        }
+        if ($mode === 'api' && ! BackupArchiveAnalyzer::isSafeApiUrl($sourceApiUrl)) {
+            return $this->failWith('Invalid API URL.', $asJson);
+        }
+
+        $dryRun = ! (bool) $this->option('live');
+        if (Schema::hasTable('sys_datalog')) {
+            app(DatalogService::class)->record(
+                table: 'rivo_migration_jobs',
+                action: 'i',
+                primaryField: 'id',
+                primaryId: 0,
+                oldRecord: [],
+                newRecord: [
+                    'source_format' => $format,
+                    'connection_mode' => $mode,
+                    'source_path' => $sourcePath,
+                    'source_host' => $sourceHost,
+                    'source_port' => max(1, min(65535, (int) $this->option('port'))),
+                    'source_user' => trim((string) $this->option('user')) ?: 'root',
+                    'source_auth_type' => $mode === 'api' ? 'api_token' : 'password',
+                    'source_secret' => (string) ($this->option('secret') ?? ''),
+                    'source_api_url' => $sourceApiUrl,
+                    'dry_run' => $dryRun ? 'y' : 'n',
+                    'import_web' => $adapters[$format]['capabilities']['web'] ? 'y' : 'n',
+                    'import_db' => $adapters[$format]['capabilities']['db'] ? 'y' : 'n',
+                    'import_mail' => $adapters[$format]['capabilities']['mail'] ? 'y' : 'n',
+                    'import_dns' => $adapters[$format]['capabilities']['dns'] ? 'y' : 'n',
+                    'import_ssl_dkim' => $adapters[$format]['capabilities']['ssl_dkim'] ? 'y' : 'n',
+                ],
+                serverId: $serverId,
+            );
+        }
+
+        return $this->emit([
+            'queued' => true,
+            'server_id' => $serverId,
+            'adapter' => $format,
+            'mode' => $mode,
+            'target' => $target,
+            'dry_run' => $dryRun,
+        ], $asJson);
     }
 
     /**
