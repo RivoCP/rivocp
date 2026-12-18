@@ -7,6 +7,7 @@ use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Component;
 use RivoCP\Migrator\Models\MigrationJob;
+use RivoCP\Migrator\Services\AaPanelMailImporter;
 use RivoCP\Migrator\Services\BackupArchiveAnalyzer;
 
 class ServerMigrationManager extends Component
@@ -86,13 +87,21 @@ class ServerMigrationManager extends Component
             return;
         }
 
-        $this->previewPlan = BackupArchiveAnalyzer::analyze($this->sourceFormat, $this->sourcePath, [
+        $plan = BackupArchiveAnalyzer::analyze($this->sourceFormat, $this->sourcePath, [
             'connection_mode' => $this->connectionMode,
             'source_host' => $this->sourceHost,
             'source_port' => $this->sourcePort,
             'source_user' => $this->sourceUser,
             'source_api_url' => $this->sourceApiUrl,
         ]);
+
+        if ($this->connectionMode === 'local_path' && in_array($this->sourceFormat, ['aapanel_mail_backup', 'aapanel'], true)) {
+            $inspected = AaPanelMailImporter::inspect($this->sourcePath);
+            $plan['items']['maildirs'] = count($inspected['mailboxes']);
+            $plan['notes'] = array_merge($plan['notes'], $inspected['notes']);
+        }
+
+        $this->previewPlan = $plan;
     }
 
     public function startMigration(): void
@@ -109,6 +118,25 @@ class ServerMigrationManager extends Component
             'source_user' => $this->sourceUser,
             'source_api_url' => $this->sourceApiUrl,
         ]);
+
+        $importSummary = null;
+        if (
+            ! $this->dryRun
+            && $this->connectionMode === 'local_path'
+            && in_array($plan['format'], ['aapanel_mail_backup', 'aapanel'], true)
+            && $this->importMail
+        ) {
+            $res = AaPanelMailImporter::import($this->sourcePath, $this->serverId, false, $this->importSslDkim);
+            $importSummary = sprintf(
+                'Panel-Import: %d Domains (+%d aktualisiert), %d Postfächer (+%d aktualisiert), %d Aliase, %d DKIM-Keys. rivocpd stellt jetzt die Maildirs wieder her.',
+                $res['domains_created'],
+                $res['domains_updated'],
+                $res['mailboxes_created'],
+                $res['mailboxes_updated'],
+                $res['aliases_created'] + $res['aliases_updated'],
+                $res['dkim_imported']
+            );
+        }
 
         $jobId = 0;
 
@@ -131,7 +159,8 @@ class ServerMigrationManager extends Component
                 'import_ssl_dkim' => $this->importSslDkim,
                 'plan_json' => json_encode($plan),
                 'status' => 'queued',
-                'progress_percent' => 0,
+                'summary' => $importSummary,
+                'progress_percent' => $importSummary !== null ? 50 : 0,
                 'created_by' => auth()->user()?->username ?? 'admin',
             ]);
             if (Schema::hasColumn('rivo_migration_jobs', 'source_secret_encrypted')) {

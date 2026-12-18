@@ -9,6 +9,7 @@ use App\Services\DatalogService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Schema;
 use RivoCP\AppInstaller\Services\AppCatalog;
+use RivoCP\Migrator\Services\AaPanelMailImporter;
 use RivoCP\Migrator\Services\BackupArchiveAnalyzer;
 
 /**
@@ -18,7 +19,7 @@ use RivoCP\Migrator\Services\BackupArchiveAnalyzer;
 class RivoCliCommand extends Command
 {
     protected $signature = 'rivocp:cli
-        {action : doctor | domain:list | domain:create | mail:list | app:catalog | vhost:rebuild | migrate:adapters | migrate:analyze | migrate:run}
+        {action : doctor | domain:list | domain:create | mail:list | app:catalog | vhost:rebuild | migrate:adapters | migrate:analyze | migrate:run | migrate:aapanel-mail}
         {target? : Optional domain, archive path, API URL, or SSH host}
         {--server=1 : Target server ID}
         {--profile=default : VHost profile (default|wordpress|laravel|nextcloud|spa|proxy)}
@@ -49,6 +50,7 @@ class RivoCliCommand extends Command
             'migrate:adapters' => $this->cmdMigrateAdapters($asJson),
             'migrate:analyze' => $this->cmdMigrateAnalyze((string) $this->option('format'), $target, $asJson),
             'migrate:run' => $this->cmdMigrateRun($serverId, (string) $this->option('format'), (string) $this->option('mode'), $target, $asJson),
+            'migrate:aapanel-mail' => $this->cmdMigrateAaPanelMail($serverId, $target, $asJson),
             default => $this->failWith("Unknown action: {$action}", $asJson),
         };
     }
@@ -233,6 +235,53 @@ class RivoCliCommand extends Command
             'mode' => $mode,
             'target' => $target,
             'dry_run' => $dryRun,
+        ], $asJson);
+    }
+
+    private function cmdMigrateAaPanelMail(int $serverId, string $sourcePath, bool $asJson): int
+    {
+        if ($sourcePath === '') {
+            return $this->failWith('Path to aaPanel mail export archive (.tar.gz) or directory is required.', $asJson);
+        }
+
+        $dryRun = ! (bool) $this->option('live');
+        $stats = AaPanelMailImporter::import($sourcePath, $serverId, $dryRun, true);
+
+        if (! $dryRun && Schema::hasTable('sys_datalog')) {
+            app(DatalogService::class)->record(
+                table: 'rivo_migration_jobs',
+                action: 'i',
+                primaryField: 'id',
+                primaryId: 0,
+                oldRecord: [],
+                newRecord: [
+                    'source_format' => 'aapanel_mail_backup',
+                    'connection_mode' => 'local_path',
+                    'source_path' => $sourcePath,
+                    'dry_run' => 'n',
+                    'import_web' => 'n',
+                    'import_db' => 'n',
+                    'import_mail' => 'y',
+                    'import_dns' => 'n',
+                    'import_ssl_dkim' => 'y',
+                ],
+                serverId: $serverId,
+            );
+        }
+
+        return $this->emit([
+            'adapter' => 'aapanel_mail_backup',
+            'source_path' => $sourcePath,
+            'dry_run' => $dryRun,
+            'domains_found' => count($stats['manifest']['domains']),
+            'mailboxes_found' => count($stats['manifest']['mailboxes']),
+            'aliases_found' => count($stats['manifest']['aliases']),
+            'dkim_found' => count($stats['manifest']['dkim']),
+            'domains_created' => $stats['domains_created'],
+            'mailboxes_created' => $stats['mailboxes_created'],
+            'aliases_created' => $stats['aliases_created'],
+            'dkim_imported' => $stats['dkim_imported'],
+            'maildir_restore_queued' => ! $dryRun,
         ], $asJson);
     }
 
