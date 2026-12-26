@@ -242,11 +242,12 @@ class PhpManagerService
             $raw = trim((string) @shell_exec($cmd));
             $decoded = $raw !== '' ? json_decode($raw, true) : null;
             if (is_array($decoded)) {
-                foreach (['memory_limit', 'upload_max_filesize', 'post_max_size', 'max_execution_time', 'max_input_time', 'max_input_vars', 'max_file_uploads', 'opcache_memory'] as $k) {
+                foreach (['memory_limit', 'upload_max_filesize', 'post_max_size', 'max_input_time', 'max_input_vars', 'max_file_uploads', 'opcache_memory'] as $k) {
                     if (isset($decoded[$k]) && is_string($decoded[$k]) && $decoded[$k] !== '') {
                         $defaults[$k] = $decoded[$k];
                     }
                 }
+                // PHP CLI always forces max_execution_time=0, so read the real FPM value from ini files below
                 if (isset($decoded['date_timezone']) && is_string($decoded['date_timezone']) && trim($decoded['date_timezone']) !== '') {
                     $defaults['date_timezone'] = trim($decoded['date_timezone']);
                 }
@@ -260,6 +261,17 @@ class PhpManagerService
                 if (isset($decoded['opcache_enable'])) {
                     $oe = strtolower(trim((string) $decoded['opcache_enable']));
                     $defaults['opcache_enable'] = in_array($oe, ['1', 'on', 'true', 'yes'], true);
+                }
+                foreach ([$fpmIni, "{$confDir}/99-rivocp-custom.ini"] as $execFile) {
+                    if (! is_readable($execFile)) {
+                        continue;
+                    }
+                    foreach (@file($execFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $ln) {
+                        $t = trim($ln);
+                        if ($t !== '' && ! str_starts_with($t, ';') && preg_match('/^max_execution_time\s*=\s*(\d+)/i', $t, $m)) {
+                            $defaults['max_execution_time'] = $m[1];
+                        }
+                    }
                 }
 
                 return $defaults;

@@ -42,6 +42,9 @@ class ServerPhpManager extends Component
 
     public string $extFilter = 'all'; // all | installed | available
 
+    /** @var array<string, bool> */
+    public array $selectedExtensions = [];
+
     public function mount(int $serverId = 1, ?string $initialVersion = null): void
     {
         $this->serverId = $serverId;
@@ -52,6 +55,7 @@ class ServerPhpManager extends Component
             $this->selectedVersion = $versions[0] ?? '8.6';
         }
         $this->loadIni();
+        $this->syncSelectedExtensions();
     }
 
     public function selectVersion(string $version): void
@@ -61,6 +65,99 @@ class ServerPhpManager extends Component
         }
         $this->selectedVersion = $version;
         $this->loadIni();
+        $this->syncSelectedExtensions();
+    }
+
+    private function syncSelectedExtensions(): void
+    {
+        $all = PhpManagerService::availableExtensions($this->selectedVersion);
+        $this->selectedExtensions = [];
+        foreach ($all as $extKey => $meta) {
+            $this->selectedExtensions[$extKey] = ! empty($meta['installed']);
+        }
+    }
+
+    public function applySelectedExtensions(): void
+    {
+        abort_unless(auth()->user()?->typ === 'admin', 403);
+
+        if (! in_array($this->selectedVersion, PhpManagerService::SUPPORTED_VERSIONS, true)) {
+            return;
+        }
+
+        $all = PhpManagerService::availableExtensions($this->selectedVersion);
+        $toInstall = [];
+        $toRemove = [];
+
+        foreach ($all as $extKey => $meta) {
+            $currentlyInstalled = ! empty($meta['installed']);
+            $wanted = ! empty($this->selectedExtensions[$extKey]);
+            if ($wanted && ! $currentlyInstalled) {
+                $toInstall[] = $extKey;
+            } elseif (! $wanted && $currentlyInstalled) {
+                $toRemove[] = $extKey;
+            }
+        }
+
+        if ($toInstall === [] && $toRemove === []) {
+            Notification::make()
+                ->title('Keine Änderungen ausgewählt')
+                ->info()
+                ->send();
+
+            return;
+        }
+
+        if (Schema::hasTable('sys_datalog')) {
+            foreach ($toInstall as $ext) {
+                app(DatalogService::class)->record(
+                    table: 'rivo_php_ops',
+                    action: 'i',
+                    primaryField: 'server_id',
+                    primaryId: $this->serverId,
+                    oldRecord: [],
+                    newRecord: [
+                        'server_id' => $this->serverId,
+                        'operation' => 'php_ext_install',
+                        'php_version' => $this->selectedVersion,
+                        'extension' => $ext,
+                    ],
+                    serverId: $this->serverId,
+                );
+            }
+            foreach ($toRemove as $ext) {
+                app(DatalogService::class)->record(
+                    table: 'rivo_php_ops',
+                    action: 'd',
+                    primaryField: 'server_id',
+                    primaryId: $this->serverId,
+                    oldRecord: [],
+                    newRecord: [
+                        'server_id' => $this->serverId,
+                        'operation' => 'php_ext_remove',
+                        'php_version' => $this->selectedVersion,
+                        'extension' => $ext,
+                    ],
+                    serverId: $this->serverId,
+                );
+            }
+        }
+
+        $parts = [];
+        if ($toInstall !== []) {
+            $parts[] = count($toInstall) . ' installieren (' . implode(', ', $toInstall) . ')';
+        }
+        if ($toRemove !== []) {
+            $parts[] = count($toRemove) . ' entfernen (' . implode(', ', $toRemove) . ')';
+        }
+
+        Notification::make()
+            ->title("PHP {$this->selectedVersion} Extensions in Warteschlange")
+            ->body(implode(' · ', $parts) . ' — rivocpd aktualisiert PHP-FPM automatisch.')
+            ->success()
+            ->send();
+
+        $this->dispatch('close-modal', id: 'php-extensions-modal-' . $this->getId());
     }
 
     private function loadIni(): void
