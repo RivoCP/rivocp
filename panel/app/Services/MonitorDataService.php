@@ -107,7 +107,7 @@ class MonitorDataService
                 'size' => (string) ($entry['size'] ?? ''),
                 'used' => (string) ($entry['used'] ?? ''),
                 'available' => (string) ($entry['available'] ?? ''),
-                'percent' => max(0, min(100, $pct)),
+                'percent' => clamp($pct, 0, 100),
             ];
         }
 
@@ -271,7 +271,7 @@ class MonitorDataService
         $load5 = round((float) ($load[1] ?? 0.0), 2);
         $load15 = round((float) ($load[2] ?? 0.0), 2);
 
-        $percent = min(100.0, round(($load1 / max(1, $cores)) * 100, 1));
+        $percent = clamp(round(($load1 / max(1, $cores)) * 100, 1), 0.0, 100.0);
 
         if (is_readable('/proc/stat')) {
             $firstLine = @fgets(@fopen('/proc/stat', 'r'));
@@ -286,7 +286,7 @@ class MonitorDataService
                     $deltaTotal = $total - (int) $prev['total'];
                     $deltaIdle = $idle - (int) $prev['idle'];
                     if ($deltaTotal > 0) {
-                        $percent = round(max(0.0, min(100.0, (1.0 - ($deltaIdle / $deltaTotal)) * 100)), 1);
+                        $percent = round(clamp((1.0 - ($deltaIdle / $deltaTotal)) * 100, 0.0, 100.0), 1);
                     }
                 }
             }

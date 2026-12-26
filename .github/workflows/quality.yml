@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php-version: ['8.1', '8.2', '8.3', '8.4', '8.5']
+        php-version: ['8.1', '8.2', '8.3', '8.4', '8.5', '8.6']
 
     steps:
       - name: Harden Runner
@@ -44,7 +44,7 @@ jobs:
         run: bash ./.git-scripts/syntax.sh
 
   panel-tests-and-security:
-    name: RivoCP Panel Tests & Security Audit (PHP 8.5)
+    name: RivoCP Panel Tests & Security Audit (PHP 8.6)
     runs-on: ubuntu-latest
 
     steps:
@@ -58,10 +58,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup PHP 8.5
+      - name: Setup PHP 8.6
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: '8.5'
+          php-version: '8.6'
           extensions: mbstring, intl, pdo_sqlite, pdo_mysql, fileinfo, zip
           coverage: none
 
@@ -103,10 +103,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup PHP 8.5 (for Filament theme vendor CSS)
+      - name: Setup PHP 8.6 (for Filament theme vendor CSS)
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
-          php-version: '8.5'
+          php-version: '8.6'
           extensions: mbstring, intl, fileinfo, zip
           coverage: none
 
@@ -114,10 +114,10 @@ jobs:
         working-directory: panel
         run: composer install --no-dev --no-interaction --prefer-dist
 
-      - name: Setup Node.js 24
+      - name: Setup Node.js 26
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24'
+          node-version: '26'
 
       - name: Install frontend dependencies & verify build
         working-directory: panel
