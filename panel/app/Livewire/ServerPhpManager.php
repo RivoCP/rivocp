@@ -36,6 +36,10 @@ class ServerPhpManager extends Component
 
     public string $opcacheMemory = '128';
 
+    public string $opcacheMaxFiles = '10000';
+
+    public string $opcacheRevalidateFreq = '2';
+
     public string $disableFunctions = '';
 
     public string $extSearch = '';
@@ -176,6 +180,8 @@ class ServerPhpManager extends Component
         $this->displayErrors = $ini['display_errors'];
         $this->opcacheEnable = $ini['opcache_enable'];
         $this->opcacheMemory = $ini['opcache_memory'];
+        $this->opcacheMaxFiles = $ini['opcache_max_files'];
+        $this->opcacheRevalidateFreq = $ini['opcache_revalidate_freq'];
         $this->disableFunctions = $ini['disable_functions'] !== ''
             ? $ini['disable_functions']
             : self::RECOMMENDED_DISABLE_FUNCTIONS;
@@ -238,6 +244,8 @@ class ServerPhpManager extends Component
             'display_errors' => $this->displayErrors ? 'On' : 'Off',
             'opcache_enable' => $this->opcacheEnable ? '1' : '0',
             'opcache_memory' => (string) clamp((int) $this->opcacheMemory, 32, 2048),
+            'opcache_max_files' => (string) clamp((int) $this->opcacheMaxFiles, 1000, 100000),
+            'opcache_revalidate_freq' => (string) clamp((int) $this->opcacheRevalidateFreq, 0, 3600),
             'disable_functions' => preg_replace('/[^a-zA-Z0-9_,]/', '', $this->disableFunctions),
         ];
 

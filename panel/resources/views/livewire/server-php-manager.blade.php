@@ -200,19 +200,34 @@
                 <p class="text-xs text-gray-500 dark:text-gray-400">Vorkompilierter PHP-Bytecode im RAM für maximale Geschwindigkeit.</p>
             </div>
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;">
-                <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.2);cursor:pointer;">
-                    <x-filament::input.checkbox wire:model="opcacheEnable" style="margin-top:2px;" />
-                    <div>
-                        <div class="text-xs font-semibold text-gray-900 dark:text-white">opcache.enable</div>
-                        <div class="text-[11px] text-gray-500">Bytecode-Cache aktivieren (empfohlen)</div>
-                    </div>
-                </label>
+                <div>
+                    <label class="block text-xs font-semibold mb-1">opcache.enable</label>
+                    <label style="display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.38);cursor:pointer;height:38px;">
+                        <x-filament::input.checkbox wire:model="opcacheEnable" />
+                        <span class="text-xs font-medium text-gray-900 dark:text-white">Aktiviert</span>
+                    </label>
+                    <p class="text-[11px] text-gray-500 mt-1">Bytecode-Cache (empfohlen)</p>
+                </div>
                 <div>
                     <label class="block text-xs font-semibold mb-1">opcache.memory_consumption</label>
                     <x-filament::input.wrapper suffix="MB">
                         <x-filament::input type="number" wire:model="opcacheMemory" min="32" max="2048" />
                     </x-filament::input.wrapper>
                     <p class="text-[11px] text-gray-500 mt-1">Empfohlen: 128–256 MB</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1">opcache.max_accelerated_files</label>
+                    <x-filament::input.wrapper>
+                        <x-filament::input type="number" wire:model="opcacheMaxFiles" min="1000" max="100000" />
+                    </x-filament::input.wrapper>
+                    <p class="text-[11px] text-gray-500 mt-1">Max. gecachte PHP-Dateien</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold mb-1">opcache.revalidate_freq</label>
+                    <x-filament::input.wrapper suffix="Sek.">
+                        <x-filament::input type="number" wire:model="opcacheRevalidateFreq" min="0" max="3600" />
+                    </x-filament::input.wrapper>
+                    <p class="text-[11px] text-gray-500 mt-1">Prüfintervall für Dateiänderungen</p>
                 </div>
             </div>
         </div>

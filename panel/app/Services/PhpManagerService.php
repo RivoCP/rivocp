@@ -255,6 +255,8 @@ class PhpManagerService
             'display_errors' => false,
             'opcache_enable' => true,
             'opcache_memory' => '128',
+            'opcache_max_files' => '10000',
+            'opcache_revalidate_freq' => '2',
             'disable_functions' => '',
         ];
         if (! in_array($version, self::SUPPORTED_VERSIONS, true) || PHP_OS_FAMILY === 'Windows') {
@@ -278,6 +280,8 @@ class PhpManagerService
                 . '"display_errors"=>ini_get("display_errors"),'
                 . '"opcache_enable"=>ini_get("opcache.enable"),'
                 . '"opcache_memory"=>ini_get("opcache.memory_consumption"),'
+                . '"opcache_max_files"=>ini_get("opcache.max_accelerated_files"),'
+                . '"opcache_revalidate_freq"=>ini_get("opcache.revalidate_freq"),'
                 . '"disable_functions"=>ini_get("disable_functions")'
                 . ']);';
             $cmd = 'PHP_INI_SCAN_DIR=' . escapeshellarg($confDir)
@@ -287,7 +291,7 @@ class PhpManagerService
             $raw = trim((string) @shell_exec($cmd));
             $decoded = $raw !== '' ? json_decode($raw, true) : null;
             if (is_array($decoded)) {
-                foreach (['memory_limit', 'upload_max_filesize', 'post_max_size', 'max_input_time', 'max_input_vars', 'max_file_uploads', 'opcache_memory'] as $k) {
+                foreach (['memory_limit', 'upload_max_filesize', 'post_max_size', 'max_input_time', 'max_input_vars', 'max_file_uploads', 'opcache_memory', 'opcache_max_files', 'opcache_revalidate_freq'] as $k) {
                     if (isset($decoded[$k]) && is_string($decoded[$k]) && $decoded[$k] !== '') {
                         $defaults[$k] = $decoded[$k];
                     }
