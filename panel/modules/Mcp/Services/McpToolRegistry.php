@@ -259,7 +259,7 @@ class McpToolRegistry
      */
     private function serviceStatus(): array
     {
-        $units = ['nginx', 'apache2', 'php8.5-fpm', 'mariadb', 'postfix', 'dovecot', 'rspamd', 'crowdsec', 'crowdsec-firewall-bouncer', 'rivocpd', 'beszel-hub'];
+        $units = ['nginx', 'apache2', 'php8.6-fpm', 'php8.5-fpm', 'mariadb', 'postfix', 'dovecot', 'rspamd', 'crowdsec', 'crowdsec-firewall-bouncer', 'rivocpd', 'beszel-hub'];
         $status = [];
 
         if (PHP_OS_FAMILY !== 'Windows' && is_executable('/usr/bin/systemctl')) {

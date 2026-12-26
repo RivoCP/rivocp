@@ -629,16 +629,89 @@ class MailDeliverabilityAuditService
     private function checkDane(string $heloHost): array
     {
         $tlsaHost = "_25._tcp.{$heloHost}";
-        $recs = @dns_get_record($tlsaHost, DNS_ANY) ?: [];
-        $hasTlsa = false;
-        foreach ($recs as $r) {
-            if (strtoupper((string) ($r['type'] ?? '')) === 'TLSA') {
-                $hasTlsa = true;
-                break;
+        $tlsaLines = [];
+
+        if (PHP_OS_FAMILY !== 'Windows' && is_executable('/usr/bin/dig')) {
+            $raw = trim((string) @shell_exec('/usr/bin/dig +short +time=2 +tries=1 TLSA ' . escapeshellarg($tlsaHost) . ' 2>/dev/null'));
+            if ($raw !== '') {
+                foreach (explode("\n", $raw) as $line) {
+                    $line = trim($line);
+                    if ($line !== '') {
+                        $tlsaLines[] = $line;
+                    }
+                }
             }
         }
 
-        if ($hasTlsa) {
+        if ($tlsaLines === []) {
+            $recs = @dns_get_record($tlsaHost, DNS_ANY) ?: [];
+            foreach ($recs as $r) {
+                if (strtoupper((string) ($r['type'] ?? '')) === 'TLSA') {
+                    $tlsaLines[] = trim((string) ($r['txt'] ?? '3 1 1'));
+                }
+            }
+        }
+
+        if ($tlsaLines !== []) {
+            // Cryptographically verify 3 1 1 SPKI SHA-256 hash against local Postfix/RivoCP TLS cert when available
+            $localHash = null;
+            if (PHP_OS_FAMILY !== 'Windows' && is_executable('/usr/bin/openssl')) {
+                foreach (['/etc/postfix/smtpd.cert', '/usr/local/rivocp/interface/ssl/rivoserver.crt'] as $certPath) {
+                    if (is_readable($certPath)) {
+                        $h = trim((string) @shell_exec(
+                            '/usr/bin/openssl x509 -in ' . escapeshellarg($certPath)
+                            . ' -pubkey -noout 2>/dev/null | /usr/bin/openssl pkey -pubin -outform der 2>/dev/null | /usr/bin/openssl dgst -sha256 -hex 2>/dev/null'
+                        ));
+                        if (preg_match('/([a-f0-9]{64})/i', $h, $m)) {
+                            $localHash = strtolower($m[1]);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if ($localHash !== null) {
+                $matched = false;
+                foreach ($tlsaLines as $line) {
+                    $normalized = strtolower(preg_replace('/\s+/', '', $line) ?? '');
+                    if (str_contains($normalized, $localHash)) {
+                        $matched = true;
+                        break;
+                    }
+                }
+
+                if (! $matched) {
+                    return [
+                        'key' => 'dane',
+                        'label' => 'DANE / TLSA (RFC 7672)',
+                        'status' => 'fail',
+                        'weight' => 0.25,
+                        'earned' => 0.0,
+                        'detail' => RivoLang::label(
+                            "TLSA-Hash unter {$tlsaHost} stimmt NICHT mit dem aktiven Mail-TLS-Zertifikat überein!",
+                            "TLSA hash at {$tlsaHost} does NOT match the active mail TLS certificate!"
+                        ),
+                        'hint' => RivoLang::label(
+                            "TLSA-Record auf 3 1 1 {$localHash} aktualisieren.",
+                            "Update TLSA record to 3 1 1 {$localHash}."
+                        ),
+                    ];
+                }
+
+                return [
+                    'key' => 'dane',
+                    'label' => 'DANE / TLSA (RFC 7672)',
+                    'status' => 'pass',
+                    'weight' => 0.25,
+                    'earned' => 0.25,
+                    'detail' => RivoLang::label(
+                        "3 1 1 TLSA aktiv & kryptografisch verifiziert ({$tlsaHost})",
+                        "3 1 1 TLSA active & cryptographically verified ({$tlsaHost})"
+                    ),
+                    'hint' => null,
+                ];
+            }
+
             return [
                 'key' => 'dane',
                 'label' => 'DANE / TLSA (RFC 7672)',
