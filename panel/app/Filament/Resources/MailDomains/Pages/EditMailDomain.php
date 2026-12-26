@@ -12,6 +12,7 @@ use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Icons\Heroicon;
@@ -274,9 +275,12 @@ class EditMailDomain extends EditRecord
                                 'Paste an address from https://www.mail-tester.com OR enter your Mail-Tester API username (e.g. "goover") to auto-generate a unique inbox.'
                             ))
                             ->required(),
+                        Toggle::make('fetch_json_score')
+                            ->label(RivoLang::label('Auf JSON-API-Score warten (nur mit Mail-Tester API-Konto)', 'Wait for JSON API score (Mail-Tester API account only)'))
+                            ->default(false),
                     ];
                 })
-                ->modalSubmitActionLabel(RivoLang::label('Testmail senden & Score abrufen', 'Send Test & Fetch Score'))
+                ->modalSubmitActionLabel(RivoLang::label('Testmail sofort senden', 'Send Test Email Now'))
                 ->action(function (array $data): void {
                     if (! $this->record) {
                         return;
@@ -302,21 +306,23 @@ class EditMailDomain extends EditRecord
                         return;
                     }
 
-                    // Give Postfix + Mail-Tester a few seconds to deliver and score
-                    sleep(5);
-                    $report = $service->fetchReport($target, app()->getLocale());
+                    $report = ['ok' => false, 'score' => null, 'summary' => '', 'report_url' => $send['report_url']];
+                    if (! empty($data['fetch_json_score'])) {
+                        sleep(3);
+                        $report = $service->fetchReport($target, app()->getLocale());
+                    }
                     $reportUrl = $report['report_url'] ?? $send['report_url'];
 
                     $notification = Notification::make()
                         ->title($report['ok'] && $report['score'] !== null
                             ? "Mail-Tester Score: {$report['score']} / 10"
-                            : RivoLang::label('Testmail gesendet an Mail-Tester', 'Test email sent to Mail-Tester'))
+                            : RivoLang::label('Testmail sofort versendet', 'Test email sent immediately'))
                         ->body($report['ok']
                             ? $report['summary']
-                            : ($send['message'] . ' ' . $report['summary']))
+                            : $send['message'])
                         ->status($report['ok'] && ($report['score'] ?? 0) >= 9.0
                             ? 'success'
-                            : ($report['ok'] ? 'warning' : 'info'))
+                            : ($report['ok'] ? 'warning' : 'success'))
                         ->persistent();
 
                     if ($reportUrl) {
