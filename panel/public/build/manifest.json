@@ -44,7 +44,7 @@
     "src": "node_modules/@fortawesome/fontawesome-free/webfonts/fa-v4compatibility.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CR-DT-ru.css",
+    "file": "assets/app-DZs0nNDz.css",
     "name": "app",
     "names": [
       "app.css"
@@ -53,7 +53,7 @@
     "isEntry": true
   },
   "resources/css/filament/admin/brisk.css": {
-    "file": "assets/brisk-AfXt8t0k.css",
+    "file": "assets/brisk-DDrQGMKL.css",
     "name": "brisk",
     "names": [
       "brisk.css"
@@ -68,7 +68,7 @@
     ]
   },
   "resources/css/filament/admin/nord.css": {
-    "file": "assets/nord-UhWGkojz.css",
+    "file": "assets/nord-BMGtsU4f.css",
     "name": "nord",
     "names": [
       "nord.css"
@@ -83,7 +83,7 @@
     ]
   },
   "resources/css/filament/admin/shadcn.css": {
-    "file": "assets/shadcn-DtWFNmVU.css",
+    "file": "assets/shadcn-CtIwngVd.css",
     "name": "shadcn",
     "names": [
       "shadcn.css"

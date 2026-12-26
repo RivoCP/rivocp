@@ -3,6 +3,7 @@
     $summary = $this->summary;
     $permissionOptions = \RivoCP\Dns\Support\CloudflareTokenLinkGenerator::optionsForLocale();
     $deepLink = $this->cloudflareDeepLink;
+    $savedCf = $this->savedCloudflareProvider;
 @endphp
 
 <x-filament-panels::page>
@@ -95,6 +96,80 @@
                 </x-slot>
 
                 <div class="space-y-6">
+                    {{-- Saved Cloudflare Token Confirmation & Capabilities Overview --}}
+                    @if($savedCf)
+                        <div class="rounded-lg border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-500/30 dark:bg-emerald-950/30">
+                            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div class="space-y-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <x-filament::badge color="success" icon="heroicon-o-check-circle">
+                                            {{ $isDe ? 'Cloudflare-Token gespeichert' : 'Cloudflare Token Saved' }}
+                                        </x-filament::badge>
+                                        <span class="text-sm font-semibold text-gray-900 dark:text-white">
+                                            {{ $savedCf->name }}
+                                        </span>
+                                        <span class="font-mono text-xs text-gray-500 dark:text-gray-400">
+                                            ••••••••••••
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-gray-600 dark:text-gray-300">
+                                        {{ $isDe
+                                            ? 'Verschlüsselt gespeichert. Standard-Proxy: ' . (strtolower((string) $savedCf->default_proxied) === 'y' ? 'Aktiv' : 'DNS-Only') . ($savedCf->account_id ? ' · Account ID: ' . $savedCf->account_id : '')
+                                            : 'Stored encrypted at rest. Default proxy: ' . (strtolower((string) $savedCf->default_proxied) === 'y' ? 'Proxied' : 'DNS-Only') . ($savedCf->account_id ? ' · Account ID: ' . $savedCf->account_id : '') }}
+                                    </p>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <x-filament::button
+                                        size="sm"
+                                        color="gray"
+                                        icon="heroicon-o-shield-check"
+                                        wire:click="inspectSavedCloudflareToken"
+                                    >
+                                        {{ $isDe ? 'Token & Zonen prüfen' : 'Inspect Token & Zones' }}
+                                    </x-filament::button>
+                                    <x-filament::button
+                                        size="sm"
+                                        color="gray"
+                                        tag="a"
+                                        href="/admin/dns-providers"
+                                    >
+                                        {{ $isDe ? 'DNS-Provider öffnen' : 'Open DNS Providers' }}
+                                    </x-filament::button>
+                                </div>
+                            </div>
+
+                            {{-- Capabilities & Accessible Zones --}}
+                            <div class="mt-3 flex flex-wrap items-center gap-2 border-t border-emerald-200/70 pt-3 dark:border-emerald-500/20">
+                                <x-filament::badge color="success" size="sm">DNS Sync & Auto-Fix</x-filament::badge>
+                                <x-filament::badge color="success" size="sm">ACME DNS-01 (dns_cf)</x-filament::badge>
+                                <x-filament::badge color="info" size="sm">SPF / DKIM / DMARC Push</x-filament::badge>
+                                @if(is_array($cfInspection))
+                                    <x-filament::badge :color="$cfInspection['ok'] ? 'success' : 'danger'" size="sm">
+                                        {{ $cfInspection['ok']
+                                            ? ($isDe ? "Live geprüft ({$cfInspection['checked_at']}): {$cfInspection['zone_count']} Zone(n)" : "Verified ({$cfInspection['checked_at']}): {$cfInspection['zone_count']} zone(s)")
+                                            : ($isDe ? 'Prüfung fehlgeschlagen' : 'Verification failed') }}
+                                    </x-filament::badge>
+                                @endif
+                            </div>
+
+                            @if(is_array($cfInspection) && ! empty($cfInspection['zones']))
+                                <div class="mt-3 flex flex-wrap gap-1.5">
+                                    @foreach($cfInspection['zones'] as $zone)
+                                        <x-filament::badge :color="$zone['status'] === 'active' ? 'gray' : 'warning'" size="sm">
+                                            {{ $zone['name'] }}
+                                        </x-filament::badge>
+                                    @endforeach
+                                    @if(($cfInspection['zone_count'] ?? 0) > count($cfInspection['zones']))
+                                        <x-filament::badge color="gray" size="sm">
+                                            +{{ $cfInspection['zone_count'] - count($cfInspection['zones']) }}
+                                        </x-filament::badge>
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+
                     {{-- Token Builder Inputs --}}
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div class="space-y-1.5">
@@ -191,7 +266,7 @@
                                         id="cf-api-token"
                                         type="password"
                                         wire:model="cfApiToken"
-                                        placeholder="cf_..."
+                                        placeholder="{{ $savedCf ? ($isDe ? 'Leer lassen zum Behalten oder neues Token einfügen...' : 'Leave empty to keep saved token, or paste new one...') : 'cf_...' }}"
                                         autocomplete="new-password"
                                     />
                                 </x-filament::input.wrapper>

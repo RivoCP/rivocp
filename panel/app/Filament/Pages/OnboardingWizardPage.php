@@ -44,6 +44,9 @@ class OnboardingWizardPage extends Page
     /** @var list<string> */
     public array $cfPermissions = ['zone_read', 'dns_edit'];
 
+    /** @var array<string, mixed>|null */
+    public ?array $cfInspection = null;
+
     public static function canAccess(): bool
     {
         return (bool) auth()->user()?->isAdmin();
@@ -67,6 +70,67 @@ class OnboardingWizardPage extends Page
     public function mount(): void
     {
         $this->cfPermissions = CloudflareTokenLinkGenerator::defaultSelection();
+
+        if ($existing = $this->savedCloudflareProvider) {
+            $this->cfProviderName = (string) ($existing->name ?: 'Cloudflare Production');
+            $this->cfAccountId = (string) ($existing->account_id ?? '');
+            $this->cfDefaultProxied = strtolower((string) ($existing->default_proxied ?? 'n')) === 'y';
+        }
+    }
+
+    public function getSavedCloudflareProviderProperty(): ?DnsProvider
+    {
+        if (! Schema::hasTable('rivo_dns_providers')) {
+            return null;
+        }
+
+        return DnsProvider::query()
+            ->where('driver', 'cloudflare')
+            ->where('active', 'y')
+            ->whereNotNull('api_token_enc')
+            ->where('api_token_enc', '!=', '')
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    public function inspectSavedCloudflareToken(): void
+    {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
+
+        $provider = $this->savedCloudflareProvider;
+        if (! $provider) {
+            $this->cfInspection = null;
+
+            return;
+        }
+
+        $driver = app(CloudflareDnsDriver::class);
+        $verify = $driver->verify($provider);
+        $zones = $verify['ok'] ? $driver->listRemoteZones($provider) : [];
+
+        $this->cfInspection = [
+            'ok' => (bool) ($verify['ok'] ?? false),
+            'message' => (string) ($verify['message'] ?? ''),
+            'zone_count' => count($zones),
+            'zones' => array_slice(array_map(static fn (array $z): array => [
+                'name' => $z['name'],
+                'status' => $z['status'],
+            ], $zones), 0, 12),
+            'checked_at' => now()->format('H:i:s'),
+        ];
+
+        Notification::make()
+            ->title($this->cfInspection['ok']
+                ? RivoLang::label('Cloudflare-Token geprüft', 'Cloudflare token verified')
+                : RivoLang::label('Token-Prüfung fehlgeschlagen', 'Token verification failed'))
+            ->body($this->cfInspection['ok']
+                ? RivoLang::label(
+                    "{$this->cfInspection['zone_count']} Cloudflare-Zone(n) mit diesem Token erreichbar.",
+                    "{$this->cfInspection['zone_count']} Cloudflare zone(s) accessible with this token."
+                )
+                : $this->cfInspection['message'])
+            ->status($this->cfInspection['ok'] ? 'success' : 'warning')
+            ->send();
     }
 
     public function setStep(int $step): void
@@ -125,13 +189,28 @@ class OnboardingWizardPage extends Page
 
         $this->cfApiToken = '';
 
-        $verify = app(CloudflareDnsDriver::class)->verify($provider);
+        $driver = app(CloudflareDnsDriver::class);
+        $verify = $driver->verify($provider);
+        $zones = $verify['ok'] ? $driver->listRemoteZones($provider) : [];
+
+        $this->cfInspection = [
+            'ok' => (bool) ($verify['ok'] ?? false),
+            'message' => (string) ($verify['message'] ?? ''),
+            'zone_count' => count($zones),
+            'zones' => array_slice(array_map(static fn (array $z): array => [
+                'name' => $z['name'],
+                'status' => $z['status'],
+            ], $zones), 0, 12),
+            'checked_at' => now()->format('H:i:s'),
+        ];
 
         Notification::make()
             ->title($verify['ok']
                 ? RivoLang::label('Cloudflare gespeichert & verifiziert', 'Cloudflare saved & verified')
                 : RivoLang::label('Cloudflare gespeichert (Verifizierung fehlgeschlagen)', 'Cloudflare saved (verification failed)'))
-            ->body($verify['message'])
+            ->body($verify['ok']
+                ? $verify['message'] . ' — ' . count($zones) . ' ' . RivoLang::label('Zone(n) gefunden', 'zone(s) accessible')
+                : $verify['message'])
             ->status($verify['ok'] ? 'success' : 'warning')
             ->send();
     }
