@@ -35,14 +35,16 @@ class PhpManagerService
 
     /**
      * Dynamically discover ALL installable APT extensions for a specific PHP version
-     * (only extensions that actually exist in the configured APT repositories for that version).
+     * (only extensions that actually exist in the configured APT repositories for that version),
+     * including live module/package version strings.
      *
-     * @return array<string, array{label: string, module: string, desc: string, installed: bool}>
+     * @return array<string, array{label: string, module: string, desc: string, installed: bool, version: ?string}>
      */
     public static function availableExtensions(string $version): array
     {
         $curated = self::extensionCatalog();
         $loaded = self::loadedModules($version);
+        $loadedVersions = self::loadedModuleVersions($version);
         $excluded = [
             'fpm', 'cli', 'cgi', 'common', 'dev', 'phpdbg', 'embed', 'dbg', 'all-dev',
             'opcache-dbgsym', 'cli-dbgsym', 'fpm-dbgsym', 'cgi-dbgsym',
@@ -51,7 +53,7 @@ class PhpManagerService
         $result = [];
 
         if (PHP_OS_FAMILY !== 'Windows' && in_array($version, self::SUPPORTED_VERSIONS, true) && is_executable('/usr/bin/apt-cache')) {
-            $cacheKey = "rivo:php-apt-exts:{$version}";
+            $cacheKey = "rivo:php-apt-exts-v2:{$version}";
             $aptExts = \Illuminate\Support\Facades\Cache::remember($cacheKey, 600, static function () use ($version, $excluded): array {
                 $prefix = "php{$version}-";
                 $cmd = '/usr/bin/apt-cache search --names-only ' . escapeshellarg('^' . preg_quote($prefix, '/')) . ' 2>/dev/null';
@@ -60,6 +62,7 @@ class PhpManagerService
                     return [];
                 }
                 $found = [];
+                $pkgs = [];
                 foreach (explode("\n", $raw) as $line) {
                     if (! str_contains($line, ' - ')) {
                         continue;
@@ -79,14 +82,36 @@ class PhpManagerService
                     ) {
                         continue;
                     }
-                    $found[$ext] = trim($desc);
+                    $found[$ext] = ['desc' => trim($desc), 'version' => null];
+                    $pkgs[] = $pkg;
                 }
+
+                // Batch-fetch candidate versions via apt-cache policy (1 fast call for all packages)
+                if ($pkgs !== []) {
+                    $argList = implode(' ', array_map('escapeshellarg', $pkgs));
+                    $polRaw = (string) @shell_exec("/usr/bin/apt-cache policy {$argList} 2>/dev/null");
+                    $curExt = null;
+                    foreach (explode("\n", $polRaw) as $pl) {
+                        if (preg_match('/^' . preg_quote($prefix, '/') . '([a-z0-9-]+):$/', trim($pl), $m)) {
+                            $curExt = $m[1];
+                        } elseif ($curExt !== null && isset($found[$curExt]) && preg_match('/^\s*Candidate:\s*([^\s+~-]+)/', $pl, $m)) {
+                            $ver = trim($m[1]);
+                            if (str_contains($ver, ':')) {
+                                $ver = substr($ver, strpos($ver, ':') + 1);
+                            }
+                            if ($ver !== '' && $ver !== '(none)') {
+                                $found[$curExt]['version'] = $ver;
+                            }
+                        }
+                    }
+                }
+
                 ksort($found);
 
                 return $found;
             });
 
-            foreach ($aptExts as $ext => $aptDesc) {
+            foreach ($aptExts as $ext => $aptMeta) {
                 $meta = $curated[$ext] ?? null;
                 $moduleName = $meta['module'] ?? match ($ext) {
                     'pgsql' => 'pdo_pgsql',
@@ -100,11 +125,16 @@ class PhpManagerService
                     || in_array(strtolower($ext), $loaded, true)
                     || is_file("/etc/php/{$version}/mods-available/{$ext}.ini");
 
+                $liveVer = $loadedVersions[strtolower($moduleName)]
+                    ?? $loadedVersions[strtolower($ext)]
+                    ?? ($aptMeta['version'] ?? null);
+
                 $result[$ext] = [
                     'label' => $meta['label'] ?? ("php{$version}-{$ext}"),
                     'module' => $moduleName,
-                    'desc' => $meta['desc'] ?? $aptDesc,
+                    'desc' => $meta['desc'] ?? ($aptMeta['desc'] ?? ''),
                     'installed' => $isInstalled,
+                    'version' => is_string($liveVer) && $liveVer !== '' ? $liveVer : null,
                 ];
             }
         }
@@ -117,20 +147,35 @@ class PhpManagerService
                     'module' => $meta['module'],
                     'desc' => $meta['desc'],
                     'installed' => in_array(strtolower($meta['module']), $loaded, true),
+                    'version' => $version . '.x',
                 ];
             }
         }
 
-        // Sort installed first, then alphabetically
-        uasort($result, static function (array $a, array $b): int {
-            if ($a['installed'] !== $b['installed']) {
-                return $a['installed'] ? -1 : 1;
-            }
-
-            return strcasecmp($a['label'], $b['label']);
-        });
+        uasort($result, static fn (array $a, array $b): int => strcasecmp($a['label'], $b['label']));
 
         return $result;
+    }
+
+    /**
+     * Return lowercase module_name => version map from the target PHP binary.
+     *
+     * @return array<string, string>
+     */
+    public static function loadedModuleVersions(string $version): array
+    {
+        if (! in_array($version, self::SUPPORTED_VERSIONS, true) || PHP_OS_FAMILY === 'Windows') {
+            return [];
+        }
+        $bin = "/usr/bin/php{$version}";
+        if (! is_executable($bin)) {
+            return [];
+        }
+        $probe = '$r=[];foreach(get_loaded_extensions() as $e){$v=phpversion($e);if(is_string($v)&&$v!==""){$r[strtolower($e)]=$v;}}echo json_encode($r);';
+        $raw = trim((string) @shell_exec(escapeshellarg($bin) . ' -r ' . escapeshellarg($probe) . ' 2>/dev/null'));
+        $decoded = $raw !== '' ? json_decode($raw, true) : null;
+
+        return is_array($decoded) ? $decoded : [];
     }
 
     /**

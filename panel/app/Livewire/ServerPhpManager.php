@@ -251,6 +251,47 @@ class ServerPhpManager extends Component
             ->send();
     }
 
+    public function applyPreset(string $preset): void
+    {
+        match ($preset) {
+            'cms' => (function (): void {
+                $this->memoryLimit = '256M';
+                $this->uploadMaxFilesize = '64M';
+                $this->postMaxSize = '64M';
+                $this->maxFileUploads = '30';
+                $this->maxExecutionTime = '120';
+                $this->maxInputTime = '120';
+                $this->maxInputVars = '3000';
+                $this->opcacheEnable = true;
+                $this->opcacheMemory = '128';
+                $this->displayErrors = false;
+            })(),
+            'heavy' => (function (): void {
+                $this->memoryLimit = '512M';
+                $this->uploadMaxFilesize = '256M';
+                $this->postMaxSize = '256M';
+                $this->maxFileUploads = '100';
+                $this->maxExecutionTime = '300';
+                $this->maxInputTime = '300';
+                $this->maxInputVars = '5000';
+                $this->opcacheEnable = true;
+                $this->opcacheMemory = '256';
+                $this->displayErrors = false;
+            })(),
+            'hardened' => (function (): void {
+                $this->displayErrors = false;
+                $this->opcacheEnable = true;
+                $this->disableFunctions = 'exec,passthru,shell_exec,system,proc_open,popen,pcntl_exec,show_source';
+            })(),
+            default => null,
+        };
+
+        Notification::make()
+            ->title('Preset übernommen — jetzt noch auf „php.ini speichern“ klicken')
+            ->info()
+            ->send();
+    }
+
     public function render()
     {
         $installedVersions = PhpManagerService::installedVersions();
@@ -266,7 +307,7 @@ class ServerPhpManager extends Component
                 return false;
             }
             if ($q !== '') {
-                $hay = strtolower($extKey . ' ' . $meta['label'] . ' ' . $meta['desc']);
+                $hay = strtolower($extKey . ' ' . $meta['label'] . ' ' . $meta['desc'] . ' ' . ($meta['version'] ?? ''));
 
                 return str_contains($hay, $q);
             }
@@ -274,11 +315,17 @@ class ServerPhpManager extends Component
             return true;
         }, ARRAY_FILTER_USE_BOTH);
 
+        $installedList = array_filter($filteredExts, static fn (array $m): bool => ! empty($m['installed']));
+        $availableList = array_filter($filteredExts, static fn (array $m): bool => empty($m['installed']));
+
         return view('livewire.server-php-manager', [
             'installedVersions' => $installedVersions,
             'catalog' => $filteredExts,
+            'installedCatalog' => $installedList,
+            'availableCatalog' => $availableList,
+            'allInstalledCatalog' => array_filter($allExts, static fn (array $m): bool => ! empty($m['installed'])),
             'totalExtensions' => count($allExts),
-            'installedExtensionsCount' => count(array_filter($allExts, static fn (array $m): bool => $m['installed'])),
+            'installedExtensionsCount' => count(array_filter($allExts, static fn (array $m): bool => ! empty($m['installed']))),
             'loadedModules' => $loaded,
             'timezones' => \DateTimeZone::listIdentifiers(),
         ]);
