@@ -67,6 +67,29 @@ class CreateWebDomain extends CreateRecord
             return;
         }
 
+        // Pre-populate standard document_root, system_user/group & php_open_basedir if empty
+        $dirty = false;
+        if (empty($this->record->document_root)) {
+            $this->record->document_root = "/var/www/clients/client0/web{$this->record->domain_id}";
+            $dirty = true;
+        }
+        if (empty($this->record->system_user)) {
+            $this->record->system_user = "web{$this->record->domain_id}";
+            $dirty = true;
+        }
+        if (empty($this->record->system_group)) {
+            $this->record->system_group = 'client0';
+            $dirty = true;
+        }
+        if (Schema::hasColumn('web_domain', 'php_open_basedir') && trim((string) ($this->record->php_open_basedir ?? '')) === '') {
+            $dr = (string) $this->record->document_root;
+            $this->record->php_open_basedir = "{$dr}/web:{$dr}/private:{$dr}/tmp:/var/www/{$domain}/web:/usr/share/php:/tmp:/dev/random:/dev/urandom";
+            $dirty = true;
+        }
+        if ($dirty) {
+            $this->record->save();
+        }
+
         // Automatically import & sync Cloudflare DNS zone + records on website creation
         if (DnsModeResolver::isCloudflareActive() && Schema::hasTable('rivo_dns_providers')) {
             try {

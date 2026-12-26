@@ -139,6 +139,14 @@ class EditWebDomain extends EditRecord
         $data['profile_websocket'] = ($profile?->websocket_enabled ?? 'n') === 'y';
         $data['profile_force_http11'] = ($profile?->force_http1 ?? 'n') === 'y';
 
+        if (trim((string) ($data['php_open_basedir'] ?? '')) === '' && $this->record) {
+            $dr = rtrim((string) ($this->record->document_root ?: "/var/www/clients/client0/web{$this->record->domain_id}"), '/');
+            $dom = strtolower(trim((string) ($this->record->domain ?? '')));
+            if ($dom !== '') {
+                $data['php_open_basedir'] = "{$dr}/web:{$dr}/private:{$dr}/tmp:/var/www/{$dom}/web:/usr/share/php:/tmp:/dev/random:/dev/urandom";
+            }
+        }
+
         return $data;
     }
 

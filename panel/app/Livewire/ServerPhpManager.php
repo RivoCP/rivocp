@@ -160,6 +160,8 @@ class ServerPhpManager extends Component
         $this->dispatch('close-modal', id: 'php-extensions-modal-' . $this->getId());
     }
 
+    private const RECOMMENDED_DISABLE_FUNCTIONS = 'exec,passthru,shell_exec,system,proc_open,popen,pcntl_exec,show_source';
+
     private function loadIni(): void
     {
         $ini = PhpManagerService::readIniSettings($this->selectedVersion);
@@ -174,7 +176,14 @@ class ServerPhpManager extends Component
         $this->displayErrors = $ini['display_errors'];
         $this->opcacheEnable = $ini['opcache_enable'];
         $this->opcacheMemory = $ini['opcache_memory'];
-        $this->disableFunctions = $ini['disable_functions'];
+        $this->disableFunctions = $ini['disable_functions'] !== ''
+            ? $ini['disable_functions']
+            : self::RECOMMENDED_DISABLE_FUNCTIONS;
+    }
+
+    public function fillRecommendedDisableFunctions(): void
+    {
+        $this->disableFunctions = self::RECOMMENDED_DISABLE_FUNCTIONS;
     }
 
     public function toggleExtension(string $ext, bool $install): void

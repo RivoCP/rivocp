@@ -51,8 +51,8 @@
         </div>
     </div>
 
-    {{-- 4 Clean, Visually Separated Category Cards (2-Column Grid) --}}
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;">
+    {{-- 4 Clean, Perfectly Balanced 2×2 Category Cards (50/50 split, zero orphan gap) --}}
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;">
 
         {{-- Karte 1: Speicher & Uploads --}}
         <div style="border:1px solid rgba(148,163,184,0.22);border-radius:12px;padding:16px;" class="space-y-3">
@@ -233,10 +233,21 @@
                 </div>
             </label>
             <div>
-                <label class="block text-xs font-semibold mb-1">disable_functions (kommagetrennt)</label>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+                    <label class="block text-xs font-semibold">disable_functions (kommagetrennt)</label>
+                    <button
+                        type="button"
+                        wire:click="fillRecommendedDisableFunctions"
+                        class="text-[11px] font-semibold text-primary-600 dark:text-primary-400 hover:underline"
+                        style="background:transparent;border:0;cursor:pointer;padding:0;"
+                    >
+                        Standard einfügen
+                    </button>
+                </div>
                 <x-filament::input.wrapper>
-                    <x-filament::input type="text" wire:model="disableFunctions" placeholder="exec,passthru,shell_exec,system,proc_open,popen" />
+                    <x-filament::input type="text" wire:model="disableFunctions" placeholder="exec,passthru,shell_exec,system,proc_open,popen,pcntl_exec,show_source" />
                 </x-filament::input.wrapper>
+                <p class="text-[11px] text-gray-500 mt-1">Blockiert gefährliche Shell-Ausführungsfunktionen für PHP-FPM.</p>
             </div>
         </div>
     </div>

@@ -238,6 +238,10 @@ class ListWebDomains extends ListRecords
                             $site->system_user = "web{$site->domain_id}";
                             $site->system_group = 'client0';
                         }
+                        if (Schema::hasColumn('web_domain', 'php_open_basedir') && empty($site->php_open_basedir)) {
+                            $dr = $site->document_root;
+                            $site->php_open_basedir = "{$dr}/web:{$dr}/private:{$dr}/tmp:/var/www/{$dom}/web:/usr/share/php:/tmp:/dev/random:/dev/urandom";
+                        }
                         $site->save();
 
                         app(DatalogService::class)->record(
