@@ -26,11 +26,15 @@ class ServerPhpManager extends Component
 
     public string $disableFunctions = '';
 
-    public function mount(int $serverId = 1): void
+    public function mount(int $serverId = 1, ?string $initialVersion = null): void
     {
         $this->serverId = $serverId;
         $versions = PhpManagerService::installedVersions();
-        $this->selectedVersion = $versions[0] ?? '8.5';
+        if ($initialVersion !== null && in_array($initialVersion, $versions, true)) {
+            $this->selectedVersion = $initialVersion;
+        } else {
+            $this->selectedVersion = $versions[0] ?? '8.6';
+        }
         $this->loadIni();
     }
 

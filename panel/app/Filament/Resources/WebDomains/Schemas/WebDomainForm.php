@@ -45,7 +45,7 @@ class WebDomainForm
                 ->columnSpanFull()
                 ->extraAttributes(['class' => 'rivo-website-tabs'])
                 ->tabs([
-                    Tab::make(RivoLang::label('Domain & PHP', 'Domain & PHP'))
+                    Tab::make(RivoLang::label('Domain', 'Domain'))
                         ->icon(Heroicon::OutlinedGlobeAlt)
                         ->schema([
                             Section::make(RivoLang::label('Domain & Zuordnung', 'Domain & Assignment'))
@@ -97,34 +97,10 @@ class WebDomainForm
                                         ])
                                         ->default('www'),
                                 ]),
-                            Section::make(RivoLang::label('PHP-Laufzeit & Ressourcen', 'PHP Runtime & Limits'))
+                            Section::make(RivoLang::label('Ressourcen & Status', 'Resources & Status'))
                                 ->compact()
                                 ->columns(2)
                                 ->schema([
-                                    Select::make('php')
-                                        ->label(RivoLang::label('PHP-Modus', 'PHP Mode'))
-                                        ->options([
-                                            'php-fpm' => 'PHP-FPM',
-                                            'no' => RivoLang::label('Deaktiviert (Statisch)', 'Disabled (Static)'),
-                                        ])
-                                        ->default('php-fpm')
-                                        ->live(),
-                                    Select::make('server_php_id')
-                                        ->label('PHP-Version')
-                                        ->options(function (Get $get) use ($sysPhp): array {
-                                            $serverId = (int) ($get('server_id') ?: 1);
-                                            $versions = ServerPhp::query()
-                                                ->where('active', 'y')
-                                                ->where('server_id', $serverId)
-                                                ->orderBy('sortprio')
-                                                ->orderBy('name')
-                                                ->pluck('name', 'server_php_id')
-                                                ->all();
-
-                                            return [0 => RivoLang::label("System-Standard (PHP {$sysPhp})", "System Default (PHP {$sysPhp})")] + $versions;
-                                        })
-                                        ->default(0)
-                                        ->visible(fn (Get $get): bool => ($get('php') ?? 'php-fpm') !== 'no'),
                                     TextInput::make('hd_quota')
                                         ->label(RivoLang::label('Speicher-Quota (MB)', 'Disk Quota (MB)'))
                                         ->helperText(RivoLang::label('-1 = Unbegrenzt', '-1 = Unlimited'))
@@ -187,6 +163,89 @@ class WebDomainForm
                                             return $firstKey !== null ? (int) $firstKey : 1;
                                         })
                                         ->visible(fn (Get $get, string $operation): bool => $operation === 'create' && (bool) $get('create_mail_domain')),
+                                ]),
+                        ]),
+
+                    Tab::make('PHP')
+                        ->icon(Heroicon::OutlinedCodeBracket)
+                        ->schema([
+                            Section::make(RivoLang::label('PHP-Laufzeit & Website-Einstellungen', 'PHP Runtime & Site Settings'))
+                                ->description(RivoLang::label('PHP-Modus, Version, PHP-FPM Prozess-Manager und individuelle php.ini-Direktiven für diese Website.', 'PHP mode, version, PHP-FPM process manager, and custom php.ini directives for this website.'))
+                                ->compact()
+                                ->columns(2)
+                                ->schema([
+                                    Select::make('php')
+                                        ->label(RivoLang::label('PHP-Modus', 'PHP Mode'))
+                                        ->options([
+                                            'php-fpm' => 'PHP-FPM',
+                                            'no' => RivoLang::label('Deaktiviert (Statisch)', 'Disabled (Static)'),
+                                        ])
+                                        ->default('php-fpm')
+                                        ->live(),
+                                    Select::make('server_php_id')
+                                        ->label('PHP-Version')
+                                        ->options(function (Get $get) use ($sysPhp): array {
+                                            $serverId = (int) ($get('server_id') ?: 1);
+                                            $versions = ServerPhp::query()
+                                                ->where('active', 'y')
+                                                ->where('server_id', $serverId)
+                                                ->orderBy('sortprio')
+                                                ->orderBy('name')
+                                                ->pluck('name', 'server_php_id')
+                                                ->all();
+
+                                            return [0 => RivoLang::label("System-Standard (PHP {$sysPhp})", "System Default (PHP {$sysPhp})")] + $versions;
+                                        })
+                                        ->default(0)
+                                        ->visible(fn (Get $get): bool => ($get('php') ?? 'php-fpm') !== 'no'),
+                                    Select::make('pm')
+                                        ->label(RivoLang::label('PHP-FPM Prozess-Manager', 'PHP-FPM Process Manager'))
+                                        ->options([
+                                            'ondemand' => 'ondemand (Empfohlen / RAM-sparend)',
+                                            'dynamic' => 'dynamic',
+                                            'static' => 'static (High-Traffic)',
+                                        ])
+                                        ->default('ondemand')
+                                        ->visible(fn (Get $get): bool => ($get('php') ?? 'php-fpm') !== 'no' && DbSchema::hasColumn('web_domain', 'pm')),
+                                    TextInput::make('pm_max_children')
+                                        ->label('pm.max_children')
+                                        ->numeric()
+                                        ->minValue(1)
+                                        ->maxValue(200)
+                                        ->default(10)
+                                        ->visible(fn (Get $get): bool => ($get('php') ?? 'php-fpm') !== 'no' && DbSchema::hasColumn('web_domain', 'pm_max_children')),
+                                    TextInput::make('php_open_basedir')
+                                        ->label('open_basedir')
+                                        ->placeholder('/var/www/clients/.../web:/tmp')
+                                        ->columnSpanFull()
+                                        ->visible(fn (Get $get): bool => ($get('php') ?? 'php-fpm') !== 'no' && DbSchema::hasColumn('web_domain', 'php_open_basedir')),
+                                    Textarea::make('custom_php_ini')
+                                        ->label(RivoLang::label('Eigene php.ini-Direktiven (nur diese Website)', 'Custom php.ini Directives (this site only)'))
+                                        ->rows(5)
+                                        ->placeholder("memory_limit = 512M\nupload_max_filesize = 128M\npost_max_size = 128M\nmax_execution_time = 300")
+                                        ->extraInputAttributes(['class' => 'font-mono text-xs'])
+                                        ->columnSpanFull()
+                                        ->visible(fn (Get $get): bool => ($get('php') ?? 'php-fpm') !== 'no' && DbSchema::hasColumn('web_domain', 'custom_php_ini')),
+                                ]),
+                            Section::make(RivoLang::label('PHP-Extensions & Server php.ini (Live-Status)', 'PHP Extensions & Server php.ini (Live Status)'))
+                                ->description(RivoLang::label('Zeigt live alle bereits installierten PHP-Module und ermöglicht die 1-Klick-Installation weiterer Extensions.', 'Shows all currently installed PHP modules live and lets you install additional extensions in 1 click.'))
+                                ->compact()
+                                ->visible(fn ($record, Get $get): bool => $record !== null && (bool) auth()->user()?->isAdmin() && ($get('php') ?? 'php-fpm') !== 'no')
+                                ->schema([
+                                    Livewire::make(\App\Livewire\ServerPhpManager::class, function ($record) use ($sysPhp): array {
+                                        $ver = $sysPhp;
+                                        if ($record && (int) ($record->server_php_id ?? 0) > 0) {
+                                            $name = (string) ($record->serverPhp?->name ?? '');
+                                            if (preg_match('/(\d+\.\d+)/', $name, $m)) {
+                                                $ver = $m[1];
+                                            }
+                                        }
+
+                                        return [
+                                            'serverId' => (int) ($record?->server_id ?: 1),
+                                            'initialVersion' => $ver,
+                                        ];
+                                    })->key('website-php-extensions-manager'),
                                 ]),
                         ]),
 
