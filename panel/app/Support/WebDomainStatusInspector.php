@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\WebDomain;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\HtmlString;
 use RivoCP\Certificates\Models\Certificate;
@@ -122,8 +123,78 @@ final class WebDomainStatusInspector
             ];
         }
 
-        $expiresTs = self::detectCertificateExpiryTimestamp($record, $profile);
         $isLe = ($record->ssl_letsencrypt ?? 'n') === 'y';
+        $domain = strtolower(rtrim(trim((string) ($record->domain ?? '')), '.'));
+
+        // 1. Active live TLS handshake probe on port 443 (cached 5 min)
+        $live = $domain !== '' ? self::probeLiveTlsCertificate($domain) : null;
+        if (is_array($live) && ($live['status'] ?? '') !== 'unreachable') {
+            $status = (string) $live['status'];
+            $expiresTs = isset($live['expires_at']) ? (int) $live['expires_at'] : null;
+            $issuer = trim((string) ($live['issuer'] ?? 'TLS'));
+            $shortIssuer = self::shortenIssuer($issuer, $isLe);
+
+            if ($status === 'valid' && $expiresTs !== null) {
+                $days = (int) floor(($expiresTs - time()) / 86400);
+                $dateFormatted = date('d.m.Y', $expiresTs);
+                $daysText = $days === 1
+                    ? RivoLang::label('1 Tag', '1 day')
+                    : RivoLang::label("{$days} Tage", "{$days} days");
+
+                $tone = match (true) {
+                    $days <= 14 => 'red',
+                    $days <= 30 => 'amber',
+                    default => 'emerald',
+                };
+
+                return [
+                    'label' => $daysText,
+                    'sublabel' => $shortIssuer,
+                    'icon' => $days <= 14 ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-shield-halved',
+                    'tone' => $tone,
+                    'tooltip' => RivoLang::label(
+                        "Live-TLS gültig ✓ · Bis {$dateFormatted} ({$issuer})",
+                        "Live TLS valid ✓ · Until {$dateFormatted} ({$issuer})"
+                    ),
+                    'days_remaining' => $days,
+                ];
+            }
+
+            if ($status === 'expired' && $expiresTs !== null) {
+                $dateFormatted = date('d.m.Y', $expiresTs);
+
+                return [
+                    'label' => RivoLang::label('Abgelaufen', 'Expired'),
+                    'sublabel' => $dateFormatted,
+                    'icon' => 'fa-solid fa-triangle-exclamation',
+                    'tone' => 'red',
+                    'tooltip' => RivoLang::label(
+                        "Live-TLS abgelaufen am {$dateFormatted} ({$issuer})",
+                        "Live TLS expired on {$dateFormatted} ({$issuer})"
+                    ),
+                    'days_remaining' => (int) floor(($expiresTs - time()) / 86400),
+                ];
+            }
+
+            if ($status === 'invalid') {
+                $reason = trim((string) ($live['reason'] ?? 'Untrusted or hostname mismatch'));
+
+                return [
+                    'label' => RivoLang::label('Ungültig', 'Invalid'),
+                    'sublabel' => $shortIssuer,
+                    'icon' => 'fa-solid fa-triangle-exclamation',
+                    'tone' => 'red',
+                    'tooltip' => RivoLang::label(
+                        "Live-TLS ungültig: {$reason} ({$issuer})",
+                        "Live TLS invalid: {$reason} ({$issuer})"
+                    ),
+                    'days_remaining' => $expiresTs !== null ? (int) floor(($expiresTs - time()) / 86400) : null,
+                ];
+            }
+        }
+
+        // 2. Fallback: DB certificate / local PEM file expiry
+        $expiresTs = self::detectCertificateExpiryTimestamp($record, $profile);
 
         if ($expiresTs !== null) {
             $days = (int) floor(($expiresTs - time()) / 86400);
@@ -163,21 +234,24 @@ final class WebDomainStatusInspector
 
         if ($isLe) {
             return [
-                'label' => RivoLang::label('LE aktiv', 'LE active'),
-                'sublabel' => null,
-                'icon' => 'fa-solid fa-lock',
+                'label' => RivoLang::label('Ausstehend', 'Pending'),
+                'sublabel' => 'LE',
+                'icon' => 'fa-solid fa-clock',
                 'tone' => 'amber',
-                'tooltip' => RivoLang::label("Let's Encrypt aktiviert — Ablaufdatum noch nicht auslesbar", "Let's Encrypt enabled — expiry date not readable yet"),
+                'tooltip' => RivoLang::label(
+                    "Let's Encrypt aktiviert — noch kein gültiges Live-Zertifikat auf Port 443 erreichbar",
+                    "Let's Encrypt enabled — no valid live certificate reachable on port 443 yet"
+                ),
                 'days_remaining' => null,
             ];
         }
 
         return [
-            'label' => RivoLang::label('SSL aktiv', 'SSL active'),
+            'label' => RivoLang::label('Kein Live-Cert', 'No Live Cert'),
             'sublabel' => null,
-            'icon' => 'fa-solid fa-lock',
-            'tone' => 'emerald',
-            'tooltip' => RivoLang::label('SSL aktiviert', 'SSL enabled'),
+            'icon' => 'fa-solid fa-triangle-exclamation',
+            'tone' => 'amber',
+            'tooltip' => RivoLang::label('SSL aktiviert, aber kein gültiges Live-Zertifikat auf Port 443 gefunden', 'SSL enabled, but no valid live certificate found on port 443'),
             'days_remaining' => null,
         ];
     }
@@ -404,6 +478,156 @@ final class WebDomainStatusInspector
             . $typeBadge
             . '</div>'
         );
+    }
+
+    public static function clearLiveTlsCache(?string $domain = null): void
+    {
+        if ($domain !== null && $domain !== '') {
+            Cache::forget('rivo:tls-probe:' . strtolower(rtrim(trim($domain), '.')));
+
+            return;
+        }
+
+        foreach (WebDomain::withoutGlobalScopes()->pluck('domain') as $dom) {
+            $d = strtolower(rtrim(trim((string) $dom), '.'));
+            if ($d !== '') {
+                Cache::forget('rivo:tls-probe:' . $d);
+            }
+        }
+    }
+
+    /**
+     * Actively probes a domain's live TLS certificate on port 443 with SNI & full chain/hostname verification.
+     *
+     * @return array{status: string, expires_at: ?int, issuer: string, reason: ?string}
+     */
+    public static function probeLiveTlsCertificate(string $domain): array
+    {
+        $domain = strtolower(rtrim(trim($domain), '.'));
+        if (
+            $domain === ''
+            || filter_var($domain, FILTER_VALIDATE_IP) !== false
+            || ! preg_match('/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/', $domain)
+        ) {
+            return ['status' => 'unreachable', 'expires_at' => null, 'issuer' => '', 'reason' => 'Invalid hostname'];
+        }
+
+        return Cache::remember("rivo:tls-probe:{$domain}", 300, static function () use ($domain): array {
+            if (! function_exists('stream_socket_client') || ! function_exists('openssl_x509_parse')) {
+                return ['status' => 'unreachable', 'expires_at' => null, 'issuer' => '', 'reason' => 'OpenSSL unavailable'];
+            }
+
+            // 1. Strict verified TLS handshake (CA chain + hostname + SNI)
+            $strictCtx = stream_context_create([
+                'ssl' => [
+                    'capture_peer_cert' => true,
+                    'verify_peer' => true,
+                    'verify_peer_name' => true,
+                    'allow_self_signed' => false,
+                    'SNI_enabled' => true,
+                    'peer_name' => $domain,
+                ],
+            ]);
+
+            $errno = 0;
+            $errstr = '';
+            $stream = @stream_socket_client(
+                "ssl://{$domain}:443",
+                $errno,
+                $errstr,
+                2.0,
+                STREAM_CLIENT_CONNECT,
+                $strictCtx
+            );
+
+            if (is_resource($stream)) {
+                $params = stream_context_get_params($stream);
+                fclose($stream);
+                $cert = $params['options']['ssl']['peer_certificate'] ?? null;
+                $parsed = $cert ? @openssl_x509_parse($cert) : null;
+                if (is_array($parsed) && isset($parsed['validTo_time_t'])) {
+                    $exp = (int) $parsed['validTo_time_t'];
+                    $issuer = (string) ($parsed['issuer']['O'] ?? $parsed['issuer']['CN'] ?? 'TLS');
+
+                    return [
+                        'status' => $exp >= time() ? 'valid' : 'expired',
+                        'expires_at' => $exp,
+                        'issuer' => $issuer,
+                        'reason' => null,
+                    ];
+                }
+            }
+
+            // 2. Fallback unverified handshake to inspect exact failure (expired, self-signed, hostname mismatch)
+            $relaxedCtx = stream_context_create([
+                'ssl' => [
+                    'capture_peer_cert' => true,
+                    'verify_peer' => false,
+                    'verify_peer_name' => false,
+                    'allow_self_signed' => true,
+                    'SNI_enabled' => true,
+                    'peer_name' => $domain,
+                ],
+            ]);
+
+            $stream2 = @stream_socket_client(
+                "ssl://{$domain}:443",
+                $errno,
+                $errstr,
+                1.5,
+                STREAM_CLIENT_CONNECT,
+                $relaxedCtx
+            );
+
+            if (is_resource($stream2)) {
+                $params = stream_context_get_params($stream2);
+                fclose($stream2);
+                $cert = $params['options']['ssl']['peer_certificate'] ?? null;
+                $parsed = $cert ? @openssl_x509_parse($cert) : null;
+                if (is_array($parsed)) {
+                    $exp = isset($parsed['validTo_time_t']) ? (int) $parsed['validTo_time_t'] : null;
+                    $issuer = (string) ($parsed['issuer']['O'] ?? $parsed['issuer']['CN'] ?? 'Unknown');
+                    $subjectCn = (string) ($parsed['subject']['CN'] ?? '');
+
+                    if ($exp !== null && $exp < time()) {
+                        return [
+                            'status' => 'expired',
+                            'expires_at' => $exp,
+                            'issuer' => $issuer,
+                            'reason' => 'Certificate expired',
+                        ];
+                    }
+
+                    $reason = $subjectCn !== '' && stripos($subjectCn, $domain) === false
+                        ? "CN={$subjectCn} ≠ {$domain}"
+                        : 'Untrusted / self-signed certificate';
+
+                    return [
+                        'status' => 'invalid',
+                        'expires_at' => $exp,
+                        'issuer' => $issuer,
+                        'reason' => $reason,
+                    ];
+                }
+            }
+
+            return ['status' => 'unreachable', 'expires_at' => null, 'issuer' => '', 'reason' => $errstr ?: 'Port 443 unreachable'];
+        });
+    }
+
+    private static function shortenIssuer(string $issuer, bool $isLe): string
+    {
+        $low = strtolower($issuer);
+
+        return match (true) {
+            str_contains($low, "let's encrypt") || str_contains($low, 'letsencrypt') => 'LE',
+            str_contains($low, 'google trust') => 'GTS',
+            str_contains($low, 'cloudflare') => 'CF',
+            str_contains($low, 'zerossl') => 'ZeroSSL',
+            str_contains($low, 'sectigo') => 'Sectigo',
+            str_contains($low, 'digicert') => 'DigiCert',
+            default => $isLe ? 'LE' : 'TLS',
+        };
     }
 
     private static function detectCertificateExpiryTimestamp(WebDomain $record, ?WebSiteProfile $profile = null): ?int

@@ -7,6 +7,7 @@ use App\Models\Server;
 use App\Models\WebDomain;
 use App\Services\DatalogService;
 use App\Support\RivoLang;
+use App\Support\WebDomainStatusInspector;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\CheckboxList;
@@ -258,6 +259,21 @@ class ListWebDomains extends ListRecords
                         ->body(RivoLang::label(
                             'VHosts & SSL-Zertifikate werden jetzt automatisch durch rivocpd eingerichtet.',
                             'VHosts and SSL certificates are now being provisioned automatically by rivocpd.'
+                        ))
+                        ->success()
+                        ->send();
+                }),
+            Action::make('refresh_live_ssl')
+                ->label(RivoLang::label('SSL live prüfen', 'Check Live SSL'))
+                ->icon(Heroicon::OutlinedShieldCheck)
+                ->color('gray')
+                ->action(function (): void {
+                    WebDomainStatusInspector::clearLiveTlsCache();
+                    Notification::make()
+                        ->title(RivoLang::label('Live-SSL-Status wird aktualisiert', 'Refreshing live SSL status'))
+                        ->body(RivoLang::label(
+                            'Alle Websites werden jetzt aktiv über Port 443 (TLS-Handshake, Gültigkeit & Restlaufzeit) geprüft.',
+                            'All websites are now actively probed over port 443 (TLS handshake, validity & remaining days).'
                         ))
                         ->success()
                         ->send();
