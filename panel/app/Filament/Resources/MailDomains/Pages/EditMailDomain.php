@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\HtmlString;
 use RivoCP\Mail\Models\MailDomainSecurity;
 use RivoCP\Mail\Services\AutoMailDnsProvisioner;
+use RivoCP\Mail\Services\MailDeliverabilityAuditService;
 
 class EditMailDomain extends EditRecord
 {
@@ -231,6 +232,29 @@ class EditMailDomain extends EditRecord
                         ->success()
                         ->send();
                 }),
+            Action::make('deliverability_audit')
+                ->label(RivoLang::label('Deliverability-Score', 'Deliverability Score'))
+                ->icon(Heroicon::OutlinedShieldCheck)
+                ->color('gray')
+                ->modalWidth('3xl')
+                ->modalHeading(fn (): string => RivoLang::label(
+                    'Mail-Deliverability-Audit: ' . (string) ($this->record?->domain ?? ''),
+                    'Mail Deliverability Audit: ' . (string) ($this->record?->domain ?? '')
+                ))
+                ->modalDescription(RivoLang::label(
+                    'Live-Prüfung (0 € API-Kosten): MX, SPF, kryptografischer DKIM-Abgleich, DMARC, rDNS/HELO, Mail-TLS, MTA-STS, TLS-RPT, DANE/TLSA & 8 DNSBL-Blacklists.',
+                    'Live zero-cost check: MX, SPF, cryptographic DKIM key-pair match, DMARC, rDNS/HELO, Mail TLS, MTA-STS, TLS-RPT, DANE/TLSA & 8 DNSBL blacklists.'
+                ))
+                ->modalContent(function (): HtmlString {
+                    if (! $this->record) {
+                        return new HtmlString('');
+                    }
+                    $svc = app(MailDeliverabilityAuditService::class);
+
+                    return $svc->renderHtmlReport($svc->audit($this->record));
+                })
+                ->modalSubmitAction(false)
+                ->modalCancelActionLabel(RivoLang::label('Schließen', 'Close')),
             DeleteAction::make(),
         ];
     }

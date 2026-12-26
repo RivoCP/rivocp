@@ -16,6 +16,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\HtmlString;
 use RivoCP\Mail\Services\AutoMailDnsProvisioner;
+use RivoCP\Mail\Services\MailDeliverabilityAuditService;
 
 class MailDomainsTable
 {
@@ -66,6 +67,22 @@ class MailDomainsTable
                     ->sortable(),
             ])
             ->recordActions([
+                Action::make('deliverability_score')
+                    ->label(RivoLang::label('Score', 'Score'))
+                    ->icon(Heroicon::OutlinedCheckBadge)
+                    ->color('gray')
+                    ->modalWidth('3xl')
+                    ->modalHeading(fn (MailDomain $record): string => RivoLang::label(
+                        "Mail-Deliverability-Audit: {$record->domain}",
+                        "Mail Deliverability Audit: {$record->domain}"
+                    ))
+                    ->modalContent(function (MailDomain $record): HtmlString {
+                        $svc = app(MailDeliverabilityAuditService::class);
+
+                        return $svc->renderHtmlReport($svc->audit($record));
+                    })
+                    ->modalSubmitAction(false)
+                    ->modalCancelActionLabel(RivoLang::label('Schließen', 'Close')),
                 Action::make('enable_mta_sts')
                     ->label('MTA-STS')
                     ->icon(Heroicon::OutlinedShieldCheck)
