@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Support\DnsModeResolver;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class MonitorDataService
 {
@@ -15,6 +16,9 @@ class MonitorDataService
      */
     public function latest(string $type, ?int $serverId = null): array
     {
+        if (! Schema::hasTable('monitor_data')) {
+            return ['state' => 'unknown', 'created' => 0, 'data' => []];
+        }
         $query = DB::table('monitor_data')
             ->where('type', $type)
             ->orderByDesc('created');

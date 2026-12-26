@@ -10,6 +10,7 @@ use RivoCP\FileManager\FileManagerModule;
 use RivoCP\Ftp\FtpModule;
 use RivoCP\GitHub\GitHubModule;
 use RivoCP\Mail\MailModule;
+use RivoCP\Mcp\McpModule;
 use RivoCP\NodeJs\NodeJsModule;
 use RivoCP\Notifications\NotificationsModule;
 use RivoCP\PhpMyAdmin\PhpMyAdminModule;
@@ -41,6 +42,7 @@ return [
         PythonModule::class,
         NotificationsModule::class,
         BackupsModule::class,
+        McpModule::class,
     ],
 
     /*

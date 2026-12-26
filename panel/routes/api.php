@@ -10,6 +10,12 @@ use App\Http\Controllers\Api\V1\MonitorController;
 use App\Http\Controllers\Api\V1\OperationsController;
 use App\Services\ModuleRegistry;
 use Illuminate\Support\Facades\Route;
+use RivoCP\Mcp\Http\Controllers\McpController;
+
+// Streamable HTTP Model Context Protocol (MCP 2025-03-26) endpoint — Bearer token authenticated & rate-limited
+Route::match(['get', 'post', 'delete'], 'mcp', [McpController::class, 'handle'])
+    ->middleware('throttle:60,1')
+    ->name('api.mcp');
 
 // Public token issuance endpoint (Sanctum Bearer) — rate-limited against brute-force
 Route::post('v1/auth/token', [AuthController::class, 'token'])
