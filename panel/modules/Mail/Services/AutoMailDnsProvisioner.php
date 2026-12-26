@@ -114,6 +114,37 @@ class AutoMailDnsProvisioner
             $isCloudflare = (bool) ($binding && $binding->provider?->driver === 'cloudflare');
         }
 
+        // Auto-bind & import matching Cloudflare zone on demand when Cloudflare is active (zero manual clicks)
+        if (! $isCloudflare && \Illuminate\Support\Facades\Schema::hasTable('rivo_dns_providers')) {
+            $cacheKey = 'rivocp:cf_autobind:' . $domainName;
+            if (! \Illuminate\Support\Facades\Cache::has($cacheKey)) {
+                \Illuminate\Support\Facades\Cache::put($cacheKey, true, now()->addMinutes(5));
+                $cfProvider = \RivoCP\Dns\Models\DnsProvider::withoutGlobalScopes()
+                    ->where('driver', 'cloudflare')
+                    ->where('active', 'y')
+                    ->whereNotNull('api_token_enc')
+                    ->where('api_token_enc', '!=', '')
+                    ->orderByDesc('id')
+                    ->first();
+                if ($cfProvider) {
+                    try {
+                        app(\RivoCP\Dns\Drivers\CloudflareDnsDriver::class)->importManagedZones(
+                            $cfProvider,
+                            (int) ($domain->server_id ?: 1),
+                            [$domainName]
+                        );
+                        $zone = DnsZone::withoutGlobalScopes()->where('origin', $domainName . '.')->first();
+                        if ($zone && \Illuminate\Support\Facades\Schema::hasTable('rivo_dns_zone_bindings')) {
+                            $binding = DnsZoneBinding::withoutGlobalScopes()->with('provider')->where('zone_id', $zone->id)->first();
+                            $isCloudflare = (bool) ($binding && $binding->provider?->driver === 'cloudflare');
+                        }
+                    } catch (\Throwable) {
+                        // Fall back cleanly if Cloudflare API is temporarily unreachable
+                    }
+                }
+            }
+        }
+
         $existingRows = ($zone && \Illuminate\Support\Facades\Schema::hasTable('dns_rr'))
             ? DnsRecord::withoutGlobalScopes()->where('zone', $zone->id)->whereIn('active', ['Y', 'y'])->get()
             : collect();

@@ -108,6 +108,16 @@ class OnboardingWizardPage extends Page
         $verify = $driver->verify($provider);
         $zones = $verify['ok'] ? $driver->listRemoteZones($provider) : [];
 
+        $autoImported = 0;
+        if ($verify['ok']) {
+            try {
+                $importRes = $driver->importManagedZones($provider, 1);
+                $autoImported = (int) ($importRes['zones_imported'] ?? 0);
+            } catch (\Throwable) {
+                // Non-fatal: manual import remains available under DNS Providers
+            }
+        }
+
         $this->cfInspection = [
             'ok' => (bool) ($verify['ok'] ?? false),
             'message' => (string) ($verify['message'] ?? ''),
@@ -192,6 +202,16 @@ class OnboardingWizardPage extends Page
         $driver = app(CloudflareDnsDriver::class);
         $verify = $driver->verify($provider);
         $zones = $verify['ok'] ? $driver->listRemoteZones($provider) : [];
+
+        $autoImported = 0;
+        if ($verify['ok']) {
+            try {
+                $importRes = $driver->importManagedZones($provider, 1);
+                $autoImported = (int) ($importRes['zones_imported'] ?? 0);
+            } catch (\Throwable) {
+                // Non-fatal: manual import remains available under DNS Providers
+            }
+        }
 
         $this->cfInspection = [
             'ok' => (bool) ($verify['ok'] ?? false),
