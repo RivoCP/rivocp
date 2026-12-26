@@ -141,7 +141,9 @@ class OnboardingWizardPage extends Page
         abort_unless((bool) auth()->user()?->isAdmin(), 403);
 
         $result = app(PhpVersionAutoConfigService::class)->autoDetectAndSync(1);
-        $count = count($result['created'] ?? []) + count($result['updated'] ?? []);
+        $created = is_array($result['created'] ?? null) ? count($result['created']) : (int) ($result['created'] ?? 0);
+        $updated = is_array($result['updated'] ?? null) ? count($result['updated']) : (int) ($result['updated'] ?? 0);
+        $count = $created + $updated;
 
         Notification::make()
             ->title(RivoLang::label('PHP-FPM Erkennung abgeschlossen', 'PHP-FPM Discovery Complete'))
