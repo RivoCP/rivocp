@@ -90,11 +90,68 @@
                     <x-filament::input type="number" wire:model="opcacheMemory" min="32" max="2048" />
                 </x-filament::input.wrapper>
             </div>
-            <div>
+            <div
+                x-data="{
+                    open: false,
+                    search: '',
+                    selected: @entangle('dateTimezone'),
+                    all: @js($timezones),
+                    get filtered() {
+                        const q = this.search.trim().toLowerCase();
+                        return q ? this.all.filter(t => t.toLowerCase().includes(q)).slice(0, 80) : this.all;
+                    },
+                    pick(tz) {
+                        this.selected = tz;
+                        this.open = false;
+                        this.search = '';
+                    }
+                }"
+                x-on:click.outside="open = false"
+                x-on:keydown.escape.window="open = false"
+                style="position:relative;"
+            >
                 <label class="block text-xs font-medium mb-1">date.timezone</label>
-                <x-filament::input.wrapper>
-                    <x-filament::input type="text" wire:model="dateTimezone" placeholder="Europe/Berlin" />
-                </x-filament::input.wrapper>
+                <button
+                    type="button"
+                    x-on:click="open = !open; if (open) $nextTick(() => $refs.tzSearch.focus())"
+                    style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border-radius:8px;border:1px solid rgba(148,163,184,0.38);background:var(--rivo-surface,transparent);font-size:13.5px;text-align:left;cursor:pointer;"
+                    class="text-gray-900 dark:text-white"
+                >
+                    <span x-text="selected || 'UTC'" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+                    <span style="opacity:0.6;font-size:11px;">▾</span>
+                </button>
+
+                <div
+                    x-show="open"
+                    x-cloak
+                    style="position:absolute;z-index:50;top:100%;left:0;right:0;margin-top:4px;border-radius:10px;border:1px solid rgba(148,163,184,0.35);background:var(--rivo-surface,#ffffff);box-shadow:0 12px 30px rgba(0,0,0,0.18);padding:8px;"
+                    class="dark:bg-gray-900"
+                >
+                    <x-filament::input.wrapper prefix-icon="heroicon-o-magnifying-glass">
+                        <x-filament::input
+                            x-ref="tzSearch"
+                            type="search"
+                            x-model="search"
+                            placeholder="Zeitzone suchen (z. B. Vienna, Berlin, UTC)..."
+                        />
+                    </x-filament::input.wrapper>
+
+                    <div style="max-height:220px;overflow-y:auto;margin-top:6px;display:flex;flex-direction:column;gap:2px;">
+                        <template x-for="tz in filtered" :key="tz">
+                            <button
+                                type="button"
+                                x-on:click="pick(tz)"
+                                x-text="tz"
+                                :style="tz === selected ? 'background:rgba(59,130,246,0.14);font-weight:600;' : ''"
+                                style="width:100%;text-align:left;padding:6px 10px;border-radius:6px;border:0;background:transparent;font-size:12.5px;cursor:pointer;"
+                                class="text-gray-800 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800"
+                            ></button>
+                        </template>
+                        <div x-show="filtered.length === 0" class="text-xs text-gray-500" style="padding:8px;text-align:center;">
+                            Keine passende Zeitzone gefunden
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 

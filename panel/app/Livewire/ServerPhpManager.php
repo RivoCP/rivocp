@@ -280,6 +280,7 @@ class ServerPhpManager extends Component
             'totalExtensions' => count($allExts),
             'installedExtensionsCount' => count(array_filter($allExts, static fn (array $m): bool => $m['installed'])),
             'loadedModules' => $loaded,
+            'timezones' => \DateTimeZone::listIdentifiers(),
         ]);
     }
 }
