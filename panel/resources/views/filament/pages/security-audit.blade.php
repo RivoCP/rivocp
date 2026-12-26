@@ -151,7 +151,9 @@
             </x-slot>
             @if ($this->selectedAudit)
                 <p class="text-sm text-gray-500 mb-3 break-words">{{ $this->selectedAudit->summary ?: 'Wartet auf rivocpd-Ergebnisse…' }}</p>
-                @php($findings = $this->selectedAudit->parsedFindings())
+                @php
+                    $findings = $this->selectedAudit->parsedFindings();
+                @endphp
                 @if (($this->selectedAudit->critical_count ?? 0) > 0)
                     <div class="mb-3 rounded-lg border-2 border-red-500 bg-red-50 p-3 text-sm font-semibold text-red-900 dark:border-red-500/70 dark:bg-red-950/50 dark:text-red-200">
                         ⚠️ {{ $this->selectedAudit->critical_count }} KRITISCHE(S) PROBLEM(E) GEFUNDEN — SOFORT BEHEBEN!
