@@ -1,25 +1,24 @@
 server {
-        listen 80;
-		listen [::]:80;
+        listen 80 default_server;
+        listen [::]:80 default_server;
 
-		server_name <tmpl_var name='domain'>;
+        server_name _;
 
-		root /usr/local/rivocp/interface/acme;
+        root /usr/local/rivocp/interface/acme;
 
-		autoindex off;
-		index index.html;
-		
-		## Disable .htaccess and other hidden files
-		location ~ / {
-			deny all;
-		}
+        autoindex off;
+        index index.html;
 
-        ## Allow access for .well-known/acme-challenge
-		location ^~ /.well-known/acme-challenge/ {
-			access_log off;
-			log_not_found off;
-			auth_basic off;
-			root /usr/local/rivocp/interface/acme/;
-			try_files $uri $uri/ =404;
+        ## Allow access for .well-known/acme-challenge for all hosted domains
+        location ^~ /.well-known/acme-challenge/ {
+            access_log off;
+            log_not_found off;
+            auth_basic off;
+            root /usr/local/rivocp/interface/acme;
+            try_files $uri =404;
+        }
+
+        location / {
+            return 444;
         }
 }
