@@ -196,6 +196,7 @@ class ListWebDomains extends ListRecords
                     $redirectPath = ($parent && $redirectType !== '') ? 'https://' . $parent->domain . '/' : '';
 
                     $created = 0;
+                    $createdDomains = [];
                     foreach ($domains as $dom) {
                         if (! preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', $dom)) {
                             continue;
@@ -248,17 +249,34 @@ class ListWebDomains extends ListRecords
                             newRecord: $site->toArray(),
                             serverId: $serverId,
                         );
+                        $createdDomains[] = $dom;
                         $created++;
+                    }
+
+                    // Automatically import & sync Cloudflare DNS zones + records for newly created websites
+                    $dnsRecordsImported = 0;
+                    if ($createdDomains !== []) {
+                        $cfProvider = self::activeCloudflareProvider();
+                        if ($cfProvider) {
+                            try {
+                                $syncRes = app(CloudflareDnsDriver::class)->importManagedZones($cfProvider, $serverId, $createdDomains);
+                                $dnsRecordsImported = (int) ($syncRes['records'] ?? 0);
+                            } catch (\Throwable) {
+                                // Best-effort DNS import; website provisioning still succeeds
+                            }
+                        }
                     }
 
                     $typeLabelDe = $domainType === 'vhost' ? 'Website(s)' : 'Alias-Domain(s)';
                     $typeLabelEn = $domainType === 'vhost' ? 'website(s)' : 'alias domain(s)';
+                    $dnsNoteDe = $dnsRecordsImported > 0 ? " ({$dnsRecordsImported} DNS-Einträge aus Cloudflare eingelesen)" : '';
+                    $dnsNoteEn = $dnsRecordsImported > 0 ? " ({$dnsRecordsImported} Cloudflare DNS records imported)" : '';
 
                     Notification::make()
                         ->title(RivoLang::label("{$created} {$typeLabelDe} aus Cloudflare importiert", "{$created} {$typeLabelEn} imported from Cloudflare"))
                         ->body(RivoLang::label(
-                            'VHosts & SSL-Zertifikate werden jetzt automatisch durch rivocpd eingerichtet.',
-                            'VHosts and SSL certificates are now being provisioned automatically by rivocpd.'
+                            "VHosts & SSL-Zertifikate werden jetzt automatisch durch rivocpd eingerichtet{$dnsNoteDe}.",
+                            "VHosts and SSL certificates are now being provisioned automatically by rivocpd{$dnsNoteEn}."
                         ))
                         ->success()
                         ->send();

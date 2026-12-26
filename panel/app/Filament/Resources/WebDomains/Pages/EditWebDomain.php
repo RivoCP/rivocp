@@ -52,12 +52,42 @@ class EditWebDomain extends EditRecord
             $parts[] = WebDomainStatusInspector::renderBadge($f['label'], $f['icon'], $f['tone'], $f['tooltip'])->toHtml();
         }
 
-        return new HtmlString('<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;">' . implode('', $parts) . '</div>');
+        return new HtmlString('<div wire:poll.15s="refreshStatusBadges" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;">' . implode('', $parts) . '</div>');
+    }
+
+    public function refreshStatusBadges(): void
+    {
+        if (! $this->record) {
+            return;
+        }
+
+        $this->record->refresh();
+        $domain = strtolower(rtrim(trim((string) ($this->record->domain ?? '')), '.'));
+        if ($domain !== '') {
+            $ssl = WebDomainStatusInspector::resolveSslInfo($this->record);
+            if (($ssl['tone'] ?? '') !== 'emerald') {
+                WebDomainStatusInspector::clearLiveTlsCache($domain);
+            }
+        }
     }
 
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('refresh_status')
+                ->label(RivoLang::label('Status prüfen', 'Refresh Status'))
+                ->icon(Heroicon::OutlinedArrowPath)
+                ->color('gray')
+                ->action(function (): void {
+                    if ($this->record) {
+                        $this->record->refresh();
+                        WebDomainStatusInspector::clearLiveTlsCache((string) $this->record->domain);
+                    }
+                    Notification::make()
+                        ->title(RivoLang::label('Live-Status aktualisiert', 'Live status refreshed'))
+                        ->success()
+                        ->send();
+                }),
             Action::make('visit_site')
                 ->label(RivoLang::label('Website öffnen', 'Visit Site'))
                 ->icon(Heroicon::OutlinedArrowTopRightOnSquare)

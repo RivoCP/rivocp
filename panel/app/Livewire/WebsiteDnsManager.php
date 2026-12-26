@@ -95,6 +95,7 @@ class WebsiteDnsManager extends Component implements HasActions, HasSchemas, Has
         $hasCfProvider = $this->hasActiveCloudflareProvider();
 
         return $table
+            ->poll('15s')
             ->query(function () use ($zone): Builder {
                 if (! $zone) {
                     return DnsRecord::query()->whereRaw('1 = 0');

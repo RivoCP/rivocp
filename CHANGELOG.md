@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Auto-Refresh on Website Edit & Auto-Import Cloudflare DNS on Website Creation (`EditWebDomain`, `WebsiteDnsManager`, `ListWebDomains`, `CreateWebDomain`):**
+  - Added 15-second live polling (`wire:poll.15s="refreshStatusBadges"`) and a **Refresh Status** header button on `EditWebDomain` plus `->poll('15s')` on `WebsiteDnsManager` so SSL badges and DNS records update automatically without manual reload.
+  - Automatically import and sync matching Cloudflare DNS zones and records immediately whenever a Website or Alias Domain is created via `CreateWebDomain` or `ListWebDomains` Cloudflare import.
 - **Active Live TLS Certificate Verification & Clickable SSL Inspector Modal (`WebDomainStatusInspector`, `WebDomainsTable`, `ListWebDomains`):**
   - Added `probeLiveTlsCertificate()` with strict CA-chain + SNI + hostname verification on port 443 (cached 5 minutes) to display exact remaining days (`89 Tage · LE/GTS/CF`), issuer tooltip, and instant red `Ungültig` / `Abgelaufen` warnings when a live cert is invalid, mismatched, or expired.
   - Made the `SSL-Zertifikat` column badge clickable to open a **Live SSL Status Modal** showing the exact failure reason (e.g. `CN ≠ domain`), issuer, expiry date, DNS A-record, and a 1-click **Request / Renew Let's Encrypt Now** button.

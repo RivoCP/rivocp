@@ -4,6 +4,7 @@ namespace App\Filament\Resources\WebDomains\Pages;
 
 use App\Filament\Resources\WebDomains\WebDomainResource;
 use App\Models\MailDomain;
+use App\Support\DnsModeResolver;
 use App\Support\RivoLang;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
@@ -11,6 +12,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use RivoCP\Database\Models\DatabaseInstance;
+use RivoCP\Dns\Drivers\CloudflareDnsDriver;
+use RivoCP\Dns\Models\DnsProvider;
 use RivoCP\Mail\Services\AutoMailDnsProvisioner;
 
 class CreateWebDomain extends CreateRecord
@@ -62,6 +65,24 @@ class CreateWebDomain extends CreateRecord
         $domain = strtolower(trim((string) ($this->record->domain ?? '')));
         if ($domain === '') {
             return;
+        }
+
+        // Automatically import & sync Cloudflare DNS zone + records on website creation
+        if (DnsModeResolver::isCloudflareActive() && Schema::hasTable('rivo_dns_providers')) {
+            try {
+                $provider = DnsProvider::withoutGlobalScopes()
+                    ->where('driver', 'cloudflare')
+                    ->where('active', 'y')
+                    ->whereNotNull('api_token_enc')
+                    ->where('api_token_enc', '!=', '')
+                    ->orderByDesc('id')
+                    ->first();
+                if ($provider) {
+                    app(CloudflareDnsDriver::class)->importManagedZones($provider, max(1, (int) ($this->record->server_id ?: 1)), [$domain]);
+                }
+            } catch (\Throwable) {
+                // Best-effort DNS sync
+            }
         }
 
         if ($this->shouldCreateDatabase && Schema::hasTable('rivo_database_instances')) {
