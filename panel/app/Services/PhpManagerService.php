@@ -34,6 +34,106 @@ class PhpManagerService
     }
 
     /**
+     * Dynamically discover ALL installable APT extensions for a specific PHP version
+     * (only extensions that actually exist in the configured APT repositories for that version).
+     *
+     * @return array<string, array{label: string, module: string, desc: string, installed: bool}>
+     */
+    public static function availableExtensions(string $version): array
+    {
+        $curated = self::extensionCatalog();
+        $loaded = self::loadedModules($version);
+        $excluded = [
+            'fpm', 'cli', 'cgi', 'common', 'dev', 'phpdbg', 'embed', 'dbg', 'all-dev',
+            'opcache-dbgsym', 'cli-dbgsym', 'fpm-dbgsym', 'cgi-dbgsym',
+        ];
+
+        $result = [];
+
+        if (PHP_OS_FAMILY !== 'Windows' && in_array($version, self::SUPPORTED_VERSIONS, true) && is_executable('/usr/bin/apt-cache')) {
+            $cacheKey = "rivo:php-apt-exts:{$version}";
+            $aptExts = \Illuminate\Support\Facades\Cache::remember($cacheKey, 600, static function () use ($version, $excluded): array {
+                $prefix = "php{$version}-";
+                $cmd = '/usr/bin/apt-cache search --names-only ' . escapeshellarg('^' . preg_quote($prefix, '/')) . ' 2>/dev/null';
+                $raw = trim((string) @shell_exec($cmd));
+                if ($raw === '') {
+                    return [];
+                }
+                $found = [];
+                foreach (explode("\n", $raw) as $line) {
+                    if (! str_contains($line, ' - ')) {
+                        continue;
+                    }
+                    [$pkg, $desc] = explode(' - ', $line, 2);
+                    $pkg = trim($pkg);
+                    if (! str_starts_with($pkg, $prefix)) {
+                        continue;
+                    }
+                    $ext = substr($pkg, strlen($prefix));
+                    if (
+                        $ext === ''
+                        || in_array($ext, $excluded, true)
+                        || str_ends_with($ext, '-dbgsym')
+                        || str_ends_with($ext, '-dev')
+                        || ! preg_match('/^[a-z0-9][a-z0-9-]{0,31}$/', $ext)
+                    ) {
+                        continue;
+                    }
+                    $found[$ext] = trim($desc);
+                }
+                ksort($found);
+
+                return $found;
+            });
+
+            foreach ($aptExts as $ext => $aptDesc) {
+                $meta = $curated[$ext] ?? null;
+                $moduleName = $meta['module'] ?? match ($ext) {
+                    'pgsql' => 'pdo_pgsql',
+                    'mysql' => 'mysqli',
+                    'opcache' => 'zend opcache',
+                    'xml' => 'xml',
+                    'sqlite3' => 'sqlite3',
+                    default => str_replace('-', '_', $ext),
+                };
+                $isInstalled = in_array(strtolower($moduleName), $loaded, true)
+                    || in_array(strtolower($ext), $loaded, true)
+                    || is_file("/etc/php/{$version}/mods-available/{$ext}.ini");
+
+                $result[$ext] = [
+                    'label' => $meta['label'] ?? ("php{$version}-{$ext}"),
+                    'module' => $moduleName,
+                    'desc' => $meta['desc'] ?? $aptDesc,
+                    'installed' => $isInstalled,
+                ];
+            }
+        }
+
+        // Fallback (Windows dev / apt-cache unavailable)
+        if ($result === []) {
+            foreach ($curated as $ext => $meta) {
+                $result[$ext] = [
+                    'label' => $meta['label'],
+                    'module' => $meta['module'],
+                    'desc' => $meta['desc'],
+                    'installed' => in_array(strtolower($meta['module']), $loaded, true),
+                ];
+            }
+        }
+
+        // Sort installed first, then alphabetically
+        uasort($result, static function (array $a, array $b): int {
+            if ($a['installed'] !== $b['installed']) {
+                return $a['installed'] ? -1 : 1;
+            }
+
+            return strcasecmp($a['label'], $b['label']);
+        });
+
+        return $result;
+    }
+
+    /**
      * Detect installed PHP-FPM / CLI versions on the local Linux host.
      *
      * @return list<string>
@@ -79,27 +179,109 @@ class PhpManagerService
     }
 
     /**
-     * Read current php.ini limits for a PHP version (from RivoCP override or FPM php.ini).
+     * Read current live effective php.ini limits for a PHP version directly from its FPM php.ini + conf.d/*.ini.
      *
-     * @return array{memory_limit: string, upload_max_filesize: string, post_max_size: string, max_execution_time: string, max_input_vars: string, disable_functions: string}
+     * @return array{
+     *     memory_limit: string,
+     *     upload_max_filesize: string,
+     *     post_max_size: string,
+     *     max_execution_time: string,
+     *     max_input_time: string,
+     *     max_input_vars: string,
+     *     max_file_uploads: string,
+     *     date_timezone: string,
+     *     display_errors: bool,
+     *     opcache_enable: bool,
+     *     opcache_memory: string,
+     *     disable_functions: string
+     * }
      */
     public static function readIniSettings(string $version): array
     {
         $defaults = [
-            'memory_limit' => '256M',
-            'upload_max_filesize' => '64M',
-            'post_max_size' => '64M',
-            'max_execution_time' => '120',
-            'max_input_vars' => '3000',
-            'disable_functions' => 'exec,passthru,shell_exec,system,proc_open,popen',
+            'memory_limit' => '128M',
+            'upload_max_filesize' => '2M',
+            'post_max_size' => '8M',
+            'max_execution_time' => '30',
+            'max_input_time' => '60',
+            'max_input_vars' => '1000',
+            'max_file_uploads' => '20',
+            'date_timezone' => 'UTC',
+            'display_errors' => false,
+            'opcache_enable' => true,
+            'opcache_memory' => '128',
+            'disable_functions' => '',
         ];
         if (! in_array($version, self::SUPPORTED_VERSIONS, true) || PHP_OS_FAMILY === 'Windows') {
             return $defaults;
         }
 
-        $files = [
-            "/etc/php/{$version}/fpm/php.ini",
-            "/etc/php/{$version}/fpm/conf.d/99-rivocp-custom.ini",
+        // 1. Query the real effective FPM configuration via the target PHP binary itself
+        $bin = "/usr/bin/php{$version}";
+        $fpmIni = "/etc/php/{$version}/fpm/php.ini";
+        $confDir = "/etc/php/{$version}/fpm/conf.d";
+        if (is_executable($bin) && is_readable($fpmIni)) {
+            $probe = 'echo json_encode(['
+                . '"memory_limit"=>ini_get("memory_limit"),'
+                . '"upload_max_filesize"=>ini_get("upload_max_filesize"),'
+                . '"post_max_size"=>ini_get("post_max_size"),'
+                . '"max_execution_time"=>ini_get("max_execution_time"),'
+                . '"max_input_time"=>ini_get("max_input_time"),'
+                . '"max_input_vars"=>ini_get("max_input_vars"),'
+                . '"max_file_uploads"=>ini_get("max_file_uploads"),'
+                . '"date_timezone"=>ini_get("date.timezone"),'
+                . '"display_errors"=>ini_get("display_errors"),'
+                . '"opcache_enable"=>ini_get("opcache.enable"),'
+                . '"opcache_memory"=>ini_get("opcache.memory_consumption"),'
+                . '"disable_functions"=>ini_get("disable_functions")'
+                . ']);';
+            $cmd = 'PHP_INI_SCAN_DIR=' . escapeshellarg($confDir)
+                . ' ' . escapeshellarg($bin)
+                . ' -c ' . escapeshellarg($fpmIni)
+                . ' -r ' . escapeshellarg($probe) . ' 2>/dev/null';
+            $raw = trim((string) @shell_exec($cmd));
+            $decoded = $raw !== '' ? json_decode($raw, true) : null;
+            if (is_array($decoded)) {
+                foreach (['memory_limit', 'upload_max_filesize', 'post_max_size', 'max_execution_time', 'max_input_time', 'max_input_vars', 'max_file_uploads', 'opcache_memory'] as $k) {
+                    if (isset($decoded[$k]) && is_string($decoded[$k]) && $decoded[$k] !== '') {
+                        $defaults[$k] = $decoded[$k];
+                    }
+                }
+                if (isset($decoded['date_timezone']) && is_string($decoded['date_timezone']) && trim($decoded['date_timezone']) !== '') {
+                    $defaults['date_timezone'] = trim($decoded['date_timezone']);
+                }
+                if (isset($decoded['disable_functions']) && is_string($decoded['disable_functions'])) {
+                    $defaults['disable_functions'] = trim($decoded['disable_functions']);
+                }
+                if (isset($decoded['display_errors'])) {
+                    $de = strtolower(trim((string) $decoded['display_errors']));
+                    $defaults['display_errors'] = in_array($de, ['1', 'on', 'true', 'yes'], true);
+                }
+                if (isset($decoded['opcache_enable'])) {
+                    $oe = strtolower(trim((string) $decoded['opcache_enable']));
+                    $defaults['opcache_enable'] = in_array($oe, ['1', 'on', 'true', 'yes'], true);
+                }
+
+                return $defaults;
+            }
+        }
+
+        // 2. Fallback: parse FPM php.ini + all conf.d/*.ini files directly
+        $files = [$fpmIni];
+        foreach (glob("{$confDir}/*.ini") ?: [] as $f) {
+            $files[] = $f;
+        }
+        $keyMap = [
+            'memory_limit' => 'memory_limit',
+            'upload_max_filesize' => 'upload_max_filesize',
+            'post_max_size' => 'post_max_size',
+            'max_execution_time' => 'max_execution_time',
+            'max_input_time' => 'max_input_time',
+            'max_input_vars' => 'max_input_vars',
+            'max_file_uploads' => 'max_file_uploads',
+            'date.timezone' => 'date_timezone',
+            'opcache.memory_consumption' => 'opcache_memory',
+            'disable_functions' => 'disable_functions',
         ];
         foreach ($files as $file) {
             if (! is_readable($file)) {
@@ -112,8 +294,13 @@ class PhpManagerService
                     continue;
                 }
                 [$k, $v] = array_map('trim', explode('=', $t, 2));
-                if (array_key_exists($k, $defaults)) {
-                    $defaults[$k] = trim($v, "\"' ");
+                $v = trim($v, "\"' ");
+                if (isset($keyMap[$k])) {
+                    $defaults[$keyMap[$k]] = $v;
+                } elseif ($k === 'display_errors') {
+                    $defaults['display_errors'] = in_array(strtolower($v), ['1', 'on', 'true', 'yes'], true);
+                } elseif ($k === 'opcache.enable') {
+                    $defaults['opcache_enable'] = in_array(strtolower($v), ['1', 'on', 'true', 'yes'], true);
                 }
             }
         }

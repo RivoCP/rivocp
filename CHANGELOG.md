@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Dynamic Live PHP.ini Reader & Full APT Extension Discovery (`PhpManagerService`, `ServerPhpManager`, `server-php-manager.blade.php`):**
+  - Replaced the fixed 15-extension list with live version-aware `apt-cache` discovery (`availableExtensions()`) showing every extension available in APT for the selected PHP version, complete with live search, `All / Installed / Available` filters, and zero horizontal scrollbar on the PHP version selector.
+  - Upgraded `readIniSettings()` to query the target PHP binary directly against `/etc/php/{ver}/fpm/php.ini` + `conf.d/*.ini` for 12 live directives (`memory_limit`, `upload_max_filesize`, `post_max_size`, `max_file_uploads`, `max_execution_time`, `max_input_time`, `max_input_vars`, `date.timezone`, `display_errors`, `opcache.enable`, `opcache.memory_consumption`, `disable_functions`).
 - **Dedicated `Domain` & `PHP` Tabs on Websites (`WebDomainForm`, `ServerPhpManager`):** Split `Domain & PHP` into a clean **Domain** tab and a dedicated **PHP** tab containing PHP mode, version, PHP-FPM process manager (`pm`, `pm_max_children`), `open_basedir`, per-site `custom_php_ini`, and the embedded live **PHP Extensions & Server `php.ini` Manager** (auto-detecting all currently installed extensions with 1-click install/remove).
 - **PHP 8.6 Support (`PhpManagerService`):** Added official PHP `8.6` (`php8.6-fpm` / `8.6.1`) to `PhpManagerService::SUPPORTED_VERSIONS` for full Panel management, extension toggling, and `php.ini` tuning.
 - **Auto-Refresh on Website Edit & Auto-Import Cloudflare DNS on Website Creation (`EditWebDomain`, `WebsiteDnsManager`, `ListWebDomains`, `CreateWebDomain`):**

@@ -12,7 +12,7 @@ class ServerPhpManager extends Component
 {
     public int $serverId = 1;
 
-    public string $selectedVersion = '8.5';
+    public string $selectedVersion = '8.6';
 
     public string $memoryLimit = '256M';
 
@@ -22,9 +22,25 @@ class ServerPhpManager extends Component
 
     public string $maxExecutionTime = '120';
 
+    public string $maxInputTime = '60';
+
     public string $maxInputVars = '3000';
 
+    public string $maxFileUploads = '20';
+
+    public string $dateTimezone = 'UTC';
+
+    public bool $displayErrors = false;
+
+    public bool $opcacheEnable = true;
+
+    public string $opcacheMemory = '128';
+
     public string $disableFunctions = '';
+
+    public string $extSearch = '';
+
+    public string $extFilter = 'all'; // all | installed | available
 
     public function mount(int $serverId = 1, ?string $initialVersion = null): void
     {
@@ -54,7 +70,13 @@ class ServerPhpManager extends Component
         $this->uploadMaxFilesize = $ini['upload_max_filesize'];
         $this->postMaxSize = $ini['post_max_size'];
         $this->maxExecutionTime = $ini['max_execution_time'];
+        $this->maxInputTime = $ini['max_input_time'];
         $this->maxInputVars = $ini['max_input_vars'];
+        $this->maxFileUploads = $ini['max_file_uploads'];
+        $this->dateTimezone = $ini['date_timezone'];
+        $this->displayErrors = $ini['display_errors'];
+        $this->opcacheEnable = $ini['opcache_enable'];
+        $this->opcacheMemory = $ini['opcache_memory'];
         $this->disableFunctions = $ini['disable_functions'];
     }
 
@@ -62,8 +84,8 @@ class ServerPhpManager extends Component
     {
         abort_unless(auth()->user()?->typ === 'admin', 403);
 
-        $catalog = PhpManagerService::extensionCatalog();
-        if (! isset($catalog[$ext]) || ! in_array($this->selectedVersion, PhpManagerService::SUPPORTED_VERSIONS, true)) {
+        $available = PhpManagerService::availableExtensions($this->selectedVersion);
+        if (! isset($available[$ext]) || ! in_array($this->selectedVersion, PhpManagerService::SUPPORTED_VERSIONS, true)) {
             return;
         }
 
@@ -102,8 +124,14 @@ class ServerPhpManager extends Component
             'memory_limit' => preg_replace('/[^0-9MGKmgk-]/', '', $this->memoryLimit) ?: '256M',
             'upload_max_filesize' => preg_replace('/[^0-9MGKmgk]/', '', $this->uploadMaxFilesize) ?: '64M',
             'post_max_size' => preg_replace('/[^0-9MGKmgk]/', '', $this->postMaxSize) ?: '64M',
-            'max_execution_time' => (string) max(10, min(3600, (int) $this->maxExecutionTime)),
-            'max_input_vars' => (string) max(1000, min(50000, (int) $this->maxInputVars)),
+            'max_execution_time' => (string) clamp((int) $this->maxExecutionTime, 10, 3600),
+            'max_input_time' => (string) clamp((int) $this->maxInputTime, -1, 3600),
+            'max_input_vars' => (string) clamp((int) $this->maxInputVars, 1000, 50000),
+            'max_file_uploads' => (string) clamp((int) $this->maxFileUploads, 1, 500),
+            'date_timezone' => preg_replace('/[^A-Za-z0-9_\/+-]/', '', $this->dateTimezone) ?: 'UTC',
+            'display_errors' => $this->displayErrors ? 'On' : 'Off',
+            'opcache_enable' => $this->opcacheEnable ? '1' : '0',
+            'opcache_memory' => (string) clamp((int) $this->opcacheMemory, 32, 2048),
             'disable_functions' => preg_replace('/[^a-zA-Z0-9_,]/', '', $this->disableFunctions),
         ];
 
@@ -130,10 +158,30 @@ class ServerPhpManager extends Component
     {
         $installedVersions = PhpManagerService::installedVersions();
         $loaded = PhpManagerService::loadedModules($this->selectedVersion);
+        $allExts = PhpManagerService::availableExtensions($this->selectedVersion);
+        $q = strtolower(trim($this->extSearch));
+
+        $filteredExts = array_filter($allExts, function (array $meta, string $extKey) use ($q): bool {
+            if ($this->extFilter === 'installed' && ! $meta['installed']) {
+                return false;
+            }
+            if ($this->extFilter === 'available' && $meta['installed']) {
+                return false;
+            }
+            if ($q !== '') {
+                $hay = strtolower($extKey . ' ' . $meta['label'] . ' ' . $meta['desc']);
+
+                return str_contains($hay, $q);
+            }
+
+            return true;
+        }, ARRAY_FILTER_USE_BOTH);
 
         return view('livewire.server-php-manager', [
             'installedVersions' => $installedVersions,
-            'catalog' => PhpManagerService::extensionCatalog(),
+            'catalog' => $filteredExts,
+            'totalExtensions' => count($allExts),
+            'installedExtensionsCount' => count(array_filter($allExts, static fn (array $m): bool => $m['installed'])),
             'loadedModules' => $loaded,
         ]);
     }
