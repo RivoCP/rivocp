@@ -67,11 +67,12 @@ class ManageDatabaseEngines extends Page
         }
 
         app(DatalogService::class)->record(
-            dbtable: 'rivo_server_operations',
-            dbidx: "install:{$engine}:1",
+            table: 'rivo_server_operations',
             action: 'i',
-            serverId: 1,
-            newData: [
+            primaryField: 'engine',
+            primaryId: $engine,
+            oldRecord: [],
+            newRecord: [
                 'operation_type' => 'db_engine_install',
                 'status' => 'pending',
                 'payload_json' => json_encode([
@@ -80,6 +81,7 @@ class ManageDatabaseEngines extends Page
                     'requested_by' => auth()->user()?->username ?? 'admin',
                 ], JSON_UNESCAPED_SLASHES),
             ],
+            serverId: 1,
         );
 
         $label = DatabaseEngineProvisioner::SUPPORTED_ENGINES[$engine];
@@ -112,11 +114,12 @@ class ManageDatabaseEngines extends Page
 
         $opType = $engine === 'mariadb' ? 'mariadb_switch_version' : 'db_engine_install';
         app(DatalogService::class)->record(
-            dbtable: 'rivo_server_operations',
-            dbidx: "{$engine}:version:1",
+            table: 'rivo_server_operations',
             action: 'u',
-            serverId: 1,
-            newData: [
+            primaryField: 'engine',
+            primaryId: $engine,
+            oldRecord: [],
+            newRecord: [
                 'operation_type' => $opType,
                 'status' => 'pending',
                 'payload_json' => json_encode([
@@ -125,6 +128,7 @@ class ManageDatabaseEngines extends Page
                     'requested_by' => auth()->user()?->username ?? 'admin',
                 ], JSON_UNESCAPED_SLASHES),
             ],
+            serverId: 1,
         );
 
         $label = DatabaseEngineProvisioner::SUPPORTED_ENGINES[$engine];
@@ -148,11 +152,12 @@ class ManageDatabaseEngines extends Page
         }
 
         app(DatalogService::class)->record(
-            dbtable: 'rivo_server_operations',
-            dbidx: "app:{$appId}:1",
+            table: 'rivo_server_operations',
             action: 'i',
-            serverId: 1,
-            newData: [
+            primaryField: 'app',
+            primaryId: $appId,
+            oldRecord: [],
+            newRecord: [
                 'operation_type' => 'db_admin_app_install',
                 'status' => 'pending',
                 'payload_json' => json_encode([
@@ -160,6 +165,7 @@ class ManageDatabaseEngines extends Page
                     'requested_by' => auth()->user()?->username ?? 'admin',
                 ], JSON_UNESCAPED_SLASHES),
             ],
+            serverId: 1,
         );
 
         $name = $catalog[$appId]['name'];
