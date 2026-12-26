@@ -8,8 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- **Active Live TLS Certificate Verification on Websites Table (`WebDomainStatusInspector`, `ListWebDomains`):**
+- **Active Live TLS Certificate Verification & Clickable SSL Inspector Modal (`WebDomainStatusInspector`, `WebDomainsTable`, `ListWebDomains`):**
   - Added `probeLiveTlsCertificate()` with strict CA-chain + SNI + hostname verification on port 443 (cached 5 minutes) to display exact remaining days (`89 Tage · LE/GTS/CF`), issuer tooltip, and instant red `Ungültig` / `Abgelaufen` warnings when a live cert is invalid, mismatched, or expired.
+  - Made the `SSL-Zertifikat` column badge clickable to open a **Live SSL Status Modal** showing the exact failure reason (e.g. `CN ≠ domain`), issuer, expiry date, DNS A-record, and a 1-click **Request / Renew Let's Encrypt Now** button.
   - Added a **Check Live SSL** header button on `ListWebDomains` to flush the TLS probe cache and force an immediate live re-check.
 - **Cloudflare Website & Alias Domain Import + Hierarchical Websites Tree + Webserver Status Modal (`ListWebDomains`, `WebDomainsTable`, `WebDomainStatusInspector`, `WebDomainForm`):**
   - Grouped and ordered Alias Domains and Subdomains directly underneath their parent Website (`vhost`) in `WebDomainsTable` with a visual tree indent (`└─`), distinct color-coded icons & pills (`Alias`, `VHost-Alias`, `Subdomain`, `VHost-Subdomain`), and bold parent rows.
