@@ -15,6 +15,7 @@ use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Schema;
@@ -90,6 +91,12 @@ class ListWebDomains extends ListRecords
                         $servers = [1 => 'Server #1'];
                     }
 
+                    $parentWebsites = WebDomain::withoutGlobalScopes()
+                        ->where('type', 'vhost')
+                        ->orderBy('domain')
+                        ->pluck('domain', 'domain_id')
+                        ->all();
+
                     return [
                         CheckboxList::make('domains')
                             ->label(RivoLang::label('Verfügbare Cloudflare-Domains', 'Available Cloudflare Domains'))
@@ -100,11 +107,40 @@ class ListWebDomains extends ListRecords
                             ->helperText($options === []
                                 ? RivoLang::label('Alle Cloudflare-Domains sind bereits als Website angelegt.', 'All Cloudflare domains are already created as Websites.')
                                 : RivoLang::label(count($options) . ' Domain(s) verfügbar.', count($options) . ' domain(s) available.')),
+                        Select::make('domain_type')
+                            ->label(RivoLang::label('Anlegen als', 'Create as'))
+                            ->options([
+                                'vhost' => RivoLang::label('Eigenständige Website (VHost)', 'Dedicated Website (VHost)'),
+                                'alias' => RivoLang::label('Alias-Domain (auf bestehende Website)', 'Alias Domain (points to existing Website)'),
+                                'vhostalias' => RivoLang::label('VHost-Alias (eigener VHost auf bestehende Website)', 'VHost Alias (separate VHost on existing Website)'),
+                            ])
+                            ->default('vhost')
+                            ->live()
+                            ->required(),
+                        Select::make('parent_domain_id')
+                            ->label(RivoLang::label('Ziel-Website (Parent Domain)', 'Target Website (Parent Domain)'))
+                            ->options($parentWebsites)
+                            ->searchable()
+                            ->visible(fn (Get $get): bool => in_array((string) ($get('domain_type') ?? 'vhost'), ['alias', 'vhostalias'], true))
+                            ->required(fn (Get $get): bool => in_array((string) ($get('domain_type') ?? 'vhost'), ['alias', 'vhostalias'], true))
+                            ->helperText($parentWebsites === []
+                                ? RivoLang::label('Bitte zuerst mindestens eine Haupt-Website (VHost) anlegen.', 'Please create at least one primary Website (VHost) first.')
+                                : RivoLang::label('Die ausgewählten Domains werden als Alias dieser Website zugeordnet.', 'Selected domains will be linked as aliases to this website.')),
+                        Select::make('alias_redirect_type')
+                            ->label(RivoLang::label('Alias-Weiterleitung', 'Alias Redirect'))
+                            ->options([
+                                '' => RivoLang::label('Keine (gleicher Inhalt unter Alias-Domain)', 'None (serve same content under alias domain)'),
+                                'R=301,L' => RivoLang::label('301 Permanent Redirect auf Ziel-Website', '301 Permanent Redirect to target website'),
+                                'R,L' => RivoLang::label('302 Temporärer Redirect auf Ziel-Website', '302 Temporary Redirect to target website'),
+                            ])
+                            ->default('')
+                            ->visible(fn (Get $get): bool => in_array((string) ($get('domain_type') ?? 'vhost'), ['alias', 'vhostalias'], true)),
                         Select::make('server_id')
                             ->label(RivoLang::label('Ziel-Webserver', 'Target Web Server'))
                             ->options($servers)
                             ->default(array_key_first($servers))
-                            ->required(),
+                            ->visible(fn (Get $get): bool => (string) ($get('domain_type') ?? 'vhost') === 'vhost')
+                            ->required(fn (Get $get): bool => (string) ($get('domain_type') ?? 'vhost') === 'vhost'),
                         Select::make('php_mode')
                             ->label('PHP')
                             ->options([
@@ -112,7 +148,8 @@ class ListWebDomains extends ListRecords
                                 'no' => RivoLang::label('Deaktiviert (Statisch / Proxy)', 'Disabled (Static / Proxy)'),
                             ])
                             ->default('php-fpm')
-                            ->required(),
+                            ->visible(fn (Get $get): bool => (string) ($get('domain_type') ?? 'vhost') === 'vhost')
+                            ->required(fn (Get $get): bool => (string) ($get('domain_type') ?? 'vhost') === 'vhost'),
                         Toggle::make('ssl_letsencrypt')
                             ->label(RivoLang::label('SSL + Let\'s Encrypt automatisch aktivieren', 'Enable SSL + Let\'s Encrypt automatically'))
                             ->default(true),
@@ -126,11 +163,36 @@ class ListWebDomains extends ListRecords
                         static fn ($d): string => strtolower(trim((string) $d)),
                         (array) ($data['domains'] ?? [])
                     )));
-                    $serverId = max(1, (int) ($data['server_id'] ?? 1));
-                    $phpMode = in_array((string) ($data['php_mode'] ?? 'php-fpm'), ['php-fpm', 'no'], true)
-                        ? (string) $data['php_mode']
-                        : 'php-fpm';
+                    $domainType = in_array((string) ($data['domain_type'] ?? 'vhost'), ['vhost', 'alias', 'vhostalias'], true)
+                        ? (string) $data['domain_type']
+                        : 'vhost';
+                    $parent = null;
+                    if ($domainType !== 'vhost') {
+                        $parent = WebDomain::withoutGlobalScopes()
+                            ->where('domain_id', (int) ($data['parent_domain_id'] ?? 0))
+                            ->where('type', 'vhost')
+                            ->first();
+                        if (! $parent) {
+                            Notification::make()
+                                ->title(RivoLang::label('Ziel-Website nicht gefunden', 'Target website not found'))
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+                    }
+
+                    $serverId = $parent ? max(1, (int) $parent->server_id) : max(1, (int) ($data['server_id'] ?? 1));
+                    $phpMode = $parent
+                        ? (string) ($parent->php ?: 'php-fpm')
+                        : (in_array((string) ($data['php_mode'] ?? 'php-fpm'), ['php-fpm', 'no'], true)
+                            ? (string) $data['php_mode']
+                            : 'php-fpm');
                     $enableSsl = ! empty($data['ssl_letsencrypt']);
+                    $redirectType = $domainType !== 'vhost' && in_array((string) ($data['alias_redirect_type'] ?? ''), ['', 'R=301,L', 'R,L'], true)
+                        ? (string) ($data['alias_redirect_type'] ?? '')
+                        : '';
+                    $redirectPath = ($parent && $redirectType !== '') ? 'https://' . $parent->domain . '/' : '';
 
                     $created = 0;
                     foreach ($domains as $dom) {
@@ -148,13 +210,16 @@ class ListWebDomains extends ListRecords
                             'sys_perm_group' => 'riud',
                             'sys_perm_other' => '',
                             'server_id' => $serverId,
+                            'parent_domain_id' => $parent ? (int) $parent->domain_id : 0,
                             'ip_address' => '*',
                             'ipv6_address' => '',
                             'domain' => $dom,
-                            'type' => 'vhost',
+                            'type' => $domainType,
                             'vhost_type' => 'name',
                             'subdomain' => 'www',
                             'php' => $phpMode,
+                            'redirect_type' => $redirectType,
+                            'redirect_path' => $redirectPath,
                             'ssl' => $enableSsl ? 'y' : 'n',
                             'ssl_letsencrypt' => $enableSsl ? 'y' : 'n',
                             'active' => 'y',
@@ -162,9 +227,15 @@ class ListWebDomains extends ListRecords
                             'traffic_quota' => -1,
                         ]);
 
-                        $site->document_root = "/var/www/clients/client0/web{$site->domain_id}";
-                        $site->system_user = "web{$site->domain_id}";
-                        $site->system_group = 'client0';
+                        if ($parent) {
+                            $site->document_root = (string) ($parent->document_root ?: "/var/www/clients/client0/web{$parent->domain_id}");
+                            $site->system_user = (string) ($parent->system_user ?: "web{$parent->domain_id}");
+                            $site->system_group = (string) ($parent->system_group ?: 'client0');
+                        } else {
+                            $site->document_root = "/var/www/clients/client0/web{$site->domain_id}";
+                            $site->system_user = "web{$site->domain_id}";
+                            $site->system_group = 'client0';
+                        }
                         $site->save();
 
                         app(DatalogService::class)->record(
@@ -179,8 +250,11 @@ class ListWebDomains extends ListRecords
                         $created++;
                     }
 
+                    $typeLabelDe = $domainType === 'vhost' ? 'Website(s)' : 'Alias-Domain(s)';
+                    $typeLabelEn = $domainType === 'vhost' ? 'website(s)' : 'alias domain(s)';
+
                     Notification::make()
-                        ->title(RivoLang::label("{$created} Website(s) aus Cloudflare importiert", "{$created} website(s) imported from Cloudflare"))
+                        ->title(RivoLang::label("{$created} {$typeLabelDe} aus Cloudflare importiert", "{$created} {$typeLabelEn} imported from Cloudflare"))
                         ->body(RivoLang::label(
                             'VHosts & SSL-Zertifikate werden jetzt automatisch durch rivocpd eingerichtet.',
                             'VHosts and SSL certificates are now being provisioned automatically by rivocpd.'
@@ -204,15 +278,24 @@ class ListWebDomains extends ListRecords
                     $nginxState = self::systemctlActive('nginx');
                     $apacheState = self::systemctlActive('apache2');
                     $vhosts = is_dir('/etc/nginx/sites-enabled') ? count(glob('/etc/nginx/sites-enabled/*') ?: []) : 0;
-                    $cfgOk = PHP_OS_FAMILY !== 'Windows' && is_executable('/usr/sbin/nginx')
-                        ? (stripos((string) @shell_exec('/usr/sbin/nginx -t 2>&1'), 'syntax is ok') !== false)
-                        : true;
+                    $cfgLabel = $nginxState === 'active' ? '✓ active (running)' : '—';
+                    $cfgColor = $nginxState === 'active' ? '#10b981' : '#71717a';
+                    if (PHP_OS_FAMILY !== 'Windows' && is_executable('/usr/sbin/nginx')) {
+                        $testOut = (string) @shell_exec('/usr/sbin/nginx -t 2>&1');
+                        if (stripos($testOut, 'syntax is ok') !== false) {
+                            $cfgLabel = '✓ syntax OK';
+                            $cfgColor = '#10b981';
+                        } elseif (stripos($testOut, 'permission denied') === false && stripos($testOut, 'emerg') !== false) {
+                            $cfgLabel = '✗ check nginx -t';
+                            $cfgColor = '#ef4444';
+                        }
+                    }
 
                     $html = '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px;">'
                         . '<div style="border:1px solid rgba(148,163,184,0.24);border-radius:8px;padding:10px;"><div style="font-size:11px;color:#71717a;text-transform:uppercase;">NGINX</div><div style="font-weight:700;margin-top:2px;">' . e($nginxVer ?: 'NGINX') . ' · ' . e($nginxState) . '</div></div>'
                         . '<div style="border:1px solid rgba(148,163,184,0.24);border-radius:8px;padding:10px;"><div style="font-size:11px;color:#71717a;text-transform:uppercase;">Apache2 Backend</div><div style="font-weight:700;margin-top:2px;">' . e($apacheState) . '</div></div>'
                         . '<div style="border:1px solid rgba(148,163,184,0.24);border-radius:8px;padding:10px;"><div style="font-size:11px;color:#71717a;text-transform:uppercase;">Active VHosts</div><div style="font-weight:700;margin-top:2px;">' . $vhosts . ' enabled</div></div>'
-                        . '<div style="border:1px solid rgba(148,163,184,0.24);border-radius:8px;padding:10px;"><div style="font-size:11px;color:#71717a;text-transform:uppercase;">Config Syntax</div><div style="font-weight:700;margin-top:2px;color:' . ($cfgOk ? '#10b981' : '#ef4444') . ';">' . ($cfgOk ? '✓ syntax OK' : '✗ check nginx -t') . '</div></div>'
+                        . '<div style="border:1px solid rgba(148,163,184,0.24);border-radius:8px;padding:10px;"><div style="font-size:11px;color:#71717a;text-transform:uppercase;">Config / Runtime</div><div style="font-weight:700;margin-top:2px;color:' . $cfgColor . ';">' . e($cfgLabel) . '</div></div>'
                         . '</div>'
                         . '<div style="display:flex;gap:8px;flex-wrap:wrap;">'
                         . '<a href="/admin/servers" style="display:inline-flex;align-items:center;padding:6px 12px;border-radius:6px;border:1px solid rgba(148,163,184,0.3);font-size:13px;font-weight:500;text-decoration:none;">Server-Konfiguration öffnen →</a>'

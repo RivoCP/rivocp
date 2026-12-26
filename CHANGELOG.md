@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Cloudflare Website & Alias Domain Import + Webserver Status Modal (`ListWebDomains`, `WebDomainForm`):**
+  - Added **Import from Cloudflare** batch modal on `ListWebDomains` supporting **Dedicated Website (`vhost`)**, **Alias Domain (`alias`)**, and **VHost Alias (`vhostalias`)** with parent website selection and optional 301/302 redirect.
+  - Added `parent_domain_id` selector to `WebDomainForm` when creating or editing `alias`, `vhostalias`, `subdomain`, or `vhostsubdomain` records.
+  - Replaced the `NGINX` header pill redirect to `/admin/server-phps` with a live **Webserver Status** modal that gracefully handles non-root `nginx -t` permission errors when `nginx` is active.
 - **Bold Severity Warning Cards on Security Audit Findings (`security-audit.blade.php`):** Added a high-visibility red alert banner for critical findings and color-coded left-bordered severity cards (`CRITICAL` red, `HIGH` orange, `MEDIUM` amber, `0 findings` green) so critical DNS/SPF/DMARC/CVE issues stand out immediately.
 - **Live Server Telemetry Dashboard Widget (`MonitorDataService`, `ServerTelemetryWidget`, `BeszelLiveStatsWidget`, `SystemMemoryChart`, `DiskUsageChart`):**
   - Added `ServerTelemetryWidget` (`5s` live polling, TweakCN/Shadcn 4-column grid with SVG sparklines & progress bars) showing real-time **CPU** (`%`, cores, load averages), **RAM** (`%`, used/total/cached GB), **Network** (`↓ RX` / `↑ TX` throughput + totals from `/proc/net/dev`), and **Storage (`/`) + Uptime** directly from Linux `/proc` and filesystem stats.

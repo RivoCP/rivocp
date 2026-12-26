@@ -76,7 +76,18 @@ class WebDomainForm
                                             'alias' => 'Alias Domain',
                                             'subdomain' => 'Subdomain',
                                         ])
-                                        ->default('vhost'),
+                                        ->default('vhost')
+                                        ->live(),
+                                    Select::make('parent_domain_id')
+                                        ->label(RivoLang::label('Ziel-Website (Parent Domain)', 'Target Website (Parent Domain)'))
+                                        ->options(fn () => \App\Models\WebDomain::query()
+                                            ->where('type', 'vhost')
+                                            ->orderBy('domain')
+                                            ->pluck('domain', 'domain_id')
+                                            ->all())
+                                        ->searchable()
+                                        ->visible(fn (Get $get): bool => in_array((string) ($get('type') ?? 'vhost'), ['alias', 'vhostalias', 'subdomain', 'vhostsubdomain'], true))
+                                        ->required(fn (Get $get): bool => in_array((string) ($get('type') ?? 'vhost'), ['alias', 'vhostalias', 'subdomain', 'vhostsubdomain'], true)),
                                     Select::make('subdomain')
                                         ->label('Auto-Subdomain')
                                         ->options([
