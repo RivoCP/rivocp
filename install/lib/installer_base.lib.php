@@ -3748,9 +3748,9 @@ class installer_base extends stdClass {
 				$out = null;
 				$ret = null;
 				if($conf['nginx']['installed'] == true || $conf['apache']['installed'] == true) {
-					exec("$acme --issue --keylength ec-256 --ecc --log $acme_log -w /usr/local/rivocp/interface/acme -d " . escapeshellarg($hostname) . " $renew_hook", $out, $ret);
+					exec("$acme --issue --server letsencrypt --keylength ec-384 --ecc --log $acme_log -w /usr/local/rivocp/interface/acme -d " . escapeshellarg($hostname) . " $renew_hook", $out, $ret);
 				} else { // Else, it is not webserver, so we use standalone
-					exec("$acme --issue --keylength ec-256 --ecc --log $acme_log --standalone -d " . escapeshellarg($hostname) . " $hook", $out, $ret);
+					exec("$acme --issue --server letsencrypt --keylength ec-384 --ecc --log $acme_log --standalone -d " . escapeshellarg($hostname) . " $hook", $out, $ret);
 				}
 				umask($old_umask);
 				if($ret == 0 || ($ret == 2 && file_exists($check_acme_file))) {
