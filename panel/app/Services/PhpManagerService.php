@@ -5,7 +5,7 @@ namespace App\Services;
 class PhpManagerService
 {
     /** @var list<string> */
-    public const SUPPORTED_VERSIONS = ['8.5', '8.4', '8.3', '8.2', '8.1'];
+    public const SUPPORTED_VERSIONS = ['8.6', '8.5', '8.4', '8.3', '8.2', '8.1'];
 
     /**
      * Curated installable PHP extensions (APT package suffix => metadata).
@@ -41,7 +41,7 @@ class PhpManagerService
     public static function installedVersions(): array
     {
         if (PHP_OS_FAMILY === 'Windows') {
-            return ['8.5', '8.4', '8.3'];
+            return ['8.6', '8.5', '8.4'];
         }
         $found = [];
         foreach (self::SUPPORTED_VERSIONS as $ver) {
