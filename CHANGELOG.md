@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Missing Compiled Theme Assets on Fresh Installs (`panel/.gitignore`, `panel/public/build/`):** Tracked compiled Vite/Tailwind v4 theme assets (`panel/public/build/`) in Git so freshly installed RivoCP servers immediately load full theme and Tailwind CSS without requiring Node.js/npm on the server.
 
 ### Added
+- **1-Click Cloudflare Website Import & NGINX Status Modal (`ListWebDomains`):** Added an **Import from Cloudflare** action on **Websites** to batch-create websites (with PHP-FPM & Let's Encrypt) directly from active Cloudflare zones, and replaced the misleading `NGINX` → `/admin/server-phps` redirect with a dedicated live NGINX/Apache2 Webserver Status modal.
 - **1-Click Live UFW Firewall Sync (`ListFirewalls`):** Added an Admin-only **Sync Live UFW** header action on **Security → Firewall (UFW)** to import active TCP/UDP rules from `/etc/ufw/user.rules` directly into RivoCP's `firewall` table.
 - **Built-in Streamable HTTP MCP Server Module (`panel/modules/Mcp/`, `0026_mcp_server.sql`, `/api/mcp`, `McpServerPage`, `McpServerTest`):**
   - Added a self-contained **MCP 2025-03-26 Streamable HTTP** server at `/api/mcp` (`60 req/min` rate-limited) authenticated with SHA-256 hashed, scoped Bearer tokens (`read`, `mail`, `dns`, `web`, `ops`).
