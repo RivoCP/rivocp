@@ -25,7 +25,7 @@ class ManageWebmailPage extends Page
 
     public static function getNavigationGroup(): string|UnitEnum|null
     {
-        return RivoLang::label('E-Mail', 'Mail');
+        return RivoLang::group('sites');
     }
 
     public static function getNavigationLabel(): string

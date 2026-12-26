@@ -71,36 +71,39 @@ class UserProfile extends Page implements HasForms
 
     public static function availableLanguages(): array
     {
-        return [
-            'en' => 'English (en)',
+        $languages = [
+            'ar' => 'العربية (ar)',
+            'bg' => 'Български (bg)',
+            'br' => 'Português (BR)',
+            'ca' => 'Català (ca)',
+            'cn' => '中文 (cn)',
+            'cz' => 'Čeština (cz)',
             'de' => 'Deutsch (de)',
-            'fr' => 'Français (fr)',
+            'dk' => 'Dansk (dk)',
+            'el' => 'Ελληνικά (el)',
+            'en' => 'English (en)',
             'es' => 'Español (es)',
+            'fi' => 'Suomi (fi)',
+            'fr' => 'Français (fr)',
+            'hr' => 'Hrvatski (hr)',
+            'hu' => 'Magyar (hu)',
+            'id' => 'Bahasa Indonesia (id)',
             'it' => 'Italiano (it)',
+            'ja' => '日本語 (ja)',
             'nl' => 'Nederlands (nl)',
             'pl' => 'Polski (pl)',
             'pt' => 'Português (pt)',
-            'br' => 'Português (BR)',
-            'ru' => 'Русский (ru)',
-            'cz' => 'Čeština (cz)',
-            'sk' => 'Slovenčina (sk)',
-            'dk' => 'Dansk (dk)',
-            'se' => 'Svenska (se)',
-            'fi' => 'Suomi (fi)',
-            'hu' => 'Magyar (hu)',
             'ro' => 'Română (ro)',
-            'bg' => 'Български (bg)',
-            'hr' => 'Hrvatski (hr)',
-            'el' => 'Ελληνικά (el)',
-            'tr' => 'Türkçe (tr)',
-            'ar' => 'العربية (ar)',
-            'ca' => 'Català (ca)',
-            'id' => 'Bahasa Indonesia (id)',
-            'cn' => '中文 (cn)',
-            'ja' => '日本語 (ja)',
-            'jp' => '日本語 (jp)',
+            'ru' => 'Русский (ru)',
+            'se' => 'Svenska (se)',
+            'sk' => 'Slovenčina (sk)',
             'ti' => 'Tigrinya (ti)',
+            'tr' => 'Türkçe (tr)',
         ];
+
+        asort($languages, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return $languages;
     }
 
     public function mount(): void
