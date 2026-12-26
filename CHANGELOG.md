@@ -8,12 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Live Server Telemetry Dashboard Widget (`MonitorDataService`, `ServerTelemetryWidget`, `BeszelLiveStatsWidget`, `SystemMemoryChart`, `DiskUsageChart`):**
+  - Added `ServerTelemetryWidget` (`5s` live polling, TweakCN/Shadcn 4-column grid with SVG sparklines & progress bars) showing real-time **CPU** (`%`, cores, load averages), **RAM** (`%`, used/total/cached GB), **Network** (`↓ RX` / `↑ TX` throughput + totals from `/proc/net/dev`), and **Storage (`/`) + Uptime** directly from Linux `/proc` and filesystem stats.
+  - Added live `/proc/meminfo` & filesystem fallbacks to `MonitorDataService` so Memory and Storage charts never render empty.
+  - Updated `BeszelLiveStatsWidget` to localize labels via `RivoLang` and auto-hide when zero Beszel nodes are registered (`nodes_total === 0`).
 - **TweakCN / Shadcn Default Theme & Full UI Redesign (`PanelTheme`, `shadcn.css`, `brisk.css`, `nord.css`, `onboarding-wizard.blade.php`):**
   - Switched the default Panel v2 theme to **TweakCN / Shadcn** (`PanelTheme::DEFAULT_THEME = 'shadcn'`) with crisp neutral zinc surfaces, hairline borders, refined radii, frosted translucent topbar, sharp focus rings, and seamless Light & Dark mode parity.
   - Expanded Tailwind v4 `@source` directives across all themes (`shadcn.css`, `brisk.css`, `nord.css`) to scan `app/Livewire/**/*` and `resources/views/**/*` so no custom Blade or Livewire view ever misses compiled utility classes.
   - Redesigned the **Onboarding Wizard** (`onboarding-wizard.blade.php`, `OnboardingWizardPage.php`) using 100% native Filament 5 components (`<x-filament::tabs>`, `<x-filament::input.wrapper>`, `<x-filament::input>`, `<x-filament::input.select>`, `<x-filament::input.checkbox>`, `<x-filament::badge>`, `<x-filament::button>`), added a saved Cloudflare token confirmation & live capability/zone inspection card, and set `autocomplete="new-password"` on the Cloudflare API token field.
 
 ### Fixed
+- **Mail Domain Edit 500 (`0024_web_cache_security_and_mail_suite.sql`, `MailDomainEnterpriseToolsManager`):** Added idempotent `ALTER TABLE rivo_mail_app_passwords ADD COLUMN IF NOT EXISTS` statements for `server_id`, `mail_domain_id`, `email`, and `updated_at` (for databases where `rivo_mail_app_passwords` existed from an earlier migration) and guarded `Schema::hasColumn('rivo_mail_app_passwords', 'mail_domain_id')`.
 - **Onboarding Wizard Fixes (`OnboardingWizardPage`, `DnsProvider`):** Fixed `saveCloudflareProvider()` passing `plain_api_token` directly to `updateOrCreate()` instead of encrypting via `DnsProvider::setPlainToken()`, added a `setPlainApiTokenAttribute()` mutator on `DnsProvider`, and fixed a `TypeError` in `detectPhpVersions()` when `autoDetectAndSync()` returns integer counts instead of arrays.
 - **Missing Compiled Theme Assets on Fresh Installs (`panel/.gitignore`, `panel/public/build/`):** Tracked compiled Vite/Tailwind v4 theme assets (`panel/public/build/`) in Git so freshly installed RivoCP servers immediately load full theme and Tailwind CSS without requiring Node.js/npm on the server.
 

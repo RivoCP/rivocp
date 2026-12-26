@@ -368,7 +368,7 @@ class MailDomainEnterpriseToolsManager extends Component
             ->pluck('email')
             ->all();
 
-        $appPasswords = Schema::hasTable('rivo_mail_app_passwords')
+        $appPasswords = Schema::hasTable('rivo_mail_app_passwords') && Schema::hasColumn('rivo_mail_app_passwords', 'mail_domain_id')
             ? DB::table('rivo_mail_app_passwords')->where('mail_domain_id', (int) $this->record->domain_id)->orderByDesc('id')->get()
             : collect();
 

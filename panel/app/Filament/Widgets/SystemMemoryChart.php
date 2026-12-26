@@ -42,9 +42,9 @@ class SystemMemoryChart extends ChartWidget
                         $freeOnly,
                     ],
                     'backgroundColor' => [
-                        '#0ea5e9', // Sky - Used
-                        '#8b5cf6', // Violet - Cached/Buffers
-                        '#10b981', // Emerald - Free
+                        '#18181b', // Zinc 900 - Active Used
+                        '#71717a', // Zinc 500 - Cached/Buffers
+                        '#d4d4d8', // Zinc 300 - Free
                     ],
                     'borderWidth' => 0,
                     'hoverOffset' => 6,

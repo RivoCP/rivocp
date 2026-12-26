@@ -44,7 +44,7 @@ class DiskUsageChart extends ChartWidget
             } elseif ($pct >= 70) {
                 $colors[] = '#f59e0b';
             } else {
-                $colors[] = '#0ea5e9';
+                $colors[] = '#18181b';
             }
         }
 
