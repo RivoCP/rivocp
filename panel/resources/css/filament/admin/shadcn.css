@@ -141,10 +141,24 @@
 
 /* Inputs, Selects & Buttons */
 .fi-input-wrp {
+    background-color: var(--rivo-surface) !important;
+    border: 1px solid var(--rivo-border-strong) !important;
     border-radius: var(--rivo-radius-sm) !important;
-    border-color: var(--rivo-border-strong) !important;
     box-shadow: var(--rivo-shadow-xs) !important;
     transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.dark .fi-input-wrp {
+    background-color: var(--rivo-surface-muted) !important;
+    border-color: var(--rivo-border-strong) !important;
+}
+
+.fi-input-wrp:hover {
+    border-color: #a1a1aa !important;
+}
+
+.dark .fi-input-wrp:hover {
+    border-color: #52525b !important;
 }
 
 .fi-input-wrp:focus-within {
