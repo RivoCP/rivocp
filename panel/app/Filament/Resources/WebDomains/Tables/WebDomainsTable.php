@@ -26,14 +26,18 @@ class WebDomainsTable
     {
         return $table
             ->modifyQueryUsing(function (Builder $query): Builder {
-                $relations = ['serverPhp'];
+                $relations = ['serverPhp', 'parentDomain'];
                 if (Schema::hasTable('rivo_web_site_profiles')) {
                     $relations[] = Schema::hasTable('rivo_certificates')
                         ? 'siteProfile.certificate'
                         : 'siteProfile';
                 }
 
-                return $query->with($relations);
+                return $query
+                    ->with($relations)
+                    ->orderByRaw('COALESCE((SELECT p.domain FROM web_domain AS p WHERE p.domain_id = web_domain.parent_domain_id LIMIT 1), web_domain.domain) ASC')
+                    ->orderByRaw("CASE WHEN web_domain.type = 'vhost' THEN 0 ELSE 1 END ASC")
+                    ->orderBy('web_domain.domain', 'asc');
             })
             ->columns([
                 TextColumn::make('domain')

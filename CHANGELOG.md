@@ -8,7 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- **Cloudflare Website & Alias Domain Import + Webserver Status Modal (`ListWebDomains`, `WebDomainForm`):**
+- **Cloudflare Website & Alias Domain Import + Hierarchical Websites Tree + Webserver Status Modal (`ListWebDomains`, `WebDomainsTable`, `WebDomainStatusInspector`, `WebDomainForm`):**
+  - Grouped and ordered Alias Domains and Subdomains directly underneath their parent Website (`vhost`) in `WebDomainsTable` with a visual tree indent (`└─`), distinct color-coded icons & pills (`Alias`, `VHost-Alias`, `Subdomain`, `VHost-Subdomain`), and bold parent rows.
   - Added **Import from Cloudflare** batch modal on `ListWebDomains` supporting **Dedicated Website (`vhost`)**, **Alias Domain (`alias`)**, and **VHost Alias (`vhostalias`)** with parent website selection and optional 301/302 redirect.
   - Added `parent_domain_id` selector to `WebDomainForm` when creating or editing `alias`, `vhostalias`, `subdomain`, or `vhostsubdomain` records.
   - Replaced the `NGINX` header pill redirect to `/admin/server-phps` with a live **Webserver Status** modal that gracefully handles non-root `nginx -t` permission errors when `nginx` is active.

@@ -28,6 +28,11 @@ class WebDomain extends Model
         return $this->belongsTo(Server::class, 'server_id', 'server_id');
     }
 
+    public function parentDomain()
+    {
+        return $this->belongsTo(self::class, 'parent_domain_id', 'domain_id');
+    }
+
     public function databases()
     {
         return $this->hasMany(WebDatabase::class, 'parent_domain_id', 'domain_id');

@@ -353,25 +353,50 @@ final class WebDomainStatusInspector
         $domain = ltrim((string) ($record->domain ?? ''), '/');
         $isActive = ($record->active ?? 'n') === 'y';
         $isProxy = $profile?->web_stack === 'app_proxy';
+        $type = (string) ($record->type ?? 'vhost');
+        $isChild = $type !== 'vhost';
+        $parentName = $isChild && (int) ($record->parent_domain_id ?? 0) > 0
+            ? trim((string) ($record->parentDomain?->domain ?? ''))
+            : '';
+
+        $treePrefix = $isChild
+            ? '<span style="display:inline-flex;align-items:center;padding-left:18px;color:#94a3b8;font-family:ui-monospace,monospace;font-size:13px;user-select:none;" aria-hidden="true">└─</span>'
+            : '';
 
         $leadIcon = $isProxy
             ? '<i class="fa-solid fa-shuffle" style="color:#7c3aed;font-size:13px;" title="Proxy"></i>'
-            : '<i class="fa-solid fa-globe" style="color:' . ($isActive ? '#059669' : '#94a3b8') . ';font-size:13px;"></i>';
+            : ($isChild
+                ? '<i class="fa-solid ' . (str_contains($type, 'alias') ? 'fa-link' : 'fa-code-branch') . '" style="color:' . (str_contains($type, 'alias') ? '#6366f1' : '#0284c7') . ';font-size:12px;"></i>'
+                : '<i class="fa-solid fa-globe" style="color:' . ($isActive ? '#059669' : '#94a3b8') . ';font-size:13px;"></i>');
 
         $statusDot = $isActive
             ? '<i class="fa-solid fa-circle-check" style="color:#10b981;font-size:11px;" title="' . e(RivoLang::label('Aktiv', 'Active')) . '"></i>'
             : '<i class="fa-solid fa-circle-pause" style="color:#94a3b8;font-size:11px;" title="' . e(RivoLang::label('Inaktiv', 'Inactive')) . '"></i>';
 
-        $typeBadge = ($record->type ?? 'vhost') !== 'vhost'
-            ? '<span style="font-size:10px;font-weight:600;color:#64748b;background:rgba(148,163,184,0.16);padding:1px 5px;border-radius:4px;">' . e((string) $record->type) . '</span>'
-            : '';
+        $typeBadge = '';
+        if ($isChild) {
+            $isAlias = str_contains($type, 'alias');
+            $badgeBg = $isAlias ? 'rgba(99,102,241,0.14)' : 'rgba(14,165,233,0.14)';
+            $badgeFg = $isAlias ? '#6366f1' : '#0284c7';
+            $badgeText = match ($type) {
+                'alias' => 'Alias',
+                'vhostalias' => 'VHost-Alias',
+                'subdomain' => 'Subdomain',
+                'vhostsubdomain' => 'VHost-Subdomain',
+                default => $type,
+            };
+            $parentHint = $parentName !== '' ? ' → ' . $parentName : '';
+            $typeBadge = '<span style="font-size:10.5px;font-weight:600;color:' . $badgeFg . ';background:' . $badgeBg . ';padding:1px 6px;border-radius:999px;" title="' . e($badgeText . $parentHint) . '">' . e($badgeText) . '</span>';
+        }
 
         $url = 'https://' . $domain;
+        $fontWeight = $isChild ? '500' : '700';
 
         return new HtmlString(
             '<div style="display:inline-flex;align-items:center;gap:7px;">'
+            . $treePrefix
             . $leadIcon
-            . '<a href="' . e($url) . '" target="_blank" rel="noopener noreferrer" style="font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:5px;">'
+            . '<a href="' . e($url) . '" target="_blank" rel="noopener noreferrer" style="font-weight:' . $fontWeight . ';text-decoration:none;display:inline-flex;align-items:center;gap:5px;">'
             . '<span>' . e($domain) . '</span>'
             . '<i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px;opacity:0.55;"></i>'
             . '</a>'
