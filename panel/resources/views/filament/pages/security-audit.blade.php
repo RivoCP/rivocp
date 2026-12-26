@@ -152,20 +152,47 @@
             @if ($this->selectedAudit)
                 <p class="text-sm text-gray-500 mb-3 break-words">{{ $this->selectedAudit->summary ?: 'Wartet auf rivocpd-Ergebnisse…' }}</p>
                 @php($findings = $this->selectedAudit->parsedFindings())
+                @if (($this->selectedAudit->critical_count ?? 0) > 0)
+                    <div class="mb-3 rounded-lg border-2 border-red-500 bg-red-50 p-3 text-sm font-semibold text-red-900 dark:border-red-500/70 dark:bg-red-950/50 dark:text-red-200">
+                        ⚠️ {{ $this->selectedAudit->critical_count }} KRITISCHE(S) PROBLEM(E) GEFUNDEN — SOFORT BEHEBEN!
+                    </div>
+                @endif
                 @if (count($findings) > 0)
-                    <ul class="space-y-2 max-h-96 overflow-y-auto text-sm">
+                    <ul class="space-y-2.5 max-h-96 overflow-y-auto text-sm pr-1">
                         @foreach ($findings as $f)
-                            <li class="p-2 rounded-lg border border-gray-200 dark:border-gray-700">
-                                <span class="font-semibold uppercase text-xs mr-2">[{{ $f['severity'] ?? 'info' }}]</span>
-                                <span class="font-medium">{{ $f['title'] ?? $f['id'] ?? 'Finding' }}</span>
-                                @if (!empty($f['detail']))
-                                    <div class="text-xs text-gray-500 mt-1">{{ $f['detail'] }}</div>
-                                @endif
+                            @php
+                                $sev = strtolower((string) ($f['severity'] ?? 'info'));
+                                $badgeColor = match ($sev) {
+                                    'critical', 'high' => 'danger',
+                                    'medium', 'warn', 'warning' => 'warning',
+                                    default => 'gray',
+                                };
+                                $cardStyle = match ($sev) {
+                                    'critical' => 'border-l-4 border-l-red-600 border-red-300 bg-red-50/70 dark:border-red-500/40 dark:bg-red-950/30',
+                                    'high' => 'border-l-4 border-l-orange-500 border-orange-300 bg-orange-50/60 dark:border-orange-500/40 dark:bg-orange-950/25',
+                                    'medium', 'warn', 'warning' => 'border-l-4 border-l-amber-500 border-amber-200 bg-amber-50/50 dark:border-amber-500/30 dark:bg-amber-950/20',
+                                    default => 'border-zinc-200 dark:border-zinc-800',
+                                };
+                            @endphp
+                            <li class="p-3 rounded-lg border {{ $cardStyle }}">
+                                <div class="flex items-start gap-2">
+                                    <x-filament::badge :color="$badgeColor" size="sm" class="shrink-0 mt-0.5">
+                                        {{ strtoupper($sev) }}
+                                    </x-filament::badge>
+                                    <div class="min-w-0">
+                                        <div class="font-semibold text-zinc-900 dark:text-white">{{ $f['title'] ?? $f['id'] ?? 'Finding' }}</div>
+                                        @if (!empty($f['detail']))
+                                            <div class="font-mono text-xs text-zinc-600 dark:text-zinc-300 mt-1 break-all">{{ $f['detail'] }}</div>
+                                        @endif
+                                    </div>
+                                </div>
                             </li>
                         @endforeach
                     </ul>
                 @else
-                    <p class="text-sm text-gray-400">Keine offenen Findings in diesem Durchlauf.</p>
+                    <div class="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-sm font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-200">
+                        ✓ Keine offenen Findings in diesem Durchlauf.
+                    </div>
                 @endif
             @else
                 <p class="text-sm text-gray-400">Wähle ein Audit aus der Liste oder starte oben einen neuen Scan.</p>

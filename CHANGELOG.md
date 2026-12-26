@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Bold Severity Warning Cards on Security Audit Findings (`security-audit.blade.php`):** Added a high-visibility red alert banner for critical findings and color-coded left-bordered severity cards (`CRITICAL` red, `HIGH` orange, `MEDIUM` amber, `0 findings` green) so critical DNS/SPF/DMARC/CVE issues stand out immediately.
 - **Live Server Telemetry Dashboard Widget (`MonitorDataService`, `ServerTelemetryWidget`, `BeszelLiveStatsWidget`, `SystemMemoryChart`, `DiskUsageChart`):**
   - Added `ServerTelemetryWidget` (`5s` live polling, TweakCN/Shadcn 4-column grid with SVG sparklines & progress bars) showing real-time **CPU** (`%`, cores, load averages), **RAM** (`%`, used/total/cached GB), **Network** (`↓ RX` / `↑ TX` throughput + totals from `/proc/net/dev`), and **Storage (`/`) + Uptime** directly from Linux `/proc` and filesystem stats.
   - Added live `/proc/meminfo` & filesystem fallbacks to `MonitorDataService` so Memory and Storage charts never render empty.
