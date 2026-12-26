@@ -10,9 +10,6 @@ use App\Support\WebDomainStatusInspector;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Radio;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 use Filament\Support\Icons\Heroicon;
@@ -21,7 +18,6 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\HtmlString;
 use RivoCP\Mail\Models\MailDomainSecurity;
 use RivoCP\Mail\Services\AutoMailDnsProvisioner;
-use RivoCP\Mail\Services\MailTesterService;
 
 class EditMailDomain extends EditRecord
 {
@@ -234,107 +230,6 @@ class EditMailDomain extends EditRecord
                         ))
                         ->success()
                         ->send();
-                }),
-            Action::make('mail_tester_check')
-                ->label('Mail-Tester')
-                ->icon(Heroicon::OutlinedPaperAirplane)
-                ->color('gray')
-                ->modalHeading(fn (): string => RivoLang::label(
-                    'Mail-Tester.com Zustellbarkeits-Check: ' . (string) ($this->record?->domain ?? ''),
-                    'Mail-Tester.com Deliverability Check: ' . (string) ($this->record?->domain ?? '')
-                ))
-                ->modalDescription(RivoLang::label(
-                    'Sendet eine echte, DKIM-signierte Test-E-Mail über Postfix + Rspamd an deine Mail-Tester-Adresse und ruft den Live-Score über die Mail-Tester JSON-API ab.',
-                    'Sends a real DKIM-signed test email via Postfix + Rspamd to your Mail-Tester inbox and fetches the live /10 score via the Mail-Tester JSON API.'
-                ))
-                ->form(function (): array {
-                    $domain = strtolower(trim((string) ($this->record?->domain ?? '')));
-                    $mailboxes = $domain !== ''
-                        ? MailUser::query()
-                            ->where('email', 'like', '%@' . $domain)
-                            ->orderBy('email')
-                            ->pluck('email', 'email')
-                            ->all()
-                        : [];
-
-                    if ($mailboxes === [] && $domain !== '') {
-                        $mailboxes["postmaster@{$domain}"] = "postmaster@{$domain}";
-                    }
-
-                    return [
-                        Select::make('from_email')
-                            ->label(RivoLang::label('Absender-Postfach', 'Sender Mailbox'))
-                            ->options($mailboxes)
-                            ->default(array_key_first($mailboxes))
-                            ->required(),
-                        TextInput::make('mail_tester_target')
-                            ->label(RivoLang::label('Mail-Tester-Adresse oder API-Benutzername', 'Mail-Tester Address or API Username'))
-                            ->placeholder('test-abc123@srv1.mail-tester.com')
-                            ->helperText(RivoLang::label(
-                                'Entweder eine Adresse von https://www.mail-tester.com einfügen ODER deinen Mail-Tester-Benutzernamen (z. B. "goover") für automatische Adressen.',
-                                'Paste an address from https://www.mail-tester.com OR enter your Mail-Tester API username (e.g. "goover") to auto-generate a unique inbox.'
-                            ))
-                            ->required(),
-                        Toggle::make('fetch_json_score')
-                            ->label(RivoLang::label('Auf JSON-API-Score warten (nur mit Mail-Tester API-Konto)', 'Wait for JSON API score (Mail-Tester API account only)'))
-                            ->default(false),
-                    ];
-                })
-                ->modalSubmitActionLabel(RivoLang::label('Testmail sofort senden', 'Send Test Email Now'))
-                ->action(function (array $data): void {
-                    if (! $this->record) {
-                        return;
-                    }
-
-                    $service = app(MailTesterService::class);
-                    $domain = strtolower(trim((string) $this->record->domain));
-                    $from = (string) ($data['from_email'] ?? '');
-                    $rawTarget = trim((string) ($data['mail_tester_target'] ?? ''));
-
-                    $target = str_contains($rawTarget, '@')
-                        ? $rawTarget
-                        : $service->generateAddressForUsername($rawTarget);
-
-                    $send = $service->sendTestEmail($from, $target, $domain);
-                    if (! $send['ok']) {
-                        Notification::make()
-                            ->title(RivoLang::label('Testmail fehlgeschlagen', 'Test email failed'))
-                            ->body($send['message'])
-                            ->danger()
-                            ->send();
-
-                        return;
-                    }
-
-                    $report = ['ok' => false, 'score' => null, 'summary' => '', 'report_url' => $send['report_url']];
-                    if (! empty($data['fetch_json_score'])) {
-                        sleep(3);
-                        $report = $service->fetchReport($target, app()->getLocale());
-                    }
-                    $reportUrl = $report['report_url'] ?? $send['report_url'];
-
-                    $notification = Notification::make()
-                        ->title($report['ok'] && $report['score'] !== null
-                            ? "Mail-Tester Score: {$report['score']} / 10"
-                            : RivoLang::label('Testmail sofort versendet', 'Test email sent immediately'))
-                        ->body($report['ok']
-                            ? $report['summary']
-                            : $send['message'])
-                        ->status($report['ok'] && ($report['score'] ?? 0) >= 9.0
-                            ? 'success'
-                            : ($report['ok'] ? 'warning' : 'success'))
-                        ->persistent();
-
-                    if ($reportUrl) {
-                        $notification->actions([
-                            Action::make('open_mail_tester_report')
-                                ->label(RivoLang::label('Vollständigen Bericht öffnen', 'Open Full Report'))
-                                ->url($reportUrl, shouldOpenInNewTab: true)
-                                ->button(),
-                        ]);
-                    }
-
-                    $notification->send();
                 }),
             DeleteAction::make(),
         ];
