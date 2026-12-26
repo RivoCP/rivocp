@@ -14,7 +14,7 @@ final class PanelTheme
 {
     public const COOKIE_NAME = 'rivocp_theme';
 
-    public const DEFAULT_THEME = 'brisk';
+    public const DEFAULT_THEME = 'shadcn';
 
     /**
      * @return array<string, array{label: string, description: string, css: string, font: string, colors: array<string, mixed>}>
@@ -22,6 +22,16 @@ final class PanelTheme
     public static function themes(): array
     {
         return [
+            'shadcn' => [
+                'label' => 'TweakCN / Shadcn',
+                'description' => 'Crisp High-Contrast Neutral Zinc Design System (Default)',
+                'css' => 'resources/css/filament/admin/shadcn.css',
+                'font' => 'Inter',
+                'colors' => [
+                    'primary' => ShadcnColor::Default,
+                    'gray' => Color::Zinc,
+                ],
+            ],
             'brisk' => [
                 'label' => 'RivoCP Cloud',
                 'description' => 'Dark-Sidebar Cloud Control Panel (Compact & Modern)',
@@ -69,16 +79,6 @@ final class PanelTheme
                     'secondary' => Color::hex('#5e81ac'),
                     'success' => Color::hex('#a3be8c'),
                     'warning' => Color::hex('#ebcb8b'),
-                ],
-            ],
-            'shadcn' => [
-                'label' => 'Shadcn',
-                'description' => 'Crisp High-Contrast Zinc (Shadcn/UI)',
-                'css' => 'resources/css/filament/admin/shadcn.css',
-                'font' => 'Inter',
-                'colors' => [
-                    'primary' => ShadcnColor::Default,
-                    'gray' => Color::Zinc,
                 ],
             ],
         ];

@@ -2,8 +2,9 @@
 @import '@fortawesome/fontawesome-free/css/all.min.css';
 
 @source '../../../../app/Filament/**/*';
+@source '../../../../app/Livewire/**/*';
 @source '../../../../modules/**/*';
-@source '../../../../resources/views/filament/**/*';
+@source '../../../../resources/views/**/*';
 
 /* ============================================================================
    RivoCP Cloud Theme — Distinct Dark-Sidebar Control Panel + Compact Tables

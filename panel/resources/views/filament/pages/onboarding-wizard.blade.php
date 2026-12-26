@@ -6,56 +6,79 @@
 @endphp
 
 <x-filament-panels::page>
-    <div class="space-y-6">
+    <div class="mx-auto w-full max-w-5xl space-y-6">
         {{-- Readiness Progress Header --}}
         <x-filament::section>
-            <div class="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-                        {{ $isDe ? 'Server-Bereitschaft' : 'Server Readiness' }}: {{ $summary['done_count'] }} / {{ $summary['total_count'] }} ({{ $summary['percent'] }}%)
-                    </h2>
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2.5">
+                        <h2 class="text-base font-semibold tracking-tight text-gray-950 dark:text-white">
+                            {{ $isDe ? 'Server-Bereitschaft' : 'Server Readiness' }}
+                        </h2>
+                        <x-filament::badge :color="$summary['percent'] >= 100 ? 'success' : 'primary'">
+                            {{ $summary['done_count'] }} / {{ $summary['total_count'] }} ({{ $summary['percent'] }}%)
+                        </x-filament::badge>
+                    </div>
                     <p class="text-sm text-gray-500 dark:text-gray-400">
                         {{ $isDe
                             ? 'Richte die wichtigsten Grundlagen für deinen RivoCP-Server Schritt für Schritt ein.'
                             : 'Configure the essential foundations for your RivoCP server step by step.' }}
                     </p>
                 </div>
-                <div class="flex items-center gap-2">
+
+                <div class="flex flex-wrap items-center gap-2">
                     @if($summary['completed'])
                         <x-filament::button color="gray" size="sm" wire:click="resetOnboarding">
                             {{ $isDe ? 'Banner wieder anzeigen' : 'Show Dashboard Banner' }}
                         </x-filament::button>
                     @endif
-                    <x-filament::button color="success" wire:click="completeOnboarding">
+                    <x-filament::button color="success" icon="heroicon-o-check-circle" wire:click="completeOnboarding">
                         {{ $isDe ? 'Ersteinrichtung abschließen' : 'Complete Onboarding' }}
                     </x-filament::button>
                 </div>
             </div>
 
-            <div class="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-800">
-                <div class="h-full rounded-full bg-primary-600 transition-all duration-300" style="width: {{ $summary['percent'] }}%"></div>
+            <div class="mt-4 h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-zinc-800">
+                <div
+                    class="h-full rounded-full bg-gray-900 transition-all duration-300 dark:bg-white"
+                    style="width: {{ max(4, (int) $summary['percent']) }}%"
+                ></div>
             </div>
 
-            {{-- Step Pills --}}
-            <div class="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                @foreach([
-                    1 => $isDe ? '1. Cloudflare DNS' : '1. Cloudflare DNS',
-                    2 => $isDe ? '2. PHP-FPM & Web' : '2. PHP-FPM & Web',
-                    3 => $isDe ? '3. Sicherheit & Tools' : '3. Security & Tools',
-                    4 => $isDe ? '4. Übersicht' : '4. Summary',
-                ] as $num => $label)
-                    <button
-                        type="button"
-                        wire:click="setStep({{ $num }})"
-                        @class([
-                            'rounded-lg border px-3 py-2 text-left text-xs font-semibold transition cursor-pointer',
-                            'border-primary-500 bg-primary-500/10 text-primary-700 dark:text-primary-300' => $step === $num,
-                            'border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5' => $step !== $num,
-                        ])
+            <div class="mt-5">
+                <x-filament::tabs label="Onboarding Steps">
+                    <x-filament::tabs.item
+                        :active="$step === 1"
+                        icon="heroicon-o-cloud"
+                        wire:click="setStep(1)"
                     >
-                        {{ $label }}
-                    </button>
-                @endforeach
+                        {{ $isDe ? '1. Cloudflare DNS' : '1. Cloudflare DNS' }}
+                    </x-filament::tabs.item>
+
+                    <x-filament::tabs.item
+                        :active="$step === 2"
+                        icon="heroicon-o-code-bracket"
+                        wire:click="setStep(2)"
+                    >
+                        {{ $isDe ? '2. PHP-FPM & Web' : '2. PHP-FPM & Web' }}
+                    </x-filament::tabs.item>
+
+                    <x-filament::tabs.item
+                        :active="$step === 3"
+                        icon="heroicon-o-shield-check"
+                        wire:click="setStep(3)"
+                    >
+                        {{ $isDe ? '3. Sicherheit & Tools' : '3. Security & Tools' }}
+                    </x-filament::tabs.item>
+
+                    <x-filament::tabs.item
+                        :active="$step === 4"
+                        icon="heroicon-o-clipboard-document-check"
+                        wire:click="setStep(4)"
+                    >
+                        {{ $isDe ? '4. Übersicht' : '4. Summary' }}
+                    </x-filament::tabs.item>
+                </x-filament::tabs>
             </div>
         </x-filament::section>
 
@@ -71,76 +94,132 @@
                         : 'Choose the required permissions, create the token in 1 click directly at Cloudflare, and paste it below.' }}
                 </x-slot>
 
-                <div class="space-y-5">
+                <div class="space-y-6">
+                    {{-- Token Builder Inputs --}}
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        <div>
-                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">
+                        <div class="space-y-1.5">
+                            <label for="cf-token-name" class="block text-sm font-medium text-gray-900 dark:text-gray-100">
                                 {{ $isDe ? 'Token-Name bei Cloudflare' : 'Cloudflare Token Name' }}
                             </label>
-                            <input type="text" wire:model.live.blur="cfTokenName" class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900 px-3 py-2 text-sm" />
+                            <x-filament::input.wrapper>
+                                <x-filament::input
+                                    id="cf-token-name"
+                                    type="text"
+                                    wire:model.live.blur="cfTokenName"
+                                />
+                            </x-filament::input.wrapper>
                         </div>
-                        <div>
-                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">
+
+                        <div class="space-y-1.5">
+                            <label for="cf-zone-scope" class="block text-sm font-medium text-gray-900 dark:text-gray-100">
                                 {{ $isDe ? 'Zonen-Bereich' : 'Zone Scope' }}
                             </label>
-                            <select wire:model.live="cfZoneScope" class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900 px-3 py-2 text-sm">
-                                <option value="all">{{ $isDe ? 'Alle Zonen (Empfohlen)' : 'All zones (Recommended)' }}</option>
-                                <option value="specific">{{ $isDe ? 'Einzelne Zonen (bei CF wählen)' : 'Specific zones (pick in CF)' }}</option>
-                            </select>
+                            <x-filament::input.wrapper>
+                                <x-filament::input.select id="cf-zone-scope" wire:model.live="cfZoneScope">
+                                    <option value="all">{{ $isDe ? 'Alle Zonen (Empfohlen)' : 'All zones (Recommended)' }}</option>
+                                    <option value="specific">{{ $isDe ? 'Einzelne Zonen (bei CF wählen)' : 'Specific zones (pick in CF)' }}</option>
+                                </x-filament::input.select>
+                            </x-filament::input.wrapper>
                         </div>
                     </div>
 
-                    <div class="space-y-2">
-                        <p class="text-xs font-medium text-gray-700 dark:text-gray-200">
-                            {{ $isDe ? 'Benötigte Cloudflare-Berechtigungen:' : 'Required Cloudflare permissions:' }}
+                    {{-- Permissions Checklist --}}
+                    <div class="space-y-2.5">
+                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">
+                            {{ $isDe ? 'Benötigte Cloudflare-Berechtigungen' : 'Required Cloudflare Permissions' }}
                         </p>
-                        <div class="grid grid-cols-1 gap-2">
+                        <div class="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                             @foreach($permissionOptions as $permId => $permLabel)
-                                <label class="flex items-center gap-2.5 rounded-lg border border-gray-200 dark:border-white/10 px-3 py-2 text-sm cursor-pointer">
-                                    <input type="checkbox" value="{{ $permId }}" wire:model.live="cfPermissions" class="rounded border-gray-300 text-primary-600 focus:ring-primary-500" />
-                                    <span>{{ $permLabel }}</span>
+                                <label class="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-gray-50/60 p-3 text-sm transition hover:border-gray-300 dark:border-zinc-800 dark:bg-zinc-900/60 dark:hover:border-zinc-700">
+                                    <x-filament::input.checkbox
+                                        value="{{ $permId }}"
+                                        wire:model.live="cfPermissions"
+                                        class="mt-0.5 shrink-0"
+                                    />
+                                    <span class="leading-snug text-gray-800 dark:text-gray-200">{{ $permLabel }}</span>
                                 </label>
                             @endforeach
                         </div>
                     </div>
 
-                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;">
-                        <a href="{{ $deepLink }}" target="_blank" rel="noopener noreferrer"
-                           style="display:inline-flex;align-items:center;gap:0.5rem;border-radius:0.5rem;background:#f38020;color:#ffffff;padding:0.5rem 1rem;font-size:0.875rem;font-weight:600;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,0.08);">
+                    {{-- Deep-Link Actions --}}
+                    <div class="flex flex-wrap items-center gap-3">
+                        <x-filament::button
+                            tag="a"
+                            href="{{ $deepLink }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            color="warning"
+                            icon="heroicon-o-arrow-top-right-on-square"
+                        >
                             {{ $isDe ? 'API-Token jetzt bei Cloudflare erstellen' : 'Create API Token at Cloudflare' }}
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:14px;height:14px;flex-shrink:0;"><path fill-rule="evenodd" d="M5.22 14.78a.75.75 0 0 0 1.06 0l7.22-7.22v5.69a.75.75 0 0 0 1.5 0v-7.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0 0 1.5h5.69l-7.22 7.22a.75.75 0 0 0 0 1.06Z" clip-rule="evenodd" /></svg>
-                        </a>
-                        <a href="{{ \RivoCP\Dns\Support\CloudflareTokenLinkGenerator::DASHBOARD_BASE_URL }}" target="_blank" rel="noopener noreferrer"
-                           style="display:inline-flex;align-items:center;gap:0.375rem;border-radius:0.5rem;border:1px solid rgba(128,128,128,0.3);padding:0.45rem 0.85rem;font-size:0.8125rem;font-weight:500;text-decoration:none;">
+                        </x-filament::button>
+
+                        <x-filament::button
+                            tag="a"
+                            href="{{ \RivoCP\Dns\Support\CloudflareTokenLinkGenerator::DASHBOARD_BASE_URL }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            color="gray"
+                            icon="heroicon-o-key"
+                        >
                             {{ $isDe ? 'Cloudflare Token-Übersicht' : 'Cloudflare Token Overview' }}
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" style="width:14px;height:14px;flex-shrink:0;"><path fill-rule="evenodd" d="M5.22 14.78a.75.75 0 0 0 1.06 0l7.22-7.22v5.69a.75.75 0 0 0 1.5 0v-7.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0 0 1.5h5.69l-7.22 7.22a.75.75 0 0 0 0 1.06Z" clip-rule="evenodd" /></svg>
-                        </a>
+                        </x-filament::button>
                     </div>
 
-                    <hr class="border-gray-200 dark:border-white/10" />
+                    <div class="border-t border-gray-200 pt-5 dark:border-zinc-800">
+                        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                            <div class="space-y-1.5">
+                                <label for="cf-provider-name" class="block text-sm font-medium text-gray-900 dark:text-gray-100">
+                                    {{ $isDe ? 'Provider-Name' : 'Provider Name' }}
+                                </label>
+                                <x-filament::input.wrapper>
+                                    <x-filament::input
+                                        id="cf-provider-name"
+                                        type="text"
+                                        wire:model="cfProviderName"
+                                    />
+                                </x-filament::input.wrapper>
+                            </div>
 
-                    <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-                        <div>
-                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">Provider Name</label>
-                            <input type="text" wire:model="cfProviderName" class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900 px-3 py-2 text-sm" />
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">Cloudflare API Token</label>
-                            <input type="password" wire:model="cfApiToken" placeholder="cf_..." class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900 px-3 py-2 text-sm" />
-                        </div>
-                        <div>
-                            <label class="block text-xs font-medium text-gray-700 dark:text-gray-200 mb-1">Account ID ({{ $isDe ? 'optional' : 'optional' }})</label>
-                            <input type="text" wire:model.live.blur="cfAccountId" class="w-full rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900 px-3 py-2 text-sm" />
+                            <div class="space-y-1.5">
+                                <label for="cf-api-token" class="block text-sm font-medium text-gray-900 dark:text-gray-100">
+                                    Cloudflare API Token
+                                </label>
+                                <x-filament::input.wrapper>
+                                    <x-filament::input
+                                        id="cf-api-token"
+                                        type="password"
+                                        wire:model="cfApiToken"
+                                        placeholder="cf_..."
+                                        autocomplete="new-password"
+                                    />
+                                </x-filament::input.wrapper>
+                            </div>
+
+                            <div class="space-y-1.5">
+                                <label for="cf-account-id" class="block text-sm font-medium text-gray-900 dark:text-gray-100">
+                                    Account ID ({{ $isDe ? 'optional' : 'optional' }})
+                                </label>
+                                <x-filament::input.wrapper>
+                                    <x-filament::input
+                                        id="cf-account-id"
+                                        type="text"
+                                        wire:model.live.blur="cfAccountId"
+                                    />
+                                </x-filament::input.wrapper>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
-                            <input type="checkbox" wire:model="cfDefaultProxied" class="rounded border-gray-300 text-primary-600" />
+                    <div class="flex flex-col gap-4 border-t border-gray-200 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800">
+                        <label class="inline-flex cursor-pointer items-center gap-2.5 text-sm text-gray-800 dark:text-gray-200">
+                            <x-filament::input.checkbox wire:model="cfDefaultProxied" />
                             <span>{{ $isDe ? 'A/AAAA/CNAME standardmäßig über Cloudflare proxyn' : 'Proxy A/AAAA/CNAME through Cloudflare by default' }}</span>
                         </label>
+
                         <div class="flex items-center gap-2">
-                            <x-filament::button wire:click="saveCloudflareProvider">
+                            <x-filament::button icon="heroicon-o-check" wire:click="saveCloudflareProvider">
                                 {{ $isDe ? 'Cloudflare speichern & prüfen' : 'Save & Verify Cloudflare' }}
                             </x-filament::button>
                             <x-filament::button color="gray" wire:click="setStep(2)">
@@ -164,14 +243,24 @@
                         : 'Auto-discover installed PHP-FPM versions (8.1 – 8.5) with zero manual path configuration.' }}
                 </x-slot>
 
-                <div class="space-y-4">
-                    <div class="rounded-lg border border-gray-200 dark:border-white/10 p-4 flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                            <p class="text-sm font-semibold">{{ $summary['checks']['php_versions'][$isDe ? 'title_de' : 'title_en'] }}</p>
-                            <p class="text-xs text-gray-500">{{ $summary['checks']['php_versions'][$isDe ? 'detail_de' : 'detail_en'] }}</p>
+                <div class="space-y-5">
+                    <div class="flex flex-col gap-4 rounded-lg border border-gray-200 bg-gray-50/60 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900/60">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <p class="text-sm font-semibold text-gray-900 dark:text-white">
+                                    {{ $summary['checks']['php_versions'][$isDe ? 'title_de' : 'title_en'] }}
+                                </p>
+                                <x-filament::badge :color="$summary['checks']['php_versions']['done'] ? 'success' : 'warning'">
+                                    {{ $summary['checks']['php_versions']['done'] ? ($isDe ? 'Bereit' : 'Ready') : ($isDe ? 'Offen' : 'Pending') }}
+                                </x-filament::badge>
+                            </div>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">
+                                {{ $summary['checks']['php_versions'][$isDe ? 'detail_de' : 'detail_en'] }}
+                            </p>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <x-filament::button wire:click="detectPhpVersions">
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <x-filament::button icon="heroicon-o-magnifying-glass" wire:click="detectPhpVersions">
                                 {{ $isDe ? 'PHP-Versionen automatisch erkennen' : 'Auto-Detect PHP Versions' }}
                             </x-filament::button>
                             <x-filament::button color="gray" tag="a" href="/admin/server-phps">
@@ -180,9 +269,13 @@
                         </div>
                     </div>
 
-                    <div class="flex justify-between">
-                        <x-filament::button color="gray" wire:click="setStep(1)">← {{ $isDe ? 'Zurück' : 'Back' }}</x-filament::button>
-                        <x-filament::button wire:click="setStep(3)">{{ $isDe ? 'Weiter →' : 'Next →' }}</x-filament::button>
+                    <div class="flex items-center justify-between border-t border-gray-200 pt-4 dark:border-zinc-800">
+                        <x-filament::button color="gray" wire:click="setStep(1)">
+                            ← {{ $isDe ? 'Zurück' : 'Back' }}
+                        </x-filament::button>
+                        <x-filament::button wire:click="setStep(3)">
+                            {{ $isDe ? 'Weiter →' : 'Next →' }}
+                        </x-filament::button>
                     </div>
                 </div>
             </x-filament::section>
@@ -203,18 +296,14 @@
                         ['key' => 'backups', 'url' => \App\Filament\Resources\BackupTargets\BackupTargetResource::getUrl(), 'btn_de' => 'Backup-Ziele öffnen', 'btn_en' => 'Open Backup Targets'],
                     ] as $item)
                         @php $c = $summary['checks'][$item['key']]; @endphp
-                        <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 dark:border-white/10 p-4">
-                            <div class="flex items-center gap-3">
-                                <span @class([
-                                    'inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold',
-                                    'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' => $c['done'],
-                                    'bg-amber-500/15 text-amber-600 dark:text-amber-400' => ! $c['done'],
-                                ])>
+                        <div class="flex flex-col gap-3 rounded-lg border border-gray-200 bg-gray-50/60 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900/60">
+                            <div class="flex items-start gap-3">
+                                <x-filament::badge :color="$c['done'] ? 'success' : 'warning'" class="mt-0.5">
                                     {{ $c['done'] ? '✓' : '!' }}
-                                </span>
+                                </x-filament::badge>
                                 <div>
-                                    <p class="text-sm font-semibold">{{ $c[$isDe ? 'title_de' : 'title_en'] }}</p>
-                                    <p class="text-xs text-gray-500">{{ $c[$isDe ? 'detail_de' : 'detail_en'] }}</p>
+                                    <p class="text-sm font-semibold text-gray-900 dark:text-white">{{ $c[$isDe ? 'title_de' : 'title_en'] }}</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">{{ $c[$isDe ? 'detail_de' : 'detail_en'] }}</p>
                                 </div>
                             </div>
                             <x-filament::button size="sm" color="gray" tag="a" href="{{ $item['url'] }}">
@@ -223,9 +312,13 @@
                         </div>
                     @endforeach
 
-                    <div class="flex justify-between pt-2">
-                        <x-filament::button color="gray" wire:click="setStep(2)">← {{ $isDe ? 'Zurück' : 'Back' }}</x-filament::button>
-                        <x-filament::button wire:click="setStep(4)">{{ $isDe ? 'Weiter zur Übersicht →' : 'Continue to Summary →' }}</x-filament::button>
+                    <div class="flex items-center justify-between border-t border-gray-200 pt-4 dark:border-zinc-800">
+                        <x-filament::button color="gray" wire:click="setStep(2)">
+                            ← {{ $isDe ? 'Zurück' : 'Back' }}
+                        </x-filament::button>
+                        <x-filament::button wire:click="setStep(4)">
+                            {{ $isDe ? 'Weiter zur Übersicht →' : 'Continue to Summary →' }}
+                        </x-filament::button>
                     </div>
                 </div>
             </x-filament::section>
@@ -240,25 +333,23 @@
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     @foreach($summary['checks'] as $c)
-                        <div class="flex items-center gap-3 rounded-lg border border-gray-200 dark:border-white/10 p-3">
-                            <span @class([
-                                'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold',
-                                'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' => $c['done'],
-                                'bg-gray-200 dark:bg-gray-800 text-gray-500' => ! $c['done'],
-                            ])>
+                        <div class="flex items-start gap-3 rounded-lg border border-gray-200 bg-gray-50/60 p-3.5 dark:border-zinc-800 dark:bg-zinc-900/60">
+                            <x-filament::badge :color="$c['done'] ? 'success' : 'gray'" class="mt-0.5">
                                 {{ $c['done'] ? '✓' : '·' }}
-                            </span>
+                            </x-filament::badge>
                             <div>
-                                <p class="text-sm font-medium">{{ $c[$isDe ? 'title_de' : 'title_en'] }}</p>
-                                <p class="text-xs text-gray-500">{{ $c[$isDe ? 'detail_de' : 'detail_en'] }}</p>
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $c[$isDe ? 'title_de' : 'title_en'] }}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $c[$isDe ? 'detail_de' : 'detail_en'] }}</p>
                             </div>
                         </div>
                     @endforeach
                 </div>
 
-                <div class="mt-6 flex justify-between">
-                    <x-filament::button color="gray" wire:click="setStep(3)">← {{ $isDe ? 'Zurück' : 'Back' }}</x-filament::button>
-                    <x-filament::button color="success" wire:click="completeOnboarding">
+                <div class="mt-6 flex items-center justify-between border-t border-gray-200 pt-4 dark:border-zinc-800">
+                    <x-filament::button color="gray" wire:click="setStep(3)">
+                        ← {{ $isDe ? 'Zurück' : 'Back' }}
+                    </x-filament::button>
+                    <x-filament::button color="success" icon="heroicon-o-check-circle" wire:click="completeOnboarding">
                         {{ $isDe ? 'Ersteinrichtung abschließen & zum Dashboard' : 'Finish Onboarding & Go to Dashboard' }}
                     </x-filament::button>
                 </div>

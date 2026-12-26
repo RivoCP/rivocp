@@ -2,75 +2,206 @@
 @import '@fortawesome/fontawesome-free/css/all.min.css';
 
 @source '../../../../app/Filament/**/*';
+@source '../../../../app/Livewire/**/*';
 @source '../../../../modules/**/*';
-@source '../../../../resources/views/filament/**/*';
+@source '../../../../resources/views/**/*';
 
 /* ============================================================================
-   Shadcn Minimal Theme — Monochrome Hairline Borders, Flat Zero-Shadow UI
+   RivoCP Default Theme — TweakCN / Shadcn Design System (Light & Dark)
+   Clean neutral zinc surfaces, hairline borders, refined radii & sharp focus
    ============================================================================ */
 
+:root {
+    --rivo-bg: #fafafa;
+    --rivo-surface: #ffffff;
+    --rivo-surface-muted: #f4f4f5;
+    --rivo-sidebar: #ffffff;
+    --rivo-border: #e4e4e7;
+    --rivo-border-strong: #d4d4d8;
+    --rivo-fg: #09090b;
+    --rivo-fg-muted: #71717a;
+    --rivo-primary: #18181b;
+    --rivo-primary-fg: #fafafa;
+    --rivo-ring: rgba(24, 24, 27, 0.16);
+    --rivo-radius: 0.625rem;
+    --rivo-radius-sm: 0.5rem;
+    --rivo-shadow-xs: 0 1px 2px 0 rgba(9, 9, 11, 0.04);
+}
+
+.dark {
+    --rivo-bg: #09090b;
+    --rivo-surface: #111114;
+    --rivo-surface-muted: #18181b;
+    --rivo-sidebar: #0c0c0f;
+    --rivo-border: #27272a;
+    --rivo-border-strong: #3f3f46;
+    --rivo-fg: #fafafa;
+    --rivo-fg-muted: #a1a1aa;
+    --rivo-primary: #fafafa;
+    --rivo-primary-fg: #09090b;
+    --rivo-ring: rgba(250, 250, 250, 0.18);
+    --rivo-shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Canvas */
 .fi-body {
-    background-color: #ffffff !important;
+    background-color: var(--rivo-bg) !important;
+    color: var(--rivo-fg);
+    -webkit-font-smoothing: antialiased;
 }
 
-.dark .fi-body {
-    background-color: #09090b !important;
-}
-
-.fi-section,
-.fi-ta-ctn,
-.fi-wi-stats-overview-stat,
-.fi-simple-main {
-    border-radius: 0.5rem !important;
-    border: 1px solid #e4e4e7 !important;
-    box-shadow: none !important;
-}
-
-.dark .fi-section,
-.dark .fi-ta-ctn,
-.dark .fi-wi-stats-overview-stat,
-.dark .fi-simple-main {
-    background-color: #09090b !important;
-    border: 1px solid #27272a !important;
-}
-
+/* Sidebar */
 .fi-sidebar {
-    border-inline-end: 1px solid #e4e4e7 !important;
-    background-color: #fafafa !important;
-}
-
-.dark .fi-sidebar {
-    border-inline-end: 1px solid #27272a !important;
-    background-color: #09090b !important;
-}
-
-.fi-topbar > nav {
-    backdrop-filter: blur(10px);
-    background-color: rgba(255, 255, 255, 0.85) !important;
-    border-bottom: 1px solid #e4e4e7 !important;
+    background-color: var(--rivo-sidebar) !important;
+    border-inline-end: 1px solid var(--rivo-border) !important;
     box-shadow: none !important;
 }
 
-.dark .fi-topbar > nav {
-    background-color: rgba(9, 9, 11, 0.85) !important;
-    border-bottom: 1px solid #27272a !important;
+.fi-sidebar-header {
+    background-color: transparent !important;
+    border-bottom: 1px solid var(--rivo-border) !important;
+    box-shadow: none !important;
+}
+
+.fi-sidebar-group-label {
+    color: var(--rivo-fg-muted) !important;
+    font-size: 0.6875rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.06em !important;
+    text-transform: uppercase !important;
+}
+
+.fi-sidebar-item-btn {
+    border-radius: var(--rivo-radius-sm) !important;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.fi-sidebar-item-btn:hover {
+    background-color: var(--rivo-surface-muted) !important;
 }
 
 .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
-    background-color: #18181b !important;
-    border-radius: 0.45rem !important;
+    background-color: var(--rivo-primary) !important;
+    border-radius: var(--rivo-radius-sm) !important;
+    box-shadow: var(--rivo-shadow-xs);
 }
 
 .fi-sidebar-item.fi-active .fi-sidebar-item-label,
 .fi-sidebar-item.fi-active .fi-sidebar-item-icon {
-    color: #ffffff !important;
+    color: var(--rivo-primary-fg) !important;
+    font-weight: 500 !important;
 }
 
-.dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
-    background-color: #fafafa !important;
+/* Frosted Topbar */
+.fi-topbar > nav {
+    background-color: rgba(255, 255, 255, 0.85) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--rivo-border) !important;
+    box-shadow: none !important;
 }
 
-.dark .fi-sidebar-item.fi-active .fi-sidebar-item-label,
-.dark .fi-sidebar-item.fi-active .fi-sidebar-item-icon {
-    color: #09090b !important;
+.dark .fi-topbar > nav {
+    background-color: rgba(9, 9, 11, 0.82) !important;
+}
+
+/* Cards, Sections, Tables, Stats & Auth Container */
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
+.fi-simple-main {
+    background-color: var(--rivo-surface) !important;
+    border-radius: var(--rivo-radius) !important;
+    border: 1px solid var(--rivo-border) !important;
+    box-shadow: var(--rivo-shadow-xs) !important;
+}
+
+.fi-section-header {
+    border-bottom-color: var(--rivo-border) !important;
+}
+
+/* Tables */
+.fi-ta-header-cell {
+    background-color: var(--rivo-surface-muted) !important;
+    color: var(--rivo-fg-muted) !important;
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.03em !important;
+    text-transform: uppercase !important;
+}
+
+.fi-ta-cell {
+    padding-top: 0.625rem !important;
+    padding-bottom: 0.625rem !important;
+}
+
+.fi-ta-row:hover {
+    background-color: var(--rivo-surface-muted) !important;
+}
+
+/* Inputs, Selects & Buttons */
+.fi-input-wrp {
+    border-radius: var(--rivo-radius-sm) !important;
+    border-color: var(--rivo-border-strong) !important;
+    box-shadow: var(--rivo-shadow-xs) !important;
+    transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.fi-input-wrp:focus-within {
+    border-color: var(--rivo-primary) !important;
+    box-shadow: 0 0 0 3px var(--rivo-ring) !important;
+}
+
+.fi-btn {
+    border-radius: var(--rivo-radius-sm) !important;
+    font-weight: 500 !important;
+    transition: background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+}
+
+/* Tabs */
+.fi-tabs {
+    background-color: var(--rivo-surface-muted) !important;
+    border: 1px solid var(--rivo-border) !important;
+    border-radius: var(--rivo-radius-sm) !important;
+    padding: 0.25rem !important;
+    box-shadow: none !important;
+}
+
+.fi-tabs-item {
+    border-radius: calc(var(--rivo-radius-sm) - 2px) !important;
+}
+
+.fi-tabs-item.fi-active {
+    background-color: var(--rivo-surface) !important;
+    box-shadow: var(--rivo-shadow-xs) !important;
+}
+
+/* Modals & Dropdown Panels */
+.fi-modal-window,
+.fi-dropdown-panel {
+    background-color: var(--rivo-surface) !important;
+    border: 1px solid var(--rivo-border) !important;
+    border-radius: var(--rivo-radius) !important;
+}
+
+/* Vertical Workspace Tabs (.rivo-website-tabs) alignment with TweakCN/Shadcn */
+.rivo-website-tabs.fi-sc-tabs.fi-vertical {
+    border-color: var(--rivo-border) !important;
+    background-color: var(--rivo-surface) !important;
+}
+
+.rivo-website-tabs .fi-tabs {
+    background: var(--rivo-surface-muted) !important;
+    border-right-color: var(--rivo-border) !important;
+}
+
+.rivo-website-tabs .fi-tabs-item.fi-active {
+    background: var(--rivo-surface) !important;
+    color: var(--rivo-fg) !important;
+    box-shadow: inset 3px 0 0 var(--rivo-primary), var(--rivo-shadow-xs) !important;
+}
+
+.rivo-website-tabs .fi-tabs-item.fi-active .fi-icon,
+.rivo-website-tabs .fi-tabs-item.fi-active svg {
+    color: var(--rivo-fg) !important;
 }

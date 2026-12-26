@@ -36,8 +36,8 @@ class ThemeSwitcherTest extends TestCase
 
     public function test_authenticated_user_can_switch_between_brisk_nord_and_shadcn_themes(): void
     {
-        $this->assertSame(['brisk', 'nord', 'shadcn'], PanelTheme::keys());
-        $this->assertSame('brisk', PanelTheme::DEFAULT_THEME);
+        $this->assertSame(['shadcn', 'brisk', 'nord'], PanelTheme::keys());
+        $this->assertSame('shadcn', PanelTheme::DEFAULT_THEME);
 
         $admin = new RivoUser();
         $admin->forceFill(['username' => 'admin', 'typ' => 'admin', 'active' => 1])->save();

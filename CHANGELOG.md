@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **TweakCN / Shadcn Default Theme & Full UI Redesign (`PanelTheme`, `shadcn.css`, `brisk.css`, `nord.css`, `onboarding-wizard.blade.php`):**
+  - Switched the default Panel v2 theme to **TweakCN / Shadcn** (`PanelTheme::DEFAULT_THEME = 'shadcn'`) with crisp neutral zinc surfaces, hairline borders, refined radii, frosted translucent topbar, sharp focus rings, and seamless Light & Dark mode parity.
+  - Expanded Tailwind v4 `@source` directives across all themes (`shadcn.css`, `brisk.css`, `nord.css`) to scan `app/Livewire/**/*` and `resources/views/**/*` so no custom Blade or Livewire view ever misses compiled utility classes.
+  - Redesigned the **Onboarding Wizard** (`onboarding-wizard.blade.php`) using 100% native Filament 5 components (`<x-filament::tabs>`, `<x-filament::input.wrapper>`, `<x-filament::input>`, `<x-filament::input.select>`, `<x-filament::input.checkbox>`, `<x-filament::badge>`, `<x-filament::button>`) with `autocomplete="new-password"` on the Cloudflare API token field.
+
+### Fixed
+- **Missing Compiled Theme Assets on Fresh Installs (`panel/.gitignore`, `panel/public/build/`):** Tracked compiled Vite/Tailwind v4 theme assets (`panel/public/build/`) in Git so freshly installed RivoCP servers immediately load full theme and Tailwind CSS without requiring Node.js/npm on the server.
+
 ### Added
 - **aaPanel Mail Server Offline Export & 1-Click Backup Restore (`server/scripts/rivocp-export-aapanel-mail.sh`, `AaPanelMailImporter`, `RivoCliCommand`, `ServerMigrationManager`):**
   - Added read-only aaPanel `mail_sys` exporter (`rivocp-export-aapanel-mail.sh`) that safely snapshots `/www/vmail/postfixadmin.db` (domains, mailboxes with preserved password hashes, aliases, domain aliases), `/www/vmail/` Maildirs, and OpenDKIM/Rspamd DKIM keys into a single SHA-256 verified `.tar.gz` archive for same-server wipe-and-reinstall migrations.
