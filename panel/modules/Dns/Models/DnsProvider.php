@@ -28,6 +28,17 @@ class DnsProvider extends Model
         $this->api_token_enc = $token !== '' ? Crypt::encryptString($token) : null;
     }
 
+    /**
+     * Backwards-compatible mutator for forms/callers assigning `plain_api_token`.
+     */
+    public function setPlainApiTokenAttribute(?string $token): void
+    {
+        $trimmed = trim((string) $token);
+        if ($trimmed !== '') {
+            $this->setPlainToken($trimmed);
+        }
+    }
+
     public function decryptedToken(): string
     {
         if (empty($this->api_token_enc)) {

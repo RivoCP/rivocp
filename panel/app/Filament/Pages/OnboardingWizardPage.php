@@ -113,15 +113,15 @@ class OnboardingWizardPage extends Page
             return;
         }
 
-        $provider = DnsProvider::query()->updateOrCreate(
-            ['driver' => 'cloudflare', 'name' => trim($this->cfProviderName) ?: 'Cloudflare Production'],
-            [
-                'plain_api_token' => $token,
-                'account_id' => trim($this->cfAccountId) !== '' ? trim($this->cfAccountId) : null,
-                'default_proxied' => $this->cfDefaultProxied ? 'y' : 'n',
-                'active' => 'y',
-            ]
-        );
+        $provider = DnsProvider::query()->firstOrNew([
+            'driver' => 'cloudflare',
+            'name' => trim($this->cfProviderName) ?: 'Cloudflare Production',
+        ]);
+        $provider->account_id = trim($this->cfAccountId) !== '' ? trim($this->cfAccountId) : null;
+        $provider->default_proxied = $this->cfDefaultProxied ? 'y' : 'n';
+        $provider->active = 'y';
+        $provider->setPlainToken($token);
+        $provider->save();
 
         $this->cfApiToken = '';
 

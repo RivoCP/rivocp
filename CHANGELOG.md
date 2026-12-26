@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Redesigned the **Onboarding Wizard** (`onboarding-wizard.blade.php`) using 100% native Filament 5 components (`<x-filament::tabs>`, `<x-filament::input.wrapper>`, `<x-filament::input>`, `<x-filament::input.select>`, `<x-filament::input.checkbox>`, `<x-filament::badge>`, `<x-filament::button>`) with `autocomplete="new-password"` on the Cloudflare API token field.
 
 ### Fixed
+- **Cloudflare Onboarding Token Persistence (`OnboardingWizardPage`, `DnsProvider`):** Fixed `saveCloudflareProvider()` passing `plain_api_token` directly to `updateOrCreate()` instead of encrypting via `DnsProvider::setPlainToken()`, which caused immediate *"Missing Cloudflare API token"* verification failures; also added a `setPlainApiTokenAttribute()` mutator on `DnsProvider`.
 - **Missing Compiled Theme Assets on Fresh Installs (`panel/.gitignore`, `panel/public/build/`):** Tracked compiled Vite/Tailwind v4 theme assets (`panel/public/build/`) in Git so freshly installed RivoCP servers immediately load full theme and Tailwind CSS without requiring Node.js/npm on the server.
 
 ### Added
