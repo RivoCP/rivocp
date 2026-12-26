@@ -242,8 +242,8 @@ class EditMailDomain extends EditRecord
                     'Mail Deliverability Audit: ' . (string) ($this->record?->domain ?? '')
                 ))
                 ->modalDescription(RivoLang::label(
-                    'Live-Prüfung (0 € API-Kosten): MX, SPF, kryptografischer DKIM-Abgleich, DMARC, rDNS/HELO, Mail-TLS, MTA-STS, TLS-RPT, DANE/TLSA & 8 DNSBL-Blacklists.',
-                    'Live zero-cost check: MX, SPF, cryptographic DKIM key-pair match, DMARC, rDNS/HELO, Mail TLS, MTA-STS, TLS-RPT, DANE/TLSA & 8 DNSBL blacklists.'
+                    'Live-Prüfung: MX, SPF, kryptografischer DKIM-Abgleich, DMARC, rDNS/HELO, Mail-TLS, MTA-STS, TLS-RPT, DANE/TLSA & 8 DNSBL-Blacklists.',
+                    'Live check: MX, SPF, cryptographic DKIM key-pair match, DMARC, rDNS/HELO, Mail TLS, MTA-STS, TLS-RPT, DANE/TLSA & 8 DNSBL blacklists.'
                 ))
                 ->modalContent(function (): HtmlString {
                     if (! $this->record) {
