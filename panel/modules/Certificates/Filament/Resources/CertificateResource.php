@@ -85,11 +85,11 @@ class CertificateResource extends Resource
                     Select::make('key_type')
                         ->label('Key Algorithm')
                         ->options([
-                            'ec-256' => 'ECDSA P-256 (Recommended)',
-                            'ec-384' => 'ECDSA P-384',
+                            'ec-384' => 'ECDSA P-384 (Recommended)',
                             'rsa-4096' => 'RSA 4096-bit',
                         ])
-                        ->default('ec-256')
+                        ->default('ec-384')
+                        ->selectablePlaceholder(false)
                         ->required(),
                     Select::make('challenge_type')
                         ->label('ACME Challenge')

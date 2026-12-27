@@ -124,10 +124,11 @@ class ServerForm
                                         Select::make('ini.web.le_signature_type')
                                             ->label(RivoLang::label('Let\'s Encrypt Schlüsseltyp', 'Let\'s Encrypt Key Type'))
                                             ->options([
-                                                'ec-256' => 'ECDSA P-256 (empfohlen)',
-                                                'ec-384' => 'ECDSA P-384',
+                                                'ec-384' => RivoLang::label('ECDSA P-384 (Empfohlen)', 'ECDSA P-384 (Recommended)'),
                                                 'rsa-4096' => 'RSA 4096-bit',
                                             ])
+                                            ->default('ec-384')
+                                            ->selectablePlaceholder(false)
                                             ->visible(fn ($get): bool => (string) ($get('ini.web.server_type') ?? '') !== 'caddy'),
                                         Toggle::make('ini.web.enable_sni')
                                             ->label('SNI aktivieren')
