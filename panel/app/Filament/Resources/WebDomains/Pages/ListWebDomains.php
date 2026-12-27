@@ -12,6 +12,7 @@ use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
@@ -112,12 +113,28 @@ class ListWebDomains extends ListRecords
                             ->label(RivoLang::label('Anlegen als', 'Create as'))
                             ->options([
                                 'vhost' => RivoLang::label('Eigenständige Website (VHost)', 'Dedicated Website (VHost)'),
+                                'redirect' => RivoLang::label('Weiterleitung auf beliebige Domain / URL (301 / 302)', 'Redirect to any Domain / URL (301 / 302)'),
                                 'alias' => RivoLang::label('Alias-Domain (auf bestehende Website)', 'Alias Domain (points to existing Website)'),
                                 'vhostalias' => RivoLang::label('VHost-Alias (eigener VHost auf bestehende Website)', 'VHost Alias (separate VHost on existing Website)'),
                             ])
                             ->default('vhost')
                             ->live()
                             ->required(),
+                        TextInput::make('redirect_target_url')
+                            ->label(RivoLang::label('Ziel-URL / Ziel-Domain', 'Target URL / Domain'))
+                            ->placeholder('https://ziel-domain.de')
+                            ->visible(fn (Get $get): bool => (string) ($get('domain_type') ?? 'vhost') === 'redirect')
+                            ->required(fn (Get $get): bool => (string) ($get('domain_type') ?? 'vhost') === 'redirect')
+                            ->helperText(RivoLang::label('Alle Aufrufe der ausgewählten Domains werden auf diese URL weitergeleitet (z. B. https://goover.dev oder https://oldnoob.live).', 'All requests to selected domains will redirect to this URL (e.g. https://example.com).')),
+                        Select::make('custom_redirect_type')
+                            ->label(RivoLang::label('Weiterleitungs-Typ', 'Redirect Type'))
+                            ->options([
+                                'R=301' => RivoLang::label('301 Permanent Redirect (Empfohlen / SEO)', '301 Permanent Redirect (Recommended / SEO)'),
+                                'R' => RivoLang::label('302 Temporärer Redirect', '302 Temporary Redirect'),
+                            ])
+                            ->default('R=301')
+                            ->visible(fn (Get $get): bool => (string) ($get('domain_type') ?? 'vhost') === 'redirect')
+                            ->required(fn (Get $get): bool => (string) ($get('domain_type') ?? 'vhost') === 'redirect'),
                         Select::make('parent_domain_id')
                             ->label(RivoLang::label('Ziel-Website (Parent Domain)', 'Target Website (Parent Domain)'))
                             ->options($parentWebsites)
@@ -131,8 +148,8 @@ class ListWebDomains extends ListRecords
                             ->label(RivoLang::label('Alias-Weiterleitung', 'Alias Redirect'))
                             ->options([
                                 '' => RivoLang::label('Keine (gleicher Inhalt unter Alias-Domain)', 'None (serve same content under alias domain)'),
-                                'R=301,L' => RivoLang::label('301 Permanent Redirect auf Ziel-Website', '301 Permanent Redirect to target website'),
-                                'R,L' => RivoLang::label('302 Temporärer Redirect auf Ziel-Website', '302 Temporary Redirect to target website'),
+                                'R=301' => RivoLang::label('301 Permanent Redirect auf Ziel-Website', '301 Permanent Redirect to target website'),
+                                'R' => RivoLang::label('302 Temporärer Redirect auf Ziel-Website', '302 Temporary Redirect to target website'),
                             ])
                             ->default('')
                             ->visible(fn (Get $get): bool => in_array((string) ($get('domain_type') ?? 'vhost'), ['alias', 'vhostalias'], true)),
@@ -140,8 +157,8 @@ class ListWebDomains extends ListRecords
                             ->label(RivoLang::label('Ziel-Webserver', 'Target Web Server'))
                             ->options($servers)
                             ->default(array_key_first($servers))
-                            ->visible(fn (Get $get): bool => (string) ($get('domain_type') ?? 'vhost') === 'vhost')
-                            ->required(fn (Get $get): bool => (string) ($get('domain_type') ?? 'vhost') === 'vhost'),
+                            ->visible(fn (Get $get): bool => in_array((string) ($get('domain_type') ?? 'vhost'), ['vhost', 'redirect'], true))
+                            ->required(fn (Get $get): bool => in_array((string) ($get('domain_type') ?? 'vhost'), ['vhost', 'redirect'], true)),
                         Select::make('php_mode')
                             ->label('PHP')
                             ->options([
@@ -164,11 +181,14 @@ class ListWebDomains extends ListRecords
                         static fn ($d): string => strtolower(trim((string) $d)),
                         (array) ($data['domains'] ?? [])
                     )));
-                    $domainType = in_array((string) ($data['domain_type'] ?? 'vhost'), ['vhost', 'alias', 'vhostalias'], true)
+                    $domainType = in_array((string) ($data['domain_type'] ?? 'vhost'), ['vhost', 'redirect', 'alias', 'vhostalias'], true)
                         ? (string) $data['domain_type']
                         : 'vhost';
+                    $isCustomRedirect = $domainType === 'redirect';
+                    $storedType = $isCustomRedirect ? 'vhost' : $domainType;
+
                     $parent = null;
-                    if ($domainType !== 'vhost') {
+                    if (in_array($domainType, ['alias', 'vhostalias'], true)) {
                         $parent = WebDomain::withoutGlobalScopes()
                             ->where('domain_id', (int) ($data['parent_domain_id'] ?? 0))
                             ->where('type', 'vhost')
@@ -184,16 +204,41 @@ class ListWebDomains extends ListRecords
                     }
 
                     $serverId = $parent ? max(1, (int) $parent->server_id) : max(1, (int) ($data['server_id'] ?? 1));
-                    $phpMode = $parent
-                        ? (string) ($parent->php ?: 'php-fpm')
-                        : (in_array((string) ($data['php_mode'] ?? 'php-fpm'), ['php-fpm', 'no'], true)
-                            ? (string) $data['php_mode']
-                            : 'php-fpm');
+                    $phpMode = $isCustomRedirect
+                        ? 'no'
+                        : ($parent
+                            ? (string) ($parent->php ?: 'php-fpm')
+                            : (in_array((string) ($data['php_mode'] ?? 'php-fpm'), ['php-fpm', 'no'], true)
+                                ? (string) $data['php_mode']
+                                : 'php-fpm'));
                     $enableSsl = ! empty($data['ssl_letsencrypt']);
-                    $redirectType = $domainType !== 'vhost' && in_array((string) ($data['alias_redirect_type'] ?? ''), ['', 'R=301,L', 'R,L'], true)
-                        ? (string) ($data['alias_redirect_type'] ?? '')
-                        : '';
-                    $redirectPath = ($parent && $redirectType !== '') ? 'https://' . $parent->domain . '/' : '';
+
+                    $redirectType = '';
+                    $redirectPath = '';
+                    if ($isCustomRedirect) {
+                        $rawTarget = trim((string) ($data['redirect_target_url'] ?? ''));
+                        if ($rawTarget !== '' && ! preg_match('#^https?://#i', $rawTarget)) {
+                            $rawTarget = 'https://' . ltrim($rawTarget, '/');
+                        }
+                        if (! filter_var($rawTarget, FILTER_VALIDATE_URL)) {
+                            Notification::make()
+                                ->title(RivoLang::label('Ungültige Ziel-URL', 'Invalid Target URL'))
+                                ->body(RivoLang::label('Bitte eine gültige Ziel-URL angeben (z. B. https://ziel-domain.de).', 'Please enter a valid target URL (e.g. https://example.com).'))
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+                        $redirectType = in_array((string) ($data['custom_redirect_type'] ?? 'R=301'), ['R=301', 'R'], true)
+                            ? (string) $data['custom_redirect_type']
+                            : 'R=301';
+                        $redirectPath = rtrim($rawTarget, '/');
+                    } elseif ($parent) {
+                        $redirectType = in_array((string) ($data['alias_redirect_type'] ?? ''), ['', 'R=301', 'R'], true)
+                            ? (string) ($data['alias_redirect_type'] ?? '')
+                            : '';
+                        $redirectPath = $redirectType !== '' ? 'https://' . $parent->domain : '';
+                    }
 
                     $created = 0;
                     $createdDomains = [];
@@ -216,7 +261,7 @@ class ListWebDomains extends ListRecords
                             'ip_address' => '*',
                             'ipv6_address' => '',
                             'domain' => $dom,
-                            'type' => $domainType,
+                            'type' => $storedType,
                             'vhost_type' => 'name',
                             'subdomain' => 'www',
                             'php' => $phpMode,
@@ -224,6 +269,7 @@ class ListWebDomains extends ListRecords
                             'redirect_path' => $redirectPath,
                             'ssl' => $enableSsl ? 'y' : 'n',
                             'ssl_letsencrypt' => $enableSsl ? 'y' : 'n',
+                            'rewrite_to_https' => $enableSsl ? 'y' : 'n',
                             'active' => 'y',
                             'hd_quota' => -1,
                             'traffic_quota' => -1,

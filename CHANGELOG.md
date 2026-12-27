@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Standalone Domain / URL Redirect Mode in Cloudflare Website Import (`ListWebDomains`):**
+  - Added **Redirect to any Domain / URL (301 / 302)** option directly inside the Cloudflare batch import modal with target URL input and 301/302 selector (plus `rewrite_to_https = 'y'` enabled by default when SSL is active).
 - **DNSSEC Prerequisite Guard for DANE TLSA (`MailDeliverabilityAuditService`, `MailDomainForm`, `EditMailDomain`):**
   - Added cached live DNSSEC verification (`isDnssecEnabled()`, `dig DS` + Cloudflare DoH `AD` flag) and enforced it in both UI (disabling the `DANE TLSA` toggle with an explanatory helper text) and backend (`EditMailDomain::mutateFormDataBeforeSave()`), preventing DANE activation on domains without active DNSSEC.
 - **Global Sticky Save Bar & Unsaved Changes Alerts (`AdminPanelProvider`, `panel-polish.blade.php`):**
