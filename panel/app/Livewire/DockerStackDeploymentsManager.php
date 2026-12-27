@@ -18,11 +18,13 @@ class DockerStackDeploymentsManager extends Component
 
     public function mount(): void
     {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
         $this->loadDeployments();
     }
 
     public function loadDeployments(): void
     {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
         $this->deployments = [];
         if (! Schema::hasTable('rivo_docker_deployments')) {
             return;
@@ -50,6 +52,7 @@ class DockerStackDeploymentsManager extends Component
 
     public function triggerDeploy(string $mode = 'redeploy'): void
     {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
         if (Schema::hasTable('rivo_docker_deployments')) {
             DB::table('rivo_docker_deployments')->insert([
                 'stack_id' => (int) $this->record->id,
@@ -83,6 +86,7 @@ class DockerStackDeploymentsManager extends Component
 
     public function rollbackTo(int $deploymentId): void
     {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
         if (! Schema::hasTable('rivo_docker_deployments')) {
             return;
         }

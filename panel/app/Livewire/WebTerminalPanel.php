@@ -37,11 +37,13 @@ class WebTerminalPanel extends Component
 
         if ($this->scope === 'website' && $this->webDomainId > 0) {
             $domain = $this->resolveAuthorizedDomain();
-            $this->cwd = $domain ? rtrim((string) $domain->document_root, '/') . '/web' : '/var/www';
-            $this->targetUser = $domain && preg_match('/^[a-z][a-z0-9_-]{1,31}$/', (string) $domain->system_user)
+            abort_unless($domain !== null, 403);
+            $this->cwd = rtrim((string) $domain->document_root, '/') . '/web';
+            $this->targetUser = preg_match('/^[a-z][a-z0-9_-]{1,31}$/', (string) $domain->system_user)
                 ? (string) $domain->system_user
                 : 'www-data';
         } else {
+            abort_unless((bool) auth()->user()?->isAdmin(), 403);
             $this->cwd = '/root';
             $this->targetUser = 'root';
         }

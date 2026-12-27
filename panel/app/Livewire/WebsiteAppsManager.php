@@ -53,8 +53,14 @@ class WebsiteAppsManager extends Component
         ];
     }
 
+    public function mount(): void
+    {
+        $this->authorizeRecord();
+    }
+
     public function installApp(string $appId): void
     {
+        $this->authorizeRecord();
         $valid = collect($this->catalog())->firstWhere('id', $appId);
         if (! $valid) {
             return;
@@ -81,6 +87,16 @@ class WebsiteAppsManager extends Component
             ->body('Der Installationsauftrag wurde an den Server übergeben.')
             ->success()
             ->send();
+    }
+
+    private function authorizeRecord(): void
+    {
+        $user = auth()->user();
+        abort_unless($user !== null, 403);
+        if ($user->isAdmin()) {
+            return;
+        }
+        abort_unless(in_array((int) ($this->record->sys_groupid ?? 0), $user->accessibleGroupIds(), true), 403);
     }
 
     public function render()

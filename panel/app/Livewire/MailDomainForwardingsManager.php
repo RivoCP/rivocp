@@ -37,6 +37,15 @@ class MailDomainForwardingsManager extends Component implements HasActions, HasS
 
     public MailDomain $record;
 
+    public function mount(): void
+    {
+        $user = auth()->user();
+        abort_unless($user !== null, 403);
+        if (! $user->isAdmin()) {
+            abort_unless(in_array((int) ($this->record->sys_groupid ?? 0), $user->accessibleGroupIds(), true), 403);
+        }
+    }
+
     public function table(Table $table): Table
     {
         $domain = strtolower(trim((string) ($this->record->domain ?? '')));

@@ -30,6 +30,7 @@ class DockerStackCronsManager extends Component
 
     public function mount(): void
     {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
         $this->services = DockerComposeSecurityChecker::extractServiceNames((string) ($this->record->compose_yaml ?? ''));
         $this->service_name = $this->services[0] ?? 'app';
         $this->loadJobs();
@@ -37,6 +38,7 @@ class DockerStackCronsManager extends Component
 
     public function loadJobs(): void
     {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
         $this->jobs = [];
         if (! Schema::hasTable('rivo_docker_cron_jobs')) {
             return;
@@ -62,6 +64,7 @@ class DockerStackCronsManager extends Component
 
     public function addJob(): void
     {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
         $this->validate([
             'name' => ['required', 'string', 'max:128'],
             'service_name' => ['required', 'regex:/^[a-zA-Z0-9._-]+$/'],

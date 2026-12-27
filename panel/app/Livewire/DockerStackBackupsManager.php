@@ -28,11 +28,13 @@ class DockerStackBackupsManager extends Component
 
     public function mount(): void
     {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
         $this->loadBackups();
     }
 
     public function loadBackups(): void
     {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
         $this->backups = [];
         if (! Schema::hasTable('rivo_docker_backups')) {
             return;
@@ -60,6 +62,7 @@ class DockerStackBackupsManager extends Component
 
     public function triggerBackup(): void
     {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
         $this->validate([
             'storage_target' => ['required', 'in:local,s3,r2'],
             'schedule' => ['required', 'string', 'max:64'],

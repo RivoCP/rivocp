@@ -21,6 +21,25 @@ class EditDnsRecord extends EditRecord
         ];
     }
 
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        if (array_key_exists('active', $data)) {
+            $val = strtoupper((string) $data['active']);
+            $data['active'] = ($val === 'Y' || $data['active'] === true || $data['active'] === 1);
+        }
+
+        return $data;
+    }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        if (array_key_exists('active', $data)) {
+            $data['active'] = ($data['active'] === true || strtoupper((string) $data['active']) === 'Y' || $data['active'] === 1 || $data['active'] === '1') ? 'Y' : 'N';
+        }
+
+        return $data;
+    }
+
     protected function afterSave(): void
     {
         $proxied = (bool) ($this->form->getRawState()['cf_proxied'] ?? false);

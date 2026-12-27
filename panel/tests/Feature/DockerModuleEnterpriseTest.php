@@ -158,6 +158,10 @@ class DockerModuleEnterpriseTest extends TestCase
             'created_at' => now(),
         ]);
 
+        $admin = new \App\Models\RivoUser();
+        $admin->forceFill(['userid' => 1, 'username' => 'admin', 'typ' => 'admin', 'active' => 1]);
+        $this->actingAs($admin);
+
         Livewire::test(DockerStackDeploymentsManager::class, ['record' => $stack])
             ->call('rollbackTo', $v1Id);
 

@@ -34,13 +34,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Defaulted `profile_http3_quic` to `WebServerDetector::isHttp3Supported()` when no `rivo_web_site_profiles` row exists yet so HTTP/3 is no longer shown as disabled on HTTP/3-capable NGINX/Caddy servers.
 
 ### Security
+- **Strict Livewire RBAC & Tenant Ownership Guards (`DockerStack*Manager`, `WebTerminalPanel`, `Website*Manager`, `MailDomainForwardingsManager`):**
+  - Enforced `abort_unless(auth()->user()?->isAdmin(), 403)` across `mount()` and all mutating actions (including `runContainerCommand`, `restartService`, `triggerBackup`, `addJob`) in `DockerStackContainersManager`, `DockerStackBackupsManager`, `DockerStackCronsManager`, and server-scope `WebTerminalPanel`.
+  - Enforced strict tenant `sys_groupid` ownership checks (`accessibleGroupIds()`) in `WebsiteLogsManager`, `WebsiteAppsManager`, `WebsiteDnsManager`, and `MailDomainForwardingsManager`.
 - **Per-User / Tenant-Scoped GitHub Connections (`GitConnectionsManager`, `GitDeployTargetManager`, `UserProfile`, `PanelSettingsPage`):**
   - Moved **Git & Repositories** out of global admin **Panel Settings** into each user's personal **My Profile → Git & Repositories** tab so every customer and admin manages their own GitHub Personal Access Tokens.
   - Enforced strict `sys_userid` ownership filtering across `GitConnectionsManager` and `GitDeployTargetManager` (`reload`, `connectAccount`, `syncConnection`, `deleteConnection`, `saveBinding`, `registerWebhook`, `provisionDeployKey`) so users can never view or deploy repositories belonging to another tenant.
 
 ### Fixed
-- **Filament 5 `y`/`n` Toggle Hydration Bug on Website Edit (`EditWebDomain`):**
-  - Converted `web_domain` `enum('n','y')` toggle columns (`ssl`, `ssl_letsencrypt`, `rewrite_to_https`, `enable_spdy`, `block_bad_bots`, `basic_auth_enabled`, `active`) to native PHP booleans in `mutateFormDataBeforeFill()` and back to `'y'`/`'n'` in `mutateFormDataBeforeSave()` so Alpine.js never renders `'n'` as truthy (ON).
+- **Missing `rivo_python_apps` Migration & `PythonAppResource` Table Guard:** Added `2026_05_01_000001_create_rivo_python_apps_table` migration and `Schema::hasTable('rivo_python_apps')` + admin guard in `PythonAppResource::canViewAny()`, fixing HTTP 500 on `/admin/python-apps`.
+- **Filament 5 `y`/`n` Toggle Hydration Bug on Website, Mail Domain & DNS Record Edit (`EditWebDomain`, `EditMailDomain`, `EditDnsRecord`):**
+  - Converted `web_domain`, `mail_domain`, and `dns_rr` `enum('n','y')` toggle columns (`ssl`, `ssl_letsencrypt`, `rewrite_to_https`, `enable_spdy`, `block_bad_bots`, `basic_auth_enabled`, `fastcgi_cache`, `active`, `dkim`) to native PHP booleans in `mutateFormDataBeforeFill()` and back to `'y'`/`'n'` (or `'Y'`/`'N'`) in `mutateFormDataBeforeSave()` so Alpine.js never renders `'n'` as truthy (ON).
 - **Full-Width Layout & Sidebar Width on Vertical-Tab Custom Pages (`panel-polish.blade.php`):**
   - Extended the `max-width: 100%` override for `.rivo-website-tabs` to all `.fi-page:has(.rivo-website-tabs)` pages (fixing centered narrow `64rem` forms on **Panel & Prefix Settings**, **User Profile**, and **Web-FTP**) and widened the vertical tab sidebar from `235px` to `265px` so longer labels like *Benachrichtigungen & Alerts* never clip.
 - **Horizontal Scrollbar in Sub-Tab Navigation Bars & Truncated Diagnostics Badges (`server-diagnostics-panel.blade.php`, `server-process-port-monitor.blade.php`, `mail-domain-enterprise-tools-manager.blade.php`, `list-docker-stacks.blade.php`, `onboarding-wizard.blade.php`):**

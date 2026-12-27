@@ -45,6 +45,15 @@ class WebsiteDnsManager extends Component implements HasActions, HasSchemas, Has
 
     public WebDomain $record;
 
+    public function mount(): void
+    {
+        $user = auth()->user();
+        abort_unless($user !== null, 403);
+        if (! $user->isAdmin()) {
+            abort_unless(in_array((int) ($this->record->sys_groupid ?? 0), $user->accessibleGroupIds(), true), 403);
+        }
+    }
+
     public function resolveDnsZone(): ?DnsZone
     {
         if (! Schema::hasTable('dns_soa')) {

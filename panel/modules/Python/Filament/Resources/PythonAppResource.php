@@ -15,6 +15,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Schema as DbSchema;
 use RivoCP\Python\Filament\Resources\Pages\CreatePythonApp;
 use RivoCP\Python\Filament\Resources\Pages\EditPythonApp;
 use RivoCP\Python\Filament\Resources\Pages\ListPythonApps;
@@ -27,6 +28,11 @@ class PythonAppResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCommandLine;
 
     protected static ?int $navigationSort = 3;
+
+    public static function canViewAny(): bool
+    {
+        return (bool) auth()->user()?->isAdmin() && DbSchema::hasTable('rivo_python_apps');
+    }
 
     public static function getNavigationGroup(): ?string
     {

@@ -15,11 +15,27 @@ class WebsiteLogsManager extends Component
 
     public string $filter = '';
 
+    public function mount(): void
+    {
+        $this->authorizeRecord();
+    }
+
     public function setLogType(string $type): void
     {
+        $this->authorizeRecord();
         if (in_array($type, ['error', 'access'], true)) {
             $this->logType = $type;
         }
+    }
+
+    private function authorizeRecord(): void
+    {
+        $user = auth()->user();
+        abort_unless($user !== null, 403);
+        if ($user->isAdmin()) {
+            return;
+        }
+        abort_unless(in_array((int) ($this->record->sys_groupid ?? 0), $user->accessibleGroupIds(), true), 403);
     }
 
     /**

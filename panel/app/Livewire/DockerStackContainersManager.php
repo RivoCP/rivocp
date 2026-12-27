@@ -32,6 +32,7 @@ class DockerStackContainersManager extends Component
 
     public function mount(): void
     {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
         $this->services = DockerComposeSecurityChecker::extractServiceNames((string) ($this->record->compose_yaml ?? ''));
         $this->execService = $this->services[0] ?? 'app';
         $this->refreshAll();
@@ -39,6 +40,7 @@ class DockerStackContainersManager extends Component
 
     public function refreshAll(): void
     {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
         $stack = (string) ($this->record->stack_name ?? '');
         $this->containers = DockerHostInspector::stackContainers($stack);
         $raw = DockerHostInspector::stackLogs($stack, $this->selectedService, 150);
@@ -67,6 +69,7 @@ class DockerStackContainersManager extends Component
 
     public function restartService(string $service): void
     {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
         if (! preg_match('/^[a-zA-Z0-9._-]+$/', $service)) {
             return;
         }
@@ -96,6 +99,7 @@ class DockerStackContainersManager extends Component
 
     public function runContainerCommand(): void
     {
+        abort_unless((bool) auth()->user()?->isAdmin(), 403);
         $cmd = trim($this->execCommand);
         $svc = trim($this->execService);
         if ($cmd === '' || ! preg_match('/^[a-zA-Z0-9._-]+$/', $svc)) {

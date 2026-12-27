@@ -261,6 +261,12 @@ class EditMailDomain extends EditRecord
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
+        foreach (['active', 'dkim'] as $ynCol) {
+            if (array_key_exists($ynCol, $data)) {
+                $data[$ynCol] = ($data[$ynCol] === 'y' || $data[$ynCol] === true || $data[$ynCol] === 1);
+            }
+        }
+
         $sec = Schema::hasTable('rivo_mail_domain_security')
             ? MailDomainSecurity::withoutGlobalScopes()->where('mail_domain_id', (int) $this->record->domain_id)->first()
             : null;
@@ -276,6 +282,12 @@ class EditMailDomain extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        foreach (['active', 'dkim'] as $ynCol) {
+            if (array_key_exists($ynCol, $data)) {
+                $data[$ynCol] = ($data[$ynCol] === true || $data[$ynCol] === 'y' || $data[$ynCol] === 1 || $data[$ynCol] === '1') ? 'y' : 'n';
+            }
+        }
+
         $wantDane = ! empty($data['sec_dane_enabled']);
         if ($wantDane && $this->record && ! \RivoCP\Mail\Services\MailDeliverabilityAuditService::isDnssecEnabled((string) $this->record->domain)) {
             $wantDane = false;
