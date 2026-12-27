@@ -1,4 +1,4 @@
-<div class="space-y-4">
+<div class="space-y-4" wire:poll.15s="refreshAll">
     <style>
         .rivo-mlog-box {
             border: 1px solid rgba(148, 163, 184, 0.25);
@@ -33,8 +33,8 @@
     <div class="rivo-mlog-box">
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px;">
             <div>
-                <h3 class="text-sm font-semibold">Live Mail-Log (@{{ $record->domain }})</h3>
-                <p class="text-xs text-gray-500">Zeigt die letzten 80 Zustell-Ereignisse aus <code>/var/log/mail.log</code> für diese Domain.</p>
+                <h3 class="text-sm font-semibold">Live Mail-Log ({{ $record->domain }})</h3>
+                <p class="text-xs text-gray-500">Zeigt die letzten 80 Zustell-Ereignisse aus <code>/var/log/mail.log</code> bzw. <code>journald</code> (Postfix / Dovecot / Rspamd) für diese Domain.</p>
             </div>
             <div style="display:flex;gap:8px;align-items:center;">
                 <x-filament::input.wrapper>

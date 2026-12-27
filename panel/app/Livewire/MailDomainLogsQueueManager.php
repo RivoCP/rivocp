@@ -51,23 +51,29 @@ class MailDomainLogsQueueManager extends Component
             return;
         }
 
+        $raw = '';
         $logPath = '/var/log/mail.log';
-        if (! is_file($logPath) || ! is_readable($logPath)) {
-            return;
+        if (is_file($logPath) && is_readable($logPath)) {
+            $fp = @fopen($logPath, 'rb');
+            if ($fp) {
+                $size = filesize($logPath) ?: 0;
+                $chunk = min($size, 524288); // last 512 KB
+                if ($chunk > 0) {
+                    fseek($fp, -$chunk, SEEK_END);
+                }
+                $raw = (string) fread($fp, $chunk ?: 1);
+                fclose($fp);
+            }
         }
 
-        $fp = @fopen($logPath, 'rb');
-        if (! $fp) {
-            return;
+        // Fallback for Ubuntu 24.04/26.04 & Debian 12/13 (systemd-journald without rsyslog mail.log)
+        if (trim($raw) === '' && PHP_OS_FAMILY !== 'Windows' && is_executable('/usr/bin/journalctl')) {
+            $raw = (string) @shell_exec('/usr/bin/journalctl -u postfix -u postfix@- -u dovecot -u rspamd -n 600 --no-pager --output=short-iso 2>/dev/null');
         }
 
-        $size = filesize($logPath) ?: 0;
-        $chunk = min($size, 262144); // last 256 KB
-        if ($chunk > 0) {
-            fseek($fp, -$chunk, SEEK_END);
+        if (trim($raw) === '') {
+            return;
         }
-        $raw = (string) fread($fp, $chunk ?: 1);
-        fclose($fp);
 
         $lines = array_reverse(explode("\n", $raw));
         $needle = strtolower(trim($this->search));
