@@ -879,11 +879,14 @@ final class WebDomainStatusInspector
             $res['checked'] = true;
 
             $tls = self::probeLiveTlsCertificate($clean);
-            if ($tls['ok']) {
+            if (($tls['status'] ?? '') === 'valid') {
                 $res['https_ok'] = true;
-                $res['https_detail'] = ($tls['days_remaining'] ?? 0) . 'd · ' . ($tls['issuer'] ?: 'TLS');
+                $days = isset($tls['expires_at']) && is_int($tls['expires_at'])
+                    ? max(0, (int) floor(($tls['expires_at'] - time()) / 86400))
+                    : 0;
+                $res['https_detail'] = $days . 'd · ' . ((string) ($tls['issuer'] ?? '') ?: 'TLS');
             } else {
-                $res['https_detail'] = $tls['error'] ?: 'TLS Fehler';
+                $res['https_detail'] = (string) (($tls['reason'] ?? '') ?: 'TLS Fehler');
             }
 
             // 1. Port 80 HTTP -> HTTPS redirect probe (no follow)
