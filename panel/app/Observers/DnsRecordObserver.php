@@ -92,7 +92,11 @@ class DnsRecordObserver
         }
 
         $zone->serial = DnsZoneObserver::nextSerial((int) $zone->serial);
-        $zone->save();
+        if (\App\Support\DnsModeResolver::isCloudflareActive()) {
+            DnsZone::withoutEvents(fn () => $zone->save());
+        } else {
+            $zone->save();
+        }
 
         return $zone;
     }

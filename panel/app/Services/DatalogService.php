@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\DnsModeResolver;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -25,6 +26,11 @@ class DatalogService
         array $newRecord = [],
         ?int $serverId = null,
     ): int {
+        if (in_array($table, ['dns_soa', 'dns_rr'], true) && DnsModeResolver::isCloudflareActive()) {
+            // External Cloudflare DNS mode is active — never queue local BIND9/PowerDNS jobs.
+            return 0;
+        }
+
         $actionCode = match (strtoupper($action)) {
             'INSERT', 'I' => 'i',
             'UPDATE', 'U' => 'u',
