@@ -34,16 +34,41 @@ class ListWebDomains extends ListRecords
 
     public function getTabs(): array
     {
-        $proxyIds = Schema::hasTable('rivo_web_site_profiles')
+        $profileProxyIds = Schema::hasTable('rivo_web_site_profiles')
             ? WebSiteProfile::query()->where('web_stack', 'app_proxy')->pluck('web_domain_id')->all()
             : [];
+        $hasRedirectCols = Schema::hasColumn('web_domain', 'redirect_type')
+            && Schema::hasColumn('web_domain', 'redirect_path');
+        $redirectProxyIds = $hasRedirectCols
+            ? WebDomain::query()
+                ->where('type', 'vhost')
+                ->whereRaw("LOWER(COALESCE(redirect_type, '')) = 'proxy'")
+                ->pluck('domain_id')
+                ->all()
+            : [];
+        $proxyIds = array_values(array_unique(array_merge($profileProxyIds, $redirectProxyIds)));
+
+        $redirectIds = $hasRedirectCols
+            ? WebDomain::query()
+                ->where('type', 'vhost')
+                ->whereNotIn('domain_id', $proxyIds ?: [0])
+                ->whereRaw("COALESCE(redirect_type, '') NOT IN ('', 'no', 'proxy')")
+                ->whereRaw("TRIM(COALESCE(redirect_path, '')) != ''")
+                ->pluck('domain_id')
+                ->all()
+            : [];
+
+        $excludeFromPhp = array_values(array_unique(array_merge($proxyIds, $redirectIds)));
 
         return [
             'all' => Tab::make(RivoLang::label('Alle Websites', 'All Sites'))
                 ->badge(fn (): int => WebDomain::query()->count()),
             'php' => Tab::make(RivoLang::label('PHP / Web', 'PHP / Web'))
-                ->badge(fn (): int => WebDomain::query()->where('type', 'vhost')->whereNotIn('domain_id', $proxyIds ?: [0])->count())
-                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('type', 'vhost')->whereNotIn('domain_id', $proxyIds ?: [0])),
+                ->badge(fn (): int => WebDomain::query()->where('type', 'vhost')->whereNotIn('domain_id', $excludeFromPhp ?: [0])->count())
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->where('type', 'vhost')->whereNotIn('domain_id', $excludeFromPhp ?: [0])),
+            'redirects' => Tab::make(RivoLang::label('Weiterleitungen', 'Redirects'))
+                ->badge(fn (): int => count($redirectIds))
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('domain_id', $redirectIds ?: [0])),
             'proxy' => Tab::make('Proxy')
                 ->badge(fn (): int => count($proxyIds))
                 ->modifyQueryUsing(fn (Builder $query): Builder => $query->whereIn('domain_id', $proxyIds ?: [0])),
@@ -207,6 +232,7 @@ class ListWebDomains extends ListRecords
                             ->label(RivoLang::label('Anlegen als', 'Create as'))
                             ->options([
                                 'vhost' => RivoLang::label('Eigenständige Website (VHost)', 'Dedicated Website (VHost)'),
+                                'proxy' => RivoLang::label('Reverse Proxy (NGINX → Ziel-URL / Port)', 'Reverse Proxy (NGINX → Target URL / Port)'),
                                 'redirect' => RivoLang::label('Weiterleitung auf beliebige Domain / URL (301 / 302)', 'Redirect to any Domain / URL (301 / 302)'),
                                 'alias' => RivoLang::label('Alias-Domain (auf bestehende Website)', 'Alias Domain (points to existing Website)'),
                                 'vhostalias' => RivoLang::label('VHost-Alias (eigener VHost auf bestehende Website)', 'VHost Alias (separate VHost on existing Website)'),
@@ -214,6 +240,15 @@ class ListWebDomains extends ListRecords
                             ->default('vhost')
                             ->live()
                             ->required(),
+                        TextInput::make('proxy_target_url')
+                            ->label(RivoLang::label('Reverse-Proxy Ziel-URL', 'Reverse Proxy Target URL'))
+                            ->placeholder('http://127.0.0.1:3000')
+                            ->visible(fn (Get $get): bool => (string) ($get('domain_type') ?? 'vhost') === 'proxy')
+                            ->required(fn (Get $get): bool => (string) ($get('domain_type') ?? 'vhost') === 'proxy')
+                            ->helperText(RivoLang::label(
+                                'NGINX proxyt direkt inkl. WebSockets & HTTP/3 an dieses Ziel (funktioniert auch im Hybrid-Modus).',
+                                'NGINX proxies directly including WebSockets & HTTP/3 to this upstream (works in Hybrid mode too).'
+                            )),
                         TextInput::make('redirect_target_url')
                             ->label(RivoLang::label('Ziel-URL / Ziel-Domain', 'Target URL / Domain'))
                             ->placeholder('https://ziel-domain.de')
@@ -252,8 +287,8 @@ class ListWebDomains extends ListRecords
                             ->options($servers)
                             ->default(array_key_first($servers))
                             ->live()
-                            ->visible(fn (Get $get): bool => in_array((string) ($get('domain_type') ?? 'vhost'), ['vhost', 'redirect'], true))
-                            ->required(fn (Get $get): bool => in_array((string) ($get('domain_type') ?? 'vhost'), ['vhost', 'redirect'], true)),
+                            ->visible(fn (Get $get): bool => in_array((string) ($get('domain_type') ?? 'vhost'), ['vhost', 'proxy', 'redirect'], true))
+                            ->required(fn (Get $get): bool => in_array((string) ($get('domain_type') ?? 'vhost'), ['vhost', 'proxy', 'redirect'], true)),
                         Select::make('php_mode')
                             ->label('PHP')
                             ->options([
@@ -277,11 +312,12 @@ class ListWebDomains extends ListRecords
                         static fn ($d): string => strtolower(trim((string) $d)),
                         (array) ($data['domains'] ?? [])
                     )));
-                    $domainType = in_array((string) ($data['domain_type'] ?? 'vhost'), ['vhost', 'redirect', 'alias', 'vhostalias'], true)
+                    $domainType = in_array((string) ($data['domain_type'] ?? 'vhost'), ['vhost', 'proxy', 'redirect', 'alias', 'vhostalias'], true)
                         ? (string) $data['domain_type']
                         : 'vhost';
                     $isCustomRedirect = $domainType === 'redirect';
-                    $storedType = $isCustomRedirect ? 'vhost' : $domainType;
+                    $isProxy = $domainType === 'proxy';
+                    $storedType = ($isCustomRedirect || $isProxy) ? 'vhost' : $domainType;
 
                     $parent = null;
                     if (in_array($domainType, ['alias', 'vhostalias'], true)) {
@@ -300,7 +336,7 @@ class ListWebDomains extends ListRecords
                     }
 
                     $serverId = $parent ? max(1, (int) $parent->server_id) : max(1, (int) ($data['server_id'] ?? 1));
-                    $phpMode = $isCustomRedirect
+                    $phpMode = ($isCustomRedirect || $isProxy)
                         ? 'no'
                         : ($parent
                             ? (string) ($parent->php ?: 'php-fpm')
@@ -311,7 +347,23 @@ class ListWebDomains extends ListRecords
 
                     $redirectType = '';
                     $redirectPath = '';
-                    if ($isCustomRedirect) {
+                    if ($isProxy) {
+                        $rawProxy = trim((string) ($data['proxy_target_url'] ?? ''));
+                        if ($rawProxy !== '' && ! preg_match('#^https?://#i', $rawProxy)) {
+                            $rawProxy = 'http://' . ltrim($rawProxy, '/');
+                        }
+                        if (! filter_var($rawProxy, FILTER_VALIDATE_URL)) {
+                            Notification::make()
+                                ->title(RivoLang::label('Ungültige Proxy-Ziel-URL', 'Invalid Proxy Target URL'))
+                                ->body(RivoLang::label('Bitte eine gültige Ziel-URL angeben (z. B. http://127.0.0.1:3000).', 'Please enter a valid target URL (e.g. http://127.0.0.1:3000).'))
+                                ->danger()
+                                ->send();
+
+                            return;
+                        }
+                        $redirectType = 'proxy';
+                        $redirectPath = rtrim($rawProxy, '/');
+                    } elseif ($isCustomRedirect) {
                         $rawTarget = trim((string) ($data['redirect_target_url'] ?? ''));
                         if ($rawTarget !== '' && ! preg_match('#^https?://#i', $rawTarget)) {
                             $rawTarget = 'https://' . ltrim($rawTarget, '/');

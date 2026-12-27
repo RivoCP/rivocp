@@ -63,7 +63,7 @@ class ListTabsQueryInjectionTest extends TestCase
         $page = new ListWebDomains();
         $tabs = $page->getTabs();
 
-        $this->assertSame(['all', 'php', 'proxy', 'subdomains'], array_keys($tabs));
+        $this->assertSame(['all', 'php', 'redirects', 'proxy', 'subdomains'], array_keys($tabs));
 
         foreach ($tabs as $key => $tab) {
             $modified = $tab->modifyQuery(WebDomain::query());

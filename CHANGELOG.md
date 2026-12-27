@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **First-Class Reverse Proxy & Redirect Website Types + Redirects Tab (`WebDomainForm`, `CreateWebDomain`, `EditWebDomain`, `ListWebDomains`):**
+  - Added **Reverse Proxy (NGINX → Target URL / Port)** and **Redirect (301 / 302)** directly to the **Website Type** selector (Create & Edit forms) as well as the Cloudflare batch import modal, working seamlessly in both native NGINX and Hybrid modes (bypassing Apache2 with WebSockets & HTTP/3).
+  - Added a dedicated **Redirects / Weiterleitungen** filter tab to `ListWebDomains` and unified `Proxy` tab counting across both `rivo_web_site_profiles.web_stack = 'app_proxy'` and `web_domain.redirect_type = 'proxy'`.
 - **Pre-Import Cloudflare DNS Check & 1-Click Auto-Fix (`CloudflareDnsDriver`, `ListWebDomains`):**
   - Added live Cloudflare DNS pre-flight auditing (`auditWebDnsForDomains()`) directly inside the **Import from Cloudflare** modal, detecting missing/mismatched `@` and `www` `A`/`AAAA`/`CNAME` records and active Cloudflare Orange-Cloud proxy warnings against the target RivoCP server's public IPv4/IPv6 before import.
   - Added automatic pre-import DNS remediation (`fixWebDnsForDomains()`) with opt-in toggles (enabled by default) to update mismatched records and optionally switch Orange-Cloud proxies to DNS-Only before vhost and Let's Encrypt provisioning starts.

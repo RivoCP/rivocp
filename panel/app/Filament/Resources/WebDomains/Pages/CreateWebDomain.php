@@ -26,6 +26,8 @@ class CreateWebDomain extends CreateRecord
 
     protected ?int $mailServerId = null;
 
+    protected bool $isProxyType = false;
+
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         $this->shouldCreateMailDomain = (bool) ($data['create_mail_domain'] ?? false);
@@ -33,6 +35,32 @@ class CreateWebDomain extends CreateRecord
         $this->mailServerId = isset($data['mail_server_id']) && $data['mail_server_id'] !== ''
             ? (int) $data['mail_server_id']
             : null;
+        $this->isProxyType = false;
+
+        $selectedType = (string) ($data['type'] ?? 'vhost');
+        if ($selectedType === 'proxy') {
+            $this->isProxyType = true;
+            $target = trim((string) ($data['proxy_target_url'] ?? ''));
+            if ($target !== '' && ! preg_match('#^https?://#i', $target)) {
+                $target = 'http://' . ltrim($target, '/');
+            }
+            $data['type'] = 'vhost';
+            $data['php'] = 'no';
+            $data['redirect_type'] = 'proxy';
+            $data['redirect_path'] = rtrim($target, '/');
+        } elseif ($selectedType === 'redirect') {
+            $target = trim((string) ($data['quick_redirect_target'] ?? ''));
+            if ($target !== '' && ! preg_match('#^https?://#i', $target)) {
+                $target = 'https://' . ltrim($target, '/');
+            }
+            $code = in_array((string) ($data['quick_redirect_code'] ?? 'R=301'), ['R=301', 'R'], true)
+                ? (string) $data['quick_redirect_code']
+                : 'R=301';
+            $data['type'] = 'vhost';
+            $data['php'] = 'no';
+            $data['redirect_type'] = $code;
+            $data['redirect_path'] = rtrim($target, '/');
+        }
 
         if (! empty($data['enable_auto_ssl'])) {
             $data['ssl'] = 'y';
@@ -41,6 +69,9 @@ class CreateWebDomain extends CreateRecord
         }
 
         unset(
+            $data['proxy_target_url'],
+            $data['quick_redirect_target'],
+            $data['quick_redirect_code'],
             $data['create_mail_domain'],
             $data['create_database'],
             $data['enable_auto_ssl'],
@@ -88,6 +119,17 @@ class CreateWebDomain extends CreateRecord
         }
         if ($dirty) {
             $this->record->save();
+        }
+
+        if ($this->isProxyType && Schema::hasTable('rivo_web_site_profiles')) {
+            \RivoCP\Web\Models\WebSiteProfile::query()->updateOrCreate(
+                ['web_domain_id' => (int) $this->record->domain_id],
+                [
+                    'server_id' => max(1, (int) ($this->record->server_id ?: 1)),
+                    'web_stack' => 'app_proxy',
+                    'websocket_enabled' => 'y',
+                ]
+            );
         }
 
         // Automatically import & sync Cloudflare DNS zone + records on website creation

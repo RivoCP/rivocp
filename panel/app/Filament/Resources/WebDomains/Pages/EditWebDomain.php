@@ -134,6 +134,19 @@ class EditWebDomain extends EditRecord
 
         $mode = (string) ($profile?->web_stack ?: 'nginx_apache_proxy');
         $data['profile_stack_mode'] = in_array($mode, ['nginx_apache_proxy', 'app_proxy'], true) ? $mode : 'nginx_apache_proxy';
+
+        $redirType = strtolower(trim((string) ($data['redirect_type'] ?? '')));
+        $redirPath = trim((string) ($data['redirect_path'] ?? ''));
+        if (($data['type'] ?? 'vhost') === 'vhost') {
+            if ($redirType === 'proxy') {
+                $data['type'] = 'proxy';
+                $data['proxy_target_url'] = $redirPath;
+            } elseif (in_array($redirType, ['r=301', 'r'], true) && $redirPath !== '') {
+                $data['type'] = 'redirect';
+                $data['quick_redirect_target'] = $redirPath;
+                $data['quick_redirect_code'] = $redirType === 'r' ? 'R' : 'R=301';
+            }
+        }
         $data['profile_backend_port'] = $profile?->apache_backend_port && (int) $profile->apache_backend_port !== 8088
             ? (int) $profile->apache_backend_port
             : null;
@@ -169,6 +182,35 @@ class EditWebDomain extends EditRecord
 
         $webStack = (string) ($data['profile_stack_mode'] ?? 'nginx_apache_proxy');
         $backendPort = ! empty($data['profile_backend_port']) ? (int) $data['profile_backend_port'] : 8088;
+
+        $selectedType = (string) ($data['type'] ?? 'vhost');
+        if ($selectedType === 'proxy') {
+            $target = trim((string) ($data['proxy_target_url'] ?? ''));
+            if ($target !== '' && ! preg_match('#^https?://#i', $target)) {
+                $target = 'http://' . ltrim($target, '/');
+            }
+            $data['type'] = 'vhost';
+            $data['php'] = 'no';
+            $data['redirect_type'] = 'proxy';
+            $data['redirect_path'] = rtrim($target, '/');
+            $webStack = 'app_proxy';
+            $data['profile_websocket'] = true;
+        } elseif ($selectedType === 'redirect') {
+            $target = trim((string) ($data['quick_redirect_target'] ?? ''));
+            if ($target !== '' && ! preg_match('#^https?://#i', $target)) {
+                $target = 'https://' . ltrim($target, '/');
+            }
+            $code = in_array((string) ($data['quick_redirect_code'] ?? 'R=301'), ['R=301', 'R'], true)
+                ? (string) $data['quick_redirect_code']
+                : 'R=301';
+            $data['type'] = 'vhost';
+            $data['php'] = 'no';
+            $data['redirect_type'] = $code;
+            $data['redirect_path'] = rtrim($target, '/');
+        } elseif ($selectedType === 'vhost' && in_array(strtolower(trim((string) ($data['redirect_type'] ?? ''))), ['proxy', 'r=301', 'r'], true)) {
+            $data['redirect_type'] = '';
+            $data['redirect_path'] = '';
+        }
 
         $this->profilePayload = [
             'web_stack' => in_array($webStack, ['nginx_apache_proxy', 'app_proxy'], true) ? $webStack : 'nginx_apache_proxy',
@@ -212,6 +254,9 @@ class EditWebDomain extends EditRecord
         }
 
         unset(
+            $data['proxy_target_url'],
+            $data['quick_redirect_target'],
+            $data['quick_redirect_code'],
             $data['profile_stack_mode'],
             $data['profile_backend_port'],
             $data['profile_http3_quic'],

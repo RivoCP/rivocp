@@ -72,6 +72,8 @@ class WebDomainForm
                                         ->label(RivoLang::label('Website-Typ', 'Website Type'))
                                         ->options([
                                             'vhost' => 'Website (vhost)',
+                                            'proxy' => RivoLang::label('Reverse Proxy (NGINX → Ziel-URL / Port)', 'Reverse Proxy (NGINX → Target URL / Port)'),
+                                            'redirect' => RivoLang::label('Weiterleitung (301 / 302 Redirect)', 'Redirect (301 / 302)'),
                                             'vhostsubdomain' => 'Vhost Subdomain',
                                             'vhostalias' => 'Vhost Alias',
                                             'alias' => 'Alias Domain',
@@ -79,6 +81,31 @@ class WebDomainForm
                                         ])
                                         ->default('vhost')
                                         ->live(),
+                                    TextInput::make('proxy_target_url')
+                                        ->label(RivoLang::label('Reverse-Proxy Ziel-URL', 'Reverse Proxy Target URL'))
+                                        ->placeholder('http://127.0.0.1:3000')
+                                        ->visible(fn (Get $get): bool => (string) ($get('type') ?? 'vhost') === 'proxy')
+                                        ->required(fn (Get $get): bool => (string) ($get('type') ?? 'vhost') === 'proxy')
+                                        ->rule('regex:/^https?:\/\/[^\s]+$/i')
+                                        ->helperText(RivoLang::label(
+                                            'Funktioniert im NGINX- und Hybrid-Modus direkt über das NGINX-Frontend (inkl. WebSockets, HTTP/2 & HTTP/3 — Apache2 wird übersprungen).',
+                                            'Works in both NGINX and Hybrid mode directly via the NGINX frontend (including WebSockets, HTTP/2 & HTTP/3 — Apache2 is bypassed).'
+                                        ))
+                                        ->columnSpanFull(),
+                                    TextInput::make('quick_redirect_target')
+                                        ->label(RivoLang::label('Weiterleitungs-Ziel (URL / Domain)', 'Redirect Target (URL / Domain)'))
+                                        ->placeholder('https://ziel-domain.de')
+                                        ->visible(fn (Get $get): bool => (string) ($get('type') ?? 'vhost') === 'redirect')
+                                        ->required(fn (Get $get): bool => (string) ($get('type') ?? 'vhost') === 'redirect'),
+                                    Select::make('quick_redirect_code')
+                                        ->label(RivoLang::label('Weiterleitungs-Typ', 'Redirect Type'))
+                                        ->options([
+                                            'R=301' => RivoLang::label('301 Permanent Redirect (Empfohlen / SEO)', '301 Permanent Redirect (Recommended / SEO)'),
+                                            'R' => RivoLang::label('302 Temporärer Redirect', '302 Temporary Redirect'),
+                                        ])
+                                        ->default('R=301')
+                                        ->visible(fn (Get $get): bool => (string) ($get('type') ?? 'vhost') === 'redirect')
+                                        ->required(fn (Get $get): bool => (string) ($get('type') ?? 'vhost') === 'redirect'),
                                     Select::make('parent_domain_id')
                                         ->label(RivoLang::label('Ziel-Website (Parent Domain)', 'Target Website (Parent Domain)'))
                                         ->options(fn () => \App\Models\WebDomain::query()
