@@ -127,6 +127,24 @@ class CloudflareTurnstileProvisioner
                 return (string) $accounts[0]['id'];
             }
         } catch (\Throwable) {
+            // Fall through to /zones lookup
+        }
+
+        // Fallback: Zone-scoped tokens always expose account.id on /zones without needing Account:Read
+        try {
+            $zResp = Http::timeout(8)
+                ->withToken($token)
+                ->acceptJson()
+                ->get(self::CF_API_BASE . '/zones', ['per_page' => 1]);
+
+            if ($zResp->successful() && ! empty($zResp->json('success'))) {
+                $zones = (array) $zResp->json('result', []);
+                $accId = trim((string) ($zones[0]['account']['id'] ?? ''));
+                if ($accId !== '') {
+                    return $accId;
+                }
+            }
+        } catch (\Throwable) {
             return '';
         }
 
