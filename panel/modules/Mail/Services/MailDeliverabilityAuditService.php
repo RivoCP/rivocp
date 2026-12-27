@@ -887,4 +887,40 @@ class MailDeliverabilityAuditService
 
         return new HtmlString($header . '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;"><tbody>' . $rows . '</tbody></table></div>');
     }
+
+    /**
+     * Check whether DNSSEC is actively validated (DS record / AD flag) for a domain.
+     * Required prerequisite before enabling DANE TLSA (RFC 7672).
+     */
+    public static function isDnssecEnabled(string $domain): bool
+    {
+        $clean = strtolower(rtrim(trim($domain), '.'));
+        if ($clean === '' || ! str_contains($clean, '.') || PHP_OS_FAMILY === 'Windows') {
+            return false;
+        }
+
+        return \Illuminate\Support\Facades\Cache::remember('rivocp:dnssec:' . sha1($clean), now()->addMinutes(5), static function () use ($clean): bool {
+            // 1. Fast local dig DS check
+            if (is_executable('/usr/bin/dig')) {
+                $ds = trim((string) @shell_exec('/usr/bin/dig +short +time=2 +tries=1 DS ' . escapeshellarg($clean) . ' 2>/dev/null'));
+                if ($ds !== '' && ! str_starts_with($ds, ';')) {
+                    return true;
+                }
+            }
+
+            // 2. Fallback: Cloudflare DoH AD flag check
+            try {
+                $resp = \Illuminate\Support\Facades\Http::timeout(3)
+                    ->withHeaders(['Accept' => 'application/dns-json'])
+                    ->get('https://cloudflare-dns.com/dns-query', ['name' => $clean, 'type' => 'A']);
+                if ($resp->ok() && (bool) ($resp->json('AD') ?? false)) {
+                    return true;
+                }
+            } catch (\Throwable) {
+                // ignore network error
+            }
+
+            return false;
+        });
+    }
 }

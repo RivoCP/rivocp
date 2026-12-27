@@ -276,9 +276,22 @@ class EditMailDomain extends EditRecord
 
     protected function mutateFormDataBeforeSave(array $data): array
     {
+        $wantDane = ! empty($data['sec_dane_enabled']);
+        if ($wantDane && $this->record && ! \RivoCP\Mail\Services\MailDeliverabilityAuditService::isDnssecEnabled((string) $this->record->domain)) {
+            $wantDane = false;
+            Notification::make()
+                ->title(RivoLang::label('DANE TLSA erfordert DNSSEC', 'DANE TLSA requires DNSSEC'))
+                ->body(RivoLang::label(
+                    "Für {$this->record->domain} ist noch kein aktives DNSSEC erkannt worden. Bitte erst DNSSEC beim DNS-Provider & Registrar aktivieren.",
+                    "No active DNSSEC was detected for {$this->record->domain}. Please enable DNSSEC at your DNS provider & registrar first."
+                ))
+                ->warning()
+                ->send();
+        }
+
         $this->securityPayload = [
             'arc_enabled' => ! empty($data['sec_arc_enabled']) ? 'y' : 'n',
-            'dane_enabled' => ! empty($data['sec_dane_enabled']) ? 'y' : 'n',
+            'dane_enabled' => $wantDane ? 'y' : 'n',
             'mta_sts_mode' => (string) ($data['sec_mta_sts_mode'] ?? 'testing'),
             'dmarc_policy' => (string) ($data['sec_dmarc_policy'] ?? 'quarantine'),
         ];

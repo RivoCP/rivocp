@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **DNSSEC Prerequisite Guard for DANE TLSA (`MailDeliverabilityAuditService`, `MailDomainForm`, `EditMailDomain`):**
+  - Added cached live DNSSEC verification (`isDnssecEnabled()`, `dig DS` + Cloudflare DoH `AD` flag) and enforced it in both UI (disabling the `DANE TLSA` toggle with an explanatory helper text) and backend (`EditMailDomain::mutateFormDataBeforeSave()`), preventing DANE activation on domains without active DNSSEC.
 - **Global Sticky Save Bar & Unsaved Changes Alerts (`AdminPanelProvider`, `panel-polish.blade.php`):**
   - Enabled Filament 5's global `->unsavedChangesAlerts()` across all admin resources and settings forms so users are warned before navigating away with unsaved changes.
   - Styled `.fi-form-actions` and custom settings submit bars as a floating sticky glass footer (`position: sticky; bottom: 0.75rem`) so Save buttons remain visible at all times while scrolling long forms.

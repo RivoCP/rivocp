@@ -303,6 +303,20 @@ class MailDomainForm
                                         ->default(true),
                                     Toggle::make('sec_dane_enabled')
                                         ->label('DANE TLSA')
+                                        ->disabled(fn (?MailDomain $record): bool => ! ($record instanceof MailDomain) || ! \RivoCP\Mail\Services\MailDeliverabilityAuditService::isDnssecEnabled((string) $record->domain))
+                                        ->helperText(function (?MailDomain $record): string {
+                                            if (! $record instanceof MailDomain) {
+                                                return RivoLang::label('Erfordert aktives DNSSEC (erst nach dem Anlegen prüfbar).', 'Requires active DNSSEC (checked after creation).');
+                                            }
+                                            if (\RivoCP\Mail\Services\MailDeliverabilityAuditService::isDnssecEnabled((string) $record->domain)) {
+                                                return RivoLang::label('DNSSEC aktiv — DANE TLSA (RFC 7672) kann sicher aktiviert werden.', 'DNSSEC active — DANE TLSA (RFC 7672) can be safely enabled.');
+                                            }
+
+                                            return RivoLang::label(
+                                                'Gesperrt: DNSSEC ist für diese Domain noch nicht aktiv. Aktiviere zuerst DNSSEC (DS-Record beim Registrar), bevor DANE TLSA eingeschaltet wird.',
+                                                'Locked: DNSSEC is not active for this domain yet. Enable DNSSEC (DS record at registrar) before enabling DANE TLSA.'
+                                            );
+                                        })
                                         ->default(false),
                                     Select::make('sec_mta_sts_mode')
                                         ->label('MTA-STS Modus')
