@@ -307,98 +307,112 @@ class CloudflareDnsDriver implements DnsDriver
             &$removed,
             &$seenRemoteIds
         ): void {
-            foreach ($remoteRecords as $r) {
-                $type = strtoupper((string) ($r['type'] ?? ''));
-                if (! in_array($type, $this->supportedRecordTypes(), true)) {
-                    continue;
-                }
+            // Pulling remote Cloudflare records into the local mirror must NOT flood sys_datalog
+            // with hundreds of local BIND9 dns_rr/dns_soa jobs.
+            DnsRecord::withoutEvents(function () use (
+                $remoteRecords,
+                $provider,
+                $zone,
+                $origin,
+                $serverId,
+                &$imported,
+                &$updated,
+                &$removed,
+                &$seenRemoteIds
+            ): void {
+                foreach ($remoteRecords as $r) {
+                    $type = strtoupper((string) ($r['type'] ?? ''));
+                    if (! in_array($type, $this->supportedRecordTypes(), true)) {
+                        continue;
+                    }
 
-                $remoteId = (string) ($r['id'] ?? '');
-                if ($remoteId !== '') {
-                    $seenRemoteIds[] = $remoteId;
-                }
+                    $remoteId = (string) ($r['id'] ?? '');
+                    if ($remoteId !== '') {
+                        $seenRemoteIds[] = $remoteId;
+                    }
 
-                $nameFqdn = rtrim((string) ($r['name'] ?? $origin), '.') . '.';
-                $content = (string) ($r['content'] ?? '');
-                $aux = (int) ($r['priority'] ?? 0);
-                $ttl = (int) (($r['ttl'] ?? 3600) === 1 ? 300 : ($r['ttl'] ?? 3600));
-                $proxied = ! empty($r['proxied']) ? 'y' : 'n';
+                    $nameFqdn = rtrim((string) ($r['name'] ?? $origin), '.') . '.';
+                    $content = (string) ($r['content'] ?? '');
+                    $aux = (int) ($r['priority'] ?? 0);
+                    $ttl = (int) (($r['ttl'] ?? 3600) === 1 ? 300 : ($r['ttl'] ?? 3600));
+                    $proxied = ! empty($r['proxied']) ? 'y' : 'n';
 
-                $existing = null;
-                if ($remoteId !== '') {
-                    $meta = DB::table('rivo_dns_record_meta')
-                        ->where('provider_id', $provider->id)
-                        ->where('external_record_id', $remoteId)
-                        ->first();
-                    if ($meta) {
-                        $existing = DnsRecord::withoutGlobalScopes()->find($meta->record_id);
+                    $existing = null;
+                    if ($remoteId !== '') {
+                        $meta = DB::table('rivo_dns_record_meta')
+                            ->where('provider_id', $provider->id)
+                            ->where('external_record_id', $remoteId)
+                            ->first();
+                        if ($meta) {
+                            $existing = DnsRecord::withoutGlobalScopes()->find($meta->record_id);
+                        }
+                    }
+
+                    if (! $existing) {
+                        $existing = DnsRecord::withoutGlobalScopes()
+                            ->where('zone', $zone->id)
+                            ->where('type', $type)
+                            ->where('name', $nameFqdn)
+                            ->where('data', $content)
+                            ->first();
+                    }
+
+                    if ($existing) {
+                        $existing->fill([
+                            'name' => $nameFqdn,
+                            'type' => $type,
+                            'data' => $content,
+                            'aux' => $aux,
+                            'ttl' => $ttl,
+                            'active' => 'Y',
+                        ]);
+                        $existing->save();
+                        $recordId = (int) $existing->id;
+                        $updated++;
+                    } else {
+                        $created = DnsRecord::create([
+                            'server_id' => $serverId,
+                            'zone' => $zone->id,
+                            'name' => $nameFqdn,
+                            'type' => $type,
+                            'data' => $content,
+                            'aux' => $aux,
+                            'ttl' => $ttl,
+                            'active' => 'Y',
+                        ]);
+                        $recordId = (int) $created->id;
+                        $imported++;
+                    }
+
+                    if ($remoteId !== '') {
+                        DB::table('rivo_dns_record_meta')->updateOrInsert(
+                            ['record_id' => $recordId, 'provider_id' => $provider->id],
+                            [
+                                'external_record_id' => $remoteId,
+                                'proxied' => $proxied,
+                            ]
+                        );
                     }
                 }
 
-                if (! $existing) {
-                    $existing = DnsRecord::withoutGlobalScopes()
-                        ->where('zone', $zone->id)
-                        ->where('type', $type)
-                        ->where('name', $nameFqdn)
-                        ->where('data', $content)
-                        ->first();
-                }
+                // Remove stale previously-synced records that no longer exist in Cloudflare
+                $zoneRecordIds = DnsRecord::withoutGlobalScopes()->where('zone', $zone->id)->pluck('id')->all();
+                if ($zoneRecordIds !== []) {
+                    $staleMetas = DB::table('rivo_dns_record_meta')
+                        ->where('provider_id', $provider->id)
+                        ->whereIn('record_id', $zoneRecordIds)
+                        ->whereNotNull('external_record_id')
+                        ->where('external_record_id', '!=', '')
+                        ->when($seenRemoteIds !== [], fn ($q) => $q->whereNotIn('external_record_id', $seenRemoteIds))
+                        ->get();
 
-                if ($existing) {
-                    $existing->fill([
-                        'name' => $nameFqdn,
-                        'type' => $type,
-                        'data' => $content,
-                        'aux' => $aux,
-                        'ttl' => $ttl,
-                        'active' => 'Y',
-                    ]);
-                    $existing->save();
-                    $recordId = (int) $existing->id;
-                    $updated++;
-                } else {
-                    $created = DnsRecord::create([
-                        'server_id' => $serverId,
-                        'zone' => $zone->id,
-                        'name' => $nameFqdn,
-                        'type' => $type,
-                        'data' => $content,
-                        'aux' => $aux,
-                        'ttl' => $ttl,
-                        'active' => 'Y',
-                    ]);
-                    $recordId = (int) $created->id;
-                    $imported++;
+                    foreach ($staleMetas as $stale) {
+                        DnsRecord::withoutGlobalScopes()->where('id', $stale->record_id)->delete();
+                        DB::table('rivo_dns_record_meta')->where('id', $stale->id)->delete();
+                        $removed++;
+                    }
                 }
-
-                if ($remoteId !== '') {
-                    DB::table('rivo_dns_record_meta')->updateOrInsert(
-                        ['record_id' => $recordId, 'provider_id' => $provider->id],
-                        [
-                            'external_record_id' => $remoteId,
-                            'proxied' => $proxied,
-                        ]
-                    );
-                }
-            }
-
-            // Remove stale previously-synced records that no longer exist in Cloudflare
-            $zoneRecordIds = DnsRecord::withoutGlobalScopes()->where('zone', $zone->id)->pluck('id')->all();
-            if ($zoneRecordIds !== []) {
-                $staleMetas = DB::table('rivo_dns_record_meta')
-                    ->where('provider_id', $provider->id)
-                    ->whereIn('record_id', $zoneRecordIds)
-                    ->whereNotNull('external_record_id')
-                    ->where('external_record_id', '!=', '')
-                    ->when($seenRemoteIds !== [], fn ($q) => $q->whereNotIn('external_record_id', $seenRemoteIds))
-                    ->get();
-
-                foreach ($staleMetas as $stale) {
-                    DnsRecord::withoutGlobalScopes()->where('id', $stale->record_id)->delete();
-                    DB::table('rivo_dns_record_meta')->where('id', $stale->id)->delete();
-                    $removed++;
-                }
-            }
+            });
         });
 
         $binding->last_synced_at = now()->format('Y-m-d H:i:s');
@@ -427,7 +441,7 @@ class CloudflareDnsDriver implements DnsDriver
         $domain = rtrim((string) ($zoneData['name'] ?? ''), '.');
         $ns = (string) ($zoneData['name_servers'][0] ?? 'ns1.cloudflare.com');
 
-        $zone = DnsZone::withoutGlobalScopes()->firstOrCreate(
+        $zone = DnsZone::withoutEvents(fn () => DnsZone::withoutGlobalScopes()->firstOrCreate(
             ['origin' => $domain . '.'],
             [
                 'server_id' => $serverId,
@@ -435,7 +449,7 @@ class CloudflareDnsDriver implements DnsDriver
                 'mbox' => 'dns.' . $domain . '.',
                 'active' => 'Y',
             ]
-        );
+        ));
 
         $binding = DnsZoneBinding::withoutGlobalScopes()->updateOrCreate(
             ['zone_id' => $zone->id, 'provider_id' => $provider->id],
