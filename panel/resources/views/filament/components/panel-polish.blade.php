@@ -208,3 +208,36 @@
     .dark .rivo-tone-gray,
     .dark .rivo-tone-slate   { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.28); }
 </style>
+<script>
+    (() => {
+        if (window.__rivoInfoModalUnloadGuard) return;
+        window.__rivoInfoModalUnloadGuard = true;
+        let skipNextUnloadPrompt = false;
+
+        // Do not trigger Filament's unsaved-action-changes prompt when navigating out of read-only info modals (no form inputs).
+        document.addEventListener('click', (e) => {
+            const link = e.target?.closest?.('a[href]');
+            if (!link) return;
+            const modal = link.closest('.fi-modal-window, [role="dialog"]');
+            if (!modal) return;
+            if (!modal.querySelector('input:not([type="hidden"]), select, textarea')) {
+                skipNextUnloadPrompt = true;
+                setTimeout(() => { skipNextUnloadPrompt = false; }, 1500);
+            }
+        }, true);
+
+        window.addEventListener('beforeunload', (e) => {
+            if (skipNextUnloadPrompt) {
+                e.stopImmediatePropagation();
+                return;
+            }
+            const openModals = document.querySelectorAll('.fi-modal-window[aria-modal="true"], .fi-modal.fi-modal-open .fi-modal-window');
+            if (openModals.length > 0) {
+                const anyHasForm = Array.from(openModals).some((m) => m.querySelector('input:not([type="hidden"]), select, textarea'));
+                if (!anyHasForm && !document.querySelector('.fi-resource-edit-record-page, .fi-resource-create-record-page')) {
+                    e.stopImmediatePropagation();
+                }
+            }
+        }, true);
+    })();
+</script>
