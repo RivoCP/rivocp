@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Clean Websites Table with High-Contrast Security Chips & Compact Icon Actions (`WebDomainsTable`, `WebDomainStatusInspector`):**
+  - Replaced verbose feature badges with crisp, high-contrast status chips (`HTTP → HTTPS`, `HSTS`, `HTTP/3`, `HTTP/2`, `Bots`, `WAF`, `→ 301`) showing only active protections without visual clutter.
+  - Switched table row actions to compact icon buttons with tooltips (**Edit**, **File Manager**, **Open Website**, **Delete**) for a cleaner, more spacious overview.
 - **Live Status Lights on Website SSL & Security Tab (`WebDomainStatusInspector`, `WebDomainForm`, `EditWebDomain`):**
   - Added a real-time **Live Status Lights** bar (`probeLiveWebFeatures()`, 5-minute cache, flushed on save or **Refresh Status**) displaying green/amber/gray indicator lights for **HTTPS / TLS**, **HTTP → HTTPS (301)**, **HTTP/2**, **HTTP/3 (QUIC)**, **HSTS**, and **Security Headers (X/5)** directly above the SSL toggles.
   - Defaulted `profile_http3_quic` to `WebServerDetector::isHttp3Supported()` when no `rivo_web_site_profiles` row exists yet so HTTP/3 is no longer shown as disabled on HTTP/3-capable NGINX/Caddy servers.

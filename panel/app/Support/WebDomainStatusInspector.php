@@ -1001,6 +1001,58 @@ final class WebDomainStatusInspector
     }
 
     /**
+     * Render high-contrast, clutter-free security & protocol chips (only active features shown) for the Websites table.
+     */
+    public static function renderSecurityChipsHtml(WebDomain $record): HtmlString
+    {
+        $profile = self::getProfile($record);
+        $sslOn = ($record->ssl ?? 'n') === 'y';
+        $redirOn = ($record->rewrite_to_https ?? 'n') === 'y';
+        $h3On = $sslOn && (($profile?->http3_quic_enabled ?? (WebServerDetector::isHttp3Supported() ? 'y' : 'n')) === 'y');
+        $h2On = $sslOn && (($record->enable_spdy ?? 'y') === 'y') && (($profile?->force_http1 ?? 'n') !== 'y');
+        $hstsOn = $sslOn && (($profile?->hsts_enabled ?? 'y') === 'y');
+        $botsOn = ($record->block_bad_bots ?? 'n') === 'y';
+        $wafOn = ($profile?->modsecurity_enabled ?? 'n') === 'y';
+        $redirPath = trim((string) ($record->redirect_path ?? ''));
+        $redirType = trim((string) ($record->redirect_type ?? ''));
+
+        $chips = [];
+        if ($redirOn) {
+            $chips[] = ['label' => 'HTTP → HTTPS', 'bg' => '#10b981', 'title' => RivoLang::label('Automatische 301-Weiterleitung auf HTTPS aktiv', 'Automatic 301 HTTP → HTTPS redirect active')];
+        }
+        if ($hstsOn) {
+            $chips[] = ['label' => 'HSTS', 'bg' => '#059669', 'title' => 'HTTP Strict Transport Security (HSTS)'];
+        }
+        if ($h3On) {
+            $chips[] = ['label' => 'HTTP/3', 'bg' => '#0284c7', 'title' => 'HTTP/3 (QUIC) & HTTP/2'];
+        } elseif ($h2On) {
+            $chips[] = ['label' => 'HTTP/2', 'bg' => '#0ea5e9', 'title' => 'HTTP/2 Multiplexing'];
+        }
+        if ($botsOn) {
+            $chips[] = ['label' => 'Bots', 'bg' => '#7c3aed', 'title' => RivoLang::label('Bad-Bot & AI-Scraper Blocker aktiv', 'Bad-Bot & AI-Scraper blocker active')];
+        }
+        if ($wafOn) {
+            $chips[] = ['label' => 'WAF', 'bg' => '#0d9488', 'title' => 'ModSecurity WAF (OWASP CRS)'];
+        }
+        if ($redirPath !== '' && $redirType !== '') {
+            $chips[] = ['label' => '→ ' . strtoupper(str_replace('R=', '', $redirType)), 'bg' => '#d97706', 'title' => RivoLang::label('Weiterleitung nach ', 'Redirect to ') . $redirPath];
+        }
+
+        if ($chips === []) {
+            return new HtmlString('<span style="font-size:11.5px;color:#94a3b8;">—</span>');
+        }
+
+        $html = '';
+        foreach ($chips as $c) {
+            $html .= '<span title="' . e($c['title']) . '" style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;background:' . $c['bg'] . ';color:#ffffff;font-size:11px;font-weight:700;letter-spacing:0.01em;line-height:1.45;white-space:nowrap;">'
+                . e($c['label'])
+                . '</span>';
+        }
+
+        return new HtmlString('<div style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;">' . $html . '</div>');
+    }
+
+    /**
      * Render a compact, modern status-icon bar for the Websites table (colored = active, muted = inactive, tooltip on hover).
      */
     public static function renderFeatureIconsHtml(WebDomain $record): HtmlString

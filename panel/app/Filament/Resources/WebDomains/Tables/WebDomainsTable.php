@@ -9,6 +9,7 @@ use App\Services\DatalogService;
 use App\Support\RivoLang;
 use App\Support\WebDomainStatusInspector;
 use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
@@ -139,8 +140,8 @@ class WebDomainsTable
                             })
                     ),
                 TextColumn::make('active_features')
-                    ->label(RivoLang::label('Features', 'Features'))
-                    ->getStateUsing(fn (WebDomain $record): HtmlString => WebDomainStatusInspector::renderFeatureIconsHtml($record))
+                    ->label(RivoLang::label('Sicherheit', 'Security'))
+                    ->getStateUsing(fn (WebDomain $record): HtmlString => WebDomainStatusInspector::renderSecurityChipsHtml($record))
                     ->html(),
                 TextColumn::make('hd_quota')
                     ->label(RivoLang::label('Speicher', 'Quota'))
@@ -173,10 +174,15 @@ class WebDomainsTable
                     ]),
             ])
             ->recordActions([
+                EditAction::make()
+                    ->iconButton()
+                    ->tooltip(RivoLang::label('Website bearbeiten', 'Edit Website')),
                 Action::make('open_filemanager')
-                    ->label('File Manager')
+                    ->label(RivoLang::label('Dateimanager', 'File Manager'))
                     ->icon(Heroicon::OutlinedFolderOpen)
                     ->color('info')
+                    ->iconButton()
+                    ->tooltip(RivoLang::label('Dateimanager öffnen', 'Open File Manager'))
                     ->action(function (WebDomain $record) {
                         /** @var RivoUser|null $user */
                         $user = auth()->user();
@@ -189,13 +195,22 @@ class WebDomainsTable
                             return redirect()->away($sso['launch_url']);
                         } catch (RuntimeException $e) {
                             Notification::make()
-                                ->title('File Manager not configured')
+                                ->title(RivoLang::label('Dateimanager nicht konfiguriert', 'File Manager not configured'))
                                 ->body($e->getMessage())
                                 ->warning()
                                 ->send();
                         }
                     }),
-                EditAction::make(),
+                Action::make('visit_site')
+                    ->label(RivoLang::label('Öffnen', 'Visit'))
+                    ->icon(Heroicon::OutlinedGlobeAlt)
+                    ->color('gray')
+                    ->iconButton()
+                    ->tooltip(RivoLang::label('Website im neuen Tab öffnen', 'Open website in new tab'))
+                    ->url(fn (WebDomain $record): string => 'https://' . ltrim((string) $record->domain, '/'), shouldOpenInNewTab: true),
+                DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip(RivoLang::label('Website löschen', 'Delete Website')),
             ]);
     }
 }
