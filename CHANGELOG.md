@@ -7,7 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **Per-User / Tenant-Scoped GitHub Connections (`GitConnectionsManager`, `GitDeployTargetManager`, `UserProfile`, `PanelSettingsPage`):**
+  - Moved **Git & Repositories** out of global admin **Panel Settings** into each user's personal **My Profile → Git & Repositories** tab so every customer and admin manages their own GitHub Personal Access Tokens.
+  - Enforced strict `sys_userid` ownership filtering across `GitConnectionsManager` and `GitDeployTargetManager` (`reload`, `connectAccount`, `syncConnection`, `deleteConnection`, `saveBinding`, `registerWebhook`, `provisionDeployKey`) so users can never view or deploy repositories belonging to another tenant.
+
 ### Fixed
+- **Full-Width Layout & Sidebar Width on Vertical-Tab Custom Pages (`panel-polish.blade.php`):**
+  - Extended the `max-width: 100%` override for `.rivo-website-tabs` to all `.fi-page:has(.rivo-website-tabs)` pages (fixing centered narrow `64rem` forms on **Panel & Prefix Settings**, **User Profile**, and **Web-FTP**) and widened the vertical tab sidebar from `235px` to `265px` so longer labels like *Benachrichtigungen & Alerts* never clip.
 - **Horizontal Scrollbar in Sub-Tab Navigation Bars & Truncated Diagnostics Badges (`server-diagnostics-panel.blade.php`, `server-process-port-monitor.blade.php`, `mail-domain-enterprise-tools-manager.blade.php`, `list-docker-stacks.blade.php`, `onboarding-wizard.blade.php`):**
   - Replaced all remaining `<x-filament::tabs>` containers inside Livewire/page views with clean, left-aligned, wrapping `<x-filament::button>` tab bars so sub-navigation never collapses into a tiny horizontally scrolling box.
   - Prevented status badges on System Diagnostics cards from truncating (`O..`, `Wa...`) by enforcing `flex-shrink: 0; white-space: nowrap;`.

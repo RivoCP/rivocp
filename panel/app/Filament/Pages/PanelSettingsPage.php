@@ -3,7 +3,6 @@
 namespace App\Filament\Pages;
 
 use App\Livewire\BackupTargetsManager;
-use App\Livewire\GitConnectionsManager;
 use App\Livewire\NotificationChannelsManager;
 use App\Services\ModuleRegistry;
 use App\Support\RivoLang;
@@ -197,14 +196,6 @@ class PanelSettingsPage extends Page implements HasForms
                                         TextInput::make('ini.misc.maintenance_mode_exclude_ips')
                                             ->label(RivoLang::label('Ausgenommene IPs (kommagetrennt)', 'Excluded IPs (comma-separated)')),
                                     ]),
-                            ]),
-
-                        Tab::make(RivoLang::label('Git & Repositories', 'Git & Repositories'))
-                            ->icon(Heroicon::OutlinedCodeBracketSquare)
-                            ->visible(fn (): bool => app(ModuleRegistry::class)->isEnabled('github'))
-                            ->schema([
-                                Livewire::make(GitConnectionsManager::class)
-                                    ->key('panel-settings-git-connections'),
                             ]),
 
                         Tab::make(RivoLang::label('Benachrichtigungen & Alerts', 'Alerts & Notifications'))

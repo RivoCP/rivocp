@@ -70,8 +70,10 @@ class GitDeployTargetManager extends Component
         $this->availableRepos = [];
         $this->deliveries = [];
 
-        if (Schema::hasTable('rivo_github_connections')) {
-            foreach (DB::table('rivo_github_connections')->orderByDesc('id')->get() as $c) {
+        $ownerId = (int) (auth()->id() ?? 0);
+
+        if ($ownerId > 0 && Schema::hasTable('rivo_github_connections')) {
+            foreach (DB::table('rivo_github_connections')->where('sys_userid', $ownerId)->orderByDesc('id')->get() as $c) {
                 $this->connections[] = [
                     'id' => (int) $c->id,
                     'label' => (string) $c->label,
@@ -136,7 +138,7 @@ class GitDeployTargetManager extends Component
         if (empty($this->connections)) {
             Notification::make()
                 ->title('Kein GitHub-Konto verknüpft')
-                ->body('Bitte verknüpfe zuerst ein GitHub-Konto unter System → Panel-Einstellungen → Git & Repositories.')
+                ->body('Bitte verknüpfe zuerst dein eigenes GitHub-Konto unter Mein Profil → Git & Repositories.')
                 ->warning()
                 ->send();
 
@@ -148,6 +150,17 @@ class GitDeployTargetManager extends Component
             'repoFullName' => ['required', 'regex:/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/'],
             'branch' => ['required', 'string', 'max:128'],
         ]);
+
+        $ownerId = (int) (auth()->id() ?? 0);
+        $ownsConn = DB::table('rivo_github_connections')
+            ->where('id', (int) $this->connectionId)
+            ->where('sys_userid', $ownerId)
+            ->exists();
+        if (! $ownsConn) {
+            Notification::make()->title('Ungültiges GitHub-Konto')->danger()->send();
+
+            return;
+        }
 
         if (! Schema::hasTable('rivo_github_deployments')) {
             return;
@@ -192,12 +205,15 @@ class GitDeployTargetManager extends Component
         }
         $dep = DB::table('rivo_github_deployments')->where('id', $this->deploymentId)->first();
         if (! $dep || ! $dep->connection_id) {
-            Notification::make()->title('Kein GitHub-Konto unter System → Panel-Einstellungen → Git & Repositories verbunden')->warning()->send();
+            Notification::make()->title('Kein GitHub-Konto unter Mein Profil → Git & Repositories verbunden')->warning()->send();
 
             return;
         }
 
-        $conn = DB::table('rivo_github_connections')->where('id', (int) $dep->connection_id)->first();
+        $conn = DB::table('rivo_github_connections')
+            ->where('id', (int) $dep->connection_id)
+            ->where('sys_userid', (int) (auth()->id() ?? 0))
+            ->first();
         if (! $conn) {
             return;
         }
@@ -245,7 +261,10 @@ class GitDeployTargetManager extends Component
 
         $msg = 'RSA-4096 SSH Deploy Key generiert.';
         if ($dep->connection_id) {
-            $conn = DB::table('rivo_github_connections')->where('id', (int) $dep->connection_id)->first();
+            $conn = DB::table('rivo_github_connections')
+                ->where('id', (int) $dep->connection_id)
+                ->where('sys_userid', (int) (auth()->id() ?? 0))
+                ->first();
             if ($conn) {
                 $res = $client->registerDeployKey(
                     Crypt::decryptString((string) $conn->token_encrypted),
@@ -280,11 +299,8 @@ class GitDeployTargetManager extends Component
 
     public function render()
     {
-        $isAdmin = auth()->user()?->typ === 'admin';
-
         return view('livewire.git-deploy-target-manager', [
-            'isAdmin' => $isAdmin,
-            'settingsUrl' => $isAdmin ? \App\Filament\Pages\PanelSettingsPage::getUrl() : null,
+            'profileUrl' => \App\Filament\Pages\UserProfile::getUrl(),
         ]);
     }
 }

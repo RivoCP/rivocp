@@ -10,17 +10,11 @@
     @if (empty($connections))
         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
             <div class="text-xs text-gray-500">
-                @if ($isAdmin)
-                    Kein GitHub-Konto verknüpft. Verbinde zuerst ein GitHub-Konto, um Repositories automatisch zu deployen.
-                @else
-                    Es ist aktuell noch kein GitHub-Konto im Panel verknüpft. Bitte wende dich an den Administrator.
-                @endif
+                Du hast noch kein eigenes GitHub-Konto verknüpft. Verbinde dein persönliches GitHub-Konto in deinem Profil, um Repositories automatisch zu deployen.
             </div>
-            @if ($isAdmin && $settingsUrl)
-                <x-filament::button tag="a" :href="$settingsUrl" size="sm" color="primary" icon="heroicon-m-link">
-                    GitHub-Konto verknüpfen
-                </x-filament::button>
-            @endif
+            <x-filament::button tag="a" :href="$profileUrl" size="sm" color="primary" icon="heroicon-m-link">
+                GitHub-Konto im Profil verknüpfen
+            </x-filament::button>
         </div>
     @else
         <div class="space-y-3">
@@ -100,7 +94,7 @@
                 @endif
             </div>
             <span class="text-xs text-gray-500">
-                GitHub-Konten &amp; Tokens: <strong>System → Panel-Einstellungen → Git</strong>
+                Eigene GitHub-Konten &amp; Tokens: <a href="{{ $profileUrl }}" class="font-semibold underline">Mein Profil → Git &amp; Repositories</a>
             </span>
         </div>
 

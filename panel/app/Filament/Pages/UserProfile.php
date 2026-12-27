@@ -2,8 +2,10 @@
 
 namespace App\Filament\Pages;
 
+use App\Livewire\GitConnectionsManager;
 use App\Models\Client;
 use App\Models\RivoUser;
+use App\Services\ModuleRegistry;
 use App\Services\BeszelUserSyncService;
 use App\Services\TotpService;
 use App\Support\PanelTheme;
@@ -15,6 +17,7 @@ use Filament\Forms\Concerns\InteractsWithForms;
 use Filament\Forms\Contracts\HasForms;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
@@ -280,6 +283,14 @@ class UserProfile extends Page implements HasForms
                                             ->revealable()
                                             ->autocomplete('new-password'),
                                     ]),
+                            ]),
+
+                        Tab::make(RivoLang::label('Git & Repositories', 'Git & Repositories'))
+                            ->icon(Heroicon::OutlinedCodeBracketSquare)
+                            ->visible(fn (): bool => app(ModuleRegistry::class)->isEnabled('github'))
+                            ->schema([
+                                Livewire::make(GitConnectionsManager::class)
+                                    ->key('user-profile-git-connections'),
                             ]),
                     ]),
             ])

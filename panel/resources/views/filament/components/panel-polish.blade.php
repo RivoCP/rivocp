@@ -22,7 +22,11 @@
         margin-inline: auto;
     }
 
-    /* Full comfortable width when a vertical-tabbed workspace (e.g. Website Manager with embedded DB/FTP/DNS tables) is rendered */
+    /* Full comfortable width when a vertical-tabbed workspace (e.g. Website/Server/Panel Settings/Profile/WebFTP) is rendered */
+    .fi-page:has(.rivo-website-tabs) .fi-header,
+    .fi-page:has(.rivo-website-tabs) .fi-page-content,
+    .fi-page:has(.rivo-website-tabs) .fi-page-content > form,
+    .fi-page:has(.rivo-website-tabs) .fi-sc-form,
     .fi-resource-edit-record-page:has(.rivo-website-tabs) .fi-header,
     .fi-resource-edit-record-page:has(.rivo-website-tabs) .fi-page-content,
     .fi-resource-edit-record-page:has(.rivo-website-tabs) .fi-page-content > form,
@@ -52,8 +56,8 @@
     }
 
     .rivo-website-tabs .fi-tabs {
-        min-width: 225px;
-        width: 235px;
+        min-width: 250px;
+        width: 265px;
         flex-shrink: 0;
         background: #f8fafc;
         border-radius: 0 !important;
