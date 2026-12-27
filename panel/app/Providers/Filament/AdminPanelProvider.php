@@ -59,6 +59,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogo(fn () => view('filament.components.brand-logo'))
             ->brandLogoHeight('2rem')
             ->maxContentWidth(Width::Full)
+            ->unsavedChangesAlerts()
             ->sidebarCollapsibleOnDesktop()
             ->sidebarWidth('16.5rem')
             ->navigationGroups([

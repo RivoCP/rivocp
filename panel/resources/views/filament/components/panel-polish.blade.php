@@ -47,6 +47,30 @@
         border-radius: 0.5rem !important;
     }
 
+    /* Global Sticky Save Bar across all Filament Resource Forms & Custom Settings Forms */
+    .fi-form-actions,
+    .fi-page-content form[wire\:submit="save"] > .flex.justify-end,
+    .fi-page-content form[wire\:submit="save"] > div:last-child:has(button[type="submit"]) {
+        position: sticky;
+        bottom: 0.75rem;
+        z-index: 30;
+        padding: 0.75rem 1rem;
+        border-radius: 0.75rem;
+        border: 1px solid rgba(148, 163, 184, 0.28);
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.18);
+        margin-top: 1.25rem;
+    }
+
+    .dark .fi-form-actions,
+    .dark .fi-page-content form[wire\:submit="save"] > .flex.justify-end,
+    .dark .fi-page-content form[wire\:submit="save"] > div:last-child:has(button[type="submit"]) {
+        background: rgba(15, 23, 42, 0.90);
+        border-color: rgba(148, 163, 184, 0.22);
+        box-shadow: 0 12px 30px -8px rgba(2, 6, 23, 0.55);
+    }
+
     /* Polished Vertical Tabs Settings Layout (.rivo-website-tabs) */
     .rivo-website-tabs.fi-sc-tabs.fi-vertical {
         border-radius: 0.75rem !important;
