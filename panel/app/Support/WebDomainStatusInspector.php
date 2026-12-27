@@ -483,7 +483,9 @@ final class WebDomainStatusInspector
     public static function clearLiveTlsCache(?string $domain = null): void
     {
         if ($domain !== null && $domain !== '') {
-            Cache::forget('rivo:tls-probe:' . strtolower(rtrim(trim($domain), '.')));
+            $clean = strtolower(rtrim(trim($domain), '.'));
+            Cache::forget('rivo:tls-probe:' . $clean);
+            Cache::forget('rivocp:live_web_features:' . sha1($clean));
 
             return;
         }
@@ -830,5 +832,276 @@ final class WebDomainStatusInspector
             'tooltip' => RivoLang::label("Mail-TLS gültig bis {$dateFormatted} ({$sourceLabel})", "Mail TLS valid until {$dateFormatted} ({$sourceLabel})"),
             'days_remaining' => $days,
         ];
+    }
+
+    /**
+     * Live-probe HTTP->HTTPS redirect (port 80), HTTP/2, HTTP/3 (Alt-Svc), HSTS, and Security Headers (port 443).
+     *
+     * @return array{
+     *   checked: bool,
+     *   https_ok: bool,
+     *   https_detail: string,
+     *   redirect_ok: bool,
+     *   redirect_detail: string,
+     *   http2_ok: bool,
+     *   http3_ok: bool,
+     *   hsts_ok: bool,
+     *   headers_count: int,
+     *   headers_detail: string
+     * }
+     */
+    public static function probeLiveWebFeatures(string $domain, bool $forceRefresh = false): array
+    {
+        $clean = strtolower(rtrim(trim($domain), '.'));
+        $empty = [
+            'checked' => false,
+            'https_ok' => false,
+            'https_detail' => '—',
+            'redirect_ok' => false,
+            'redirect_detail' => '—',
+            'http2_ok' => false,
+            'http3_ok' => false,
+            'hsts_ok' => false,
+            'headers_count' => 0,
+            'headers_detail' => '0/5',
+        ];
+        if ($clean === '' || ! str_contains($clean, '.') || str_starts_with($clean, '*') || PHP_OS_FAMILY === 'Windows') {
+            return $empty;
+        }
+
+        $cacheKey = 'rivocp:live_web_features:' . sha1($clean);
+        if ($forceRefresh) {
+            Cache::forget($cacheKey);
+        }
+
+        return Cache::remember($cacheKey, now()->addMinutes(5), function () use ($clean, $empty): array {
+            $res = $empty;
+            $res['checked'] = true;
+
+            $tls = self::probeLiveTlsCertificate($clean);
+            if ($tls['ok']) {
+                $res['https_ok'] = true;
+                $res['https_detail'] = ($tls['days_remaining'] ?? 0) . 'd · ' . ($tls['issuer'] ?: 'TLS');
+            } else {
+                $res['https_detail'] = $tls['error'] ?: 'TLS Fehler';
+            }
+
+            // 1. Port 80 HTTP -> HTTPS redirect probe (no follow)
+            $escHost = escapeshellarg('http://' . $clean . '/');
+            $httpOut = (string) @shell_exec("curl -sSI --max-time 3 {$escHost} 2>/dev/null");
+            if ($httpOut !== '') {
+                $code = 0;
+                if (preg_match('/^HTTP\/[\d.]+\s+(\d{3})/im', $httpOut, $m)) {
+                    $code = (int) $m[1];
+                }
+                $loc = '';
+                if (preg_match('/^location:\s*(\S+)/im', $httpOut, $lm)) {
+                    $loc = trim($lm[1]);
+                }
+                if (in_array($code, [301, 302, 307, 308], true) && str_starts_with(strtolower($loc), 'https://')) {
+                    $res['redirect_ok'] = true;
+                    $res['redirect_detail'] = "HTTP {$code} → HTTPS";
+                } else {
+                    $res['redirect_detail'] = $code > 0 ? "HTTP {$code} (kein Redirect)" : 'Port 80 nicht erreichbar';
+                }
+            } else {
+                $res['redirect_detail'] = 'Port 80 nicht erreichbar';
+            }
+
+            // 2. Port 443 HTTPS headers + HTTP/2 + HTTP/3 (Alt-Svc) + HSTS + Security Headers
+            $escHttps = escapeshellarg('https://' . $clean . '/');
+            $httpsOut = (string) @shell_exec("curl -sSI --http2 --max-time 4 {$escHttps} 2>/dev/null");
+            if ($httpsOut !== '') {
+                if (preg_match('/^HTTP\/2(\.0)?\s+\d{3}/im', $httpsOut)) {
+                    $res['http2_ok'] = true;
+                }
+                if (preg_match('/^alt-svc:.*h3/im', $httpsOut)) {
+                    $res['http3_ok'] = true;
+                }
+                if (preg_match('/^strict-transport-security:/im', $httpsOut)) {
+                    $res['hsts_ok'] = true;
+                }
+
+                $found = [];
+                if (preg_match('/^x-content-type-options:/im', $httpsOut)) {
+                    $found[] = 'XCTO';
+                }
+                if (preg_match('/^x-frame-options:/im', $httpsOut) || preg_match('/^content-security-policy:.*frame-ancestors/im', $httpsOut)) {
+                    $found[] = 'XFO';
+                }
+                if (preg_match('/^referrer-policy:/im', $httpsOut)) {
+                    $found[] = 'Referrer';
+                }
+                if (preg_match('/^permissions-policy:/im', $httpsOut)) {
+                    $found[] = 'Permissions';
+                }
+                if (preg_match('/^content-security-policy:/im', $httpsOut)) {
+                    $found[] = 'CSP';
+                }
+                $res['headers_count'] = count($found);
+                $res['headers_detail'] = count($found) . '/5' . ($found !== [] ? ' (' . implode(', ', $found) . ')' : '');
+            }
+
+            return $res;
+        });
+    }
+
+    /**
+     * Render compact live status-light pills for the Website SSL & Security tab.
+     */
+    public static function renderLiveFeatureLightsHtml(?WebDomain $record): HtmlString
+    {
+        if (! $record || trim((string) ($record->domain ?? '')) === '') {
+            return new HtmlString('<div class="text-xs text-gray-500">' . e(RivoLang::label('Live-Statusleuchten erscheinen nach dem Anlegen der Domain.', 'Live status lights appear once the domain is created.')) . '</div>');
+        }
+
+        $profile = self::getProfile($record);
+        $probe = self::probeLiveWebFeatures((string) $record->domain);
+
+        $sslOn = ($record->ssl ?? 'n') === 'y';
+        $redirOn = ($record->rewrite_to_https ?? 'n') === 'y';
+        $h2On = ($record->enable_spdy ?? 'y') === 'y';
+        $h3On = ($profile?->http3_quic_enabled ?? (WebServerDetector::isHttp3Supported() ? 'y' : 'n')) === 'y';
+        $hstsOn = ($profile?->hsts_enabled ?? 'y') === 'y';
+        $hdrOn = ($profile?->security_headers_enabled ?? 'y') === 'y';
+
+        $state = static function (bool $configured, bool $liveOk, string $liveText, string $offText): array {
+            if ($liveOk) {
+                return ['dot' => '#10b981', 'bg' => 'rgba(16,185,129,0.12)', 'border' => 'rgba(16,185,129,0.35)', 'text' => '#059669', 'status' => $liveText];
+            }
+            if ($configured) {
+                return ['dot' => '#f59e0b', 'bg' => 'rgba(245,158,11,0.12)', 'border' => 'rgba(245,158,11,0.35)', 'text' => '#d97706', 'status' => $liveText];
+            }
+
+            return ['dot' => '#94a3b8', 'bg' => 'rgba(148,163,184,0.10)', 'border' => 'rgba(148,163,184,0.28)', 'text' => '#64748b', 'status' => $offText];
+        };
+
+        $items = [
+            ['label' => 'HTTPS / TLS', 'info' => $state($sslOn, $probe['https_ok'], $probe['https_detail'], 'Aus')],
+            ['label' => 'HTTP → HTTPS', 'info' => $state($redirOn, $probe['redirect_ok'], $probe['redirect_detail'], 'Deaktiviert')],
+            ['label' => 'HTTP/2', 'info' => $state($h2On, $probe['http2_ok'], $probe['http2_ok'] ? 'Live aktiv' : 'Nicht erkannt', 'Aus')],
+            ['label' => 'HTTP/3 (QUIC)', 'info' => $state($h3On, $probe['http3_ok'], $probe['http3_ok'] ? 'Alt-Svc h3 aktiv' : 'Nicht erkannt', 'Aus')],
+            ['label' => 'HSTS', 'info' => $state($hstsOn, $probe['hsts_ok'], $probe['hsts_ok'] ? 'Live aktiv' : 'Header fehlt', 'Aus')],
+            ['label' => 'Security-Header', 'info' => $state($hdrOn, $probe['headers_count'] >= 3, $probe['headers_detail'], 'Aus')],
+        ];
+
+        $pills = '';
+        foreach ($items as $item) {
+            $i = $item['info'];
+            $pills .= '<div style="display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:10px;border:1px solid ' . $i['border'] . ';background:' . $i['bg'] . ';font-size:12px;">'
+                . '<span style="width:9px;height:9px;border-radius:999px;background:' . $i['dot'] . ';box-shadow:0 0 0 3px ' . $i['bg'] . ';flex-shrink:0;"></span>'
+                . '<span style="font-weight:700;">' . e($item['label']) . '</span>'
+                . '<span style="font-size:11px;opacity:0.85;font-family:ui-monospace,monospace;">' . e($i['status']) . '</span>'
+                . '</div>';
+        }
+
+        return new HtmlString(
+            '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' . $pills . '</div>'
+        );
+    }
+
+    /**
+     * Render a compact, modern status-icon bar for the Websites table (colored = active, muted = inactive, tooltip on hover).
+     */
+    public static function renderFeatureIconsHtml(WebDomain $record): HtmlString
+    {
+        $profile = self::getProfile($record);
+        $sslOn = ($record->ssl ?? 'n') === 'y';
+        $redirOn = ($record->rewrite_to_https ?? 'n') === 'y';
+        $h3On = $sslOn && (($profile?->http3_quic_enabled ?? (WebServerDetector::isHttp3Supported() ? 'y' : 'n')) === 'y');
+        $h2On = $sslOn && (($record->enable_spdy ?? 'y') === 'y') && (($profile?->force_http1 ?? 'n') !== 'y');
+        $hstsOn = $sslOn && (($profile?->hsts_enabled ?? 'y') === 'y');
+        $hdrOn = $sslOn && (($profile?->security_headers_enabled ?? 'y') === 'y');
+        $botsOn = ($record->block_bad_bots ?? 'n') === 'y';
+        $statsOn = in_array(strtolower((string) ($record->stats_type ?? '')), ['goaccess', 'awstats', 'webalizer'], true);
+        $hasCustomRedirect = trim((string) ($record->redirect_path ?? '')) !== '' && trim((string) ($record->redirect_type ?? '')) !== '';
+
+        $icons = [
+            [
+                'icon' => 'fa-solid fa-right-left',
+                'on' => $redirOn,
+                'color' => '#059669',
+                'bg' => 'rgba(16,185,129,0.14)',
+                'border' => 'rgba(16,185,129,0.35)',
+                'title' => $redirOn
+                    ? RivoLang::label('HTTP → HTTPS (301) aktiv', 'HTTP → HTTPS (301) active')
+                    : RivoLang::label('HTTP → HTTPS (301) deaktiviert', 'HTTP → HTTPS (301) disabled'),
+            ],
+            [
+                'icon' => 'fa-solid fa-bolt',
+                'on' => $h3On || $h2On,
+                'color' => '#0284c7',
+                'bg' => 'rgba(14,165,233,0.14)',
+                'border' => 'rgba(14,165,233,0.35)',
+                'title' => $h3On
+                    ? 'HTTP/3 (QUIC) & HTTP/2 aktiv'
+                    : ($h2On ? 'HTTP/2 aktiv' : 'HTTP/1.1'),
+            ],
+            [
+                'icon' => 'fa-solid fa-shield-halved',
+                'on' => $hstsOn,
+                'color' => '#0d9488',
+                'bg' => 'rgba(20,184,166,0.14)',
+                'border' => 'rgba(20,184,166,0.35)',
+                'title' => $hstsOn
+                    ? RivoLang::label('HSTS aktiv', 'HSTS active')
+                    : RivoLang::label('HSTS deaktiviert', 'HSTS disabled'),
+            ],
+            [
+                'icon' => 'fa-solid fa-user-shield',
+                'on' => $hdrOn,
+                'color' => '#4f46e5',
+                'bg' => 'rgba(99,102,241,0.14)',
+                'border' => 'rgba(99,102,241,0.35)',
+                'title' => $hdrOn
+                    ? RivoLang::label('Security-Header aktiv', 'Security headers active')
+                    : RivoLang::label('Security-Header deaktiviert', 'Security headers disabled'),
+            ],
+            [
+                'icon' => 'fa-solid fa-robot',
+                'on' => $botsOn,
+                'color' => '#7c3aed',
+                'bg' => 'rgba(139,92,246,0.14)',
+                'border' => 'rgba(139,92,246,0.35)',
+                'title' => $botsOn
+                    ? RivoLang::label('Bad-Bot & AI-Scraper Blocker aktiv', 'Bad-Bot & AI-Scraper blocker active')
+                    : RivoLang::label('Bad-Bot Blocker deaktiviert', 'Bad-Bot blocker disabled'),
+            ],
+            [
+                'icon' => 'fa-solid fa-chart-line',
+                'on' => $statsOn,
+                'color' => '#0369a1',
+                'bg' => 'rgba(2,132,199,0.12)',
+                'border' => 'rgba(2,132,199,0.3)',
+                'title' => $statsOn
+                    ? RivoLang::label('Web-Statistiken aktiv (' . $record->stats_type . ')', 'Web stats active (' . $record->stats_type . ')')
+                    : RivoLang::label('Web-Statistiken deaktiviert', 'Web stats disabled'),
+            ],
+        ];
+
+        if ($hasCustomRedirect) {
+            $icons[] = [
+                'icon' => 'fa-solid fa-share',
+                'on' => true,
+                'color' => '#d97706',
+                'bg' => 'rgba(245,158,11,0.14)',
+                'border' => 'rgba(245,158,11,0.35)',
+                'title' => RivoLang::label('Weiterleitung → ' . $record->redirect_path, 'Redirect → ' . $record->redirect_path),
+            ];
+        }
+
+        $html = '';
+        foreach ($icons as $ic) {
+            if ($ic['on']) {
+                $style = 'background:' . $ic['bg'] . ';color:' . $ic['color'] . ';border:1px solid ' . $ic['border'] . ';';
+            } else {
+                $style = 'background:rgba(148,163,184,0.08);color:#94a3b8;border:1px solid rgba(148,163,184,0.2);opacity:0.48;';
+            }
+            $html .= '<span title="' . e($ic['title']) . '" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;font-size:11.5px;' . $style . '">'
+                . '<i class="' . e($ic['icon']) . '"></i>'
+                . '</span>';
+        }
+
+        return new HtmlString('<div style="display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap;">' . $html . '</div>');
     }
 }

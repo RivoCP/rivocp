@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Live Status Lights on Website SSL & Security Tab (`WebDomainStatusInspector`, `WebDomainForm`, `EditWebDomain`):**
+  - Added a real-time **Live Status Lights** bar (`probeLiveWebFeatures()`, 5-minute cache, flushed on save or **Refresh Status**) displaying green/amber/gray indicator lights for **HTTPS / TLS**, **HTTP → HTTPS (301)**, **HTTP/2**, **HTTP/3 (QUIC)**, **HSTS**, and **Security Headers (X/5)** directly above the SSL toggles.
+  - Defaulted `profile_http3_quic` to `WebServerDetector::isHttp3Supported()` when no `rivo_web_site_profiles` row exists yet so HTTP/3 is no longer shown as disabled on HTTP/3-capable NGINX/Caddy servers.
+
 ### Security
 - **Per-User / Tenant-Scoped GitHub Connections (`GitConnectionsManager`, `GitDeployTargetManager`, `UserProfile`, `PanelSettingsPage`):**
   - Moved **Git & Repositories** out of global admin **Panel Settings** into each user's personal **My Profile → Git & Repositories** tab so every customer and admin manages their own GitHub Personal Access Tokens.

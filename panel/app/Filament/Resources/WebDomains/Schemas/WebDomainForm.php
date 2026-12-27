@@ -252,6 +252,15 @@ class WebDomainForm
                     Tab::make(RivoLang::label('SSL & Sicherheit', 'SSL & Security'))
                         ->icon(Heroicon::OutlinedLockClosed)
                         ->schema([
+                            Section::make(RivoLang::label('Live-Statusleuchten (Echtzeit-Prüfung)', 'Live Status Lights (Real-Time Check)'))
+                                ->description(RivoLang::label('Grün = live erreichbar & aktiv · Gelb = konfiguriert, aber live nicht erkannt (ggf. noch in Provisionierung) · Grau = deaktiviert. Klicke oben auf „Status prüfen“ zum Aktualisieren.', 'Green = live & active · Amber = configured but not detected live yet · Gray = disabled. Click "Refresh Status" above to re-probe.'))
+                                ->compact()
+                                ->visible(fn ($record): bool => $record !== null)
+                                ->schema([
+                                    Placeholder::make('ssl_live_lights')
+                                        ->hiddenLabel()
+                                        ->content(fn ($record): \Illuminate\Support\HtmlString => \App\Support\WebDomainStatusInspector::renderLiveFeatureLightsHtml($record)),
+                                ]),
                             Section::make(RivoLang::label('TLS-Verschlüsselung & Zertifikate', 'TLS Encryption & Certificates'))
                                 ->description(RivoLang::label('Steuert HTTPS, automatische Let\'s-Encrypt-Zertifikate und Protokoll-Upgrades.', 'Controls HTTPS, automatic Let\'s Encrypt certificates, and protocol upgrades.'))
                                 ->compact()

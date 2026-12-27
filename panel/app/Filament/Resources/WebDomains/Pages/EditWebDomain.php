@@ -130,7 +130,9 @@ class EditWebDomain extends EditRecord
         $data['profile_backend_port'] = $profile?->apache_backend_port && (int) $profile->apache_backend_port !== 8088
             ? (int) $profile->apache_backend_port
             : null;
-        $data['profile_http3_quic'] = ($profile?->http3_quic_enabled ?? 'n') === 'y';
+        $data['profile_http3_quic'] = $profile !== null
+            ? (($profile->http3_quic_enabled ?? 'n') === 'y')
+            : \App\Support\WebServerDetector::isHttp3Supported();
         $data['profile_brotli'] = ($profile?->brotli_enabled ?? 'y') === 'y';
         $data['profile_static_cache'] = ($profile?->static_cache_enabled ?? 'n') === 'y';
         $data['profile_hsts'] = ($profile?->hsts_enabled ?? 'y') === 'y';
@@ -224,5 +226,7 @@ class EditWebDomain extends EditRecord
                 'server_id' => (int) ($this->record->server_id ?: 1),
             ])
         );
+
+        WebDomainStatusInspector::clearLiveTlsCache((string) $this->record->domain);
     }
 }

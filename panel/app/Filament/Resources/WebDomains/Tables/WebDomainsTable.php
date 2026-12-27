@@ -139,12 +139,8 @@ class WebDomainsTable
                             })
                     ),
                 TextColumn::make('active_features')
-                    ->label(RivoLang::label('Aktivierte Features', 'Active Features'))
-                    ->getStateUsing(function (WebDomain $record): HtmlString {
-                        $features = WebDomainStatusInspector::resolveActiveFeatures($record);
-
-                        return WebDomainStatusInspector::renderFeatureList($features);
-                    })
+                    ->label(RivoLang::label('Features', 'Features'))
+                    ->getStateUsing(fn (WebDomain $record): HtmlString => WebDomainStatusInspector::renderFeatureIconsHtml($record))
                     ->html(),
                 TextColumn::make('hd_quota')
                     ->label(RivoLang::label('Speicher', 'Quota'))
