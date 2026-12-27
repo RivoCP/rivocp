@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Enabled Filament 5's global `->unsavedChangesAlerts()` across all admin resources and settings forms so users are warned before navigating away with unsaved changes.
   - Styled `.fi-form-actions` and custom settings submit bars as a floating sticky glass footer (`position: sticky; bottom: 0.75rem`) so Save buttons remain visible at all times while scrolling long forms.
 - **Clean Websites Table with High-Contrast Security Chips & Compact Icon Actions (`WebDomainsTable`, `WebDomainStatusInspector`):**
+  - Replaced the generic globe icon in `renderDomainCell()` with distinct icons & pills for **Redirects** (amber `fa-share` + `→ 301` / `→ Redirect` pill with target tooltip) and **Reverse Proxies** (violet `fa-shuffle` + `Proxy` pill with upstream tooltip).
   - Replaced verbose feature badges with crisp, high-contrast status chips (`HTTP → HTTPS`, `HSTS`, `HTTP/3`, `HTTP/2`, `Bots`, `WAF`, `→ 301`) showing only active protections without visual clutter.
   - Switched table row actions to compact icon buttons with tooltips (**Edit**, **File Manager**, **Open Website**, **Delete**) for a cleaner, more spacious overview.
 - **Live Status Lights on Website SSL & Security Tab (`WebDomainStatusInspector`, `WebDomainForm`, `EditWebDomain`):**

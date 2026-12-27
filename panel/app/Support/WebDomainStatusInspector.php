@@ -426,7 +426,10 @@ final class WebDomainStatusInspector
         $profile ??= self::getProfile($record);
         $domain = ltrim((string) ($record->domain ?? ''), '/');
         $isActive = ($record->active ?? 'n') === 'y';
-        $isProxy = $profile?->web_stack === 'app_proxy';
+        $redirectType = trim((string) ($record->redirect_type ?? ''));
+        $redirectPath = trim((string) ($record->redirect_path ?? ''));
+        $isProxy = $profile?->web_stack === 'app_proxy' || strtolower($redirectType) === 'proxy';
+        $isRedirect = ! $isProxy && $redirectType !== '' && strtolower($redirectType) !== 'no';
         $type = (string) ($record->type ?? 'vhost');
         $isChild = $type !== 'vhost';
         $parentName = $isChild && (int) ($record->parent_domain_id ?? 0) > 0
@@ -437,11 +440,20 @@ final class WebDomainStatusInspector
             ? '<span style="display:inline-flex;align-items:center;padding-left:18px;color:#94a3b8;font-family:ui-monospace,monospace;font-size:13px;user-select:none;" aria-hidden="true">└─</span>'
             : '';
 
-        $leadIcon = $isProxy
-            ? '<i class="fa-solid fa-shuffle" style="color:#7c3aed;font-size:13px;" title="Proxy"></i>'
-            : ($isChild
-                ? '<i class="fa-solid ' . (str_contains($type, 'alias') ? 'fa-link' : 'fa-code-branch') . '" style="color:' . (str_contains($type, 'alias') ? '#6366f1' : '#0284c7') . ';font-size:12px;"></i>'
-                : '<i class="fa-solid fa-globe" style="color:' . ($isActive ? '#059669' : '#94a3b8') . ';font-size:13px;"></i>');
+        $proxyTarget = trim((string) ($profile?->proxy_target_url ?? $redirectPath));
+        $redirectTooltip = RivoLang::label('Weiterleitung', 'Redirect')
+            . ($redirectPath !== '' ? ' → ' . $redirectPath : '');
+        $proxyTooltip = 'Reverse Proxy' . ($proxyTarget !== '' ? ' → ' . $proxyTarget : '');
+
+        if ($isProxy) {
+            $leadIcon = '<i class="fa-solid fa-shuffle" style="color:#7c3aed;font-size:13px;" title="' . e($proxyTooltip) . '"></i>';
+        } elseif ($isRedirect && ! $isChild) {
+            $leadIcon = '<i class="fa-solid fa-share" style="color:#d97706;font-size:13px;" title="' . e($redirectTooltip) . '"></i>';
+        } elseif ($isChild) {
+            $leadIcon = '<i class="fa-solid ' . (str_contains($type, 'alias') ? 'fa-link' : 'fa-code-branch') . '" style="color:' . (str_contains($type, 'alias') ? '#6366f1' : '#0284c7') . ';font-size:12px;"></i>';
+        } else {
+            $leadIcon = '<i class="fa-solid fa-globe" style="color:' . ($isActive ? '#059669' : '#94a3b8') . ';font-size:13px;" title="Website"></i>';
+        }
 
         $statusDot = $isActive
             ? '<i class="fa-solid fa-circle-check" style="color:#10b981;font-size:11px;" title="' . e(RivoLang::label('Aktiv', 'Active')) . '"></i>'
@@ -461,6 +473,11 @@ final class WebDomainStatusInspector
             };
             $parentHint = $parentName !== '' ? ' → ' . $parentName : '';
             $typeBadge = '<span style="font-size:10.5px;font-weight:600;color:' . $badgeFg . ';background:' . $badgeBg . ';padding:1px 6px;border-radius:999px;" title="' . e($badgeText . $parentHint) . '">' . e($badgeText) . '</span>';
+        } elseif ($isProxy) {
+            $typeBadge = '<span style="font-size:10.5px;font-weight:600;color:#7c3aed;background:rgba(124,58,237,0.14);padding:1px 6px;border-radius:999px;" title="' . e($proxyTooltip) . '">Proxy</span>';
+        } elseif ($isRedirect) {
+            $codeLabel = str_contains($redirectType, '301') ? '301' : 'Redirect';
+            $typeBadge = '<span style="font-size:10.5px;font-weight:600;color:#b45309;background:rgba(245,158,11,0.16);padding:1px 6px;border-radius:999px;" title="' . e($redirectTooltip) . '">→ ' . e($codeLabel) . '</span>';
         }
 
         $url = 'https://' . $domain;
