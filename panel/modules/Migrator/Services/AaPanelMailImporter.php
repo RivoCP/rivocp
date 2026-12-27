@@ -155,16 +155,16 @@ class AaPanelMailImporter
 
                 $existing = MailDomain::query()->where('domain', $domainName)->first();
                 if ($existing) {
-                    $existing->fill($attrs)->save();
+                    $existing->forceFill($attrs)->save();
                     $stats['domains_updated']++;
                 } else {
-                    MailDomain::query()->create(array_merge([
+                    MailDomain::unguarded(fn () => MailDomain::query()->create(array_merge([
                         'sys_userid' => 1,
                         'sys_groupid' => 1,
                         'sys_perm_user' => 'riud',
                         'sys_perm_group' => 'riud',
                         'sys_perm_other' => '',
-                    ], $attrs));
+                    ], $attrs)));
                     $stats['domains_created']++;
                 }
             }

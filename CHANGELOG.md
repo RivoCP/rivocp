@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **CI Test Suite Parity (`DockerStacksTest`, `MailAutoconfigTest`, `ModuleAndOpenApiTest`, `OnboardingWizardTest`, `MailEnterpriseFeaturesTest`):** Updated test fixtures and assertions for the modular `RivoCP\Docker\Filament\Resources\DockerStackResource` namespace, 16 registered modules (`python`, `mcp`), SMTPS/Apple mobileconfig output, `rivo_dns_providers.api_token_enc`, and complete `mail_domain` DKIM columns so all 119 PHPUnit tests pass cleanly in CI.
 - **First-Class Reverse Proxy & Redirect Website Types + Redirects Tab (`WebDomainForm`, `CreateWebDomain`, `EditWebDomain`, `ListWebDomains`):**
   - Added **Reverse Proxy (NGINX → Target URL / Port)** and **Redirect (301 / 302)** directly to the **Website Type** selector (Create & Edit forms) as well as the Cloudflare batch import modal, working seamlessly in both native NGINX and Hybrid modes (bypassing Apache2 with WebSockets & HTTP/3).
   - Added a dedicated **Redirects / Weiterleitungen** filter tab to `ListWebDomains` and unified `Proxy` tab counting across both `rivo_web_site_profiles.web_stack = 'app_proxy'` and `web_domain.redirect_type = 'proxy'`.

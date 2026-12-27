@@ -47,6 +47,7 @@ class OnboardingWizardTest extends TestCase
             $table->string('sys_perm_other', 5)->default('');
             $table->string('name', 128);
             $table->string('driver', 32);
+            $table->text('api_token_enc')->nullable();
             $table->text('api_token_encrypted')->nullable();
             $table->string('account_id', 128)->nullable();
             $table->string('default_proxied', 1)->default('n');

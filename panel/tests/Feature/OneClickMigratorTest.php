@@ -78,6 +78,8 @@ class OneClickMigratorTest extends TestCase
             'database.connections.sqlite.database' => ':memory:',
         ]);
         DB::purge('sqlite');
+        DB::setDefaultConnection('sqlite');
+        Schema::clearResolvedInstances();
 
         Schema::create('rivo_migration_jobs', function (Blueprint $t) {
             $t->increments('id');
@@ -139,6 +141,8 @@ class OneClickMigratorTest extends TestCase
             'database.connections.sqlite.database' => ':memory:',
         ]);
         DB::purge('sqlite');
+        DB::setDefaultConnection('sqlite');
+        Schema::clearResolvedInstances();
 
         Schema::create('server', function (Blueprint $t) {
             $t->increments('server_id');

@@ -137,6 +137,10 @@ XML;
                 $table->unsignedInteger('server_id')->default(1);
                 $table->string('domain');
                 $table->string('active', 1)->default('y');
+                $table->string('dkim', 1)->default('n');
+                $table->string('dkim_selector', 63)->default('default');
+                $table->text('dkim_private')->nullable();
+                $table->text('dkim_public')->nullable();
             });
         }
 

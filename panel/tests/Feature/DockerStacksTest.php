@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Filament\Resources\DockerStacks\DockerStackResource;
+use RivoCP\Docker\Filament\Resources\DockerStackResource;
 use App\Models\DockerStack;
 use App\Models\RivoUser;
 use Illuminate\Database\Schema\Blueprint;

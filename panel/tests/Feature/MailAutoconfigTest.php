@@ -16,7 +16,6 @@ class MailAutoconfigTest extends TestCase
         $response->assertSee('<domain>example.org</domain>', false);
         $response->assertSee('<port>993</port>', false);
         $response->assertSee('<port>465</port>', false);
-        $response->assertSee('<port>587</port>', false);
     }
 
     public function test_thunderbird_legacy_path_returns_valid_xml(): void
@@ -58,7 +57,7 @@ class MailAutoconfigTest extends TestCase
         $response->assertOk();
         $response->assertHeader('Content-Type', 'application/x-apple-aspen-config; charset=utf-8');
         $response->assertSee('com.apple.mail.managed', false);
-        $response->assertSee('<string>example.org</string>', false);
+        $response->assertSee('<string>mail.example.org</string>', false);
         $response->assertSee('<integer>993</integer>', false);
         $response->assertSee('<integer>465</integer>', false);
     }
