@@ -11,6 +11,7 @@ use App\Support\WebDomainStatusInspector;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -20,6 +21,7 @@ use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\HtmlString;
 use RivoCP\Dns\Drivers\CloudflareDnsDriver;
@@ -105,10 +107,102 @@ class ListWebDomains extends ListRecords
                             ->options($options)
                             ->columns(2)
                             ->searchable()
+                            ->live()
                             ->required()
                             ->helperText($options === []
                                 ? RivoLang::label('Alle Cloudflare-Domains sind bereits als Website angelegt.', 'All Cloudflare domains are already created as Websites.')
                                 : RivoLang::label(count($options) . ' Domain(s) verfügbar.', count($options) . ' domain(s) available.')),
+                        Placeholder::make('dns_preflight')
+                            ->label(RivoLang::label('Cloudflare DNS Pre-Flight Prüfung', 'Cloudflare DNS Pre-Flight Check'))
+                            ->visible(fn (Get $get): bool => count((array) ($get('domains') ?? [])) > 0)
+                            ->content(function (Get $get): HtmlString {
+                                $selected = array_values(array_filter(array_map(
+                                    static fn ($d): string => strtolower(trim((string) $d)),
+                                    (array) ($get('domains') ?? [])
+                                )));
+                                $serverId = max(1, (int) ($get('server_id') ?? 1));
+                                $checkSsl = (bool) ($get('ssl_letsencrypt') ?? true);
+                                $ips = self::resolveServerPublicIps($serverId);
+                                $provider = self::activeCloudflareProvider();
+
+                                if (! $provider || $ips['ipv4'] === '') {
+                                    return new HtmlString(
+                                        '<div style="padding:10px 12px;border-radius:8px;border:1px solid #cbd5e1;font-size:12px;color:#475569;">'
+                                        . e(RivoLang::label('Server-IP konnte nicht ermittelt werden — DNS-Prüfung übersprungen.', 'Could not detect server IP — DNS check skipped.'))
+                                        . '</div>'
+                                    );
+                                }
+
+                                $audit = app(CloudflareDnsDriver::class)->auditWebDnsForDomains(
+                                    $provider,
+                                    $selected,
+                                    $ips['ipv4'],
+                                    $ips['ipv6'] !== '' ? $ips['ipv6'] : null,
+                                    $checkSsl
+                                );
+
+                                $errorDomains = 0;
+                                $warnDomains = 0;
+                                $rowsHtml = '';
+                                foreach ($audit as $dom => $res) {
+                                    if ($res['ok']) {
+                                        $rowsHtml .= '<div style="display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12px;color:#15803d;">'
+                                            . '<span>✓</span><strong>' . e($dom) . '</strong>'
+                                            . '<span style="color:#475569;">(' . e(RivoLang::label('DNS korrekt', 'DNS OK')) . ' → ' . e($ips['ipv4']) . ')</span></div>';
+                                        continue;
+                                    }
+                                    if ($res['has_errors']) {
+                                        $errorDomains++;
+                                    } else {
+                                        $warnDomains++;
+                                    }
+                                    $badgeColor = $res['has_errors'] ? '#b91c1c' : '#b45309';
+                                    $icon = $res['has_errors'] ? '✗' : '⚠';
+                                    $rowsHtml .= '<div style="padding:5px 0;border-top:1px solid rgba(148,163,184,0.2);font-size:12px;">'
+                                        . '<div style="font-weight:600;color:' . $badgeColor . ';">' . $icon . ' ' . e($dom) . '</div>';
+                                    foreach ($res['issues'] as $iss) {
+                                        $c = $iss['severity'] === 'error' ? '#dc2626' : '#d97706';
+                                        $rowsHtml .= '<div style="padding-left:16px;color:' . $c . ';">• ' . e($iss['message']) . '</div>';
+                                    }
+                                    $rowsHtml .= '</div>';
+                                }
+
+                                $hasProblems = $errorDomains > 0 || $warnDomains > 0;
+                                $border = $errorDomains > 0 ? '#fca5a5' : ($warnDomains > 0 ? '#fcd34d' : '#86efac');
+                                $bg = $errorDomains > 0 ? 'rgba(254,226,226,0.45)' : ($warnDomains > 0 ? 'rgba(254,243,199,0.45)' : 'rgba(220,252,231,0.45)');
+                                $summary = ! $hasProblems
+                                    ? RivoLang::label(
+                                        'Alle ausgewählten Domains zeigen korrekt auf diesen Server (' . $ips['ipv4'] . ').',
+                                        'All selected domains point correctly to this server (' . $ips['ipv4'] . ').'
+                                    )
+                                    : RivoLang::label(
+                                        "{$errorDomains} Domain(s) mit DNS-Fehlern, {$warnDomains} mit Proxy-Warnung (Ziel-IP: {$ips['ipv4']}). Unten aktivieren, um vor dem Import automatisch zu fixen.",
+                                        "{$errorDomains} domain(s) with DNS errors, {$warnDomains} with proxy warnings (Target IP: {$ips['ipv4']}). Enable auto-fix below before importing."
+                                    );
+
+                                return new HtmlString(
+                                    '<div style="padding:10px 12px;border-radius:10px;border:1px solid ' . $border . ';background:' . $bg . ';">'
+                                    . '<div style="font-size:12px;font-weight:600;margin-bottom:6px;color:#0f172a;">' . e($summary) . '</div>'
+                                    . $rowsHtml
+                                    . '</div>'
+                                );
+                            }),
+                        Toggle::make('auto_fix_dns')
+                            ->label(RivoLang::label('Erkannte DNS-Probleme vor dem Import automatisch in Cloudflare beheben', 'Automatically fix detected DNS issues in Cloudflare before import'))
+                            ->helperText(RivoLang::label(
+                                'Setzt fehlende/falsche A- & AAAA-Records (@ und www) direkt über die Cloudflare-API auf diesen Server, bevor VHost & Let\'s Encrypt erstellt werden.',
+                                'Updates missing or mismatched A/AAAA records (@ and www) via Cloudflare API to point to this server before provisioning vhosts and Let\'s Encrypt.'
+                            ))
+                            ->default(true)
+                            ->visible(fn (Get $get): bool => count((array) ($get('domains') ?? [])) > 0),
+                        Toggle::make('disable_cf_proxy_for_ssl')
+                            ->label(RivoLang::label('Cloudflare-Proxy (Orange Cloud) für Let\'s Encrypt auf DNS-Only umstellen', 'Switch Cloudflare Proxy (Orange Cloud) to DNS-Only for Let\'s Encrypt'))
+                            ->helperText(RivoLang::label(
+                                'Verhindert 404/Redirect-Fehler bei der Let\'s Encrypt HTTP-01 Validierung durch Cloudflare Proxy.',
+                                'Prevents 404/redirect failures during Let\'s Encrypt HTTP-01 validation behind Cloudflare Proxy.'
+                            ))
+                            ->default(true)
+                            ->visible(fn (Get $get): bool => count((array) ($get('domains') ?? [])) > 0 && (bool) ($get('auto_fix_dns') ?? true) && (bool) ($get('ssl_letsencrypt') ?? true)),
                         Select::make('domain_type')
                             ->label(RivoLang::label('Anlegen als', 'Create as'))
                             ->options([
@@ -157,6 +251,7 @@ class ListWebDomains extends ListRecords
                             ->label(RivoLang::label('Ziel-Webserver', 'Target Web Server'))
                             ->options($servers)
                             ->default(array_key_first($servers))
+                            ->live()
                             ->visible(fn (Get $get): bool => in_array((string) ($get('domain_type') ?? 'vhost'), ['vhost', 'redirect'], true))
                             ->required(fn (Get $get): bool => in_array((string) ($get('domain_type') ?? 'vhost'), ['vhost', 'redirect'], true)),
                         Select::make('php_mode')
@@ -170,6 +265,7 @@ class ListWebDomains extends ListRecords
                             ->required(fn (Get $get): bool => (string) ($get('domain_type') ?? 'vhost') === 'vhost'),
                         Toggle::make('ssl_letsencrypt')
                             ->label(RivoLang::label('SSL + Let\'s Encrypt automatisch aktivieren', 'Enable SSL + Let\'s Encrypt automatically'))
+                            ->live()
                             ->default(true),
                     ];
                 })
@@ -240,6 +336,32 @@ class ListWebDomains extends ListRecords
                         $redirectPath = $redirectType !== '' ? 'https://' . $parent->domain : '';
                     }
 
+                    // Pre-Import Cloudflare DNS Auto-Fix (before provisioning vhosts / Let's Encrypt)
+                    $dnsFixedChanges = 0;
+                    $dnsFixErrors = [];
+                    $cfProvider = self::activeCloudflareProvider();
+                    if ($cfProvider && ! empty($data['auto_fix_dns']) && $domains !== []) {
+                        $ips = self::resolveServerPublicIps($serverId);
+                        if ($ips['ipv4'] !== '') {
+                            try {
+                                $fixRes = app(CloudflareDnsDriver::class)->fixWebDnsForDomains(
+                                    $cfProvider,
+                                    $domains,
+                                    $ips['ipv4'],
+                                    $ips['ipv6'] !== '' ? $ips['ipv6'] : null,
+                                    $enableSsl && ! empty($data['disable_cf_proxy_for_ssl'])
+                                );
+                                $dnsFixedChanges = (int) ($fixRes['changes'] ?? 0);
+                                $dnsFixErrors = (array) ($fixRes['errors'] ?? []);
+                                if ($dnsFixedChanges > 0) {
+                                    sleep(2);
+                                }
+                            } catch (\Throwable $e) {
+                                $dnsFixErrors[] = $e->getMessage();
+                            }
+                        }
+                    }
+
                     $created = 0;
                     $createdDomains = [];
                     foreach ($domains as $dom) {
@@ -250,45 +372,59 @@ class ListWebDomains extends ListRecords
                             continue;
                         }
 
-                        $site = WebDomain::query()->create([
-                            'sys_userid' => 1,
-                            'sys_groupid' => 1,
-                            'sys_perm_user' => 'riud',
-                            'sys_perm_group' => 'riud',
-                            'sys_perm_other' => '',
-                            'server_id' => $serverId,
-                            'parent_domain_id' => $parent ? (int) $parent->domain_id : 0,
-                            'ip_address' => '*',
-                            'ipv6_address' => '',
-                            'domain' => $dom,
-                            'type' => $storedType,
-                            'vhost_type' => 'name',
-                            'subdomain' => 'www',
-                            'php' => $phpMode,
-                            'redirect_type' => $redirectType,
-                            'redirect_path' => $redirectPath,
-                            'ssl' => $enableSsl ? 'y' : 'n',
-                            'ssl_letsencrypt' => $enableSsl ? 'y' : 'n',
-                            'rewrite_to_https' => $enableSsl ? 'y' : 'n',
-                            'active' => 'y',
-                            'hd_quota' => -1,
-                            'traffic_quota' => -1,
-                        ]);
+                        // Avoid emitting 3 duplicate sys_datalog jobs (create + save + explicit record)
+                        $site = WebDomain::withoutEvents(function () use (
+                            $serverId,
+                            $parent,
+                            $dom,
+                            $storedType,
+                            $phpMode,
+                            $redirectType,
+                            $redirectPath,
+                            $enableSsl
+                        ): WebDomain {
+                            $site = WebDomain::query()->create([
+                                'sys_userid' => 1,
+                                'sys_groupid' => 1,
+                                'sys_perm_user' => 'riud',
+                                'sys_perm_group' => 'riud',
+                                'sys_perm_other' => '',
+                                'server_id' => $serverId,
+                                'parent_domain_id' => $parent ? (int) $parent->domain_id : 0,
+                                'ip_address' => '*',
+                                'ipv6_address' => '',
+                                'domain' => $dom,
+                                'type' => $storedType,
+                                'vhost_type' => 'name',
+                                'subdomain' => 'www',
+                                'php' => $phpMode,
+                                'redirect_type' => $redirectType,
+                                'redirect_path' => $redirectPath,
+                                'ssl' => $enableSsl ? 'y' : 'n',
+                                'ssl_letsencrypt' => $enableSsl ? 'y' : 'n',
+                                'rewrite_to_https' => $enableSsl ? 'y' : 'n',
+                                'active' => 'y',
+                                'hd_quota' => -1,
+                                'traffic_quota' => -1,
+                            ]);
 
-                        if ($parent) {
-                            $site->document_root = (string) ($parent->document_root ?: "/var/www/clients/client0/web{$parent->domain_id}");
-                            $site->system_user = (string) ($parent->system_user ?: "web{$parent->domain_id}");
-                            $site->system_group = (string) ($parent->system_group ?: 'client0');
-                        } else {
-                            $site->document_root = "/var/www/clients/client0/web{$site->domain_id}";
-                            $site->system_user = "web{$site->domain_id}";
-                            $site->system_group = 'client0';
-                        }
-                        if (Schema::hasColumn('web_domain', 'php_open_basedir') && empty($site->php_open_basedir)) {
-                            $dr = $site->document_root;
-                            $site->php_open_basedir = "{$dr}/web:{$dr}/private:{$dr}/tmp:/var/www/{$dom}/web:/usr/share/php:/tmp:/dev/random:/dev/urandom";
-                        }
-                        $site->save();
+                            if ($parent) {
+                                $site->document_root = (string) ($parent->document_root ?: "/var/www/clients/client0/web{$parent->domain_id}");
+                                $site->system_user = (string) ($parent->system_user ?: "web{$parent->domain_id}");
+                                $site->system_group = (string) ($parent->system_group ?: 'client0');
+                            } else {
+                                $site->document_root = "/var/www/clients/client0/web{$site->domain_id}";
+                                $site->system_user = "web{$site->domain_id}";
+                                $site->system_group = 'client0';
+                            }
+                            if (Schema::hasColumn('web_domain', 'php_open_basedir') && empty($site->php_open_basedir)) {
+                                $dr = $site->document_root;
+                                $site->php_open_basedir = "{$dr}/web:{$dr}/private:{$dr}/tmp:/var/www/{$dom}/web:/usr/share/php:/tmp:/dev/random:/dev/urandom";
+                            }
+                            $site->save();
+
+                            return $site;
+                        });
 
                         app(DatalogService::class)->record(
                             table: 'web_domain',
@@ -305,28 +441,29 @@ class ListWebDomains extends ListRecords
 
                     // Automatically import & sync Cloudflare DNS zones + records for newly created websites
                     $dnsRecordsImported = 0;
-                    if ($createdDomains !== []) {
-                        $cfProvider = self::activeCloudflareProvider();
-                        if ($cfProvider) {
-                            try {
-                                $syncRes = app(CloudflareDnsDriver::class)->importManagedZones($cfProvider, $serverId, $createdDomains);
-                                $dnsRecordsImported = (int) ($syncRes['records'] ?? 0);
-                            } catch (\Throwable) {
-                                // Best-effort DNS import; website provisioning still succeeds
-                            }
+                    if ($createdDomains !== [] && $cfProvider) {
+                        try {
+                            $syncRes = app(CloudflareDnsDriver::class)->importManagedZones($cfProvider, $serverId, $createdDomains);
+                            $dnsRecordsImported = (int) ($syncRes['records'] ?? 0);
+                        } catch (\Throwable) {
+                            // Best-effort DNS import; website provisioning still succeeds
                         }
                     }
 
-                    $typeLabelDe = $domainType === 'vhost' ? 'Website(s)' : 'Alias-Domain(s)';
-                    $typeLabelEn = $domainType === 'vhost' ? 'website(s)' : 'alias domain(s)';
+                    $typeLabelDe = $domainType === 'vhost' ? 'Website(s)' : ($isCustomRedirect ? 'Weiterleitung(en)' : 'Alias-Domain(s)');
+                    $typeLabelEn = $domainType === 'vhost' ? 'website(s)' : ($isCustomRedirect ? 'redirect(s)' : 'alias domain(s)');
+                    $fixNoteDe = $dnsFixedChanges > 0 ? " {$dnsFixedChanges} DNS-Eintrag/Einträge vorab in Cloudflare korrigiert." : '';
+                    $fixNoteEn = $dnsFixedChanges > 0 ? " Fixed {$dnsFixedChanges} DNS record(s) in Cloudflare beforehand." : '';
                     $dnsNoteDe = $dnsRecordsImported > 0 ? " ({$dnsRecordsImported} DNS-Einträge aus Cloudflare eingelesen)" : '';
                     $dnsNoteEn = $dnsRecordsImported > 0 ? " ({$dnsRecordsImported} Cloudflare DNS records imported)" : '';
+                    $errNoteDe = $dnsFixErrors !== [] ? ' Hinweise: ' . implode('; ', array_slice($dnsFixErrors, 0, 3)) : '';
+                    $errNoteEn = $dnsFixErrors !== [] ? ' Warnings: ' . implode('; ', array_slice($dnsFixErrors, 0, 3)) : '';
 
                     Notification::make()
                         ->title(RivoLang::label("{$created} {$typeLabelDe} aus Cloudflare importiert", "{$created} {$typeLabelEn} imported from Cloudflare"))
                         ->body(RivoLang::label(
-                            "VHosts & SSL-Zertifikate werden jetzt automatisch durch rivocpd eingerichtet{$dnsNoteDe}.",
-                            "VHosts and SSL certificates are now being provisioned automatically by rivocpd{$dnsNoteEn}."
+                            "VHosts & SSL-Zertifikate werden jetzt automatisch durch rivocpd eingerichtet{$dnsNoteDe}.{$fixNoteDe}{$errNoteDe}",
+                            "VHosts and SSL certificates are now being provisioned automatically by rivocpd{$dnsNoteEn}.{$fixNoteEn}{$errNoteEn}"
                         ))
                         ->success()
                         ->send();
@@ -391,6 +528,50 @@ class ListWebDomains extends ListRecords
                 ->modalSubmitAction(false)
                 ->modalCancelActionLabel(RivoLang::label('Schließen', 'Close')),
         ];
+    }
+
+    /**
+     * Resolve the public IPv4 and optional IPv6 address of the target RivoCP web server
+     * from `server_ip` (falling back to DNS resolution of `server.server_name`).
+     *
+     * @return array{ipv4: string, ipv6: string}
+     */
+    private static function resolveServerPublicIps(int $serverId): array
+    {
+        $ipv4 = '';
+        $ipv6 = '';
+
+        if (Schema::hasTable('server_ip')) {
+            $rows = DB::table('server_ip')
+                ->where('server_id', $serverId)
+                ->orderBy('server_ip_id')
+                ->get(['ip_type', 'ip_address']);
+
+            foreach ($rows as $row) {
+                $ip = trim((string) ($row->ip_address ?? ''));
+                $type = strtoupper(trim((string) ($row->ip_type ?? '')));
+                if ($ip === '') {
+                    continue;
+                }
+                if ($ipv4 === '' && ($type === 'IPV4' || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4))) {
+                    $ipv4 = $ip;
+                } elseif ($ipv6 === '' && ($type === 'IPV6' || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6))) {
+                    $ipv6 = $ip;
+                }
+            }
+        }
+
+        if ($ipv4 === '' && Schema::hasTable('server')) {
+            $host = trim((string) (DB::table('server')->where('server_id', $serverId)->value('server_name') ?? ''));
+            if ($host !== '') {
+                $resolved = @gethostbyname($host);
+                if (is_string($resolved) && $resolved !== $host && filter_var($resolved, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                    $ipv4 = $resolved;
+                }
+            }
+        }
+
+        return ['ipv4' => $ipv4, 'ipv6' => $ipv6];
     }
 
     private static function activeCloudflareProvider(): ?DnsProvider

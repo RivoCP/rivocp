@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Pre-Import Cloudflare DNS Check & 1-Click Auto-Fix (`CloudflareDnsDriver`, `ListWebDomains`):**
+  - Added live Cloudflare DNS pre-flight auditing (`auditWebDnsForDomains()`) directly inside the **Import from Cloudflare** modal, detecting missing/mismatched `@` and `www` `A`/`AAAA`/`CNAME` records and active Cloudflare Orange-Cloud proxy warnings against the target RivoCP server's public IPv4/IPv6 before import.
+  - Added automatic pre-import DNS remediation (`fixWebDnsForDomains()`) with opt-in toggles (enabled by default) to update mismatched records and optionally switch Orange-Cloud proxies to DNS-Only before vhost and Let's Encrypt provisioning starts.
+  - Eliminated duplicate `sys_datalog` entries during Cloudflare batch website imports (`WebDomain::withoutEvents()` + single `DatalogService::record()`), removed spurious `server_id = 0` datalog entries from `WebSiteProfile`, and increased `AgentController::ackJob()` message limit (`max:4000`, stored truncated to 1000 chars) so long error logs never cause HTTP 422 ack rejections.
 - **Standalone Domain / URL Redirect Mode in Cloudflare Website Import (`ListWebDomains`):**
   - Added **Redirect to any Domain / URL (301 / 302)** option directly inside the Cloudflare batch import modal with target URL input and 301/302 selector (plus `rewrite_to_https = 'y'` enabled by default when SSL is active).
 - **DNSSEC Prerequisite Guard for DANE TLSA (`MailDeliverabilityAuditService`, `MailDomainForm`, `EditMailDomain`):**

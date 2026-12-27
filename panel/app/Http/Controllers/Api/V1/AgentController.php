@@ -7,6 +7,7 @@ use App\Models\Server;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Authenticated Control-Plane API for the Go `rivocpd` Node Agent.
@@ -77,11 +78,12 @@ class AgentController extends Controller
         $data = $request->validate([
             'server_id' => ['required', 'integer', 'min:1'],
             'status' => ['sometimes', 'in:ok,error'],
-            'message' => ['nullable', 'string', 'max:1000'],
+            'message' => ['nullable', 'string', 'max:4000'],
         ]);
 
         $serverId = (int) $data['server_id'];
         $status = (string) ($data['status'] ?? 'ok');
+        $message = Str::limit((string) ($data['message'] ?? ''), 1000, '...');
 
         DB::table('server')
             ->where('server_id', $serverId)
@@ -95,20 +97,20 @@ class AgentController extends Controller
                     ->where('datalog_id', $datalogId)
                     ->update([
                         'status' => $status === 'error' ? 'error' : 'ok',
-                        'error' => $status === 'error' ? (string) ($data['message'] ?? 'Agent error') : '',
+                        'error' => $status === 'error' ? ($message !== '' ? $message : 'Agent error') : '',
                     ]);
             }
 
-            $this->syncJobStatusFromDatalog($datalogRow, $status, (string) ($data['message'] ?? ''));
+            $this->syncJobStatusFromDatalog($datalogRow, $status, $message);
         }
 
-        if (! empty($data['message'])) {
+        if ($message !== '') {
             DB::table('sys_log')->insert([
                 'server_id' => $serverId,
                 'datalog_id' => $datalogId,
                 'loglevel' => $status === 'error' ? 2 : 0,
                 'tstamp' => time(),
-                'message' => '[rivocpd] ' . $data['message'],
+                'message' => '[rivocpd] ' . $message,
             ]);
         }
 
