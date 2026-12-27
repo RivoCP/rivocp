@@ -171,6 +171,21 @@ class ServerForm
                                                 'distro' => 'Distro-Standard (Debian / Ubuntu / EL)',
                                             ])
                                             ->default('mainline')
+                                            ->selectablePlaceholder(false)
+                                            ->afterStateHydrated(function (Select $component, $state): void {
+                                                if (in_array((string) $state, ['mainline', 'stable', 'distro'], true)) {
+                                                    return;
+                                                }
+                                                $detected = 'distro';
+                                                foreach (['/etc/apt/sources.list.d/nginx.list', '/etc/yum.repos.d/nginx.repo'] as $repoFile) {
+                                                    if (is_readable($repoFile)) {
+                                                        $raw = (string) @file_get_contents($repoFile);
+                                                        $detected = str_contains($raw, 'mainline') ? 'mainline' : 'stable';
+                                                        break;
+                                                    }
+                                                }
+                                                $component->state($detected);
+                                            })
                                             ->helperText(function (): string {
                                                 $ver = trim((string) @shell_exec('nginx -v 2>&1'));
                                                 $src = is_file('/etc/apt/sources.list.d/nginx.list') || is_file('/etc/yum.repos.d/nginx.repo')
