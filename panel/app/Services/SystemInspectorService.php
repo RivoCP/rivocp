@@ -114,7 +114,20 @@ class SystemInspectorService
         if (PHP_OS_FAMILY === 'Windows') {
             return ['active' => false, 'rules' => []];
         }
-        $raw = (string) @shell_exec('ufw status numbered 2>/dev/null');
+
+        $raw = '';
+        foreach ([
+            'sudo -n /usr/sbin/ufw status numbered 2>/dev/null',
+            'sudo -n ufw status numbered 2>/dev/null',
+            'ufw status numbered 2>/dev/null',
+        ] as $cmd) {
+            $out = (string) @shell_exec($cmd);
+            if ($out !== '' && str_contains(strtolower($out), 'status:')) {
+                $raw = $out;
+                break;
+            }
+        }
+
         $active = str_contains(strtolower($raw), 'status: active');
         $rules = [];
         foreach (explode("\n", $raw) as $line) {
@@ -125,6 +138,19 @@ class SystemInspectorService
                     'action' => strtoupper(trim($m[3])),
                     'from' => trim($m[4]),
                 ];
+            }
+        }
+
+        // Non-root fallback when `ufw status` cannot run without sudoers permission
+        if (! $active && $raw === '') {
+            $svc = trim((string) @shell_exec('systemctl is-active ufw 2>/dev/null'));
+            if ($svc === 'active') {
+                $active = true;
+            } elseif (is_readable('/etc/ufw/ufw.conf')) {
+                $conf = (string) @file_get_contents('/etc/ufw/ufw.conf');
+                if (preg_match('/^\s*ENABLED\s*=\s*yes\b/im', $conf)) {
+                    $active = true;
+                }
             }
         }
 

@@ -1,13 +1,28 @@
 <div class="space-y-4">
     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
-        <x-filament::tabs>
-            <x-filament::tabs.item :active="$diagTab === 'config'" wire:click="$set('diagTab', 'config')" icon="heroicon-o-shield-check">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <x-filament::button
+                size="sm"
+                :color="$diagTab === 'config' ? 'primary' : 'gray'"
+                :outlined="$diagTab !== 'config'"
+                icon="heroicon-o-shield-check"
+                wire:click="$set('diagTab', 'config')"
+            >
                 Server-Konfigurationscheck
-            </x-filament::tabs.item>
-            <x-filament::tabs.item :active="$diagTab === 'domains'" wire:click="$set('diagTab', 'domains')" icon="heroicon-o-globe-alt" :badge="count($domainResults) ?: null">
+            </x-filament::button>
+            <x-filament::button
+                size="sm"
+                :color="$diagTab === 'domains' ? 'primary' : 'gray'"
+                :outlined="$diagTab !== 'domains'"
+                icon="heroicon-o-globe-alt"
+                wire:click="$set('diagTab', 'domains')"
+            >
                 Massen-Domain-Validierung
-            </x-filament::tabs.item>
-        </x-filament::tabs>
+                @if(count($domainResults) > 0)
+                    ({{ count($domainResults) }})
+                @endif
+            </x-filament::button>
+        </div>
 
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
             <x-filament::button size="sm" color="primary" wire:click="runSelfCheck" icon="heroicon-m-arrow-path">
@@ -23,16 +38,18 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;">
             @foreach($serverChecks as $c)
                 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px;border-radius:10px;border:1px solid rgba(148,163,184,0.2);" class="text-xs">
-                    <div>
+                    <div style="min-width:0;flex:1 1 auto;">
                         <div class="font-semibold text-gray-900 dark:text-white">{{ $c['check'] }}</div>
                         <div class="mt-0.5 text-gray-600 dark:text-gray-300">{{ $c['detail'] }}</div>
                         @if(! empty($c['hint']))
                             <div class="mt-1 font-mono text-amber-600 dark:text-amber-400" style="font-size:11px;">Hinweis: {{ $c['hint'] }}</div>
                         @endif
                     </div>
-                    <x-filament::badge size="sm" :color="$c['status'] === 'ok' ? 'success' : ($c['status'] === 'warn' ? 'warning' : 'danger')">
-                        {{ $c['status'] === 'ok' ? 'OK' : ($c['status'] === 'warn' ? 'Warnung' : 'Fehler') }}
-                    </x-filament::badge>
+                    <div style="flex-shrink:0;white-space:nowrap;">
+                        <x-filament::badge size="sm" :color="$c['status'] === 'ok' ? 'success' : ($c['status'] === 'warn' ? 'warning' : 'danger')">
+                            {{ $c['status'] === 'ok' ? 'OK' : ($c['status'] === 'warn' ? 'Warnung' : 'Fehler') }}
+                        </x-filament::badge>
+                    </div>
                 </div>
             @endforeach
         </div>

@@ -46,40 +46,46 @@
                 ></div>
             </div>
 
-            <div class="mt-5">
-                <x-filament::tabs label="Onboarding Steps">
-                    <x-filament::tabs.item
-                        :active="$step === 1"
-                        icon="heroicon-o-cloud"
-                        wire:click="setStep(1)"
-                    >
-                        {{ $isDe ? '1. Cloudflare DNS' : '1. Cloudflare DNS' }}
-                    </x-filament::tabs.item>
+            <div class="mt-5" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                <x-filament::button
+                    size="sm"
+                    :color="$step === 1 ? 'primary' : 'gray'"
+                    :outlined="$step !== 1"
+                    icon="heroicon-o-cloud"
+                    wire:click="setStep(1)"
+                >
+                    {{ $isDe ? '1. Cloudflare DNS' : '1. Cloudflare DNS' }}
+                </x-filament::button>
 
-                    <x-filament::tabs.item
-                        :active="$step === 2"
-                        icon="heroicon-o-code-bracket"
-                        wire:click="setStep(2)"
-                    >
-                        {{ $isDe ? '2. PHP-FPM & Web' : '2. PHP-FPM & Web' }}
-                    </x-filament::tabs.item>
+                <x-filament::button
+                    size="sm"
+                    :color="$step === 2 ? 'primary' : 'gray'"
+                    :outlined="$step !== 2"
+                    icon="heroicon-o-code-bracket"
+                    wire:click="setStep(2)"
+                >
+                    {{ $isDe ? '2. PHP-FPM & Web' : '2. PHP-FPM & Web' }}
+                </x-filament::button>
 
-                    <x-filament::tabs.item
-                        :active="$step === 3"
-                        icon="heroicon-o-shield-check"
-                        wire:click="setStep(3)"
-                    >
-                        {{ $isDe ? '3. Sicherheit & Tools' : '3. Security & Tools' }}
-                    </x-filament::tabs.item>
+                <x-filament::button
+                    size="sm"
+                    :color="$step === 3 ? 'primary' : 'gray'"
+                    :outlined="$step !== 3"
+                    icon="heroicon-o-shield-check"
+                    wire:click="setStep(3)"
+                >
+                    {{ $isDe ? '3. Sicherheit & Tools' : '3. Security & Tools' }}
+                </x-filament::button>
 
-                    <x-filament::tabs.item
-                        :active="$step === 4"
-                        icon="heroicon-o-clipboard-document-check"
-                        wire:click="setStep(4)"
-                    >
-                        {{ $isDe ? '4. Übersicht' : '4. Summary' }}
-                    </x-filament::tabs.item>
-                </x-filament::tabs>
+                <x-filament::button
+                    size="sm"
+                    :color="$step === 4 ? 'primary' : 'gray'"
+                    :outlined="$step !== 4"
+                    icon="heroicon-o-clipboard-document-check"
+                    wire:click="setStep(4)"
+                >
+                    {{ $isDe ? '4. Übersicht' : '4. Summary' }}
+                </x-filament::button>
             </div>
         </x-filament::section>
 

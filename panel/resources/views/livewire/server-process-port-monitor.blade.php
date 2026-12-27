@@ -1,13 +1,25 @@
 <div class="space-y-4">
     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
-        <x-filament::tabs>
-            <x-filament::tabs.item :active="$viewTab === 'ports'" wire:click="$set('viewTab', 'ports')" icon="heroicon-o-signal" :badge="count($ports)">
-                Offene Ports (ss)
-            </x-filament::tabs.item>
-            <x-filament::tabs.item :active="$viewTab === 'processes'" wire:click="$set('viewTab', 'processes')" icon="heroicon-o-cpu-chip" :badge="count($processes)">
-                Laufende Prozesse (Top CPU)
-            </x-filament::tabs.item>
-        </x-filament::tabs>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+            <x-filament::button
+                size="sm"
+                :color="$viewTab === 'ports' ? 'primary' : 'gray'"
+                :outlined="$viewTab !== 'ports'"
+                icon="heroicon-o-signal"
+                wire:click="$set('viewTab', 'ports')"
+            >
+                Offene Ports (ss) ({{ count($ports) }})
+            </x-filament::button>
+            <x-filament::button
+                size="sm"
+                :color="$viewTab === 'processes' ? 'primary' : 'gray'"
+                :outlined="$viewTab !== 'processes'"
+                icon="heroicon-o-cpu-chip"
+                wire:click="$set('viewTab', 'processes')"
+            >
+                Laufende Prozesse (Top CPU) ({{ count($processes) }})
+            </x-filament::button>
+        </div>
 
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
             @if($warningsCount > 0)

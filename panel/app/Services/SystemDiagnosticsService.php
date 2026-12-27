@@ -75,10 +75,15 @@ class SystemDiagnosticsService
 
         // 7. Firewall (UFW)
         $fw = SystemInspectorService::firewallStatus();
+        $fwDetail = 'UFW ist nicht aktiv';
+        if ($fw['active']) {
+            $ruleCount = count($fw['rules']);
+            $fwDetail = $ruleCount > 0 ? "UFW aktiv ({$ruleCount} Regeln)" : 'UFW aktiv (Dienst läuft)';
+        }
         $checks[] = [
             'check' => 'Firewall (UFW / nftables)',
             'status' => $fw['active'] ? 'ok' : 'warn',
-            'detail' => $fw['active'] ? 'UFW aktiv (' . count($fw['rules']) . ' Regeln)' : 'UFW ist nicht aktiv',
+            'detail' => $fwDetail,
             'hint' => $fw['active'] ? '' : 'Regeln im Tab Firewall & SSH prüfen und UFW aktivieren',
         ];
 

@@ -7,10 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Horizontal Scrollbar in Sub-Tab Navigation Bars & Truncated Diagnostics Badges (`server-diagnostics-panel.blade.php`, `server-process-port-monitor.blade.php`, `mail-domain-enterprise-tools-manager.blade.php`, `list-docker-stacks.blade.php`, `onboarding-wizard.blade.php`):**
+  - Replaced all remaining `<x-filament::tabs>` containers inside Livewire/page views with clean, left-aligned, wrapping `<x-filament::button>` tab bars so sub-navigation never collapses into a tiny horizontally scrolling box.
+  - Prevented status badges on System Diagnostics cards from truncating (`O..`, `Wa...`) by enforcing `flex-shrink: 0; white-space: nowrap;`.
+- **Non-Root UFW Firewall Status & Rules Detection (`SystemInspectorService`, `SystemDiagnosticsService`):**
+  - Updated `SystemInspectorService::firewallStatus()` to query `sudo -n /usr/sbin/ufw status numbered` (with non-root fallback to `systemctl is-active ufw` and `/etc/ufw/ufw.conf`) so active UFW firewalls and numbered rules are accurately reported in both **System-Diagnose** and **Firewall & SSH** when PHP-FPM runs as the unprivileged `rivocp` user.
+
 ### Changed
-- **Dynamic Live PHP.ini Reader & Multi-Select Extensions Modal (`PhpManagerService`, `ServerPhpManager`, `server-php-manager.blade.php`):**
-  - Replaced the fixed 15-extension list with live version-aware `apt-cache` discovery (`availableExtensions()`) inside a dedicated 4xl checkbox multi-select modal (`Extensions verwalten`) supporting batch install/remove, live search, `All / Installed / Available` filters, and a wrapping PHP version button bar without horizontal scrollbars.
-  - Upgraded `readIniSettings()` to query the target PHP binary + FPM `php.ini` + `conf.d/*.ini` for 12 live directives (`memory_limit`, `upload_max_filesize`, `post_max_size`, `max_file_uploads`, `max_execution_time`, `max_input_time`, `max_input_vars`, `date.timezone`, `display_errors`, `opcache.enable`, `opcache.memory_consumption`, `disable_functions`).
 - **Dynamic Live PHP.ini Reader & Multi-Select Extensions Modal (`PhpManagerService`, `ServerPhpManager`, `server-php-manager.blade.php`):**
   - Replaced the fixed 15-extension list with live version-aware `apt-cache` discovery (`availableExtensions()`) inside a dedicated 4xl checkbox multi-select modal (`Extensions verwalten`) supporting batch install/remove, live search, `All / Installed / Available` filters, and a wrapping PHP version button bar without horizontal scrollbars.
   - Upgraded `readIniSettings()` to query the target PHP binary + FPM `php.ini` + `conf.d/*.ini` for 12 live directives (`memory_limit`, `upload_max_filesize`, `post_max_size`, `max_file_uploads`, `max_execution_time`, `max_input_time`, `max_input_vars`, `date.timezone`, `display_errors`, `opcache.enable`, `opcache.memory_consumption`, `disable_functions`).

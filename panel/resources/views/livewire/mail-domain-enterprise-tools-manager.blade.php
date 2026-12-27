@@ -1,38 +1,54 @@
 <div class="space-y-4">
-    <x-filament::tabs>
-        <x-filament::tabs.item
-            :active="$activeTool === 'app_passwords'"
-            wire:click="$set('activeTool', 'app_passwords')"
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+        <x-filament::button
+            size="sm"
+            :color="$activeTool === 'app_passwords' ? 'primary' : 'gray'"
+            :outlined="$activeTool !== 'app_passwords'"
             icon="heroicon-o-key"
-            :badge="$appPasswords->count() ?: null"
+            wire:click="$set('activeTool', 'app_passwords')"
         >
             App-Passwörter
-        </x-filament::tabs.item>
-        <x-filament::tabs.item
-            :active="$activeTool === 'temp_aliases'"
-            wire:click="$set('activeTool', 'temp_aliases')"
+            @if($appPasswords->count() > 0)
+                ({{ $appPasswords->count() }})
+            @endif
+        </x-filament::button>
+        <x-filament::button
+            size="sm"
+            :color="$activeTool === 'temp_aliases' ? 'primary' : 'gray'"
+            :outlined="$activeTool !== 'temp_aliases'"
             icon="heroicon-o-clock"
-            :badge="$tempAliases->count() ?: null"
+            wire:click="$set('activeTool', 'temp_aliases')"
         >
             Temp-Aliasse
-        </x-filament::tabs.item>
-        <x-filament::tabs.item
-            :active="$activeTool === 'quarantine'"
-            wire:click="$set('activeTool', 'quarantine')"
+            @if($tempAliases->count() > 0)
+                ({{ $tempAliases->count() }})
+            @endif
+        </x-filament::button>
+        <x-filament::button
+            size="sm"
+            :color="$activeTool === 'quarantine' ? 'primary' : 'gray'"
+            :outlined="$activeTool !== 'quarantine'"
             icon="heroicon-o-shield-exclamation"
-            :badge="$quarantine->count() ?: null"
+            wire:click="$set('activeTool', 'quarantine')"
         >
             Spam-Quarantäne
-        </x-filament::tabs.item>
-        <x-filament::tabs.item
-            :active="$activeTool === 'imap_sync'"
-            wire:click="$set('activeTool', 'imap_sync')"
+            @if($quarantine->count() > 0)
+                ({{ $quarantine->count() }})
+            @endif
+        </x-filament::button>
+        <x-filament::button
+            size="sm"
+            :color="$activeTool === 'imap_sync' ? 'primary' : 'gray'"
+            :outlined="$activeTool !== 'imap_sync'"
             icon="heroicon-o-arrows-right-left"
-            :badge="$syncJobs->count() ?: null"
+            wire:click="$set('activeTool', 'imap_sync')"
         >
             IMAP-Sync
-        </x-filament::tabs.item>
-    </x-filament::tabs>
+            @if($syncJobs->count() > 0)
+                ({{ $syncJobs->count() }})
+            @endif
+        </x-filament::button>
+    </div>
 
     {{-- 1. App Passwords --}}
     @if ($activeTool === 'app_passwords')

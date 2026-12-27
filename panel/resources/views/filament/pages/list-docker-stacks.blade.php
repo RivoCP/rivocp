@@ -1,41 +1,48 @@
 <x-filament-panels::page>
     <div class="space-y-6">
-        {{-- Native Filament 4-Tab Workspace Navigation --}}
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <x-filament::tabs>
-                <x-filament::tabs.item
-                    :active="$workspaceTab === 'overview'"
-                    wire:click="setTab('overview')"
+        {{-- Full-width Wrapping 4-Tab Workspace Navigation --}}
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                <x-filament::button
+                    size="sm"
+                    :color="$workspaceTab === 'overview' ? 'primary' : 'gray'"
+                    :outlined="$workspaceTab !== 'overview'"
                     icon="heroicon-o-cpu-chip"
+                    wire:click="setTab('overview')"
                 >
                     {{ app()->getLocale() === 'de' ? 'Übersicht & Engine' : 'Overview & Engine' }}
-                </x-filament::tabs.item>
+                </x-filament::button>
 
-                <x-filament::tabs.item
-                    :active="$workspaceTab === 'stacks'"
-                    wire:click="setTab('stacks')"
+                <x-filament::button
+                    size="sm"
+                    :color="$workspaceTab === 'stacks' ? 'primary' : 'gray'"
+                    :outlined="$workspaceTab !== 'stacks'"
                     icon="heroicon-o-square-3-stack-3d"
+                    wire:click="setTab('stacks')"
                 >
                     Stacks
-                </x-filament::tabs.item>
+                </x-filament::button>
 
-                <x-filament::tabs.item
-                    :active="$workspaceTab === 'containers'"
-                    wire:click="setTab('containers')"
+                <x-filament::button
+                    size="sm"
+                    :color="$workspaceTab === 'containers' ? 'primary' : 'gray'"
+                    :outlined="$workspaceTab !== 'containers'"
                     icon="heroicon-o-cube"
-                    :badge="$host['containers_running'] . '/' . $host['containers_total']"
+                    wire:click="setTab('containers')"
                 >
-                    {{ app()->getLocale() === 'de' ? 'Container' : 'Containers' }}
-                </x-filament::tabs.item>
+                    {{ app()->getLocale() === 'de' ? 'Container' : 'Containers' }} ({{ $host['containers_running'] }}/{{ $host['containers_total'] }})
+                </x-filament::button>
 
-                <x-filament::tabs.item
-                    :active="$workspaceTab === 'resources'"
-                    wire:click="setTab('resources')"
+                <x-filament::button
+                    size="sm"
+                    :color="$workspaceTab === 'resources' ? 'primary' : 'gray'"
+                    :outlined="$workspaceTab !== 'resources'"
                     icon="heroicon-o-circle-stack"
+                    wire:click="setTab('resources')"
                 >
                     {{ app()->getLocale() === 'de' ? 'Images, Volumes & Netzwerke' : 'Images, Volumes & Networks' }}
-                </x-filament::tabs.item>
-            </x-filament::tabs>
+                </x-filament::button>
+            </div>
 
             <div class="flex items-center gap-2 text-xs">
                 @if($host['running'])
