@@ -531,7 +531,13 @@ final class WebDomainStatusInspector
             return ['status' => 'unreachable', 'expires_at' => null, 'issuer' => '', 'reason' => 'Invalid hostname'];
         }
 
-        return Cache::remember("rivo:tls-probe:{$domain}", 300, static function () use ($domain): array {
+        $cacheKey = "rivo:tls-probe:{$domain}";
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        $result = (static function () use ($domain): array {
             if (! function_exists('stream_socket_client') || ! function_exists('openssl_x509_parse')) {
                 return ['status' => 'unreachable', 'expires_at' => null, 'issuer' => '', 'reason' => 'OpenSSL unavailable'];
             }
@@ -631,7 +637,14 @@ final class WebDomainStatusInspector
             }
 
             return ['status' => 'unreachable', 'expires_at' => null, 'issuer' => '', 'reason' => $errstr ?: 'Port 443 unreachable'];
-        });
+        })();
+
+        // Cache valid certificates for 5 minutes, but keep negative results short (10s)
+        // so newly issued Let's Encrypt certificates flip to green automatically.
+        $ttl = ($result['status'] ?? '') === 'valid' ? 300 : 10;
+        Cache::put($cacheKey, $result, $ttl);
+
+        return $result;
     }
 
     private static function shortenIssuer(string $issuer, bool $isLe): string

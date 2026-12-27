@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Server;
+use App\Support\WebDomainStatusInspector;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -137,6 +138,15 @@ class AgentController extends Controller
 
         $finalStatus = $status === 'error' ? 'failed' : 'completed';
         $now = now()->format('Y-m-d H:i:s');
+
+        if ($table === 'web_domain' && $status === 'ok' && \Illuminate\Support\Facades\Schema::hasTable('web_domain')) {
+            $domain = trim((string) (DB::table('web_domain')->where('domain_id', $recordId)->value('domain') ?? ''));
+            if ($domain !== '') {
+                WebDomainStatusInspector::clearLiveTlsCache($domain);
+            }
+
+            return;
+        }
 
         if ($table === 'rivo_update_jobs' && \Illuminate\Support\Facades\Schema::hasTable('rivo_update_jobs')) {
             DB::table('rivo_update_jobs')

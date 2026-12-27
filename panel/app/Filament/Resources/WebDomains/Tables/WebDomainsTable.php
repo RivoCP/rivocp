@@ -27,6 +27,7 @@ class WebDomainsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->poll('15s')
             ->modifyQueryUsing(function (Builder $query): Builder {
                 $relations = ['serverPhp', 'parentDomain'];
                 if (Schema::hasTable('rivo_web_site_profiles')) {
