@@ -5,9 +5,11 @@ namespace App\Filament\Pages;
 use App\Livewire\BackupTargetsManager;
 use App\Livewire\NotificationChannelsManager;
 use App\Services\ModuleRegistry;
+use App\Support\CustomerNumberGenerator;
 use App\Support\RivoLang;
 use App\Support\ServerConfigIni;
 use BackedEnum;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -20,11 +22,14 @@ use Filament\Schemas\Components\Livewire;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema as DbSchema;
+use Illuminate\Support\HtmlString;
 
 class PanelSettingsPage extends Page implements HasForms
 {
@@ -70,8 +75,13 @@ class PanelSettingsPage extends Page implements HasForms
         }
         $this->originalRawIni = $raw;
 
+        $iniState = ServerConfigIni::toFormState($raw);
+        $tpl = trim((string) ($iniState['misc']['customer_no_template'] ?? 'C[CUSTOMER_NO]'));
+        $presetKeys = array_keys(CustomerNumberGenerator::presets());
+
         $this->form->fill([
-            'ini' => ServerConfigIni::toFormState($raw),
+            'customer_no_preset' => in_array($tpl, $presetKeys, true) ? $tpl : 'custom',
+            'ini' => $iniState,
         ]);
     }
 
@@ -107,21 +117,79 @@ class PanelSettingsPage extends Page implements HasForms
                                     ]),
 
                                 Section::make(RivoLang::label('Kundennummern-Schema', 'Customer Numbering'))
-                                    ->description(RivoLang::label('Automatische Kundennummern-Vergabe beim Anlegen neuer Kunden.', 'Automatic customer numbering when creating new clients.'))
+                                    ->description(RivoLang::label(
+                                        'Automatische Kundennummern-Vergabe beim Anlegen neuer Kunden. Wähle ein modernes Format-Preset oder passe die Vorlage frei an.',
+                                        'Automatic customer numbering when creating new clients. Choose a modern format preset or customize the template freely.'
+                                    ))
                                     ->compact()
                                     ->columns(3)
                                     ->schema([
+                                        Select::make('customer_no_preset')
+                                            ->label(RivoLang::label('Format-Vorlage (Preset)', 'Format Preset'))
+                                            ->options(fn (): array => CustomerNumberGenerator::presets())
+                                            ->live()
+                                            ->afterStateUpdated(function (?string $state, Set $set): void {
+                                                if ($state !== null && $state !== '' && $state !== 'custom') {
+                                                    $set('ini.misc.customer_no_template', $state);
+                                                    if ($state === 'KD-[CUSTOMER_NO:5]') {
+                                                        $set('ini.misc.customer_no_start', '10001');
+                                                    }
+                                                }
+                                            })
+                                            ->columnSpanFull(),
                                         TextInput::make('ini.misc.customer_no_template')
                                             ->label(RivoLang::label('Kundennummer-Vorlage', 'Customer No. Template'))
-                                            ->placeholder('C[CUSTOMER_NO]'),
+                                            ->placeholder(CustomerNumberGenerator::DEFAULT_TEMPLATE)
+                                            ->live(onBlur: true)
+                                            ->afterStateUpdated(function (?string $state, Set $set): void {
+                                                $presets = array_keys(CustomerNumberGenerator::presets());
+                                                $set('customer_no_preset', in_array((string) $state, $presets, true) ? (string) $state : 'custom');
+                                            })
+                                            ->helperText(RivoLang::label(
+                                                'Platzhalter: [YEAR], [YY], [MONTH], [CUSTOMER_NO], [CUSTOMER_NO:4]',
+                                                'Placeholders: [YEAR], [YY], [MONTH], [CUSTOMER_NO], [CUSTOMER_NO:4]'
+                                            )),
                                         TextInput::make('ini.misc.customer_no_start')
                                             ->label(RivoLang::label('Startwert', 'Start Value'))
                                             ->numeric()
-                                            ->placeholder('1'),
+                                            ->minValue(1)
+                                            ->live(onBlur: true)
+                                            ->placeholder('1')
+                                            ->helperText(RivoLang::label('z. B. 1 oder 10001', 'e.g. 1 or 10001')),
                                         TextInput::make('ini.misc.customer_no_counter')
                                             ->label(RivoLang::label('Aktueller Zähler', 'Current Counter'))
                                             ->numeric()
-                                            ->placeholder('0'),
+                                            ->minValue(0)
+                                            ->live(onBlur: true)
+                                            ->placeholder('0')
+                                            ->helperText(RivoLang::label('Zuletzt vergebene Nummer', 'Last issued number')),
+                                        Placeholder::make('customer_no_preview')
+                                            ->label(RivoLang::label('Live-Vorschau der nächsten Kundennummern', 'Live Preview of Next Customer Numbers'))
+                                            ->columnSpanFull()
+                                            ->content(function (Get $get): HtmlString {
+                                                $tpl = trim((string) ($get('ini.misc.customer_no_template') ?? CustomerNumberGenerator::DEFAULT_TEMPLATE));
+                                                $start = max(1, (int) ($get('ini.misc.customer_no_start') ?? 1));
+                                                $counter = max(0, (int) ($get('ini.misc.customer_no_counter') ?? 0));
+                                                $samples = CustomerNumberGenerator::preview($tpl, $start, $counter, 3);
+
+                                                $badges = '';
+                                                foreach ($samples as $idx => $sample) {
+                                                    $isFirst = $idx === 0;
+                                                    $style = $isFirst
+                                                        ? 'background:rgba(16,185,129,0.14);color:#047857;border:1px solid rgba(16,185,129,0.38);font-weight:700;'
+                                                        : 'background:rgba(148,163,184,0.12);color:#475569;border:1px solid rgba(148,163,184,0.28);font-weight:600;';
+                                                    $prefix = $isFirst ? RivoLang::label('Nächste: ', 'Next: ') : '';
+                                                    $badges .= '<span style="display:inline-flex;align-items:center;padding:3px 10px;border-radius:8px;font-family:ui-monospace,monospace;font-size:12.5px;' . $style . '">'
+                                                        . e($prefix . $sample)
+                                                        . '</span>';
+                                                }
+
+                                                return new HtmlString(
+                                                    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.24);background:rgba(148,163,184,0.06);">'
+                                                    . $badges
+                                                    . '</div>'
+                                                );
+                                            }),
                                     ]),
                             ]),
 
