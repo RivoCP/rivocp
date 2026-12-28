@@ -172,20 +172,21 @@ class PanelSettingsPage extends Page implements HasForms
                                                 $counter = max(0, (int) ($get('ini.misc.customer_no_counter') ?? 0));
                                                 $samples = CustomerNumberGenerator::preview($tpl, $start, $counter, 3);
 
-                                                $badges = '';
+                                                $badges = '<span style="font-size:12px;font-weight:600;color:#64748b;margin-right:2px;">'
+                                                    . e(RivoLang::label('Nächste:', 'Next:'))
+                                                    . '</span>';
                                                 foreach ($samples as $idx => $sample) {
                                                     $isFirst = $idx === 0;
                                                     $style = $isFirst
                                                         ? 'background:rgba(16,185,129,0.14);color:#047857;border:1px solid rgba(16,185,129,0.38);font-weight:700;'
                                                         : 'background:rgba(148,163,184,0.12);color:#475569;border:1px solid rgba(148,163,184,0.28);font-weight:600;';
-                                                    $prefix = $isFirst ? RivoLang::label('Nächste: ', 'Next: ') : '';
                                                     $badges .= '<span style="display:inline-flex;align-items:center;padding:3px 10px;border-radius:8px;font-family:ui-monospace,monospace;font-size:12.5px;' . $style . '">'
-                                                        . e($prefix . $sample)
+                                                        . e($sample)
                                                         . '</span>';
                                                 }
 
                                                 return new HtmlString(
-                                                    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.24);background:rgba(148,163,184,0.06);">'
+                                                    '<div style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;border:1px solid rgba(148,163,184,0.24);background:rgba(148,163,184,0.06);">'
                                                     . $badges
                                                     . '</div>'
                                                 );
