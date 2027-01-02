@@ -5,7 +5,7 @@ namespace RivoCP\CrowdSec\Services;
 use Illuminate\Support\Facades\Http;
 
 /**
- * HTTP Client for `crowdsec-node-agent` (gOOvER/crowdsec-web-ui/agent)
+ * HTTP Client for `crowdsec-node-agent` (RivoCP/crowdsec-agent)
  * supporting Server Audit (`/api/v1/audit`), Hub Marketplace (`/api/v1/hub`,
  * `/api/v1/hub/install`, `/api/v1/hub/remove`, `/api/v1/hub/update`,
  * `/api/v1/hub/upgrade`), and service reload (`/api/v1/service/reload`).

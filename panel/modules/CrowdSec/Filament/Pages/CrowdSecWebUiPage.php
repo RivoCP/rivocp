@@ -1182,7 +1182,7 @@ class CrowdSecWebUiPage extends Page
         $this->generatedEnrollToken = $plain;
         $this->generatedEnrollExpiresAt = gmdate('H:i:s', $expiresAt) . ' UTC';
         $this->generatedInstallCommand = sprintf(
-            'curl -fsSL https://raw.githubusercontent.com/gOOvER/crowdsec-web-ui/main/agent/install.sh | sudo ENROLL_URL="%s" ENROLL_TOKEN="%s"%s bash',
+            'curl -fsSL https://raw.githubusercontent.com/RivoCP/crowdsec-agent/main/install.sh | sudo ENROLL_URL="%s" ENROLL_TOKEN="%s"%s bash',
             $enrollUrl,
             $plain,
             $allowedPart
