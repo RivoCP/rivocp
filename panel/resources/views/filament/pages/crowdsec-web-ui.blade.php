@@ -55,6 +55,9 @@
             <x-filament::tabs.item :active="$workspaceTab === 'allowlists'" wire:click="setTab('allowlists')" icon="heroicon-o-check-badge">
                 {{ \App\Support\RivoLang::label('Allowlists', 'Allowlists') }} ({{ $allowlistCount }})
             </x-filament::tabs.item>
+            <x-filament::tabs.item :active="$workspaceTab === 'marketplace'" wire:click="setTab('marketplace')" icon="heroicon-o-shopping-bag">
+                {{ \App\Support\RivoLang::label('Marketplace & Audit', 'Marketplace & Audit') }}
+            </x-filament::tabs.item>
             <x-filament::tabs.item :active="$workspaceTab === 'metrics'" wire:click="setTab('metrics')" icon="heroicon-o-cpu-chip">
                 {{ \App\Support\RivoLang::label('Metriken', 'Metrics') }}
             </x-filament::tabs.item>
@@ -774,7 +777,184 @@
         </x-filament::section>
     @endif
 
-    {{-- ======================== TAB 7: PROMETHEUS METRICS ======================== --}}
+    {{-- ======================== TAB 7: MARKETPLACE & SERVER AUDIT ======================== --}}
+    @if ($workspaceTab === 'marketplace')
+        <div style="margin-bottom: 1.25rem;">
+            <x-filament::section>
+                <x-slot name="heading">{{ \App\Support\RivoLang::label('Server-Audit & CrowdSec Hub Marketplace', 'Server Audit & CrowdSec Hub Marketplace') }}</x-slot>
+                <x-slot name="description">{{ \App\Support\RivoLang::label('Prüfe laufende Dienste & Docker-Container auf jedem Node, installiere fehlende Schutz-Collections per 1-Klick und verwalte Collections, Scenarios, Parsers & Postoverflows.', 'Audit running services & Docker containers on any node, install recommended collections in 1 click, and manage Collections, Scenarios, Parsers & Postoverflows.') }}</x-slot>
+
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-bottom: 1rem;">
+                    <div style="min-width: 240px;">
+                        <x-filament::input.wrapper>
+                            <x-filament::input.select wire:model.live="marketNodeId">
+                                @foreach ($instances as $inst)
+                                    <option value="{{ $inst['id'] }}">
+                                        {{ ($inst['type'] === 'external' ? '[Agent] ' : '[RivoCP] ') . $inst['name'] }}
+                                    </option>
+                                @endforeach
+                            </x-filament::input.select>
+                        </x-filament::input.wrapper>
+                    </div>
+                    <x-filament::button type="button" wire:click="runServerAudit" icon="heroicon-o-shield-check">
+                        {{ \App\Support\RivoLang::label('Server-Audit starten', 'Run Server Audit') }}
+                    </x-filament::button>
+                    <x-filament::button type="button" color="gray" wire:click="runHubMaintenance('update')" icon="heroicon-o-arrow-path">
+                        Hub Update
+                    </x-filament::button>
+                    <x-filament::button type="button" color="gray" wire:click="runHubMaintenance('upgrade')" icon="heroicon-o-arrow-up-circle">
+                        Hub Upgrade
+                    </x-filament::button>
+                    <x-filament::button type="button" color="gray" wire:click="runHubMaintenance('reload')" icon="heroicon-o-bolt">
+                        CrowdSec Reload
+                    </x-filament::button>
+                </div>
+
+                @if ($auditReport !== null)
+                    <div style="padding: 1rem; border-radius: 0.625rem; border: 1px solid rgba(16,185,129,0.32); background: rgba(16,185,129,0.05); margin-bottom: 1.25rem;">
+                        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">
+                            <div style="font-size: 0.9375rem; font-weight: 600;">
+                                {{ \App\Support\RivoLang::label('Server-Audit Ergebnis:', 'Server Audit Result:') }} {{ $auditReport['hostname'] }}
+                            </div>
+                            <div style="display: flex; gap: 0.4rem;">
+                                <x-filament::badge color="success">{{ $auditReport['installed_count'] }} {{ \App\Support\RivoLang::label('installiert', 'installed') }}</x-filament::badge>
+                                <x-filament::badge :color="$auditReport['missing_count'] > 0 ? 'warning' : 'success'">{{ $auditReport['missing_count'] }} {{ \App\Support\RivoLang::label('empfohlen', 'recommended') }}</x-filament::badge>
+                            </div>
+                        </div>
+
+                        @if (!empty($auditReport['detected_services']) || !empty($auditReport['detected_docker']))
+                            <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.85rem; font-size: 0.72rem;">
+                                @foreach (array_slice($auditReport['detected_services'], 0, 15) as $svcName)
+                                    <span style="padding: 0.15rem 0.45rem; border-radius: 4px; background: rgba(148,163,184,0.16); font-family: monospace;">{{ $svcName }}</span>
+                                @endforeach
+                                @foreach (array_slice($auditReport['detected_docker'], 0, 10) as $dkName)
+                                    <span style="padding: 0.15rem 0.45rem; border-radius: 4px; background: rgba(14,165,233,0.14); font-family: monospace;">🐳 {{ $dkName }}</span>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        @if (!empty($auditReport['recommendations']))
+                            <div style="overflow-x: auto;">
+                                <table style="width: 100%; border-collapse: collapse; font-size: 0.8125rem;">
+                                    <thead>
+                                        <tr style="border-bottom: 1px solid rgba(148,163,184,0.25); text-align: left;">
+                                            <th style="padding: 0.45rem;">Collection / Paket</th>
+                                            <th style="padding: 0.45rem;">{{ \App\Support\RivoLang::label('Erkannt', 'Detected') }}</th>
+                                            <th style="padding: 0.45rem;">{{ \App\Support\RivoLang::label('Grund', 'Reason') }}</th>
+                                            <th style="padding: 0.45rem;">Severity</th>
+                                            <th style="padding: 0.45rem; text-align: right;">Aktion</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($auditReport['recommendations'] as $rec)
+                                            <tr style="border-bottom: 1px solid rgba(148,163,184,0.14);">
+                                                <td style="padding: 0.45rem; font-family: monospace; font-weight: 600;">{{ $rec['name'] ?? '' }}</td>
+                                                <td style="padding: 0.45rem;">{{ $rec['detected'] ?? '—' }}</td>
+                                                <td style="padding: 0.45rem; opacity: 0.85;">{{ $rec['reason'] ?? '' }}</td>
+                                                <td style="padding: 0.45rem;">
+                                                    <x-filament::badge :color="($rec['severity'] ?? '') === 'high' ? 'danger' : (($rec['severity'] ?? '') === 'medium' ? 'warning' : 'info')">
+                                                        {{ strtoupper((string) ($rec['severity'] ?? 'info')) }}
+                                                    </x-filament::badge>
+                                                </td>
+                                                <td style="padding: 0.45rem; text-align: right; white-space: nowrap;">
+                                                    @if (!empty($rec['installed']))
+                                                        <x-filament::button type="button" size="xs" color="gray" disabled icon="heroicon-o-check-circle">{{ \App\Support\RivoLang::label('Installiert', 'Installed') }}</x-filament::button>
+                                                    @else
+                                                        <x-filament::button type="button" size="xs" color="success" wire:click="installMarketItem('{{ $rec['name'] ?? '' }}', '{{ ($rec['type'] ?? 'collection') === 'collection' ? 'collections' : ($rec['type'] ?? 'collections') }}')" icon="heroicon-o-arrow-down-tray">{{ \App\Support\RivoLang::label('Installieren', 'Install') }}</x-filament::button>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+                    </div>
+                @endif
+
+                {{-- Hub Marketplace Browser --}}
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-bottom: 1rem;">
+                    <div style="width: 170px;">
+                        <x-filament::input.wrapper>
+                            <x-filament::input.select wire:model.live="marketType">
+                                <option value="collections">Collections</option>
+                                <option value="scenarios">Scenarios</option>
+                                <option value="parsers">Parsers</option>
+                                <option value="postoverflows">Postoverflows</option>
+                            </x-filament::input.select>
+                        </x-filament::input.wrapper>
+                    </div>
+                    <div style="width: 160px;">
+                        <x-filament::input.wrapper>
+                            <x-filament::input.select wire:model.live="marketFilter">
+                                <option value="all">{{ \App\Support\RivoLang::label('Alle Status', 'All Status') }}</option>
+                                <option value="installed">{{ \App\Support\RivoLang::label('Installiert', 'Installed') }}</option>
+                                <option value="available">{{ \App\Support\RivoLang::label('Verfügbar', 'Available') }}</option>
+                            </x-filament::input.select>
+                        </x-filament::input.wrapper>
+                    </div>
+                    <div style="flex: 1; min-width: 220px; max-width: 380px;">
+                        <x-filament::input.wrapper>
+                            <x-filament::input type="text" wire:model.live="marketSearch" :placeholder="\App\Support\RivoLang::label('Hub durchsuchen (z. B. nginx, sshd, wordpress, proxmox)…', 'Search Hub (e.g. nginx, sshd, wordpress, proxmox)…')" />
+                        </x-filament::input.wrapper>
+                    </div>
+                    <x-filament::button type="button" size="sm" color="gray" wire:click="loadMarketplace" icon="heroicon-o-arrow-path">{{ \App\Support\RivoLang::label('Neu laden', 'Reload') }}</x-filament::button>
+                </div>
+
+                @php
+                    $mq = strtolower(trim($marketSearch));
+                    $filteredMarket = array_values(array_filter($marketItems, function (array $it) use ($mq): bool {
+                        if ($this->marketFilter === 'installed' && empty($it['installed'])) return false;
+                        if ($this->marketFilter === 'available' && !empty($it['installed'])) return false;
+                        if ($mq === '') return true;
+                        return str_contains(strtolower($it['name'] . ' ' . $it['description']), $mq);
+                    }));
+                    $mPerPage = 24;
+                    $mTotalPages = max(1, (int) ceil(count($filteredMarket) / $mPerPage));
+                    $mCurPage = max(1, min($marketPage, $mTotalPages));
+                    $pagedMarket = array_slice($filteredMarket, ($mCurPage - 1) * $mPerPage, $mPerPage);
+                @endphp
+
+                @if (empty($pagedMarket))
+                    <p style="font-size: 0.875rem; opacity: 0.7;">{{ \App\Support\RivoLang::label('Keine Hub-Pakete gefunden.', 'No Hub items found.') }}</p>
+                @else
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0.75rem;">
+                        @foreach ($pagedMarket as $it)
+                            <div style="display: flex; flex-direction: column; justify-content: space-between; gap: 0.5rem; padding: 0.85rem 1rem; border-radius: 0.625rem; border: 1px solid {{ $it['installed'] ? 'rgba(16,185,129,0.40)' : 'var(--rivo-border, #e4e4e7)' }}; background: {{ $it['installed'] ? 'rgba(16,185,129,0.05)' : 'var(--rivo-surface, #ffffff)' }};">
+                                <div>
+                                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.4rem;">
+                                        <span style="font-family: monospace; font-size: 0.8125rem; font-weight: 600; word-break: break-all;">{{ $it['name'] }}</span>
+                                        <x-filament::badge :color="$it['installed'] ? 'success' : 'gray'">{{ $it['installed'] ? \App\Support\RivoLang::label('Aktiv', 'Installed') : ($it['version'] ?: 'Hub') }}</x-filament::badge>
+                                    </div>
+                                    @if ($it['description'] !== '')
+                                        <p style="font-size: 0.75rem; opacity: 0.75; margin-top: 0.35rem; line-height: 1.45;">{{ $it['description'] }}</p>
+                                    @endif
+                                </div>
+                                <div style="display: flex; justify-content: flex-end; gap: 0.4rem; padding-top: 0.4rem; border-top: 1px solid rgba(148,163,184,0.16);">
+                                    @if ($it['installed'])
+                                        <x-filament::button type="button" size="xs" color="danger" wire:click="removeMarketItem('{{ $it['name'] }}')">{{ \App\Support\RivoLang::label('Entfernen', 'Remove') }}</x-filament::button>
+                                    @else
+                                        <x-filament::button type="button" size="xs" color="success" wire:click="installMarketItem('{{ $it['name'] }}')" icon="heroicon-o-arrow-down-tray">{{ \App\Support\RivoLang::label('Installieren', 'Install') }}</x-filament::button>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    @if ($mTotalPages > 1)
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.85rem; font-size: 0.8125rem;">
+                            <span>{{ \App\Support\RivoLang::label("Seite {$mCurPage} von {$mTotalPages} (" . count($filteredMarket) . ' Pakete)', "Page {$mCurPage} of {$mTotalPages} (" . count($filteredMarket) . ' items)') }}</span>
+                            <div style="display: flex; gap: 0.4rem;">
+                                <x-filament::button type="button" size="xs" color="gray" :disabled="$mCurPage <= 1" wire:click="$set('marketPage', {{ max(1, $mCurPage - 1) }})">←</x-filament::button>
+                                <x-filament::button type="button" size="xs" color="gray" :disabled="$mCurPage >= $mTotalPages" wire:click="$set('marketPage', {{ min($mTotalPages, $mCurPage + 1) }})">→</x-filament::button>
+                            </div>
+                        </div>
+                    @endif
+                @endif
+            </x-filament::section>
+        </div>
+    @endif
+
+    {{-- ======================== TAB 8: PROMETHEUS METRICS ======================== --}}
     @if ($workspaceTab === 'metrics')
         <x-filament::section>
             <x-slot name="heading">{{ \App\Support\RivoLang::label('CrowdSec Runtime-Metriken (Prometheus)', 'CrowdSec Runtime Metrics (Prometheus)') }}</x-slot>

@@ -16,8 +16,10 @@ use RivoCP\CrowdSec\Models\CrowdSecAllowlist;
 use RivoCP\CrowdSec\Models\CrowdSecDecision;
 use RivoCP\CrowdSec\Models\CrowdSecNode;
 use RivoCP\CrowdSec\Services\CrowdSecAbuseIpdbService;
+use RivoCP\CrowdSec\Services\CrowdSecHubCatalogService;
 use RivoCP\CrowdSec\Services\CrowdSecLapiClient;
 use RivoCP\CrowdSec\Services\CrowdSecMetricsService;
+use RivoCP\CrowdSec\Services\CrowdSecNodeAgentClient;
 use RivoCP\CrowdSec\Services\CrowdSecStatisticsService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -123,6 +125,23 @@ class CrowdSecWebUiPage extends Page
     public string $allowlistCidr = '';
 
     public string $allowlistReason = '';
+
+    // Marketplace & Server Audit state
+    public string $marketNodeId = '';
+
+    public string $marketType = 'collections';
+
+    public string $marketFilter = 'all';
+
+    public string $marketSearch = '';
+
+    public int $marketPage = 1;
+
+    /** @var array<string, mixed>|null */
+    public ?array $auditReport = null;
+
+    /** @var array<int, array{name: string, description: string, status: string, version: string, installed: bool}> */
+    public array $marketItems = [];
 
     // Prometheus Metrics
     public string $metricsEndpoint = 'http://127.0.0.1:6060/metrics';
@@ -275,11 +294,264 @@ class CrowdSecWebUiPage extends Page
     public function setTab(string $tab): void
     {
         abort_unless(static::canAccess(), 403);
-        if (in_array($tab, ['overview', 'alerts', 'decisions', 'statistics', 'inspector', 'allowlists', 'metrics', 'nodes'], true)) {
+        if (in_array($tab, ['overview', 'alerts', 'decisions', 'statistics', 'inspector', 'allowlists', 'marketplace', 'metrics', 'nodes'], true)) {
             $this->workspaceTab = $tab;
             if ($tab === 'metrics' && empty($this->metricsData)) {
                 $this->refreshMetrics();
             }
+            if ($tab === 'marketplace') {
+                if ($this->marketNodeId === '' && ! empty($this->instances)) {
+                    // Prefer first enrolled node_agent if present, otherwise first instance
+                    $firstAgent = collect($this->instances)->firstWhere('mode', 'node_agent');
+                    $this->marketNodeId = (string) ($firstAgent['id'] ?? $this->instances[0]['id']);
+                }
+                if (empty($this->marketItems)) {
+                    $this->loadMarketplace();
+                }
+            }
+        }
+    }
+
+    public function updatedMarketNodeId(): void
+    {
+        $this->auditReport = null;
+        $this->marketPage = 1;
+        $this->loadMarketplace();
+    }
+
+    public function updatedMarketType(): void
+    {
+        $this->marketPage = 1;
+        $this->loadMarketplace();
+    }
+
+    public function runServerAudit(): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $agent = $this->resolveNodeAgentById($this->marketNodeId);
+        if ($agent === null) {
+            Notification::make()
+                ->title(RivoLang::label('Server-Audit benötigt crowdsec-node-agent', 'Server Audit requires crowdsec-node-agent'))
+                ->body(RivoLang::label('Wähle oben einen Node mit aktivem crowdsec-node-agent aus.', 'Select a node running crowdsec-node-agent above.'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $report = app(CrowdSecNodeAgentClient::class)->audit($agent['url'], $agent['token']);
+        if ($report === null) {
+            Notification::make()
+                ->title(RivoLang::label('Server-Audit fehlgeschlagen', 'Server Audit failed'))
+                ->body(RivoLang::label('Agent nicht erreichbar oder Token ungültig.', 'Agent unreachable or invalid token.'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $this->auditReport = [
+            'hostname' => (string) ($report['hostname'] ?? $agent['name']),
+            'detected_services' => array_slice(is_array($report['detected_services'] ?? null) ? $report['detected_services'] : [], 0, 40),
+            'detected_docker' => array_slice(is_array($report['detected_docker'] ?? null) ? $report['detected_docker'] : [], 0, 30),
+            'listening_ports' => array_slice(is_array($report['listening_ports'] ?? null) ? $report['listening_ports'] : [], 0, 30),
+            'installed_count' => (int) ($report['installed_count'] ?? 0),
+            'missing_count' => (int) ($report['missing_count'] ?? 0),
+            'recommendations' => array_slice(is_array($report['recommendations'] ?? null) ? $report['recommendations'] : [], 0, 40),
+        ];
+
+        Notification::make()
+            ->title(RivoLang::label("Audit für {$this->auditReport['hostname']} abgeschlossen", "Audit completed for {$this->auditReport['hostname']}"))
+            ->body("{$this->auditReport['installed_count']} installiert · {$this->auditReport['missing_count']} empfohlen")
+            ->success()
+            ->send();
+    }
+
+    public function loadMarketplace(): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $type = in_array($this->marketType, ['collections', 'scenarios', 'parsers', 'postoverflows'], true)
+            ? $this->marketType
+            : 'collections';
+
+        $agent = $this->resolveNodeAgentById($this->marketNodeId);
+        if ($agent !== null) {
+            $hub = app(CrowdSecNodeAgentClient::class)->hubList($agent['url'], $agent['token'], true);
+            $rawList = is_array($hub[$type] ?? null) ? $hub[$type] : [];
+            $items = [];
+            foreach ($rawList as $it) {
+                if (! is_array($it) || empty($it['name'])) {
+                    continue;
+                }
+                $status = strtolower((string) ($it['status'] ?? ''));
+                $items[] = [
+                    'name' => (string) $it['name'],
+                    'description' => mb_substr((string) ($it['description'] ?? ''), 0, 180),
+                    'status' => $status ?: 'available',
+                    'version' => (string) ($it['local_version'] ?? ($it['version'] ?? '')),
+                    'installed' => str_contains($status, 'enabled') || str_contains($status, 'tainted') || str_contains($status, 'local'),
+                ];
+            }
+            usort($items, fn (array $a, array $b): int => ($b['installed'] <=> $a['installed']) ?: strcmp($a['name'], $b['name']));
+            $this->marketItems = array_slice($items, 0, 250);
+
+            return;
+        }
+
+        // Fallback for local RivoCP node: use CrowdSecHubCatalogService
+        $catalog = app(CrowdSecHubCatalogService::class)->catalog();
+        $node = CrowdSecNode::query()->where('server_id', $this->serverId ?: 1)->first();
+        $activeCols = $node ? array_flip($node->collectionList()) : [];
+        $items = [];
+        foreach ($catalog as $c) {
+            $name = (string) ($c['name'] ?? '');
+            if ($name === '') {
+                continue;
+            }
+            $installed = isset($activeCols[$name]);
+            $items[] = [
+                'name' => $name,
+                'description' => mb_substr((string) ($c['description'] ?? ''), 0, 180),
+                'status' => $installed ? 'enabled' : 'available',
+                'version' => (string) ($c['version'] ?? ''),
+                'installed' => $installed,
+            ];
+        }
+        $this->marketItems = array_slice($items, 0, 250);
+    }
+
+    public function installMarketItem(string $name, ?string $overrideType = null): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $type = $overrideType ?: $this->marketType;
+        if (! in_array($type, ['collections', 'scenarios', 'parsers', 'postoverflows'], true)) {
+            $type = 'collections';
+        }
+        $name = trim($name);
+        if ($name === '' || ! preg_match('#^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,127}$#', $name)) {
+            return;
+        }
+
+        $agent = $this->resolveNodeAgentById($this->marketNodeId);
+        if ($agent !== null) {
+            $res = app(CrowdSecNodeAgentClient::class)->hubInstall($agent['url'], $agent['token'], $type, $name);
+            if ($res['ok']) {
+                $this->loadMarketplace();
+                if ($this->auditReport !== null) {
+                    $this->runServerAudit();
+                }
+                Notification::make()
+                    ->title(RivoLang::label("{$name} auf {$agent['name']} installiert", "Installed {$name} on {$agent['name']}"))
+                    ->success()
+                    ->send();
+            } else {
+                Notification::make()
+                    ->title(RivoLang::label("Installation von {$name} fehlgeschlagen", "Failed to install {$name}"))
+                    ->body($res['output'])
+                    ->danger()
+                    ->send();
+            }
+
+            return;
+        }
+
+        // Local RivoCP node fallback: queue via CrowdSecNode -> rivocpd
+        $node = CrowdSecNode::query()->firstOrCreate(
+            ['server_id' => $this->serverId ?: 1],
+            ['lapi_url' => $this->lapiUrl ?: 'http://127.0.0.1:8085', 'bouncer_type' => 'nftables', 'active' => 'y']
+        );
+        $cols = $node->collectionList();
+        if (! in_array($name, $cols, true)) {
+            $cols[] = $name;
+            $node->collections = implode(',', $cols);
+            $node->save();
+        }
+        $this->loadMarketplace();
+        Notification::make()->title(RivoLang::label("{$name} zur Installation eingereiht", "Queued {$name} for installation"))->success()->send();
+    }
+
+    public function removeMarketItem(string $name, ?string $overrideType = null): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $type = $overrideType ?: $this->marketType;
+        if (! in_array($type, ['collections', 'scenarios', 'parsers', 'postoverflows'], true)) {
+            $type = 'collections';
+        }
+        $name = trim($name);
+
+        $agent = $this->resolveNodeAgentById($this->marketNodeId);
+        if ($agent !== null) {
+            $res = app(CrowdSecNodeAgentClient::class)->hubRemove($agent['url'], $agent['token'], $type, $name);
+            if ($res['ok']) {
+                $this->loadMarketplace();
+                Notification::make()->title(RivoLang::label("{$name} entfernt", "Removed {$name}"))->warning()->send();
+            } else {
+                Notification::make()->title(RivoLang::label("Entfernen fehlgeschlagen", 'Remove failed'))->body($res['output'])->danger()->send();
+            }
+
+            return;
+        }
+
+        $node = CrowdSecNode::query()->where('server_id', $this->serverId ?: 1)->first();
+        if ($node) {
+            $cols = array_values(array_filter($node->collectionList(), fn (string $c): bool => $c !== $name));
+            $node->collections = implode(',', $cols);
+            $node->save();
+            $this->loadMarketplace();
+            Notification::make()->title(RivoLang::label("{$name} entfernt", "Removed {$name}"))->warning()->send();
+        }
+    }
+
+    public function runHubMaintenance(string $action): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $agent = $this->resolveNodeAgentById($this->marketNodeId);
+        if ($agent === null) {
+            Notification::make()->title(RivoLang::label('Bitte einen Node mit crowdsec-node-agent wählen', 'Select a node with crowdsec-node-agent'))->warning()->send();
+
+            return;
+        }
+
+        $client = app(CrowdSecNodeAgentClient::class);
+        $res = match ($action) {
+            'update' => $client->hubUpdate($agent['url'], $agent['token']),
+            'upgrade' => $client->hubUpgrade($agent['url'], $agent['token']),
+            'reload' => $client->reloadService($agent['url'], $agent['token']),
+            default => ['ok' => false, 'output' => 'Unknown action'],
+        };
+
+        if ($res['ok']) {
+            $this->loadMarketplace();
+            Notification::make()->title(RivoLang::label("Aktion „{$action}“ auf {$agent['name']} erfolgreich", "Action \"{$action}\" succeeded on {$agent['name']}"))->success()->send();
+        } else {
+            Notification::make()->title(RivoLang::label("Aktion „{$action}“ fehlgeschlagen", "Action \"{$action}\" failed"))->body($res['output'])->danger()->send();
+        }
+    }
+
+    /**
+     * @return array{url: string, token: string, name: string}|null
+     */
+    private function resolveNodeAgentById(string $nodeId): ?array
+    {
+        $inst = collect($this->instances)->firstWhere('id', $nodeId);
+        if (! is_array($inst) || ($inst['mode'] ?? '') !== 'node_agent') {
+            return null;
+        }
+        $url = trim((string) ($inst['agent_url'] ?? ''));
+        $enc = (string) ($inst['agent_token_enc'] ?? '');
+        if ($url === '' || $enc === '') {
+            return null;
+        }
+
+        try {
+            return ['url' => $url, 'token' => (string) decrypt($enc), 'name' => (string) ($inst['name'] ?? $url)];
+        } catch (\Throwable) {
+            return null;
         }
     }
 

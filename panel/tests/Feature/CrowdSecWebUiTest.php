@@ -258,4 +258,39 @@ class CrowdSecWebUiTest extends TestCase
         $this->assertSame('18,22', \RivoCP\CrowdSec\Services\CrowdSecAbuseIpdbService::mapScenarioToCategories('crowdsecurity/ssh-bf'));
         $this->assertSame('11,18', \RivoCP\CrowdSec\Services\CrowdSecAbuseIpdbService::mapScenarioToCategories('crowdsecurity/postfix-spam'));
     }
+
+    public function test_node_agent_client_audit_and_hub_marketplace_operations(): void
+    {
+        \Illuminate\Support\Facades\Http::fake([
+            'http://agent.test:8095/api/v1/audit' => \Illuminate\Support\Facades\Http::response([
+                'hostname' => 'pelican.goover.dev',
+                'detected_services' => ['nginx', 'sshd'],
+                'detected_docker' => ['wings'],
+                'installed_count' => 2,
+                'missing_count' => 1,
+                'recommendations' => [
+                    ['type' => 'collection', 'name' => 'crowdsecurity/nginx', 'reason' => 'NGINX running', 'severity' => 'high', 'installed' => false, 'detected' => 'nginx'],
+                ],
+            ], 200),
+            'http://agent.test:8095/api/v1/hub*' => \Illuminate\Support\Facades\Http::response([
+                'collections' => [
+                    ['name' => 'crowdsecurity/nginx', 'status' => 'enabled', 'description' => 'NGINX support', 'version' => '0.2'],
+                    ['name' => 'crowdsecurity/wordpress', 'status' => 'available', 'description' => 'WordPress protection', 'version' => '0.4'],
+                ],
+            ], 200),
+            'http://agent.test:8095/api/v1/hub/install' => \Illuminate\Support\Facades\Http::response(['ok' => true, 'output' => 'Installed'], 200),
+        ]);
+
+        $client = new \RivoCP\CrowdSec\Services\CrowdSecNodeAgentClient();
+        $audit = $client->audit('http://agent.test:8095', 'secret-token');
+        $this->assertNotNull($audit);
+        $this->assertSame('pelican.goover.dev', $audit['hostname']);
+        $this->assertSame(1, $audit['missing_count']);
+
+        $hub = $client->hubList('http://agent.test:8095', 'secret-token', true);
+        $this->assertCount(2, $hub['collections']);
+
+        $install = $client->hubInstall('http://agent.test:8095', 'secret-token', 'collections', 'crowdsecurity/wordpress');
+        $this->assertTrue($install['ok']);
+    }
 }
