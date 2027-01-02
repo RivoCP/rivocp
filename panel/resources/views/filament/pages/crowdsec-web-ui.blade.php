@@ -810,6 +810,13 @@
                     </x-filament::button>
                 </div>
 
+                @if ($marketError !== '')
+                    <div style="padding: 0.75rem 1rem; border-radius: 0.5rem; border: 1px solid rgba(239,68,68,0.4); background: rgba(239,68,68,0.08); color: #b91c1c; font-size: 0.8125rem; margin-bottom: 1rem;">
+                        <strong>{{ \App\Support\RivoLang::label('Agent-Verbindungsfehler:', 'Agent Connection Error:') }}</strong>
+                        {{ $marketError }}
+                    </div>
+                @endif
+
                 @if ($auditReport !== null)
                     <div style="padding: 1rem; border-radius: 0.625rem; border: 1px solid rgba(16,185,129,0.32); background: rgba(16,185,129,0.05); margin-bottom: 1.25rem;">
                         <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem;">

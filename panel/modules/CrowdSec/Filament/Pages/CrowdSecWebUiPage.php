@@ -143,6 +143,8 @@ class CrowdSecWebUiPage extends Page
     /** @var array<int, array{name: string, description: string, status: string, version: string, installed: bool}> */
     public array $marketItems = [];
 
+    public string $marketError = '';
+
     // Prometheus Metrics
     public string $metricsEndpoint = 'http://127.0.0.1:6060/metrics';
 
@@ -301,9 +303,14 @@ class CrowdSecWebUiPage extends Page
             }
             if ($tab === 'marketplace') {
                 if ($this->marketNodeId === '' && ! empty($this->instances)) {
-                    // Prefer first enrolled node_agent if present, otherwise first instance
-                    $firstAgent = collect($this->instances)->firstWhere('mode', 'node_agent');
-                    $this->marketNodeId = (string) ($firstAgent['id'] ?? $this->instances[0]['id']);
+                    $localAgent = app(CrowdSecNodeAgentClient::class)->detectLocalNodeAgent();
+                    $localInst = $localAgent !== null
+                        ? collect($this->instances)->firstWhere('is_local', true)
+                        : null;
+                    $onlineAgent = collect($this->instances)->first(
+                        fn (array $i): bool => ($i['mode'] ?? '') === 'node_agent' && ! empty($i['online'])
+                    );
+                    $this->marketNodeId = (string) ($localInst['id'] ?? $onlineAgent['id'] ?? $this->instances[0]['id']);
                 }
                 if (empty($this->marketItems)) {
                     $this->loadMarketplace();
@@ -340,16 +347,20 @@ class CrowdSecWebUiPage extends Page
             return;
         }
 
-        $report = app(CrowdSecNodeAgentClient::class)->audit($agent['url'], $agent['token']);
-        if ($report === null) {
+        $this->marketError = '';
+        $res = app(CrowdSecNodeAgentClient::class)->auditDetailed($agent['url'], $agent['token']);
+        if (! $res['ok'] || ! is_array($res['data'])) {
+            $this->marketError = $res['error'] ?: RivoLang::label('Agent nicht erreichbar oder Token ungültig.', 'Agent unreachable or invalid token.');
             Notification::make()
                 ->title(RivoLang::label('Server-Audit fehlgeschlagen', 'Server Audit failed'))
-                ->body(RivoLang::label('Agent nicht erreichbar oder Token ungültig.', 'Agent unreachable or invalid token.'))
+                ->body($this->marketError)
                 ->danger()
                 ->send();
 
             return;
         }
+
+        $report = $res['data'];
 
         $this->auditReport = [
             'hostname' => (string) ($report['hostname'] ?? $agent['name']),
@@ -376,9 +387,17 @@ class CrowdSecWebUiPage extends Page
             ? $this->marketType
             : 'collections';
 
+        $this->marketError = '';
         $agent = $this->resolveNodeAgentById($this->marketNodeId);
         if ($agent !== null) {
-            $hub = app(CrowdSecNodeAgentClient::class)->hubList($agent['url'], $agent['token'], true);
+            $res = app(CrowdSecNodeAgentClient::class)->hubListDetailed($agent['url'], $agent['token'], true);
+            if (! $res['ok'] || ! is_array($res['data'])) {
+                $this->marketItems = [];
+                $this->marketError = $res['error'] ?: RivoLang::label('Agent nicht erreichbar.', 'Agent unreachable.');
+
+                return;
+            }
+            $hub = $res['data'];
             $rawList = is_array($hub[$type] ?? null) ? $hub[$type] : [];
             $items = [];
             foreach ($rawList as $it) {
@@ -539,7 +558,25 @@ class CrowdSecWebUiPage extends Page
     private function resolveNodeAgentById(string $nodeId): ?array
     {
         $inst = collect($this->instances)->firstWhere('id', $nodeId);
-        if (! is_array($inst) || ($inst['mode'] ?? '') !== 'node_agent') {
+        if (! is_array($inst)) {
+            return null;
+        }
+
+        // Local RivoCP node: auto-detect local /etc/crowdsec-node-agent.env if installed
+        if (! empty($inst['is_local'])) {
+            $local = app(CrowdSecNodeAgentClient::class)->detectLocalNodeAgent();
+            if ($local !== null) {
+                return [
+                    'url' => $local['url'],
+                    'token' => $local['token'],
+                    'name' => (string) ($inst['name'] ?? 'localhost'),
+                ];
+            }
+
+            return null;
+        }
+
+        if (($inst['mode'] ?? '') !== 'node_agent') {
             return null;
         }
         $url = trim((string) ($inst['agent_url'] ?? ''));
@@ -1726,9 +1763,8 @@ class CrowdSecWebUiPage extends Page
                 $req = Http::timeout(3)->withoutVerifying()->acceptJson();
                 if ($token !== '') {
                     $resp = $req->withToken($token)->get($agentUrl . '/api/v1/status');
-                    if ($resp->successful()) {
-                        return true;
-                    }
+
+                    return $resp->successful();
                 }
 
                 $health = Http::timeout(3)->withoutVerifying()->get($agentUrl . '/health');
