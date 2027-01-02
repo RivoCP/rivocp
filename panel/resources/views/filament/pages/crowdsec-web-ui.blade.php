@@ -438,9 +438,27 @@
                         </div>
                     @else
                         <div>
-                            <label style="display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.35rem;">{{ \App\Support\RivoLang::label('Fleet-Enrollment-Token (optional)', 'Fleet Enrollment Token (optional)') }}</label>
+                            <label style="display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.35rem;">
+                                {{ \App\Support\RivoLang::label('Fleet-Enrollment-Token (crowdsec-node-agent)', 'Fleet Enrollment Token (crowdsec-node-agent)') }}
+                            </label>
                             <x-filament::input.wrapper>
                                 <x-filament::input type="password" wire:model="enrollmentToken" autocomplete="new-password" placeholder="cswui_enroll_..." />
+                            </x-filament::input.wrapper>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.35rem;">
+                                {{ \App\Support\RivoLang::label('Node-Agent Port (Standard 8097)', 'Node Agent Port (Default 8097)') }}
+                            </label>
+                            <x-filament::input.wrapper>
+                                <x-filament::input type="number" min="1024" max="65535" wire:model="agentPort" />
+                            </x-filament::input.wrapper>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.875rem; font-weight: 500; margin-bottom: 0.35rem;">
+                                {{ \App\Support\RivoLang::label('Erlaubte Hub-IP (optional, UFW)', 'Allowed Hub IP (optional, UFW)') }}
+                            </label>
+                            <x-filament::input.wrapper>
+                                <x-filament::input type="text" wire:model="agentAllowedIp" placeholder="135.125.155.72" />
                             </x-filament::input.wrapper>
                         </div>
                     @endif

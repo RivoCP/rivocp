@@ -113,6 +113,12 @@ class CrowdSecWebUiPage extends Page
 
     public string $enrollmentToken = '';
 
+    public int $agentPort = 8097;
+
+    public string $agentAllowedIp = '';
+
+    public bool $nodeAgentInstalled = false;
+
     /** @var array<int, string> */
     public array $serverOptions = [];
 
@@ -143,6 +149,7 @@ class CrowdSecWebUiPage extends Page
         abort_unless(static::canAccess(), 403);
 
         $this->dockerAvailable = CrowdSecLapiClient::isDockerInstalled();
+        $this->nodeAgentInstalled = is_executable('/usr/local/bin/crowdsec-node-agent');
 
         $this->serverOptions = Server::query()
             ->where('active', 1)
@@ -746,6 +753,8 @@ class CrowdSecWebUiPage extends Page
             'payload_json' => json_encode([
                 'hub_url' => $url,
                 'enrollment_token' => $token,
+                'agent_port' => max(1024, min(65535, (int) $this->agentPort)),
+                'allowed_ip' => trim($this->agentAllowedIp),
             ], JSON_UNESCAPED_SLASHES),
             'status' => 'pending',
             'created_by' => Auth::id(),
