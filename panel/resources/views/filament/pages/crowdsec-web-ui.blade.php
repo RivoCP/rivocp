@@ -92,8 +92,23 @@
                 100% { r: 14; opacity: 0; }
             }
             .cs-map-pulse { animation: csMapPulse 2.2s cubic-bezier(0.2, 0.7, 0.3, 1) infinite; }
+            .cs-map-wrap {
+                background: #ffffff;
+                border: 1px solid var(--rivo-border, #e4e4e7);
+            }
+            .dark .cs-map-wrap {
+                background: linear-gradient(180deg, #0b1220 0%, #070b14 100%);
+                border-color: rgba(148, 163, 184, 0.18);
+            }
+            .cs-map-grid { stroke: rgba(15, 23, 42, 0.06); }
+            .dark .cs-map-grid { stroke: rgba(148, 163, 184, 0.08); }
+            .cs-map-countries { stroke: #cbd5e1; }
+            .dark .cs-map-countries { stroke: rgba(148, 163, 184, 0.28); }
             .cs-country { transition: fill 150ms ease, opacity 150ms ease; }
-            .cs-country:hover { opacity: 0.85; stroke: #ffffff; stroke-width: 0.9; }
+            .cs-country--empty { fill: #e4e4e7; }
+            .dark .cs-country--empty { fill: rgba(148, 163, 184, 0.20); }
+            .cs-country:hover { opacity: 0.85; stroke: #09090b; stroke-width: 0.85; }
+            .dark .cs-country:hover { stroke: #ffffff; }
         </style>
         @php
             static $worldCountries = null;
@@ -108,26 +123,26 @@
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
             <x-filament::section>
                 <x-slot name="heading">{{ \App\Support\RivoLang::label('Weltkarte — Live-Angriffspunkte', 'World Map — Live Attack Origins') }} ({{ count($attackPoints) }})</x-slot>
-                <div style="position: relative; width: 100%; aspect-ratio: 1000 / 415; border-radius: 0.625rem; overflow: hidden; background: linear-gradient(180deg, #0b1220 0%, #070b14 100%); border: 1px solid rgba(148,163,184,0.18);">
+                <div class="cs-map-wrap" style="position: relative; width: 100%; aspect-ratio: 1000 / 415; border-radius: 0.625rem; overflow: hidden;">
                     <svg viewBox="0 25 1000 415" style="width: 100%; height: 100%; display: block;" role="img" aria-label="CrowdSec World Attack Map">
                         {{-- Subtle graticule --}}
-                        <g stroke="rgba(148,163,184,0.08)" stroke-width="0.7">
+                        <g class="cs-map-grid" stroke-width="0.7">
                             <line x1="0" y1="125" x2="1000" y2="125"/><line x1="0" y1="250" x2="1000" y2="250"/><line x1="0" y1="375" x2="1000" y2="375"/>
                             <line x1="200" y1="0" x2="200" y2="500"/><line x1="400" y1="0" x2="400" y2="500"/><line x1="600" y1="0" x2="600" y2="500"/><line x1="800" y1="0" x2="800" y2="500"/>
                         </g>
                         {{-- Real Natural Earth 50m countries with choropleth heat coloring --}}
-                        <g stroke="rgba(148,163,184,0.28)" stroke-width="0.55" stroke-linejoin="round">
+                        <g class="cs-map-countries" stroke-width="0.55" stroke-linejoin="round">
                             @foreach ($worldCountries as $c)
                                 @php
                                     $iso = $c['iso'] ?? '';
                                     $hits = (int) ($topCountries[$iso] ?? 0);
-                                    $fill = 'rgba(148,163,184,0.20)';
+                                    $fill = null;
                                     if ($hits > 0) {
                                         $idx = min(5, (int) floor(($hits / $maxCountryHits) * 5.99));
                                         $fill = $heatScale[$idx];
                                     }
                                 @endphp
-                                <path class="cs-country" d="{{ $c['d'] }}" fill="{{ $fill }}">
+                                <path class="cs-country {{ $fill === null ? 'cs-country--empty' : '' }}" d="{{ $c['d'] }}" @if ($fill !== null) fill="{{ $fill }}" @endif>
                                     <title>{{ $c['name'] }} ({{ $iso }}){{ $hits > 0 ? ': ' . number_format($hits) . ' hits' : '' }}</title>
                                 </path>
                             @endforeach
