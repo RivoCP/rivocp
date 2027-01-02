@@ -95,6 +95,10 @@ class AdminPanelProvider extends PanelProvider
                 fn () => view('filament.components.impersonation-banner'),
             )
             ->renderHook(
+                PanelsRenderHook::CONTENT_START,
+                fn () => view('filament.components.patch-alert-banner'),
+            )
+            ->renderHook(
                 PanelsRenderHook::USER_MENU_BEFORE,
                 fn (): string => \Illuminate\Support\Facades\Blade::render('@livewire(\'pending-jobs-indicator\')'),
             )

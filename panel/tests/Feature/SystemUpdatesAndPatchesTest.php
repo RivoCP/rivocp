@@ -112,4 +112,82 @@ class SystemUpdatesAndPatchesTest extends TestCase
             ],
         ]);
     }
+
+    public function test_pending_banner_summary_prioritizes_critical_and_hides_applied_or_outdated_patches(): void
+    {
+        Http::fake([
+            UpdateCatalogService::PATCHES_URL => Http::response([
+                'schema_version' => 1,
+                'patches' => [
+                    [
+                        'id' => 'HF-OLD-BETA',
+                        'title' => 'Old beta patch',
+                        'severity' => 'critical',
+                        'applies_to' => '>=0.1.0 <1.0.0',
+                        'released_at' => '2026-12-01',
+                        'files' => [],
+                    ],
+                    [
+                        'id' => 'HF-OPT-01',
+                        'title' => 'Optional tweak',
+                        'severity' => 'optional',
+                        'applies_to' => '>=1.0.0',
+                        'released_at' => '2027-01-02',
+                        'files' => [],
+                    ],
+                    [
+                        'id' => 'HF-REC-01',
+                        'title' => 'Recommended UI fix',
+                        'severity' => 'recommended',
+                        'applies_to' => '>=1.0.0',
+                        'released_at' => '2027-01-02',
+                        'files' => [],
+                    ],
+                    [
+                        'id' => 'HF-CRIT-01',
+                        'title' => 'Critical RCE Hotfix',
+                        'description' => 'Immediate security patch',
+                        'severity' => 'critical',
+                        'applies_to' => '>=1.0.0 <1.0.1',
+                        'released_at' => '2027-01-02',
+                        'files' => [],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $svc = app(UpdateCatalogService::class);
+        $summary = $svc->pendingBannerSummary('1.0.0');
+
+        $this->assertNotNull($summary);
+        $this->assertSame('critical', $summary['severity']);
+        $this->assertSame(2, $summary['count']); // HF-CRIT-01 + HF-REC-01 (old beta & optional excluded)
+        $this->assertSame('HF-CRIT-01', $summary['top_patch']['id']);
+        $this->assertFalse($summary['dismissible']);
+
+        // Once HF-CRIT-01 is applied, banner downgrades to recommended (blue, dismissible)
+        DB::table('rivo_update_jobs')->insert([
+            'server_id' => 1,
+            'job_type' => 'hotfix_apply',
+            'channel' => 'stable',
+            'patch_id' => 'HF-CRIT-01',
+            'status' => 'completed',
+        ]);
+
+        $afterCrit = $svc->pendingBannerSummary('1.0.0');
+        $this->assertNotNull($afterCrit);
+        $this->assertSame('recommended', $afterCrit['severity']);
+        $this->assertSame(1, $afterCrit['count']);
+        $this->assertTrue($afterCrit['dismissible']);
+
+        // Once HF-REC-01 is also applied, banner disappears completely
+        DB::table('rivo_update_jobs')->insert([
+            'server_id' => 1,
+            'job_type' => 'hotfix_apply',
+            'channel' => 'stable',
+            'patch_id' => 'HF-REC-01',
+            'status' => 'completed',
+        ]);
+        $this->assertNull($svc->pendingBannerSummary('1.0.0'));
+    }
 }

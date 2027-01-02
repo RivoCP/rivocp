@@ -132,4 +132,161 @@ class UpdateCatalogService
             'requested_by' => $requestedBy,
         ]);
     }
+
+    /**
+     * Detect the running RivoCP version for `applies_to` patch filtering.
+     */
+    public function currentVersion(): string
+    {
+        $configured = trim((string) config('app.rivocp_version', ''));
+        if ($configured !== '') {
+            return ltrim($configured, 'vV');
+        }
+
+        $cfgFile = '/usr/local/rivocp/server/lib/config.inc.php';
+        if (is_file($cfgFile) && is_readable($cfgFile)) {
+            $raw = @file_get_contents($cfgFile);
+            if (is_string($raw) && preg_match("/define\(\s*'ISPC_APP_VERSION'\s*,\s*'([^']+)'\s*\)/", $raw, $m)) {
+                $ver = trim($m[1]);
+                if ($ver !== '' && ! str_contains($ver, 'dev')) {
+                    return ltrim($ver, 'vV');
+                }
+            }
+        }
+
+        return '1.0.0';
+    }
+
+    /**
+     * Evaluate space/comma-separated semver constraints like `>=1.0.0 <1.0.1` or `>=0.1.0`.
+     */
+    public function matchesVersionConstraint(string $version, string $constraint): bool
+    {
+        $constraint = trim($constraint);
+        if ($constraint === '' || $constraint === '*') {
+            return true;
+        }
+
+        $normVer = ltrim(trim($version), 'vV');
+        $parts = preg_split('/[\s,]+/', $constraint) ?: [];
+        foreach ($parts as $part) {
+            $part = trim($part);
+            if ($part === '' || $part === '*') {
+                continue;
+            }
+            if (! preg_match('/^(>=|<=|!=|==|>|<|=)?\s*v?([0-9]+(?:\.[0-9]+){0,2}(?:-[0-9A-Za-z.-]+)?)$/', $part, $m)) {
+                continue;
+            }
+            $op = $m[1] === '' || $m[1] === '=' ? '==' : $m[1];
+            $target = $m[2];
+            if (! version_compare($normVer, $target, $op)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Return active applied patch IDs (installed via `hotfix_apply` and not subsequently rolled back).
+     *
+     * @return array<int, string>
+     */
+    public function appliedPatchIds(): array
+    {
+        try {
+            $jobs = UpdateJob::query()
+                ->whereIn('job_type', ['hotfix_apply', 'hotfix_rollback'])
+                ->where('status', 'completed')
+                ->whereNotNull('patch_id')
+                ->orderBy('id')
+                ->get(['patch_id', 'job_type']);
+
+            $state = [];
+            foreach ($jobs as $job) {
+                $pid = (string) $job->patch_id;
+                if ($pid === '') {
+                    continue;
+                }
+                $state[$pid] = ($job->job_type === 'hotfix_apply');
+            }
+
+            return array_keys(array_filter($state));
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Build the global Admin Patch Alert Banner payload for unapplied `critical`, `high`, or `recommended` patches.
+     * Returns `null` when no banner-worthy patches are pending.
+     *
+     * @return array{severity: string, count: int, top_patch: array<string, mixed>, patches: array<int, array<string, mixed>>, dismissible: bool, fingerprint: string}|null
+     */
+    public function pendingBannerSummary(?string $versionOverride = null): ?array
+    {
+        $patches = $this->availablePatches();
+        if (empty($patches)) {
+            return null;
+        }
+
+        $applied = array_flip($this->appliedPatchIds());
+        $currentVersion = $versionOverride ?? $this->currentVersion();
+
+        $rank = [
+            'critical' => 4,
+            'high' => 3,
+            'security' => 3,
+            'recommended' => 2,
+            'optional' => 1,
+            'low' => 1,
+        ];
+
+        $pending = [];
+        foreach ($patches as $patch) {
+            $id = trim((string) ($patch['id'] ?? ''));
+            if ($id === '' || isset($applied[$id])) {
+                continue;
+            }
+            $appliesTo = (string) ($patch['applies_to'] ?? '*');
+            if (! $this->matchesVersionConstraint($currentVersion, $appliesTo)) {
+                continue;
+            }
+            $sev = strtolower(trim((string) ($patch['severity'] ?? 'recommended')));
+            if ($sev === 'security') {
+                $sev = 'high';
+            }
+            if (($rank[$sev] ?? 0) < 2) {
+                // Skip optional/low patches from the global page banner
+                continue;
+            }
+            $patch['_norm_severity'] = in_array($sev, ['critical', 'high', 'recommended'], true) ? $sev : 'recommended';
+            $patch['_rank'] = $rank[$patch['_norm_severity']] ?? 2;
+            $pending[] = $patch;
+        }
+
+        if (empty($pending)) {
+            return null;
+        }
+
+        usort($pending, fn (array $a, array $b): int => ($b['_rank'] <=> $a['_rank']) ?: strcmp((string) ($b['released_at'] ?? ''), (string) ($a['released_at'] ?? '')));
+
+        $top = $pending[0];
+        $severity = (string) $top['_norm_severity'];
+        $ids = array_map(fn (array $p): string => (string) ($p['id'] ?? ''), $pending);
+
+        return [
+            'severity' => $severity,
+            'count' => count($pending),
+            'top_patch' => [
+                'id' => (string) ($top['id'] ?? ''),
+                'title' => (string) ($top['title'] ?? 'Security / System Patch'),
+                'description' => (string) ($top['description'] ?? ''),
+                'severity' => $severity,
+            ],
+            'patches' => $pending,
+            'dismissible' => $severity === 'recommended',
+            'fingerprint' => substr(hash('sha256', implode('|', $ids)), 0, 16),
+        ];
+    }
 }
