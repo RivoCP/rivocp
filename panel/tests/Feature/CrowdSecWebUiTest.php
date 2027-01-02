@@ -182,4 +182,50 @@ class CrowdSecWebUiTest extends TestCase
         $this->actingAs($user);
         $this->assertFalse(CrowdSecWebUiPage::canAccess());
     }
+
+    public function test_external_crowdsec_node_agent_auto_enrollment_and_approval(): void
+    {
+        $admin = RivoUser::query()->forceCreate([
+            'username' => 'admin_enroll',
+            'passwort' => bcrypt('secret'),
+            'typ' => 'admin',
+            'active' => 1,
+        ]);
+
+        $this->actingAs($admin);
+
+        // 1. Admin generates a short-lived enrollment token & 1-line installer with ALLOWED_IP
+        $lw = Livewire::test(CrowdSecWebUiPage::class)
+            ->set('agentAllowedIp', '203.0.113.10,198.51.100.20')
+            ->call('generateEnrollmentToken');
+
+        $token = (string) $lw->get('generatedEnrollToken');
+        $cmd = (string) $lw->get('generatedInstallCommand');
+        $this->assertStringStartsWith('cswui_enroll_', $token);
+        $this->assertStringContainsString('ALLOWED_IP="203.0.113.10,198.51.100.20"', $cmd);
+
+        // 2. External host calls POST /api/v1/crowdsec/api/agents/enroll with Bearer token
+        $resp = $this->withToken($token)->postJson('/api/v1/crowdsec/api/agents/enroll', [
+            'hostname' => 'proxmox.example.com',
+            'agentUrl' => 'http://198.51.100.99:8095',
+            'agentToken' => 'secret_agent_token_12345',
+            'remoteIp' => '198.51.100.99',
+            'os' => 'linux',
+            'arch' => 'amd64',
+            'crowdsecVersion' => 'v1.6.4',
+        ]);
+        $resp->assertStatus(202)->assertJsonPath('status', 'pending_approval');
+        $reqId = (string) $resp->json('id');
+
+        // 3. Admin approves pending enrollment -> promoted to external_servers
+        $lw->call('pollPendingEnrollments')
+            ->assertCount('pendingEnrollments', 1)
+            ->call('approveEnrollment', $reqId)
+            ->assertCount('pendingEnrollments', 0);
+
+        $svc = IntegratedService::forService('crowdsec_web_ui');
+        $externals = $svc->config_json['external_servers'] ?? [];
+        $this->assertCount(1, $externals);
+        $this->assertSame('proxmox.example.com', $externals[0]['name']);
+    }
 }

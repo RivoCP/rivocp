@@ -203,4 +203,89 @@ class CrowdSecController extends Controller
 
         return response()->json(['deleted' => true]);
     }
+
+    /**
+     * Receive an automatic fleet enrollment request from an external `crowdsec-node-agent` host.
+     * Authenticated via a short-lived Bearer enrollment token generated in RivoCP (Nodes & Fleet).
+     */
+    public function enrollAgent(Request $request): JsonResponse
+    {
+        $bearer = trim((string) $request->bearerToken());
+        if ($bearer === '') {
+            return response()->json(['error' => 'Missing enrollment Bearer token'], 401);
+        }
+
+        $svc = \App\Models\IntegratedService::forService('crowdsec_web_ui');
+        $cfg = ($svc && is_array($svc->config_json)) ? $svc->config_json : [];
+        $tokens = is_array($cfg['enrollment_tokens'] ?? null) ? $cfg['enrollment_tokens'] : [];
+
+        $now = time();
+        $bearerHash = hash('sha256', $bearer);
+        $matched = false;
+        $validTokens = [];
+        foreach ($tokens as $tok) {
+            if (! is_array($tok) || empty($tok['hash']) || empty($tok['expires_at'])) {
+                continue;
+            }
+            if ((int) $tok['expires_at'] < $now) {
+                continue;
+            }
+            $validTokens[] = $tok;
+            if (hash_equals((string) $tok['hash'], $bearerHash)) {
+                $matched = true;
+            }
+        }
+
+        if (! $matched || ! $svc) {
+            return response()->json(['error' => 'Invalid or expired enrollment token'], 401);
+        }
+
+        $validated = $request->validate([
+            'hostname' => ['required', 'string', 'max:128'],
+            'agentUrl' => ['required', 'url', 'max:255'],
+            'agentToken' => ['required', 'string', 'min:8', 'max:256'],
+            'remoteIp' => ['nullable', 'string', 'max:64'],
+            'os' => ['nullable', 'string', 'max:32'],
+            'arch' => ['nullable', 'string', 'max:32'],
+            'crowdsecVersion' => ['nullable', 'string', 'max:64'],
+            'agentVersion' => ['nullable', 'string', 'max:64'],
+        ]);
+
+        $scheme = strtolower((string) parse_url($validated['agentUrl'], PHP_URL_SCHEME));
+        if (! in_array($scheme, ['http', 'https'], true)) {
+            return response()->json(['error' => 'Invalid agentUrl scheme'], 422);
+        }
+
+        $pending = is_array($cfg['pending_enrollments'] ?? null) ? $cfg['pending_enrollments'] : [];
+        // Replace existing pending entry for the same hostname/agentUrl
+        $pending = array_values(array_filter(
+            $pending,
+            fn (array $p): bool => (string) ($p['hostname'] ?? '') !== $validated['hostname']
+        ));
+
+        $reqId = 'enr-' . bin2hex(random_bytes(5));
+        $pending[] = [
+            'id' => $reqId,
+            'hostname' => $validated['hostname'],
+            'agent_url' => rtrim($validated['agentUrl'], '/'),
+            'agent_token_enc' => encrypt($validated['agentToken']),
+            'remote_ip' => (string) ($validated['remoteIp'] ?? $request->ip() ?? ''),
+            'os' => (string) ($validated['os'] ?? 'linux'),
+            'arch' => (string) ($validated['arch'] ?? 'amd64'),
+            'crowdsec_version' => (string) ($validated['crowdsecVersion'] ?? ''),
+            'agent_version' => (string) ($validated['agentVersion'] ?? 'agent-latest'),
+            'requested_at' => gmdate('Y-m-d H:i:s'),
+        ];
+
+        $cfg['enrollment_tokens'] = $validTokens;
+        $cfg['pending_enrollments'] = $pending;
+        $svc->config_json = $cfg;
+        $svc->save();
+
+        return response()->json([
+            'status' => 'pending_approval',
+            'id' => $reqId,
+            'hostname' => $validated['hostname'],
+        ], 202);
+    }
 }

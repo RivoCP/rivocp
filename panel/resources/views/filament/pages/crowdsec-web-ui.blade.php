@@ -718,6 +718,62 @@
 
     {{-- ======================== TAB 8: NODES, FLEET, COLLECTIONS & SETTINGS ======================== --}}
     @if ($workspaceTab === 'nodes')
+        {{-- 0. Automatic Fleet Enrollment (1-Line Installer + Live 5s Pending Approvals) --}}
+        <div style="margin-bottom: 1.25rem;" wire:poll.5s="pollPendingEnrollments">
+            <x-filament::section>
+                <x-slot name="heading">{{ \App\Support\RivoLang::label('Automatisches Fleet-Enrollment (crowdsec-node-agent)', 'Automatic Fleet Enrollment (crowdsec-node-agent)') }}</x-slot>
+                <x-slot name="description">
+                    {{ \App\Support\RivoLang::label(
+                        'Binde beliebige externe Linux-/Proxmox-/Dokploy-Server per 1-Zeilen-Befehl vollautomatisch an — ohne manuelle LAPI-Passwörter. Neue Server erscheinen innerhalb von 5 Sekunden zur Genehmigung.',
+                        'Enroll any external Linux, Proxmox, or Dokploy server automatically with a single command — no manual LAPI credentials needed. Incoming nodes appear within 5 seconds for approval.'
+                    ) }}
+                </x-slot>
+
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                    <x-filament::button type="button" wire:click="generateEnrollmentToken" icon="heroicon-o-key">
+                        {{ \App\Support\RivoLang::label('Neues Enrollment-Token generieren (15 Min.)', 'Generate Enrollment Token (15 min)') }}
+                    </x-filament::button>
+                    @if ($generatedEnrollExpiresAt !== '')
+                        <x-filament::badge color="warning">
+                            {{ \App\Support\RivoLang::label('Gültig bis', 'Valid until') }} {{ $generatedEnrollExpiresAt }}
+                        </x-filament::badge>
+                    @endif
+                </div>
+
+                @if ($generatedInstallCommand !== '')
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; opacity: 0.7; margin-bottom: 0.35rem;">
+                            {{ \App\Support\RivoLang::label('1-Zeilen-Befehl auf dem externen Server ausführen:', 'Run this 1-line command on the external server:') }}
+                        </label>
+                        <pre style="padding: 0.75rem 1rem; border-radius: 0.5rem; background: rgba(15, 23, 42, 0.92); color: #6ee7b7; font-size: 0.78rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; user-select: all;">{{ $generatedInstallCommand }}</pre>
+                    </div>
+                @endif
+
+                @if (!empty($pendingEnrollments))
+                    <div style="padding: 0.85rem 1rem; border-radius: 0.625rem; border: 1px solid rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.08);">
+                        <div style="font-size: 0.875rem; font-weight: 700; margin-bottom: 0.6rem;">
+                            {{ \App\Support\RivoLang::label('Ausstehende Enrollment-Anfragen', 'Pending Enrollment Requests') }} ({{ count($pendingEnrollments) }})
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            @foreach ($pendingEnrollments as $pe)
+                                <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: rgba(255,255,255,0.65); border: 1px solid rgba(148,163,184,0.22);">
+                                    <div style="font-size: 0.8125rem;">
+                                        <strong>{{ $pe['hostname'] }}</strong>
+                                        <span style="opacity: 0.75; font-family: monospace; margin-left: 0.35rem;">{{ $pe['agent_url'] }}</span>
+                                        <span style="opacity: 0.65; margin-left: 0.35rem;">({{ $pe['os'] }}/{{ $pe['arch'] }}{{ $pe['crowdsec_version'] ? ' · ' . $pe['crowdsec_version'] : '' }})</span>
+                                    </div>
+                                    <div style="display: flex; gap: 0.4rem;">
+                                        <x-filament::button type="button" size="xs" color="success" wire:click="approveEnrollment('{{ $pe['id'] }}')">{{ \App\Support\RivoLang::label('Genehmigen', 'Approve') }}</x-filament::button>
+                                        <x-filament::button type="button" size="xs" color="danger" wire:click="rejectEnrollment('{{ $pe['id'] }}')">{{ \App\Support\RivoLang::label('Ablehnen', 'Reject') }}</x-filament::button>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+            </x-filament::section>
+        </div>
+
         {{-- 1. Connected RivoCP Multi-Server & External CrowdSec Instances --}}
         <div style="margin-bottom: 1.25rem;">
             <x-filament::section>

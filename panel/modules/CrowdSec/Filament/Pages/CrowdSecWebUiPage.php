@@ -142,6 +142,16 @@ class CrowdSecWebUiPage extends Page
     /** @var array<string, mixed>|null */
     public ?array $inspectResult = null;
 
+    // Auto-Enrollment for external crowdsec-node-agent hosts
+    public string $generatedEnrollToken = '';
+
+    public string $generatedInstallCommand = '';
+
+    public string $generatedEnrollExpiresAt = '';
+
+    /** @var array<int, array<string, mixed>> */
+    public array $pendingEnrollments = [];
+
     // Add External (Non-RivoCP) CrowdSec Server form
     public string $extName = '';
 
@@ -301,6 +311,7 @@ class CrowdSecWebUiPage extends Page
         $client = app(CrowdSecLapiClient::class);
         $this->instances = $this->buildInstanceCatalog($client);
         $this->nodeCount = count($this->instances);
+        $this->pollPendingEnrollments();
 
         $targetInstances = $this->selectedInstance === 'all'
             ? $this->instances
@@ -752,6 +763,159 @@ class CrowdSecWebUiPage extends Page
         $this->refreshLiveData();
 
         Notification::make()->title(RivoLang::label('Externer Server entfernt', 'External server removed'))->success()->send();
+    }
+
+    public function generateEnrollmentToken(): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $plain = 'cswui_enroll_' . bin2hex(random_bytes(16));
+        $expiresAt = time() + 900; // 15 minutes
+
+        $svc = IntegratedService::forService('crowdsec_web_ui') ?? new IntegratedService();
+        $cfg = is_array($svc->config_json) ? $svc->config_json : [];
+        $tokens = array_values(array_filter(
+            is_array($cfg['enrollment_tokens'] ?? null) ? $cfg['enrollment_tokens'] : [],
+            fn (array $t): bool => (int) ($t['expires_at'] ?? 0) > time()
+        ));
+        $tokens[] = [
+            'hash' => hash('sha256', $plain),
+            'expires_at' => $expiresAt,
+            'created_at' => gmdate('Y-m-d H:i:s'),
+        ];
+        $cfg['enrollment_tokens'] = $tokens;
+        $svc->server_id = $svc->server_id ?: ($this->serverId ?: 1);
+        $svc->service_key = 'crowdsec_web_ui';
+        $svc->base_url = (string) ($svc->base_url ?? '');
+        $svc->enabled = $svc->enabled ?: 'y';
+        $svc->embed_in_panel = $svc->embed_in_panel ?: 'y';
+        $svc->config_json = $cfg;
+        $svc->save();
+
+        $enrollUrl = rtrim((string) config('app.url'), '/') . '/api/v1/crowdsec';
+        $allowedIp = trim($this->agentAllowedIp);
+        if ($allowedIp === '') {
+            $host = (string) parse_url((string) config('app.url'), PHP_URL_HOST);
+            if ($host !== '' && filter_var($host, FILTER_VALIDATE_IP)) {
+                $allowedIp = $host;
+            } elseif ($host !== '') {
+                $resolved = @gethostbyname($host);
+                if (is_string($resolved) && $resolved !== $host && filter_var($resolved, FILTER_VALIDATE_IP)) {
+                    $allowedIp = $resolved;
+                }
+            }
+        }
+        $allowedPart = $allowedIp !== '' ? sprintf(' ALLOWED_IP="%s"', $allowedIp) : ' ALLOWED_IP="0.0.0.0/0"';
+
+        $this->generatedEnrollToken = $plain;
+        $this->generatedEnrollExpiresAt = gmdate('H:i:s', $expiresAt) . ' UTC';
+        $this->generatedInstallCommand = sprintf(
+            'curl -fsSL https://raw.githubusercontent.com/gOOvER/crowdsec-web-ui/main/agent/install.sh | sudo ENROLL_URL="%s" ENROLL_TOKEN="%s"%s bash',
+            $enrollUrl,
+            $plain,
+            $allowedPart
+        );
+
+        Notification::make()
+            ->title(RivoLang::label('Enrollment-Token generiert (15 Min. gültig)', 'Enrollment token generated (valid 15 min)'))
+            ->success()
+            ->send();
+    }
+
+    public function pollPendingEnrollments(): void
+    {
+        if (! static::canAccess()) {
+            return;
+        }
+        $svc = IntegratedService::forService('crowdsec_web_ui');
+        $raw = ($svc && is_array($svc->config_json) && is_array($svc->config_json['pending_enrollments'] ?? null))
+            ? $svc->config_json['pending_enrollments']
+            : [];
+
+        $this->pendingEnrollments = array_map(
+            fn (array $p): array => [
+                'id' => (string) ($p['id'] ?? ''),
+                'hostname' => (string) ($p['hostname'] ?? ''),
+                'agent_url' => (string) ($p['agent_url'] ?? ''),
+                'remote_ip' => (string) ($p['remote_ip'] ?? ''),
+                'os' => (string) ($p['os'] ?? 'linux'),
+                'arch' => (string) ($p['arch'] ?? 'amd64'),
+                'crowdsec_version' => (string) ($p['crowdsec_version'] ?? ''),
+                'requested_at' => (string) ($p['requested_at'] ?? ''),
+            ],
+            $raw
+        );
+    }
+
+    public function approveEnrollment(string $reqId): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $svc = IntegratedService::forService('crowdsec_web_ui');
+        if (! $svc || ! is_array($svc->config_json)) {
+            return;
+        }
+
+        $cfg = $svc->config_json;
+        $pending = is_array($cfg['pending_enrollments'] ?? null) ? $cfg['pending_enrollments'] : [];
+        $approved = null;
+        $remaining = [];
+
+        foreach ($pending as $p) {
+            if ((string) ($p['id'] ?? '') === $reqId) {
+                $approved = $p;
+            } else {
+                $remaining[] = $p;
+            }
+        }
+
+        if ($approved === null) {
+            return;
+        }
+
+        $externals = is_array($cfg['external_servers'] ?? null) ? $cfg['external_servers'] : [];
+        $externals[] = [
+            'id' => 'agent-' . bin2hex(random_bytes(4)),
+            'name' => (string) ($approved['hostname'] ?? 'External Node'),
+            'lapi_url' => (string) ($approved['agent_url'] ?? ''),
+            'agent_url' => (string) ($approved['agent_url'] ?? ''),
+            'agent_token_enc' => (string) ($approved['agent_token_enc'] ?? ''),
+            'mode' => 'node_agent',
+            'os' => (string) ($approved['os'] ?? 'linux'),
+            'arch' => (string) ($approved['arch'] ?? 'amd64'),
+            'crowdsec_version' => (string) ($approved['crowdsec_version'] ?? ''),
+        ];
+
+        $cfg['pending_enrollments'] = $remaining;
+        $cfg['external_servers'] = $externals;
+        $svc->config_json = $cfg;
+        $svc->save();
+
+        $this->refreshLiveData();
+
+        Notification::make()
+            ->title(RivoLang::label("Node „{$approved['hostname']}“ genehmigt & verbunden", "Node \"{$approved['hostname']}\" approved & connected"))
+            ->success()
+            ->send();
+    }
+
+    public function rejectEnrollment(string $reqId): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $svc = IntegratedService::forService('crowdsec_web_ui');
+        if (! $svc || ! is_array($svc->config_json)) {
+            return;
+        }
+
+        $cfg = $svc->config_json;
+        $pending = is_array($cfg['pending_enrollments'] ?? null) ? $cfg['pending_enrollments'] : [];
+        $cfg['pending_enrollments'] = array_values(array_filter($pending, fn (array $p): bool => (string) ($p['id'] ?? '') !== $reqId));
+        $svc->config_json = $cfg;
+        $svc->save();
+
+        $this->pollPendingEnrollments();
+        Notification::make()->title(RivoLang::label('Enrollment-Anfrage abgelehnt', 'Enrollment request rejected'))->info()->send();
     }
 
     public function runIpInspect(?string $ip = null): void

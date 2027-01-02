@@ -18,3 +18,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('allowlists', [CrowdSecController::class, 'storeAllowlist'])->name('allowlists.store');
     Route::delete('allowlists/{id}', [CrowdSecController::class, 'destroyAllowlist'])->name('allowlists.destroy');
 });
+
+// Short-lived Bearer token authenticated auto-enrollment endpoint for external crowdsec-node-agent hosts
+Route::middleware('throttle:30,1')->group(function () {
+    Route::post('api/agents/enroll', [CrowdSecController::class, 'enrollAgent'])->name('agents.enroll');
+    Route::post('agents/enroll', [CrowdSecController::class, 'enrollAgent'])->name('agents.enroll.short');
+});
