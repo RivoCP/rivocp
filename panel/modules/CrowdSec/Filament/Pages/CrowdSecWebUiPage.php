@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Http;
 use RivoCP\CrowdSec\Models\CrowdSecAllowlist;
 use RivoCP\CrowdSec\Models\CrowdSecDecision;
 use RivoCP\CrowdSec\Models\CrowdSecNode;
+use RivoCP\CrowdSec\Services\CrowdSecAbuseIpdbService;
 use RivoCP\CrowdSec\Services\CrowdSecLapiClient;
 use RivoCP\CrowdSec\Services\CrowdSecMetricsService;
 use RivoCP\CrowdSec\Services\CrowdSecStatisticsService;
@@ -194,6 +195,12 @@ class CrowdSecWebUiPage extends Page
 
     public string $ctiApiKey = '';
 
+    public string $abuseIpdbApiKey = '';
+
+    public bool $abuseIpdbConfigured = false;
+
+    public bool $abuseIpdbAutoReport = false;
+
     public int $serverId = 1;
 
     public string $enrollmentToken = '';
@@ -256,6 +263,8 @@ class CrowdSecWebUiPage extends Page
             $this->lapiUrl = (string) ($cfg['lapi_url'] ?? 'http://127.0.0.1:8085');
             $this->lapiLogin = (string) ($cfg['lapi_login'] ?? '');
             $this->metricsEndpoint = (string) ($cfg['metrics_url'] ?? 'http://127.0.0.1:6060/metrics');
+            $this->abuseIpdbConfigured = ! empty($cfg['abuseipdb_api_key_enc']);
+            $this->abuseIpdbAutoReport = (bool) ($cfg['abuseipdb_auto_report'] ?? false);
             $this->serverId = (int) ($svc->server_id ?: $this->serverId);
             $this->isConfigured = $this->enabled && $this->baseUrl !== '';
         }
@@ -625,6 +634,13 @@ class CrowdSecWebUiPage extends Page
 
         $this->banValue = '';
         $this->refreshLiveData();
+
+        if ($this->abuseIpdbAutoReport && $this->banScope === 'Ip') {
+            $abuseKey = $this->getDecryptedAbuseIpdbKey();
+            if ($abuseKey !== '') {
+                app(CrowdSecAbuseIpdbService::class)->report($value, $abuseKey, $reason, "Blocked by RivoCP CrowdSec ({$reason}, {$duration})");
+            }
+        }
 
         Notification::make()
             ->title(RivoLang::label("Sperre für {$value} ({$duration}) angelegt", "Ban for {$value} ({$duration}) created"))
@@ -1036,11 +1052,16 @@ class CrowdSecWebUiPage extends Page
             ->all();
 
         $cti = null;
+        $abuse = null;
         $svc = IntegratedService::forService('crowdsec_web_ui');
         $cfg = ($svc && is_array($svc->config_json)) ? $svc->config_json : [];
         $ctiKey = trim((string) ($cfg['cti_api_key'] ?? ''));
         if ($ctiKey !== '') {
             $cti = $client->lookupCti($target, $ctiKey);
+        }
+        $abuseKey = $this->getDecryptedAbuseIpdbKey();
+        if ($abuseKey !== '') {
+            $abuse = app(CrowdSecAbuseIpdbService::class)->check($target, $abuseKey);
         }
 
         $this->inspectResult = [
@@ -1049,8 +1070,55 @@ class CrowdSecWebUiPage extends Page
             'alerts' => $matchingAlerts,
             'allowlists' => $allowlists,
             'cti' => $cti,
+            'abuseipdb' => $abuse,
             'checked_at' => now()->format('Y-m-d H:i:s'),
         ];
+    }
+
+    public function reportToAbuseIpdb(string $ip, string $scenario = 'manual/rivocp'): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $apiKey = $this->getDecryptedAbuseIpdbKey();
+        if ($apiKey === '') {
+            Notification::make()
+                ->title(RivoLang::label('Kein AbuseIPDB API-Key hinterlegt', 'AbuseIPDB API key not configured'))
+                ->body(RivoLang::label('Hinterlege deinen kostenlosen AbuseIPDB API v2 Key unter „Nodes & Fleet“.', 'Add your AbuseIPDB API v2 key under "Nodes & Fleet".'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $res = app(CrowdSecAbuseIpdbService::class)->report($ip, $apiKey, $scenario);
+        if ($res['ok']) {
+            Notification::make()
+                ->title(RivoLang::label("IP {$ip} an AbuseIPDB gemeldet", "Reported {$ip} to AbuseIPDB"))
+                ->body($res['score'] !== null ? "Abuse Confidence Score: {$res['score']}%" : null)
+                ->success()
+                ->send();
+        } else {
+            Notification::make()
+                ->title(RivoLang::label('AbuseIPDB-Meldung fehlgeschlagen', 'AbuseIPDB report failed'))
+                ->body((string) $res['error'])
+                ->danger()
+                ->send();
+        }
+    }
+
+    private function getDecryptedAbuseIpdbKey(): string
+    {
+        $svc = IntegratedService::forService('crowdsec_web_ui');
+        $enc = ($svc && is_array($svc->config_json)) ? (string) ($svc->config_json['abuseipdb_api_key_enc'] ?? '') : '';
+        if ($enc === '') {
+            return '';
+        }
+
+        try {
+            return trim((string) decrypt($enc));
+        } catch (\Throwable) {
+            return '';
+        }
     }
 
     public function saveSettings(): void
@@ -1106,6 +1174,10 @@ class CrowdSecWebUiPage extends Page
             'cti_api_key' => trim($this->ctiApiKey) !== ''
                 ? trim($this->ctiApiKey)
                 : ($existingCfg['cti_api_key'] ?? ''),
+            'abuseipdb_api_key_enc' => trim($this->abuseIpdbApiKey) !== ''
+                ? encrypt(trim($this->abuseIpdbApiKey))
+                : ($existingCfg['abuseipdb_api_key_enc'] ?? null),
+            'abuseipdb_auto_report' => $this->abuseIpdbAutoReport,
             'metrics_url' => trim($this->metricsEndpoint) ?: 'http://127.0.0.1:6060/metrics',
         ]);
         if (trim($this->enrollmentToken) !== '') {
@@ -1116,6 +1188,8 @@ class CrowdSecWebUiPage extends Page
 
         $this->lapiPassword = '';
         $this->ctiApiKey = '';
+        $this->abuseIpdbApiKey = '';
+        $this->abuseIpdbConfigured = ! empty($svc->config_json['abuseipdb_api_key_enc']);
         $this->localPort = $port;
         $this->basePath = $basePath;
         $this->baseUrl = $url;

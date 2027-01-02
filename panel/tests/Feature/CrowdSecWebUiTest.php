@@ -228,4 +228,34 @@ class CrowdSecWebUiTest extends TestCase
         $this->assertCount(1, $externals);
         $this->assertSame('proxmox.example.com', $externals[0]['name']);
     }
+
+    public function test_abuseipdb_v2_check_and_report_integration(): void
+    {
+        \Illuminate\Support\Facades\Http::fake([
+            'https://api.abuseipdb.com/api/v2/check*' => \Illuminate\Support\Facades\Http::response([
+                'data' => [
+                    'ipAddress' => '203.0.113.77',
+                    'abuseConfidenceScore' => 92,
+                    'totalReports' => 48,
+                    'numDistinctUsers' => 19,
+                    'isp' => 'Example Hosting',
+                    'countryCode' => 'US',
+                ],
+            ], 200),
+            'https://api.abuseipdb.com/api/v2/report' => \Illuminate\Support\Facades\Http::response([
+                'data' => ['ipAddress' => '203.0.113.77', 'abuseConfidenceScore' => 95],
+            ], 200),
+        ]);
+
+        $svc = new \RivoCP\CrowdSec\Services\CrowdSecAbuseIpdbService();
+        $check = $svc->check('203.0.113.77', 'test-abuse-key');
+        $this->assertNotNull($check);
+        $this->assertSame(92, $check['abuseConfidenceScore']);
+
+        $report = $svc->report('203.0.113.77', 'test-abuse-key', 'crowdsecurity/ssh-bf');
+        $this->assertTrue($report['ok']);
+        $this->assertSame(95, $report['score']);
+        $this->assertSame('18,22', \RivoCP\CrowdSec\Services\CrowdSecAbuseIpdbService::mapScenarioToCategories('crowdsecurity/ssh-bf'));
+        $this->assertSame('11,18', \RivoCP\CrowdSec\Services\CrowdSecAbuseIpdbService::mapScenarioToCategories('crowdsecurity/postfix-spam'));
+    }
 }

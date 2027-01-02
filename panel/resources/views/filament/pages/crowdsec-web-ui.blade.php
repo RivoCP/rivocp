@@ -311,6 +311,9 @@
                         <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem;">
                             <x-filament::button type="button" size="xs" color="danger" wire:click="addManualBan('{{ $srcIp }}', '3650d')">Permanent Ban (3650d)</x-filament::button>
                             <x-filament::button type="button" size="xs" color="gray" wire:click="runIpInspect('{{ $srcIp }}')">IP Inspector</x-filament::button>
+                            @if ($abuseIpdbConfigured)
+                                <x-filament::button type="button" size="xs" color="warning" wire:click="reportToAbuseIpdb('{{ $srcIp }}', '{{ $selectedAlertDetail['scenario'] }}')" icon="heroicon-o-flag">{{ \App\Support\RivoLang::label('An AbuseIPDB melden', 'Report to AbuseIPDB') }}</x-filament::button>
+                            @endif
                             <x-filament::button tag="a" size="xs" color="gray" href="https://www.abuseipdb.com/check/{{ urlencode($srcIp) }}" target="_blank" rel="noopener noreferrer">AbuseIPDB</x-filament::button>
                             <x-filament::button tag="a" size="xs" color="gray" href="https://www.shodan.io/host/{{ urlencode($srcIp) }}" target="_blank" rel="noopener noreferrer">Shodan</x-filament::button>
                             <x-filament::button tag="a" size="xs" color="gray" href="https://www.virustotal.com/gui/ip-address/{{ urlencode($srcIp) }}" target="_blank" rel="noopener noreferrer">VirusTotal</x-filament::button>
@@ -633,6 +636,9 @@
                 <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem;">
                     <x-filament::button type="button" size="xs" color="danger" wire:click="addManualBan('{{ $inspIp }}', '3650d')">Permanent Ban (3650d)</x-filament::button>
                     <x-filament::button type="button" size="xs" color="success" wire:click="addAllowlist('{{ $inspIp }}')">{{ \App\Support\RivoLang::label('Auf Allowlist setzen', 'Add to Allowlist') }}</x-filament::button>
+                    @if ($abuseIpdbConfigured)
+                        <x-filament::button type="button" size="xs" color="warning" wire:click="reportToAbuseIpdb('{{ $inspIp }}', '{{ $inspectResult['decisions'][0]['scenario'] ?? 'manual/rivocp' }}')" icon="heroicon-o-flag">{{ \App\Support\RivoLang::label('An AbuseIPDB melden', 'Report to AbuseIPDB') }}</x-filament::button>
+                    @endif
                     <x-filament::button tag="a" size="xs" color="gray" href="https://www.abuseipdb.com/check/{{ urlencode($inspIp) }}" target="_blank" rel="noopener noreferrer">AbuseIPDB</x-filament::button>
                     <x-filament::button tag="a" size="xs" color="gray" href="https://www.shodan.io/host/{{ urlencode($inspIp) }}" target="_blank" rel="noopener noreferrer">Shodan</x-filament::button>
                     <x-filament::button tag="a" size="xs" color="gray" href="https://www.virustotal.com/gui/ip-address/{{ urlencode($inspIp) }}" target="_blank" rel="noopener noreferrer">VirusTotal</x-filament::button>
@@ -660,6 +666,30 @@
                         </div>
                     </x-filament::section>
                 </div>
+
+                @if (!empty($inspectResult['abuseipdb']))
+                    @php
+                        $ab = $inspectResult['abuseipdb'];
+                        $abScore = (int) ($ab['abuseConfidenceScore'] ?? 0);
+                        $abColor = $abScore >= 75 ? 'danger' : ($abScore >= 25 ? 'warning' : 'success');
+                    @endphp
+                    <div style="margin-bottom: 1rem;">
+                        <x-filament::section>
+                            <x-slot name="heading">AbuseIPDB API v2 Reputation</x-slot>
+                            <x-slot name="headerEnd">
+                                <x-filament::badge :color="$abColor">Confidence Score: {{ $abScore }}%</x-filament::badge>
+                            </x-slot>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.65rem; font-size: 0.8125rem;">
+                                <div><strong>Reports (90d):</strong> {{ number_format((int) ($ab['totalReports'] ?? 0)) }} ({{ number_format((int) ($ab['numDistinctUsers'] ?? 0)) }} users)</div>
+                                <div><strong>ISP:</strong> {{ $ab['isp'] ?? '—' }}</div>
+                                <div><strong>Usage Type:</strong> {{ $ab['usageType'] ?? '—' }}</div>
+                                <div><strong>Domain:</strong> {{ $ab['domain'] ?? '—' }}</div>
+                                <div><strong>Country:</strong> {{ $ab['countryCode'] ?? '—' }}</div>
+                                <div><strong>Tor Exit:</strong> {{ !empty($ab['isTor']) ? 'Yes' : 'No' }} · <strong>Whitelisted:</strong> {{ !empty($ab['isWhitelisted']) ? 'Yes' : 'No' }}</div>
+                            </div>
+                        </x-filament::section>
+                    </div>
+                @endif
 
                 @if (!empty($inspectResult['cti']))
                     <x-filament::section>
@@ -946,6 +976,15 @@
                     <x-filament::input.wrapper><x-filament::input type="password" wire:model="ctiApiKey" autocomplete="new-password" placeholder="CTI Smoke API Key" /></x-filament::input.wrapper>
                 </div>
                 <div>
+                    <label style="display: block; font-size: 0.8125rem; font-weight: 500; margin-bottom: 0.25rem;">
+                        AbuseIPDB API v2 Key
+                        @if ($abuseIpdbConfigured)
+                            <x-filament::badge color="success">{{ \App\Support\RivoLang::label('Aktiv', 'Active') }}</x-filament::badge>
+                        @endif
+                    </label>
+                    <x-filament::input.wrapper><x-filament::input type="password" wire:model="abuseIpdbApiKey" autocomplete="new-password" :placeholder="$abuseIpdbConfigured ? '•••••••• (gespeichert)' : 'AbuseIPDB v2 API Key'" /></x-filament::input.wrapper>
+                </div>
+                <div>
                     <label style="display: block; font-size: 0.8125rem; font-weight: 500; margin-bottom: 0.25rem;">{{ \App\Support\RivoLang::label('Zentrale Fleet-Hub URL (optional)', 'Central Fleet Hub URL (optional)') }}</label>
                     <x-filament::input.wrapper><x-filament::input type="url" wire:model="baseUrl" placeholder="https://crowdsec.example.com" /></x-filament::input.wrapper>
                 </div>
@@ -967,6 +1006,13 @@
                         <x-filament::input.wrapper><x-filament::input type="text" wire:model="dockerImage" /></x-filament::input.wrapper>
                     </div>
                 @endif
+            </div>
+
+            <div style="margin-top: 0.85rem;">
+                <label style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; cursor: pointer;">
+                    <x-filament::input.checkbox wire:model="abuseIpdbAutoReport" />
+                    <span>{{ \App\Support\RivoLang::label('Manuell gesperrte IPs automatisch an AbuseIPDB v2 melden', 'Automatically report manually banned IPs to AbuseIPDB v2') }}</span>
+                </label>
             </div>
 
             <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 1.15rem;">
