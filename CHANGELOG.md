@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Overhauled Mail Domains Overview Table (`MailDomainsTable`, `ListMailDomains`):** Removed the cluttered `DKIM Selector` column and inline 5-button row actions; added clickable **Mailboxes & Aliases** counter chips linking directly to filtered `MailUsers` / `MailForwardings`, consolidated all active mail security features (`DKIM`, `MTA-STS`, `DMARC`, `DANE`, `ARC`, `TLS-RPT`, `BIMI`) into compact icon chips with tooltips, moved diagnostics (`Score`, `MTA-STS`, `Auto DKIM & DNS`, `Check DKIM DNS`) into a compact `⋮` ActionGroup menu, and added **Mailboxes** & **Forwardings** header shortcuts.
+
 ### Fixed
 
 - **Strict Unsaved-Changes Prompt Guard (`panel-polish.blade.php`):** Track genuine trusted user edits (`input`/`change`/toggle clicks) and suppress Filament's `beforeunload` ("Leave site?") browser prompt whenever no form field was actually modified by the user (eliminating false prompts caused by Livewire hydration, browser autofill, or read-only views).
