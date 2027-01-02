@@ -138,6 +138,13 @@ class RivoCpSsoAdapter implements Service, AuthInterface
         // Automatically authenticate incoming RivoCP HMAC-SHA256 SSO handoff
         if (isset($_GET['p'], $_GET['s']) && is_string($_GET['p']) && is_string($_GET['s'])) {
             $this->consumeSsoToken($_GET['p'], $_GET['s']);
+            if (!headers_sent()) {
+                header('Location: /', true, 302);
+                exit;
+            }
+        } elseif (isset($_GET['r']) && $_GET['r'] === '/rivocp-sso' && !headers_sent()) {
+            header('Location: /', true, 302);
+            exit;
         }
     }
 
