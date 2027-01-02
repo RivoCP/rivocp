@@ -4,10 +4,16 @@ namespace RivoCP\Docker\Services;
 
 /**
  * Inspects local Docker Engine & Compose v2 health, storage/disk usage,
- * containers, images, volumes, networks, and stack/container logs safely.
+ * containers, images, volumes, networks, and container logs safely.
+ *
+ * Uses the Docker Engine REST API directly over `/var/run/docker.sock` via PHP cURL
+ * (`CURLOPT_UNIX_SOCKET_PATH`), so it works cleanly even when `shell_exec()` is disabled
+ * in hardened PHP-FPM (`disable_functions`).
  */
 final class DockerHostInspector
 {
+    private const SOCKET_PATH = '/var/run/docker.sock';
+
     /**
      * @return array{
      *   installed: bool,
@@ -65,26 +71,35 @@ final class DockerHostInspector
             return $summary;
         }
 
-        $bin = trim((string) \rivo_shell_exec('command -v docker 2>/dev/null'));
-        if ($bin === '') {
+        $installed = is_executable('/usr/bin/docker')
+            || is_executable('/usr/local/bin/docker')
+            || file_exists(self::SOCKET_PATH);
+        if (! $installed) {
             return $summary;
         }
         $summary['installed'] = true;
+        $summary['compose_version'] = self::detectComposeVersion();
 
-        $systemdState = trim((string) \rivo_shell_exec('systemctl is-active docker 2>/dev/null'));
-        $summary['systemd_active'] = ($systemdState === 'active');
-
-        $composeVer = trim((string) \rivo_shell_exec('docker compose version --short 2>/dev/null'));
-        $summary['compose_version'] = $composeVer;
-
-        $ver = trim((string) \rivo_shell_exec('docker version --format "{{.Server.Version}}|{{.Server.APIVersion}}" 2>/dev/null'));
-        if ($ver !== '' && str_contains($ver, '|')) {
-            [$srvVer, $apiVer] = explode('|', $ver, 2);
-            if (trim($srvVer) !== '') {
-                $summary['running'] = true;
-                $summary['socket_accessible'] = true;
-                $summary['version'] = trim($srvVer);
-                $summary['api_version'] = trim($apiVer);
+        // 1. Query Docker Engine via Unix socket REST API (works without shell_exec)
+        $verJson = self::socketGetJson('/version');
+        if (is_array($verJson) && ! empty($verJson['Version'])) {
+            $summary['running'] = true;
+            $summary['systemd_active'] = true;
+            $summary['socket_accessible'] = true;
+            $summary['version'] = (string) $verJson['Version'];
+            $summary['api_version'] = (string) ($verJson['ApiVersion'] ?? '');
+        } else {
+            // Optional fallback via shell_exec if enabled
+            $ver = trim((string) \rivo_shell_exec('docker version --format "{{.Server.Version}}|{{.Server.APIVersion}}" 2>/dev/null'));
+            if ($ver !== '' && str_contains($ver, '|')) {
+                [$srvVer, $apiVer] = explode('|', $ver, 2);
+                if (trim($srvVer) !== '') {
+                    $summary['running'] = true;
+                    $summary['systemd_active'] = true;
+                    $summary['socket_accessible'] = true;
+                    $summary['version'] = trim($srvVer);
+                    $summary['api_version'] = trim($apiVer);
+                }
             }
         }
 
@@ -92,47 +107,67 @@ final class DockerHostInspector
             return $summary;
         }
 
-        $infoJson = \rivo_shell_exec('docker info --format "{{json .}}" 2>/dev/null');
-        if (is_string($infoJson) && $infoJson !== '') {
-            $info = json_decode($infoJson, true);
-            if (is_array($info)) {
-                $summary['containers_running'] = (int) ($info['ContainersRunning'] ?? 0);
-                $summary['containers_stopped'] = (int) ($info['ContainersStopped'] ?? 0);
-                $summary['containers_paused'] = (int) ($info['ContainersPaused'] ?? 0);
-                $summary['containers_total'] = (int) ($info['Containers'] ?? 0);
-                $summary['images'] = (int) ($info['Images'] ?? 0);
-                $summary['storage_driver'] = (string) ($info['Driver'] ?? '');
-                $summary['cgroup_version'] = (string) ($info['CgroupVersion'] ?? '');
-                $summary['docker_root_dir'] = (string) ($info['DockerRootDir'] ?? '/var/lib/docker');
-                $summary['os_name'] = (string) ($info['OperatingSystem'] ?? '');
-                $summary['kernel_version'] = (string) ($info['KernelVersion'] ?? '');
-                $summary['cpus'] = (int) ($info['NCPU'] ?? 0);
-                $memBytes = (float) ($info['MemTotal'] ?? 0);
-                $summary['mem_total_gb'] = $memBytes > 0 ? round($memBytes / (1024 * 1024 * 1024), 1) : 0.0;
-            }
+        $info = self::socketGetJson('/info');
+        if (is_array($info)) {
+            $summary['containers_running'] = (int) ($info['ContainersRunning'] ?? 0);
+            $summary['containers_stopped'] = (int) ($info['ContainersStopped'] ?? 0);
+            $summary['containers_paused'] = (int) ($info['ContainersPaused'] ?? 0);
+            $summary['containers_total'] = (int) ($info['Containers'] ?? 0);
+            $summary['images'] = (int) ($info['Images'] ?? 0);
+            $summary['storage_driver'] = (string) ($info['Driver'] ?? '');
+            $summary['cgroup_version'] = (string) ($info['CgroupVersion'] ?? '');
+            $summary['docker_root_dir'] = (string) ($info['DockerRootDir'] ?? '/var/lib/docker');
+            $summary['os_name'] = (string) ($info['OperatingSystem'] ?? '');
+            $summary['kernel_version'] = (string) ($info['KernelVersion'] ?? '');
+            $summary['cpus'] = (int) ($info['NCPU'] ?? 0);
+            $memBytes = (float) ($info['MemTotal'] ?? 0);
+            $summary['mem_total_gb'] = $memBytes > 0 ? round($memBytes / (1024 * 1024 * 1024), 1) : 0.0;
         }
 
-        $volOut = trim((string) \rivo_shell_exec('docker volume ls -q 2>/dev/null'));
-        $summary['volumes'] = $volOut === '' ? 0 : count(explode("\n", $volOut));
+        $vols = self::socketGetJson('/volumes');
+        if (is_array($vols) && is_array($vols['Volumes'] ?? null)) {
+            $summary['volumes'] = count($vols['Volumes']);
+        }
 
-        $netOut = trim((string) \rivo_shell_exec('docker network ls -q 2>/dev/null'));
-        $summary['networks'] = $netOut === '' ? 0 : count(explode("\n", $netOut));
+        $nets = self::socketGetJson('/networks');
+        if (is_array($nets)) {
+            $summary['networks'] = count($nets);
+        }
 
-        $dfRaw = trim((string) \rivo_shell_exec('docker system df --format "{{json .}}" 2>/dev/null'));
-        if ($dfRaw !== '') {
-            foreach (explode("\n", $dfRaw) as $line) {
-                $row = json_decode($line, true);
-                if (! is_array($row)) {
-                    continue;
-                }
-                $summary['disk_usage'][] = [
-                    'type' => (string) ($row['Type'] ?? ''),
-                    'total' => (string) ($row['TotalCount'] ?? '0'),
-                    'active' => (string) ($row['Active'] ?? '0'),
-                    'size' => (string) ($row['Size'] ?? '0B'),
-                    'reclaimable' => (string) ($row['Reclaimable'] ?? '0B'),
-                ];
-            }
+        $df = self::socketGetJson('/system/df', 5);
+        if (is_array($df)) {
+            $imgList = is_array($df['Images'] ?? null) ? $df['Images'] : [];
+            $imgSize = array_sum(array_map(fn ($i): int => (int) ($i['Size'] ?? 0), $imgList));
+            $imgActive = count(array_filter($imgList, fn ($i): bool => (int) ($i['Containers'] ?? 0) > 0));
+            $summary['disk_usage'][] = [
+                'type' => 'Images',
+                'total' => (string) count($imgList),
+                'active' => (string) $imgActive,
+                'size' => self::formatBytes($imgSize),
+                'reclaimable' => '—',
+            ];
+
+            $cList = is_array($df['Containers'] ?? null) ? $df['Containers'] : [];
+            $cSize = array_sum(array_map(fn ($c): int => (int) ($c['SizeRw'] ?? 0), $cList));
+            $cActive = count(array_filter($cList, fn ($c): bool => strtolower((string) ($c['State'] ?? '')) === 'running'));
+            $summary['disk_usage'][] = [
+                'type' => 'Containers',
+                'total' => (string) count($cList),
+                'active' => (string) $cActive,
+                'size' => self::formatBytes($cSize),
+                'reclaimable' => '—',
+            ];
+
+            $vList = is_array($df['Volumes'] ?? null) ? $df['Volumes'] : [];
+            $vSize = array_sum(array_map(fn ($v): int => max(0, (int) ($v['UsageData']['Size'] ?? 0)), $vList));
+            $vActive = count(array_filter($vList, fn ($v): bool => (int) ($v['UsageData']['RefCount'] ?? 0) > 0));
+            $summary['disk_usage'][] = [
+                'type' => 'Local Volumes',
+                'total' => (string) count($vList),
+                'active' => (string) $vActive,
+                'size' => self::formatBytes($vSize),
+                'reclaimable' => '—',
+            ];
         }
 
         return $summary;
@@ -146,24 +181,36 @@ final class DockerHostInspector
         if (PHP_OS_FAMILY === 'Windows') {
             return [];
         }
-        $raw = trim((string) \rivo_shell_exec('docker ps -a --format "{{json .}}" 2>/dev/null'));
-        if ($raw === '') {
+
+        $json = self::socketGetJson('/containers/json?all=1');
+        if (! is_array($json)) {
             return [];
         }
+
         $rows = [];
-        foreach (explode("\n", $raw) as $line) {
-            $r = json_decode($line, true);
+        foreach ($json as $r) {
             if (! is_array($r)) {
                 continue;
             }
+            $names = is_array($r['Names'] ?? null) ? $r['Names'] : [];
+            $name = ltrim((string) ($names[0] ?? ''), '/');
+            $ports = [];
+            foreach (is_array($r['Ports'] ?? null) ? $r['Ports'] : [] as $p) {
+                if (! is_array($p)) {
+                    continue;
+                }
+                $pub = ! empty($p['PublicPort']) ? (($p['IP'] ?? '0.0.0.0') . ':' . $p['PublicPort'] . '->') : '';
+                $ports[] = $pub . ($p['PrivatePort'] ?? '') . '/' . ($p['Type'] ?? 'tcp');
+            }
+            $createdTs = (int) ($r['Created'] ?? 0);
             $rows[] = [
-                'id' => (string) ($r['ID'] ?? ''),
-                'name' => (string) ($r['Names'] ?? ''),
+                'id' => substr((string) ($r['Id'] ?? ''), 0, 12),
+                'name' => $name,
                 'image' => (string) ($r['Image'] ?? ''),
                 'state' => strtolower((string) ($r['State'] ?? 'unknown')),
                 'status' => (string) ($r['Status'] ?? ''),
-                'ports' => (string) ($r['Ports'] ?? ''),
-                'created' => (string) ($r['RunningFor'] ?? ($r['CreatedAt'] ?? '')),
+                'ports' => implode(', ', array_unique($ports)),
+                'created' => $createdTs > 0 ? gmdate('Y-m-d H:i', $createdTs) : '',
             ];
         }
 
@@ -178,22 +225,27 @@ final class DockerHostInspector
         if (PHP_OS_FAMILY === 'Windows') {
             return [];
         }
-        $raw = trim((string) \rivo_shell_exec('docker images --format "{{json .}}" 2>/dev/null'));
-        if ($raw === '') {
+
+        $json = self::socketGetJson('/images/json');
+        if (! is_array($json)) {
             return [];
         }
+
         $rows = [];
-        foreach (explode("\n", $raw) as $line) {
-            $r = json_decode($line, true);
+        foreach ($json as $r) {
             if (! is_array($r)) {
                 continue;
             }
+            $tags = is_array($r['RepoTags'] ?? null) && ! empty($r['RepoTags']) ? $r['RepoTags'] : ['<none>:<none>'];
+            $first = (string) $tags[0];
+            $parts = explode(':', $first, 2);
+            $createdTs = (int) ($r['Created'] ?? 0);
             $rows[] = [
-                'id' => (string) ($r['ID'] ?? ''),
-                'repository' => (string) ($r['Repository'] ?? '<none>'),
-                'tag' => (string) ($r['Tag'] ?? '<none>'),
-                'size' => (string) ($r['Size'] ?? ''),
-                'created' => (string) ($r['CreatedSince'] ?? ''),
+                'id' => substr(str_replace('sha256:', '', (string) ($r['Id'] ?? '')), 0, 12),
+                'repository' => $parts[0] ?: '<none>',
+                'tag' => $parts[1] ?? '<none>',
+                'size' => self::formatBytes((int) ($r['Size'] ?? 0)),
+                'created' => $createdTs > 0 ? gmdate('Y-m-d', $createdTs) : '',
             ];
         }
 
@@ -208,13 +260,11 @@ final class DockerHostInspector
         if (PHP_OS_FAMILY === 'Windows') {
             return [];
         }
-        $raw = trim((string) \rivo_shell_exec('docker volume ls --format "{{json .}}" 2>/dev/null'));
-        if ($raw === '') {
-            return [];
-        }
+
+        $json = self::socketGetJson('/volumes');
+        $vols = is_array($json['Volumes'] ?? null) ? $json['Volumes'] : [];
         $rows = [];
-        foreach (explode("\n", $raw) as $line) {
-            $r = json_decode($line, true);
+        foreach ($vols as $r) {
             if (! is_array($r)) {
                 continue;
             }
@@ -236,18 +286,19 @@ final class DockerHostInspector
         if (PHP_OS_FAMILY === 'Windows') {
             return [];
         }
-        $raw = trim((string) \rivo_shell_exec('docker network ls --format "{{json .}}" 2>/dev/null'));
-        if ($raw === '') {
+
+        $json = self::socketGetJson('/networks');
+        if (! is_array($json)) {
             return [];
         }
+
         $rows = [];
-        foreach (explode("\n", $raw) as $line) {
-            $r = json_decode($line, true);
+        foreach ($json as $r) {
             if (! is_array($r)) {
                 continue;
             }
             $rows[] = [
-                'id' => (string) ($r['ID'] ?? ''),
+                'id' => substr((string) ($r['Id'] ?? ''), 0, 12),
                 'name' => (string) ($r['Name'] ?? ''),
                 'driver' => (string) ($r['Driver'] ?? ''),
                 'scope' => (string) ($r['Scope'] ?? ''),
@@ -263,8 +314,13 @@ final class DockerHostInspector
             return '';
         }
         $tail = max(10, min(400, $tail));
+        $raw = self::socketGetRaw('/containers/' . rawurlencode($containerId) . '/logs?stdout=1&stderr=1&tail=' . $tail, 5);
+        if ($raw === null) {
+            return '';
+        }
 
-        return (string) \rivo_shell_exec('docker logs --tail=' . $tail . ' ' . escapeshellarg($containerId) . ' 2>&1');
+        // Strip Docker 8-byte multiplexed stream headers if present
+        return (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $raw);
     }
 
     /**
@@ -276,29 +332,24 @@ final class DockerHostInspector
             return [];
         }
 
-        $projectDir = "/opt/rivocp/stacks/{$stackName}";
-        if (! is_dir($projectDir)) {
-            return [];
-        }
-
-        $cmd = 'docker compose --project-directory ' . escapeshellarg($projectDir) . ' ps --all --format json 2>/dev/null';
-        $raw = \rivo_shell_exec($cmd);
-        if (! is_string($raw) || trim($raw) === '') {
+        $filters = rawurlencode(json_encode(['label' => ["com.docker.compose.project={$stackName}"]]) ?: '{}');
+        $json = self::socketGetJson('/containers/json?all=1&filters=' . $filters);
+        if (! is_array($json)) {
             return [];
         }
 
         $containers = [];
-        foreach (explode("\n", trim($raw)) as $line) {
-            $row = json_decode($line, true);
+        foreach ($json as $row) {
             if (! is_array($row)) {
                 continue;
             }
+            $names = is_array($row['Names'] ?? null) ? $row['Names'] : [];
             $containers[] = [
-                'name' => (string) ($row['Name'] ?? ''),
-                'service' => (string) ($row['Service'] ?? ''),
+                'name' => ltrim((string) ($names[0] ?? ''), '/'),
+                'service' => (string) ($row['Labels']['com.docker.compose.service'] ?? ''),
                 'state' => (string) ($row['State'] ?? 'unknown'),
                 'status' => (string) ($row['Status'] ?? ''),
-                'ports' => (string) ($row['Publishers'] ?? ($row['Ports'] ?? '')),
+                'ports' => '',
             ];
         }
 
@@ -307,22 +358,88 @@ final class DockerHostInspector
 
     public static function stackLogs(string $stackName, string $service = '', int $tail = 120): string
     {
-        if (! preg_match('/^[a-z][a-z0-9_-]{1,31}$/', $stackName)) {
+        $containers = self::stackContainers($stackName);
+        if (empty($containers)) {
             return '';
         }
-
-        $projectDir = "/opt/rivocp/stacks/{$stackName}";
-        if (! is_dir($projectDir)) {
-            return '';
+        $out = [];
+        foreach ($containers as $c) {
+            if ($service !== '' && $c['service'] !== $service) {
+                continue;
+            }
+            $out[] = "=== {$c['name']} ===\n" . self::containerLogs($c['name'], $tail);
         }
 
-        $tail = max(10, min(500, $tail));
-        $cmd = 'docker compose --project-directory ' . escapeshellarg($projectDir) . ' logs --no-color --tail=' . $tail;
-        if ($service !== '' && preg_match('/^[a-zA-Z0-9._-]+$/', $service)) {
-            $cmd .= ' ' . escapeshellarg($service);
-        }
-        $cmd .= ' 2>&1';
+        return implode("\n\n", $out);
+    }
 
-        return (string) \rivo_shell_exec($cmd);
+    /**
+     * @return array<string, mixed>|array<int, mixed>|null
+     */
+    private static function socketGetJson(string $path, int $timeout = 3): ?array
+    {
+        $raw = self::socketGetRaw($path, $timeout);
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+        $decoded = json_decode($raw, true);
+
+        return is_array($decoded) ? $decoded : null;
+    }
+
+    private static function socketGetRaw(string $path, int $timeout = 3): ?string
+    {
+        if (! file_exists(self::SOCKET_PATH) || ! is_readable(self::SOCKET_PATH) || ! function_exists('curl_init')) {
+            return null;
+        }
+
+        $ch = curl_init('http://localhost' . $path);
+        if ($ch === false) {
+            return null;
+        }
+
+        curl_setopt_array($ch, [
+            CURLOPT_UNIX_SOCKET_PATH => self::SOCKET_PATH,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => $timeout,
+            CURLOPT_CONNECTTIMEOUT => 2,
+        ]);
+
+        $body = curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+
+        return is_string($body) && $code >= 200 && $code < 300 ? $body : null;
+    }
+
+    private static function detectComposeVersion(): string
+    {
+        $dpkg = '/var/lib/dpkg/status';
+        if (is_file($dpkg) && is_readable($dpkg)) {
+            $raw = @file_get_contents($dpkg);
+            if (is_string($raw) && preg_match('/Package:\s+docker-compose-plugin\R(?:.*\R)*?Version:\s*([^\r\n]+)/', $raw, $m)) {
+                return trim(preg_replace('/^\d+:|[-~].*$/', '', $m[1]) ?? $m[1]);
+            }
+        }
+        if (is_executable('/usr/libexec/docker/cli-plugins/docker-compose')) {
+            return 'v2';
+        }
+
+        return '';
+    }
+
+    private static function formatBytes(int $bytes): string
+    {
+        if ($bytes <= 0) {
+            return '0 B';
+        }
+        $units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        $i = 0;
+        $val = (float) $bytes;
+        while ($val >= 1024 && $i < count($units) - 1) {
+            $val /= 1024;
+            $i++;
+        }
+
+        return round($val, 1) . ' ' . $units[$i];
     }
 }

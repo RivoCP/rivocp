@@ -187,7 +187,7 @@ class ServerForm
                                                 $component->state($detected);
                                             })
                                             ->helperText(function (): string {
-                                                $ver = trim((string) @shell_exec('nginx -v 2>&1'));
+                                                $ver = trim((string) \rivo_shell_exec('nginx -v 2>&1'));
                                                 $src = is_file('/etc/apt/sources.list.d/nginx.list') || is_file('/etc/yum.repos.d/nginx.repo')
                                                     ? 'nginx.org aktiv'
                                                     : 'Distro-Paket';
@@ -235,7 +235,7 @@ class ServerForm
                                             ->placeholder('admin@example.com')
                                             ->visible(fn ($get): bool => (string) ($get('ini.web.server_type') ?? '') === 'caddy')
                                             ->helperText(function (): string {
-                                                $ver = trim((string) @shell_exec('caddy version 2>/dev/null'));
+                                                $ver = trim((string) \rivo_shell_exec('caddy version 2>/dev/null'));
 
                                                 return $ver !== ''
                                                     ? "Installiert: {$ver} · /etc/caddy/sites-enabled/*.caddy"

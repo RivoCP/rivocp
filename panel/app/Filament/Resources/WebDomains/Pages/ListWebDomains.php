@@ -554,7 +554,7 @@ class ListWebDomains extends ListRecords
                     $cfgLabel = $nginxState === 'active' ? '✓ active (running)' : '—';
                     $cfgColor = $nginxState === 'active' ? '#10b981' : '#71717a';
                     if (PHP_OS_FAMILY !== 'Windows' && is_executable('/usr/sbin/nginx')) {
-                        $testOut = (string) @shell_exec('/usr/sbin/nginx -t 2>&1');
+                        $testOut = (string) \rivo_shell_exec('/usr/sbin/nginx -t 2>&1');
                         if (stripos($testOut, 'syntax is ok') !== false) {
                             $cfgLabel = '✓ syntax OK';
                             $cfgColor = '#10b981';
@@ -647,7 +647,7 @@ class ListWebDomains extends ListRecords
             return 'n/a';
         }
 
-        $out = trim((string) @shell_exec('/usr/bin/systemctl is-active ' . escapeshellarg($unit) . ' 2>/dev/null'));
+        $out = trim((string) \rivo_shell_exec('/usr/bin/systemctl is-active ' . escapeshellarg($unit) . ' 2>/dev/null'));
 
         return $out !== '' ? $out : 'unknown';
     }
@@ -660,7 +660,7 @@ class ListWebDomains extends ListRecords
 
         foreach (['/usr/sbin/nginx', '/usr/bin/nginx'] as $bin) {
             if (is_executable($bin)) {
-                $out = @shell_exec(escapeshellarg($bin) . ' -v 2>&1');
+                $out = \rivo_shell_exec(escapeshellarg($bin) . ' -v 2>&1');
                 if (is_string($out) && preg_match('/nginx\/(\d+\.\d+\.\d+)/i', $out, $m)) {
                     return 'NGINX ' . $m[1];
                 }

@@ -632,7 +632,7 @@ class MailDeliverabilityAuditService
         $tlsaLines = [];
 
         if (PHP_OS_FAMILY !== 'Windows' && is_executable('/usr/bin/dig')) {
-            $raw = trim((string) @shell_exec('/usr/bin/dig +short +time=2 +tries=1 TLSA ' . escapeshellarg($tlsaHost) . ' 2>/dev/null'));
+            $raw = trim((string) \rivo_shell_exec('/usr/bin/dig +short +time=2 +tries=1 TLSA ' . escapeshellarg($tlsaHost) . ' 2>/dev/null'));
             if ($raw !== '') {
                 foreach (explode("\n", $raw) as $line) {
                     $line = trim($line);
@@ -658,7 +658,7 @@ class MailDeliverabilityAuditService
             if (PHP_OS_FAMILY !== 'Windows' && is_executable('/usr/bin/openssl')) {
                 foreach (['/etc/postfix/smtpd.cert', '/usr/local/rivocp/interface/ssl/rivoserver.crt'] as $certPath) {
                     if (is_readable($certPath)) {
-                        $h = trim((string) @shell_exec(
+                        $h = trim((string) \rivo_shell_exec(
                             '/usr/bin/openssl x509 -in ' . escapeshellarg($certPath)
                             . ' -pubkey -noout 2>/dev/null | /usr/bin/openssl pkey -pubin -outform der 2>/dev/null | /usr/bin/openssl dgst -sha256 -hex 2>/dev/null'
                         ));
@@ -902,7 +902,7 @@ class MailDeliverabilityAuditService
         return \Illuminate\Support\Facades\Cache::remember('rivocp:dnssec:' . sha1($clean), now()->addMinutes(5), static function () use ($clean): bool {
             // 1. Fast local dig DS check
             if (is_executable('/usr/bin/dig')) {
-                $ds = trim((string) @shell_exec('/usr/bin/dig +short +time=2 +tries=1 DS ' . escapeshellarg($clean) . ' 2>/dev/null'));
+                $ds = trim((string) \rivo_shell_exec('/usr/bin/dig +short +time=2 +tries=1 DS ' . escapeshellarg($clean) . ' 2>/dev/null'));
                 if ($ds !== '' && ! str_starts_with($ds, ';')) {
                     return true;
                 }

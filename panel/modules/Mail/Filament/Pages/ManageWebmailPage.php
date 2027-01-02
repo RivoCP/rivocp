@@ -120,7 +120,7 @@ class ManageWebmailPage extends Page
                 }
             }
             if ($sogoVer === null && function_exists('shell_exec')) {
-                $out = @shell_exec("dpkg-query -W -f='\${Version}' sogo 2>/dev/null");
+                $out = \rivo_shell_exec("dpkg-query -W -f='\${Version}' sogo 2>/dev/null");
                 if (is_string($out) && preg_match('/(\d+\.\d+\.\d+)/', $out, $m)) {
                     $sogoVer = $m[1];
                 }

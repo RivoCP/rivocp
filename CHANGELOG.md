@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Pure-PHP Docker Engine Unix Socket Client (`DockerHostInspector`) & Final `shell_exec()` Sweep (`MailDeliverabilityAuditService`, `ServerForm`, `ListWebDomains`, `DatabaseEngineProvisioner`, `ManageWebmailPage`, `McpToolRegistry`):** Rewrote `DockerHostInspector` to query the Docker Engine REST API directly over `/var/run/docker.sock` (`CURLOPT_UNIX_SOCKET_PATH`), fixing false "Docker not installed" states on hardened PHP-FPM hosts with `shell_exec` disabled, and replaced the last 11 unguarded `@shell_exec()` calls (fixing HTTP 500 on `/admin/mail-domains/*/edit`).
 - **Crash-Proof Patch Alert Banner (`patch-alert-banner.blade.php`):** Wrapped `UpdateCatalogService::pendingBannerSummary()` in a `try/catch` guard so transient file-cache permission errors can never trigger HTTP 500 responses on admin pages.
 - **Removed Remaining Legacy `ispconfig` Strings (`panel/lang/*/rivocp.php`, `EditWebDomain.php`):** Replaced legacy `ispconfig_*` translation keys, `ISPConfi3`/`ISPconfig` typos in Finnish/Italian locales, and external `faqforge.com` update links with `rivocp_*` keys, `rivocp-update`, and `https://docs.rivocp.com/` across all 28 language files.
 

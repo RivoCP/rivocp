@@ -264,7 +264,7 @@ class McpToolRegistry
 
         if (PHP_OS_FAMILY !== 'Windows' && is_executable('/usr/bin/systemctl')) {
             foreach ($units as $unit) {
-                $out = trim((string) @shell_exec('/usr/bin/systemctl is-active ' . escapeshellarg($unit) . ' 2>/dev/null'));
+                $out = trim((string) \rivo_shell_exec('/usr/bin/systemctl is-active ' . escapeshellarg($unit) . ' 2>/dev/null'));
                 $status[$unit] = $out !== '' ? $out : 'unknown';
             }
         } else {

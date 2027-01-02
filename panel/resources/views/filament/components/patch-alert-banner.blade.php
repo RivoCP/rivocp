@@ -95,8 +95,8 @@
         }"
         x-show="!dismissed"
         style="
-            margin: 0.75rem 0 1rem 0;
-            padding: 0.75rem 1rem;
+            margin: 1.25rem 0 1.5rem 0;
+            padding: 1rem 1.35rem;
             border-radius: 0.75rem;
             background: {{ $theme['bg'] }};
             border: 1px solid {{ $theme['border'] }};
@@ -106,7 +106,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem;
+            gap: 1.5rem;
         "
     >
         <div style="display: flex; align-items: center; gap: 0.85rem; flex: 1; min-width: 0;">
@@ -160,11 +160,11 @@
                     align-items: center;
                     gap: 0.35rem;
                     white-space: nowrap;
-                    padding: 0.45rem 0.85rem;
+                    padding: 0.6rem 1.15rem;
                     border-radius: 0.5rem;
                     background: {{ $theme['btnBg'] }};
                     color: {{ $theme['btnText'] }};
-                    font-size: 0.8125rem;
+                    font-size: 0.875rem;
                     font-weight: 600;
                     text-decoration: none;
                     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);

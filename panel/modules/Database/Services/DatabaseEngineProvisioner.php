@@ -213,7 +213,7 @@ class DatabaseEngineProvisioner
 
         foreach ($spec['bins'] as $bin) {
             if (is_string($bin) && is_executable($bin)) {
-                $out = @shell_exec(escapeshellarg($bin) . ' --version 2>/dev/null');
+                $out = \rivo_shell_exec(escapeshellarg($bin) . ' --version 2>/dev/null');
                 if (is_string($out) && preg_match($spec['regex'], $out, $m)) {
                     return $m[1];
                 }
