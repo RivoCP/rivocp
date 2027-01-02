@@ -35,7 +35,7 @@
     @endif
 
     <x-filament::section class="mb-6">
-        <x-slot name="heading">1-Klick Full-Update (Panel + SQL + Go Agent rivocpd)</x-slot>
+        <x-slot name="heading">{{ \App\Support\RivoLang::label('1-Klick-Komplett-Update (Panel + SQL + Go-Agent rivocpd)', '1-Click Full Update (Panel + SQL + Go Agent rivocpd)') }}</x-slot>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <div>
                 <label class="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-200">Ziel-Server</label>
@@ -48,7 +48,7 @@
                 </x-filament::input.wrapper>
             </div>
             <div>
-                <label class="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-200">Update-Channel</label>
+                <label class="block text-sm font-medium mb-1.5 text-gray-700 dark:text-gray-200">{{ \App\Support\RivoLang::label('Update-Kanal', 'Update Channel') }}</label>
                 <x-filament::input.wrapper>
                     <x-filament::input.select wire:model="channel">
                         <option value="stable">Stable (Signierte Releases mit SHA-256 — Produktion)</option>
@@ -135,7 +135,7 @@
                     <tr>
                         <th class="py-2 pr-3">#</th>
                         <th class="py-2 pr-3">Typ</th>
-                        <th class="py-2 pr-3">Channel / Patch</th>
+                        <th class="py-2 pr-3">{{ \App\Support\RivoLang::label('Kanal / Patch', 'Channel / Patch') }}</th>
                         <th class="py-2 pr-3">Status</th>
                         <th class="py-2">Ausgabe</th>
                     </tr>
@@ -152,11 +152,23 @@
                         @endphp
                         <tr>
                             <td class="py-2 pr-3 font-mono">#{{ $job->id }}</td>
-                            <td class="py-2 pr-3">{{ $job->job_type }}</td>
+                            <td class="py-2 pr-3">
+                                {{ match (strtolower((string) $job->job_type)) {
+                                    'hotfix_apply' => \App\Support\RivoLang::label('Micro-Patch', 'Micro-Patch'),
+                                    'hotfix_rollback' => \App\Support\RivoLang::label('Patch-Rollback', 'Patch Rollback'),
+                                    'full_update' => \App\Support\RivoLang::label('Komplett-Update', 'Full Update'),
+                                    default => $job->job_type,
+                                } }}
+                            </td>
                             <td class="py-2 pr-3 font-mono text-xs">{{ $job->patch_id ?: $job->channel }}</td>
                             <td class="py-2 pr-3">
                                 <x-filament::badge :color="$stColor">
-                                    {{ $job->status }}
+                                    {{ match ($st) {
+                                        'completed', 'ok' => \App\Support\RivoLang::label('Abgeschlossen', 'Completed'),
+                                        'failed', 'error' => \App\Support\RivoLang::label('Fehlgeschlagen', 'Failed'),
+                                        'running' => \App\Support\RivoLang::label('Läuft', 'Running'),
+                                        default => \App\Support\RivoLang::label('Ausstehend', 'Pending'),
+                                    } }}
                                 </x-filament::badge>
                             </td>
                             <td class="py-2 text-xs text-gray-500">{{ $job->output }}</td>

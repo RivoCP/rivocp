@@ -47,7 +47,7 @@ class SecurityAuditPage extends Page
 
     public function getTitle(): string
     {
-        return RivoLang::label('Security Audit Suite (Lynis · Trivy · TLS · Mail)', 'Security Audit Suite (Lynis · Trivy · TLS · Mail)');
+        return RivoLang::label('Sicherheits-Audit (Lynis · Trivy · TLS · Mail)', 'Security Audit Suite (Lynis · Trivy · TLS · Mail)');
     }
 
     public static function canAccess(): bool

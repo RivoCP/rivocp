@@ -23,6 +23,9 @@ class FtpUsersRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return FtpUsersTable::configure($table)
+            ->modelLabel(\App\Support\RivoLang::label('FTP-Zugang', 'FTP Account'))
+            ->pluralModelLabel(\App\Support\RivoLang::label('FTP-Zugänge', 'FTP Accounts'))
+            ->emptyStateHeading(\App\Support\RivoLang::label('Keine FTP-Zugänge vorhanden', 'No FTP accounts yet'))
             ->headerActions([
                 CreateAction::make(),
             ]);

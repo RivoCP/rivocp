@@ -40,7 +40,7 @@ class McpServerPage extends Page
 
     public static function getNavigationLabel(): string
     {
-        return RivoLang::label('MCP Server (AI)', 'MCP Server (AI)');
+        return RivoLang::label('MCP-Server (KI)', 'MCP Server (AI)');
     }
 
     public function getTitle(): string

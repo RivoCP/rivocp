@@ -20,13 +20,32 @@
                         class="w-full sm:w-64 rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900 px-3 py-1.5 text-xs text-gray-800 dark:text-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                     />
 
+                    @php
+                        $isDe = app()->getLocale() === 'de';
+                        $catMap = [
+                            'Files & Storage' => 'Dateien & Speicher',
+                            'Security' => 'Sicherheit',
+                            'Web' => 'Web',
+                            'Database' => 'Datenbank',
+                            'Mail' => 'E-Mail',
+                            'DNS' => 'DNS',
+                            'Backup & Ops' => 'Backup & Betrieb',
+                            'Containers' => 'Container',
+                            'Themes' => 'Designs',
+                        ];
+                        $swatchMap = [
+                            'primary' => 'Primär',
+                            'accent' => 'Akzent',
+                            'surface' => 'Oberfläche',
+                        ];
+                    @endphp
                     <select
                         wire:model.live="selectedCategory"
                         class="rounded-lg border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900 px-2.5 py-1.5 text-xs text-gray-800 dark:text-gray-200 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 outline-none"
                     >
                         @foreach($categories as $cat)
                             <option value="{{ $cat }}">
-                                {{ $cat === 'All' ? (app()->getLocale() === 'de' ? 'Alle Kategorien' : 'All Categories') : $cat }}
+                                {{ $cat === 'All' ? ($isDe ? 'Alle Kategorien' : 'All Categories') : ($isDe ? ($catMap[$cat] ?? $cat) : $cat) }}
                             </option>
                         @endforeach
                     </select>
@@ -86,7 +105,7 @@
                                             </span>
                                         </div>
                                         <span class="text-[11px] font-medium text-primary-600 dark:text-primary-400">
-                                            {{ $ext['category'] }}
+                                            {{ $isDe ? ($catMap[$ext['category']] ?? $ext['category']) : $ext['category'] }}
                                         </span>
                                     </div>
 
@@ -112,7 +131,7 @@
                                         @foreach($ext['theme_colors'] as $label => $hex)
                                             <span class="inline-flex items-center gap-1 rounded border border-gray-200 dark:border-white/10 px-1.5 py-0.5 text-[10px] text-gray-500 dark:text-gray-400">
                                                 <span class="inline-block h-2.5 w-2.5 rounded-full" style="background-color: {{ $hex }}"></span>
-                                                {{ $label }}
+                                                {{ $isDe ? ($swatchMap[strtolower((string) $label)] ?? $label) : $label }}
                                             </span>
                                         @endforeach
                                     </div>

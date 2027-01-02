@@ -41,6 +41,11 @@ class RivoUserResource extends Resource
         return RivoLang::label('Panel-Benutzer', 'CP User');
     }
 
+    public static function getPluralModelLabel(): string
+    {
+        return RivoLang::label('Panel-Benutzer', 'CP Users');
+    }
+
     public static function canAccess(): bool
     {
         return (bool) auth()->user()?->isAdmin();

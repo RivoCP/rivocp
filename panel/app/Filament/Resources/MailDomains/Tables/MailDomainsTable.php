@@ -218,7 +218,7 @@ class MailDomainsTable
                         ->color('info')
                         ->url(fn (MailDomain $record): string => MailUserResource::getUrl('create', ['domain' => strtolower(trim((string) $record->domain))])),
                     Action::make('deliverability_score')
-                        ->label(RivoLang::label('Deliverability-Score', 'Deliverability Score'))
+                        ->label(RivoLang::label('Zustellbarkeits-Score', 'Deliverability Score'))
                         ->icon(Heroicon::OutlinedCheckBadge)
                         ->color('gray')
                         ->modalWidth('3xl')
@@ -286,7 +286,7 @@ class MailDomainsTable
                                 ->send();
                         }),
                     Action::make('check_dkim_dns')
-                        ->label('Check DKIM DNS')
+                        ->label(RivoLang::label('DKIM-DNS prüfen', 'Check DKIM DNS'))
                         ->icon(Heroicon::OutlinedMagnifyingGlassCircle)
                         ->color('gray')
                         ->action(function (MailDomain $record) {

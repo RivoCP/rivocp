@@ -56,13 +56,13 @@
                 {{ \App\Support\RivoLang::label('Allowlists', 'Allowlists') }} ({{ $allowlistCount }})
             </x-filament::tabs.item>
             <x-filament::tabs.item :active="$workspaceTab === 'marketplace'" wire:click="setTab('marketplace')" icon="heroicon-o-shopping-bag">
-                {{ \App\Support\RivoLang::label('Marketplace & Audit', 'Marketplace & Audit') }}
+                {{ \App\Support\RivoLang::label('Marktplatz & Audit', 'Marketplace & Audit') }}
             </x-filament::tabs.item>
             <x-filament::tabs.item :active="$workspaceTab === 'metrics'" wire:click="setTab('metrics')" icon="heroicon-o-cpu-chip">
                 {{ \App\Support\RivoLang::label('Metriken', 'Metrics') }}
             </x-filament::tabs.item>
             <x-filament::tabs.item :active="$workspaceTab === 'nodes'" wire:click="setTab('nodes')" icon="heroicon-o-server-stack">
-                {{ \App\Support\RivoLang::label('Nodes & Fleet', 'Nodes & Fleet') }} ({{ $nodeCount }})
+                {{ \App\Support\RivoLang::label('Nodes & Flotte', 'Nodes & Fleet') }} ({{ $nodeCount }})
             </x-filament::tabs.item>
         </x-filament::tabs>
     </div>
@@ -212,7 +212,7 @@
             </x-filament::section>
 
             <x-filament::section>
-                <x-slot name="heading">{{ \App\Support\RivoLang::label('Herkunftsländer & Origins', 'Top Countries & Origins') }}</x-slot>
+                <x-slot name="heading">{{ \App\Support\RivoLang::label('Herkunftsländer & Quellen', 'Top Countries & Origins') }}</x-slot>
                 <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.85rem;">
                     @foreach ($origins as $orig => $cnt)
                         <x-filament::badge :color="$orig === 'CAPI' ? 'info' : ($orig === 'rivocp' ? 'warning' : 'success')">

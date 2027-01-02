@@ -23,6 +23,9 @@ class DatabasesRelationManager extends RelationManager
     public function table(Table $table): Table
     {
         return WebDatabasesTable::configure($table)
+            ->modelLabel(\App\Support\RivoLang::label('Datenbank', 'Database'))
+            ->pluralModelLabel(\App\Support\RivoLang::label('Datenbanken', 'Databases'))
+            ->emptyStateHeading(\App\Support\RivoLang::label('Keine Datenbanken vorhanden', 'No databases yet'))
             ->headerActions([
                 CreateAction::make(),
             ]);

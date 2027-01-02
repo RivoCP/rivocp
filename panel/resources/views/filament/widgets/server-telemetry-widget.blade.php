@@ -36,7 +36,7 @@
             </div>
 
             <div class="flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
-                <span>{{ RivoLang::label('Uptime', 'Uptime') }}: <strong class="font-medium text-zinc-800 dark:text-zinc-200">{{ $telemetry['uptime'] }}</strong></span>
+                <span>{{ RivoLang::label('Laufzeit', 'Uptime') }}: <strong class="font-medium text-zinc-800 dark:text-zinc-200">{{ $telemetry['uptime'] }}</strong></span>
                 <span class="font-mono">{{ $telemetry['updated_at'] }}</span>
             </div>
         </div>
@@ -50,7 +50,7 @@
                         CPU
                     </span>
                     <span class="rounded-md bg-zinc-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
-                        {{ $cpu['cores'] }} {{ $cpu['cores'] === 1 ? 'Core' : 'Cores' }}
+                        {{ $cpu['cores'] }} {{ $cpu['cores'] === 1 ? RivoLang::label('Kern', 'Core') : RivoLang::label('Kerne', 'Cores') }}
                     </span>
                 </div>
 
@@ -59,7 +59,7 @@
                         {{ number_format($cpu['percent'], 1) }}%
                     </span>
                     <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">
-                        Load {{ $cpu['load_1'] }} · {{ $cpu['load_5'] }} · {{ $cpu['load_15'] }}
+                        {{ RivoLang::label('Last', 'Load') }} {{ $cpu['load_1'] }} · {{ $cpu['load_5'] }} · {{ $cpu['load_15'] }}
                     </span>
                 </div>
 
@@ -134,7 +134,7 @@
                 </div>
 
                 <p class="mt-1.5 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-                    Total: ↓ {{ $net['rx_total_gb'] }} GB · ↑ {{ $net['tx_total_gb'] }} GB
+                    {{ RivoLang::label('Gesamt', 'Total') }}: ↓ {{ $net['rx_total_gb'] }} GB · ↑ {{ $net['tx_total_gb'] }} GB
                 </p>
 
                 <div class="mt-2">

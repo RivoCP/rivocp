@@ -332,7 +332,7 @@ class WebDomainForm
                                         ->label(RivoLang::label('Security-Header (XFO, XCTO, Referrer)', 'Security Headers (XFO, XCTO, Referrer)'))
                                         ->default(true),
                                     Toggle::make('profile_force_http11')
-                                        ->label('Force HTTP/1.1 (Safari 421 Fix)')
+                                        ->label(RivoLang::label('HTTP/1.1 erzwingen (Safari 421 Fix)', 'Force HTTP/1.1 (Safari 421 Fix)'))
                                         ->default(false),
                                     Toggle::make('profile_modsecurity')
                                         ->label('ModSecurity WAF (OWASP CRS)')

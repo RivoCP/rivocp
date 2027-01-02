@@ -184,8 +184,8 @@ class MonitorDataService
             'SMTP (Postfix)' => (bool) ($raw['smtp_server'] ?? $raw['smtpserver'] ?? false),
             'IMAP (Dovecot)' => (bool) ($raw['imap_server'] ?? $raw['imapserver'] ?? false),
             'POP3 (Dovecot)' => (bool) ($raw['pop3_server'] ?? $raw['pop3server'] ?? false),
-            'Database (MariaDB)' => (bool) ($raw['mysql_server'] ?? $raw['mysqlserver'] ?? false),
-            'FTP Server' => (bool) ($raw['ftp_server'] ?? $raw['ftpserver'] ?? false),
+            \App\Support\RivoLang::label('Datenbank (MariaDB)', 'Database (MariaDB)') => (bool) ($raw['mysql_server'] ?? $raw['mysqlserver'] ?? false),
+            \App\Support\RivoLang::label('FTP-Server', 'FTP Server') => (bool) ($raw['ftp_server'] ?? $raw['ftpserver'] ?? false),
         ];
 
         // Hide local BIND9 tile when external Cloudflare DNS mode is active

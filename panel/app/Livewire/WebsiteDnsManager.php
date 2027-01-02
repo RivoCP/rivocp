@@ -175,7 +175,9 @@ class WebsiteDnsManager extends Component implements HasActions, HasSchemas, Has
                     ->getStateUsing(fn ($record): bool => strtoupper((string) ($record?->active ?? '')) === 'Y'),
             ])
             ->filters([
-                SelectFilter::make('type')->options([
+                SelectFilter::make('type')
+                    ->label(RivoLang::label('Typ', 'Type'))
+                    ->options([
                     'A' => 'A', 'AAAA' => 'AAAA', 'CNAME' => 'CNAME', 'MX' => 'MX',
                     'TXT' => 'TXT', 'NS' => 'NS', 'SRV' => 'SRV', 'CAA' => 'CAA', 'TLSA' => 'TLSA',
                 ]),

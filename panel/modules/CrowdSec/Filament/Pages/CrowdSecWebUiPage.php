@@ -247,7 +247,7 @@ class CrowdSecWebUiPage extends Page
 
     public function getTitle(): string
     {
-        return RivoLang::label('CrowdSec Security (IPS)', 'CrowdSec Security (IPS)');
+        return RivoLang::label('CrowdSec-Sicherheit (IPS)', 'CrowdSec Security (IPS)');
     }
 
     public static function canAccess(): bool

@@ -1,7 +1,7 @@
 <x-filament-panels::page>
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <x-filament::section>
-            <div class="text-xs uppercase tracking-wide text-gray-500">Lynis Hardening Score</div>
+            <div class="text-xs uppercase tracking-wide text-gray-500">{{ \App\Support\RivoLang::label('Lynis-Härtungs-Score', 'Lynis Hardening Score') }}</div>
             <div class="mt-1 text-2xl font-bold text-emerald-500">
                 {{ $this->latestLynis?->score !== null ? $this->latestLynis->score . ' / 100' : '—' }}
             </div>
@@ -9,7 +9,7 @@
         </x-filament::section>
 
         <x-filament::section>
-            <div class="text-xs uppercase tracking-wide text-gray-500">Trivy CVEs (Critical / High)</div>
+            <div class="text-xs uppercase tracking-wide text-gray-500">{{ \App\Support\RivoLang::label('Trivy-CVEs (Kritisch / Hoch)', 'Trivy CVEs (Critical / High)') }}</div>
             <div class="mt-1 text-2xl font-bold {{ (($this->latestTrivy?->critical_count ?? 0) > 0) ? 'text-rose-500' : 'text-emerald-500' }}">
                 {{ $this->latestTrivy ? ($this->latestTrivy->critical_count . ' / ' . $this->latestTrivy->high_count) : '—' }}
             </div>
@@ -17,7 +17,7 @@
         </x-filament::section>
 
         <x-filament::section>
-            <div class="text-xs uppercase tracking-wide text-gray-500">TLS Grade (testssl.sh)</div>
+            <div class="text-xs uppercase tracking-wide text-gray-500">{{ \App\Support\RivoLang::label('TLS-Bewertung (testssl.sh)', 'TLS Grade (testssl.sh)') }}</div>
             <div class="mt-1 text-2xl font-bold text-sky-500">
                 {{ $this->latestTls?->grade ?: '—' }}
             </div>
@@ -94,7 +94,7 @@
                             <th class="py-2 pr-3">#</th>
                             <th class="py-2 pr-3">Scanner</th>
                             <th class="py-2 pr-3">Status</th>
-                            <th class="py-2 pr-3">Score / Grade</th>
+                            <th class="py-2 pr-3">{{ \App\Support\RivoLang::label('Score / Note', 'Score / Grade') }}</th>
                             <th class="py-2 pr-2">C / H / M</th>
                             <th class="py-2"></th>
                         </tr>
@@ -114,7 +114,12 @@
                                 <td class="py-2 pr-3 font-medium">{{ strtoupper($audit->scanner) }}</td>
                                 <td class="py-2 pr-3">
                                     <x-filament::badge :color="$stColor">
-                                        {{ $audit->status }}
+                                        {{ match ($st) {
+                                            'completed', 'ok' => \App\Support\RivoLang::label('Abgeschlossen', 'Completed'),
+                                            'failed', 'error' => \App\Support\RivoLang::label('Fehlgeschlagen', 'Failed'),
+                                            'running' => \App\Support\RivoLang::label('Läuft', 'Running'),
+                                            default => \App\Support\RivoLang::label('Ausstehend', 'Pending'),
+                                        } }}
                                     </x-filament::badge>
                                 </td>
                                 <td class="py-2 pr-3">
@@ -147,7 +152,7 @@
 
         <x-filament::section class="min-w-0">
             <x-slot name="heading">
-                Findings {{ $this->selectedAudit ? '(Audit #' . $this->selectedAudit->id . ' · ' . strtoupper($this->selectedAudit->scanner) . ')' : '' }}
+                {{ \App\Support\RivoLang::label('Befunde', 'Findings') }} {{ $this->selectedAudit ? '(Audit #' . $this->selectedAudit->id . ' · ' . strtoupper($this->selectedAudit->scanner) . ')' : '' }}
             </x-slot>
             @if ($this->selectedAudit)
                 <p class="text-sm text-gray-500 mb-3 break-words">{{ $this->selectedAudit->summary ?: 'Wartet auf rivocpd-Ergebnisse…' }}</p>
@@ -185,7 +190,13 @@
                                 <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem;">
                                     <div style="display: flex; align-items: flex-start; gap: 0.5rem; flex: 1; min-width: 0;">
                                         <x-filament::badge :color="$badgeColor" size="sm" class="shrink-0 mt-0.5">
-                                            {{ strtoupper($sev) }}
+                                            {{ match ($sev) {
+                                                'critical' => \App\Support\RivoLang::label('KRITISCH', 'CRITICAL'),
+                                                'high' => \App\Support\RivoLang::label('HOCH', 'HIGH'),
+                                                'medium', 'warn', 'warning' => \App\Support\RivoLang::label('MITTEL', 'MEDIUM'),
+                                                'low' => \App\Support\RivoLang::label('NIEDRIG', 'LOW'),
+                                                default => strtoupper($sev),
+                                            } }}
                                         </x-filament::badge>
                                         <div class="min-w-0">
                                             <div class="font-semibold text-zinc-900 dark:text-white">{{ $f['title'] ?? $f['id'] ?? 'Finding' }}</div>
@@ -213,7 +224,7 @@
                     </ul>
                 @else
                     <div class="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-sm font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/30 dark:text-emerald-200">
-                        ✓ Keine offenen Findings in diesem Durchlauf.
+                        ✓ {{ \App\Support\RivoLang::label('Keine offenen Befunde in diesem Durchlauf.', 'No open findings in this audit run.') }}
                     </div>
                 @endif
             @else

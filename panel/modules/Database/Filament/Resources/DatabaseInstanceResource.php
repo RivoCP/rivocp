@@ -197,7 +197,7 @@ class DatabaseInstanceResource extends Resource
                     'postgresql' => 'info',
                     default => 'primary',
                 }),
-                TextColumn::make('name')->label('DB / Prefix')->searchable()->sortable(),
+                TextColumn::make('name')->label(\App\Support\RivoLang::label('DB / Präfix', 'DB / Prefix'))->searchable()->sortable(),
                 TextColumn::make('username')->label(\App\Support\RivoLang::label('Benutzer', 'User'))->searchable(),
                 TextColumn::make('port')->label('Port'),
                 IconColumn::make('require_tls')->label('TLS')->boolean()->getStateUsing(fn ($record) => $record?->require_tls === 'y'),
