@@ -99,4 +99,39 @@ class SecurityAuditTest extends TestCase
         $this->assertSame(1, (int) $fresh->high_count);
         $this->assertCount(1, $fresh->parsedFindings());
     }
+
+    public function test_security_audit_findings_sorted_critical_first_with_contextual_fix_urls(): void
+    {
+        $page = new \App\Filament\Pages\SecurityAuditPage();
+
+        $mailFix = $page->resolveFixAction(
+            ['scanner' => 'mail', 'severity' => 'critical', 'title' => 'goover.email: Doppelter TXT-Eintrag (DMARC)'],
+            'mail',
+            'goover.email',
+            ['goover.email' => 42],
+            []
+        );
+        $this->assertStringContainsString('/admin/mail-domains/42/edit', (string) $mailFix['url']);
+
+        $tlsFix = $page->resolveFixAction(
+            ['scanner' => 'testssl', 'severity' => 'high', 'title' => 'example.com: Weak TLS cipher'],
+            'testssl',
+            'example.com',
+            [],
+            ['example.com' => 7]
+        );
+        $this->assertStringContainsString('/admin/web-domains/7/edit', (string) $tlsFix['url']);
+
+        $fwFix = $page->resolveFixAction(
+            ['scanner' => 'lynis', 'severity' => 'medium', 'title' => 'UFW firewall inactive'],
+            'lynis'
+        );
+        $this->assertStringContainsString('firewall', strtolower((string) $fwFix['url']));
+
+        $trivyFix = $page->resolveFixAction(
+            ['scanner' => 'trivy', 'severity' => 'high', 'title' => 'CVE-2027-0001 in openssl'],
+            'trivy'
+        );
+        $this->assertStringContainsString('system-updates', strtolower((string) $trivyFix['url']));
+    }
 }

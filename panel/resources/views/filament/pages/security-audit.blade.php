@@ -152,7 +152,7 @@
             @if ($this->selectedAudit)
                 <p class="text-sm text-gray-500 mb-3 break-words">{{ $this->selectedAudit->summary ?: 'Wartet auf rivocpd-Ergebnisse…' }}</p>
                 @php
-                    $findings = $this->selectedAudit->parsedFindings();
+                    $findings = $this->selectedFindings;
                 @endphp
                 @if (($this->selectedAudit->critical_count ?? 0) > 0)
                     <div class="mb-3 rounded-lg border-2 border-red-500 bg-red-50 p-3 text-sm font-semibold text-red-900 dark:border-red-500/70 dark:bg-red-950/50 dark:text-red-200">
@@ -175,18 +175,38 @@
                                     'medium', 'warn', 'warning' => 'border-l-4 border-l-amber-500 border-amber-200 bg-amber-50/50 dark:border-amber-500/30 dark:bg-amber-950/20',
                                     default => 'border-zinc-200 dark:border-zinc-800',
                                 };
+                                $btnColor = match ($sev) {
+                                    'critical' => 'danger',
+                                    'high' => 'warning',
+                                    default => 'gray',
+                                };
                             @endphp
                             <li class="p-3 rounded-lg border {{ $cardStyle }}">
-                                <div class="flex items-start gap-2">
-                                    <x-filament::badge :color="$badgeColor" size="sm" class="shrink-0 mt-0.5">
-                                        {{ strtoupper($sev) }}
-                                    </x-filament::badge>
-                                    <div class="min-w-0">
-                                        <div class="font-semibold text-zinc-900 dark:text-white">{{ $f['title'] ?? $f['id'] ?? 'Finding' }}</div>
-                                        @if (!empty($f['detail']))
-                                            <div class="font-mono text-xs text-zinc-600 dark:text-zinc-300 mt-1 break-all">{{ $f['detail'] }}</div>
-                                        @endif
+                                <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem;">
+                                    <div style="display: flex; align-items: flex-start; gap: 0.5rem; flex: 1; min-width: 0;">
+                                        <x-filament::badge :color="$badgeColor" size="sm" class="shrink-0 mt-0.5">
+                                            {{ strtoupper($sev) }}
+                                        </x-filament::badge>
+                                        <div class="min-w-0">
+                                            <div class="font-semibold text-zinc-900 dark:text-white">{{ $f['title'] ?? $f['id'] ?? 'Finding' }}</div>
+                                            @if (!empty($f['detail']))
+                                                <div class="font-mono text-xs text-zinc-600 dark:text-zinc-300 mt-1 break-all">{{ $f['detail'] }}</div>
+                                            @endif
+                                        </div>
                                     </div>
+                                    @if (!empty($f['fix_url']))
+                                        <div style="flex-shrink: 0;">
+                                            <x-filament::button
+                                                tag="a"
+                                                :href="$f['fix_url']"
+                                                size="xs"
+                                                :color="$btnColor"
+                                                icon="heroicon-o-wrench-screwdriver"
+                                            >
+                                                {{ $f['fix_label'] ?? \App\Support\RivoLang::label('Beheben', 'Fix') }}
+                                            </x-filament::button>
+                                        </div>
+                                    @endif
                                 </div>
                             </li>
                         @endforeach

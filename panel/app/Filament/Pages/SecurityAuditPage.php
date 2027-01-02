@@ -2,9 +2,16 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\Firewalls\FirewallResource;
+use App\Filament\Resources\MailDomains\MailDomainResource;
+use App\Filament\Resources\MailServerHardenings\MailServerHardeningResource;
+use App\Filament\Resources\ServerPhps\ServerPhpResource;
+use App\Filament\Resources\Servers\ServerResource;
+use App\Filament\Resources\WebDomains\WebDomainResource;
 use App\Models\MailDomain;
 use App\Models\SecurityAudit;
 use App\Models\Server;
+use App\Models\WebDomain;
 use App\Support\RivoLang;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -298,6 +305,194 @@ class SecurityAuditPage extends Page
         }
 
         return SecurityAudit::query()->find($this->selectedAuditId);
+    }
+
+    /**
+     * Findings for the selected audit, sorted CRITICAL -> HIGH -> MEDIUM -> LOW,
+     * enriched with contextual `fix_url` & `fix_label` links to the matching panel page.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getSelectedFindingsProperty(): array
+    {
+        $audit = $this->selectedAudit;
+        if (! $audit) {
+            return [];
+        }
+
+        $raw = $audit->parsedFindings();
+        if (empty($raw)) {
+            return [];
+        }
+
+        $rank = [
+            'critical' => 4,
+            'high' => 3,
+            'medium' => 2,
+            'warn' => 2,
+            'warning' => 2,
+            'low' => 1,
+            'info' => 0,
+        ];
+
+        usort($raw, function (array $a, array $b) use ($rank): int {
+            $ra = $rank[strtolower((string) ($a['severity'] ?? 'info'))] ?? 0;
+            $rb = $rank[strtolower((string) ($b['severity'] ?? 'info'))] ?? 0;
+
+            return $rb <=> $ra;
+        });
+
+        $mailMap = [];
+        try {
+            $mailMap = MailDomain::withoutGlobalScopes()
+                ->pluck('domain_id', 'domain')
+                ->mapWithKeys(fn ($id, $dom): array => [strtolower(trim((string) $dom)) => (int) $id])
+                ->all();
+        } catch (\Throwable) {
+            // ignore in isolated unit tests without mail_domain table
+        }
+
+        $webMap = [];
+        try {
+            $webMap = WebDomain::withoutGlobalScopes()
+                ->pluck('domain_id', 'domain')
+                ->mapWithKeys(fn ($id, $dom): array => [strtolower(trim((string) $dom)) => (int) $id])
+                ->all();
+        } catch (\Throwable) {
+            // ignore in isolated unit tests without web_domain table
+        }
+
+        $auditScanner = strtolower((string) ($audit->scanner ?? ''));
+        $auditTarget = strtolower(trim((string) ($audit->target ?? '')));
+
+        return array_map(function (array $f) use ($auditScanner, $auditTarget, $mailMap, $webMap): array {
+            $fix = $this->resolveFixAction($f, $auditScanner, $auditTarget, $mailMap, $webMap);
+            $f['fix_url'] = $fix['url'];
+            $f['fix_label'] = $fix['label'];
+
+            return $f;
+        }, $raw);
+    }
+
+    /**
+     * Resolve the best matching Filament admin URL for a security audit finding.
+     *
+     * @param  array<string, mixed>  $finding
+     * @param  array<string, int>  $mailMap
+     * @param  array<string, int>  $webMap
+     * @return array{url: ?string, label: string}
+     */
+    public function resolveFixAction(
+        array $finding,
+        string $auditScanner = '',
+        string $auditTarget = '',
+        array $mailMap = [],
+        array $webMap = []
+    ): array {
+        $scanner = strtolower((string) ($finding['scanner'] ?? $auditScanner));
+        $title = (string) ($finding['title'] ?? ($finding['id'] ?? ''));
+        $detail = (string) ($finding['detail'] ?? '');
+        $haystack = strtolower($title . ' ' . $detail);
+
+        // Extract leading "example.com: ..." domain if present
+        $domain = '';
+        if (preg_match('/^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9-]+)+)\s*:/i', trim($title), $m)) {
+            $domain = strtolower($m[1]);
+        } elseif ($auditTarget !== '' && ! str_contains($auditTarget, ',') && str_contains($auditTarget, '.')) {
+            $domain = $auditTarget;
+        }
+
+        $safeUrl = static function (string $class, string $page = 'index', array $params = []): ?string {
+            if (! class_exists($class)) {
+                return null;
+            }
+            try {
+                return $params !== [] ? $class::getUrl($page, $params) : $class::getUrl($page);
+            } catch (\Throwable) {
+                try {
+                    return $class::getUrl();
+                } catch (\Throwable) {
+                    return null;
+                }
+            }
+        };
+
+        // 1. Mail / DKIM / SPF / DMARC / MTA-STS / MX findings -> MailDomain edit page
+        if ($scanner === 'mail' || preg_match('/\b(dkim|dmarc|spf|mta-sts|mail-dns|mx-eintrag|e-mail-domain)\b/i', $haystack)) {
+            if ($domain !== '' && isset($mailMap[$domain])) {
+                return [
+                    'url' => $safeUrl(MailDomainResource::class, 'edit', ['record' => $mailMap[$domain]]),
+                    'label' => RivoLang::label('Beheben', 'Fix'),
+                ];
+            }
+
+            return [
+                'url' => $safeUrl(MailDomainResource::class),
+                'label' => RivoLang::label('Mail-Domains', 'Mail Domains'),
+            ];
+        }
+
+        // 2. Postfix / Dovecot / Rspamd hardening
+        if (preg_match('/\b(postfix|dovecot|rspamd|smtp|imap)\b/i', $haystack)) {
+            return [
+                'url' => $safeUrl(MailServerHardeningResource::class),
+                'label' => RivoLang::label('Mail-Hardening', 'Mail Hardening'),
+            ];
+        }
+
+        // 3. TLS / SSL / HSTS / testssl findings -> WebDomain edit or Certificates
+        if ($scanner === 'testssl' || preg_match('/\b(tls|ssl|hsts|certificate|zertifikat|cipher|https)\b/i', $haystack)) {
+            if ($domain !== '' && isset($webMap[$domain])) {
+                return [
+                    'url' => $safeUrl(WebDomainResource::class, 'edit', ['record' => $webMap[$domain]]),
+                    'label' => RivoLang::label('Beheben', 'Fix'),
+                ];
+            }
+            $certUrl = $safeUrl(\RivoCP\Certificates\Filament\Resources\CertificateResource::class);
+
+            return [
+                'url' => $certUrl ?? $safeUrl(WebDomainResource::class),
+                'label' => RivoLang::label('TLS prüfen', 'Check TLS'),
+            ];
+        }
+
+        // 4. Firewall / UFW / Open ports
+        if (preg_match('/\b(ufw|firewall|iptables|nftables|open port|offene ports)\b/i', $haystack)) {
+            return [
+                'url' => $safeUrl(FirewallResource::class),
+                'label' => RivoLang::label('Firewall', 'Firewall'),
+            ];
+        }
+
+        // 5. CrowdSec / Bruteforce / Fail2ban / IPS
+        if (preg_match('/\b(crowdsec|fail2ban|bruteforce|ips|bouncer|ssh.*auth)\b/i', $haystack)) {
+            return [
+                'url' => $safeUrl(\RivoCP\CrowdSec\Filament\Pages\CrowdSecWebUiPage::class),
+                'label' => RivoLang::label('CrowdSec', 'CrowdSec'),
+            ];
+        }
+
+        // 6. PHP configuration / versions
+        if (preg_match('/\b(php|expose_php|disable_functions|php-fpm)\b/i', $haystack)) {
+            return [
+                'url' => $safeUrl(ServerPhpResource::class),
+                'label' => RivoLang::label('PHP', 'PHP'),
+            ];
+        }
+
+        // 7. Trivy / CVEs / OS packages / Kernel updates -> System Updates
+        if ($scanner === 'trivy' || preg_match('/\b(cve-|package|upgrade|update|kernel|vulnerable|outdated|apt|composer|npm)\b/i', $haystack)) {
+            return [
+                'url' => $safeUrl(SystemUpdatesPage::class),
+                'label' => RivoLang::label('Updates', 'Updates'),
+            ];
+        }
+
+        // 8. Default fallback -> Server settings
+        return [
+            'url' => $safeUrl(ServerResource::class),
+            'label' => RivoLang::label('Server', 'Server'),
+        ];
     }
 
     /**
