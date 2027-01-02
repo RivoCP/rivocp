@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Concurrent CrowdSec Fleet Health Probing (`CrowdSecWebUiPage::populateNodeAgentOnlineBatch`):** Replaced sequential 3-second agent status checks (which blocked page loads for 9–12s whenever multiple remote nodes timed out) with concurrent `Http::pool()` probes (`1.0s` connect / `1.5s` total timeout, cached `120s`), cutting `/admin/crowdsec` cold-load latency from ~10s to ~1.5s and warm Shift+F5 loads to ~0.5s.
 - **Standalone `RivoCP/crowdsec-agent` Integration (`CrowdSecWebUiPage`, `CrowdSecNodeAgentClient`):** Switched the 1-line fleet enrollment installer to `https://raw.githubusercontent.com/RivoCP/crowdsec-agent/main/install.sh` (backed by the new `RivoCP/crowdsec-agent` repository).
 - **Panel & Error-Page Favicons (`AdminPanelProvider`, `errors/layout.blade.php`, `panel/public/favicon.ico`, `panel/public/apple-touch-icon.png`):** Registered `images/rivocp-logo.svg` via `->favicon()` in Filament's `AdminPanelProvider`, replaced Laravel's 0-byte placeholder `favicon.ico` with a crisp RivoCP icon, generated `apple-touch-icon.png`, and added icon links to all error pages.
 - **Idempotent Re-Enrollment for Existing CrowdSec Fleet Nodes (`CrowdSecController::enrollAgent`):** Re-running the 1-line `crowdsec-node-agent` enrollment command on an already-enrolled external server now refreshes its `agent_url`, `agent_token_enc`, and metadata in-place (returning `HTTP 200`) and clears its health cache instead of failing with `HTTP 409`.

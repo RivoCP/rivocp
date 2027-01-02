@@ -668,7 +668,7 @@ class CrowdSecWebUiPage extends Page
                     }
                 }
             } elseif (($inst['mode'] ?? '') === 'node_agent' && ! empty($inst['agent_url'])) {
-                if ($this->checkNodeAgentOnline($inst)) {
+                if (! empty($inst['online'])) {
                     $connectedCount++;
                 }
             } elseif (! empty($inst['node_id'])) {
@@ -1669,11 +1669,12 @@ class CrowdSecWebUiPage extends Page
                 'is_local' => false,
                 'online' => false,
             ];
-            if ($mode === 'node_agent') {
-                $inst['online'] = $this->checkNodeAgentOnline($inst);
-            }
             $list[] = $inst;
         }
+
+        // Probe all enrolled node_agent hosts concurrently via Http::pool() (cached 120s)
+        // so unreachable/firewalled nodes never block Shift+F5 sequentially.
+        $list = $this->populateNodeAgentOnlineBatch($list);
 
         if (empty($list)) {
             $local = $client->detectLocalWatcherCredentials();
@@ -1735,45 +1736,86 @@ class CrowdSecWebUiPage extends Page
     }
 
     /**
-     * Checks live health of an enrolled `crowdsec-node-agent` host (cached 45s for fast tab switching).
+     * Checks live health of all enrolled `crowdsec-node-agent` hosts concurrently via `Http::pool()`
+     * (cached 120s per host, 1.0s connect / 1.5s total timeout) so firewalled nodes never add sequential latency.
      *
-     * @param  array<string, mixed>  $inst
+     * @param  array<int, array<string, mixed>>  $list
+     * @return array<int, array<string, mixed>>
      */
-    private function checkNodeAgentOnline(array $inst): bool
+    private function populateNodeAgentOnlineBatch(array $list): array
     {
-        $agentUrl = rtrim(trim((string) ($inst['agent_url'] ?? ($inst['lapi_url'] ?? ''))), '/');
-        if ($agentUrl === '' || ! $this->isValidHttpUrl($agentUrl)) {
-            return false;
+        $toProbe = [];
+        foreach ($list as $idx => $inst) {
+            if (($inst['mode'] ?? '') !== 'node_agent') {
+                continue;
+            }
+            $agentUrl = rtrim(trim((string) ($inst['agent_url'] ?? ($inst['lapi_url'] ?? ''))), '/');
+            if ($agentUrl === '' || ! $this->isValidHttpUrl($agentUrl)) {
+                $list[$idx]['online'] = false;
+
+                continue;
+            }
+
+            $cacheKey = 'rivocp:crowdsec:agent_online:' . hash('sha256', $agentUrl);
+            $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
+            if ($cached !== null) {
+                $list[$idx]['online'] = (bool) $cached;
+
+                continue;
+            }
+
+            $token = '';
+            $enc = (string) ($inst['agent_token_enc'] ?? '');
+            if ($enc !== '') {
+                try {
+                    $token = (string) decrypt($enc);
+                } catch (\Throwable) {
+                    $token = '';
+                }
+            }
+
+            $toProbe[$idx] = [
+                'url' => $agentUrl,
+                'token' => $token,
+                'cacheKey' => $cacheKey,
+            ];
         }
 
-        $cacheKey = 'rivocp:crowdsec:agent_online:' . hash('sha256', $agentUrl);
+        if ($toProbe === []) {
+            return $list;
+        }
 
-        return (bool) \Illuminate\Support\Facades\Cache::remember($cacheKey, now()->addSeconds(45), function () use ($agentUrl, $inst): bool {
-            try {
-                $token = '';
-                $enc = (string) ($inst['agent_token_enc'] ?? '');
-                if ($enc !== '') {
-                    try {
-                        $token = (string) decrypt($enc);
-                    } catch (\Throwable) {
-                        $token = '';
+        try {
+            $responses = Http::pool(function (\Illuminate\Http\Client\Pool $pool) use ($toProbe): void {
+                foreach ($toProbe as $idx => $probe) {
+                    $req = $pool->as((string) $idx)
+                        ->connectTimeout(1)
+                        ->timeout(1.5)
+                        ->withoutVerifying()
+                        ->acceptJson();
+
+                    if ($probe['token'] !== '') {
+                        $req->withToken($probe['token'])->get($probe['url'] . '/api/v1/status');
+                    } else {
+                        $req->get($probe['url'] . '/health');
                     }
                 }
+            });
 
-                $req = Http::timeout(3)->withoutVerifying()->acceptJson();
-                if ($token !== '') {
-                    $resp = $req->withToken($token)->get($agentUrl . '/api/v1/status');
-
-                    return $resp->successful();
-                }
-
-                $health = Http::timeout(3)->withoutVerifying()->get($agentUrl . '/health');
-
-                return $health->successful();
-            } catch (\Throwable) {
-                return false;
+            foreach ($toProbe as $idx => $probe) {
+                $resp = $responses[(string) $idx] ?? null;
+                $online = ($resp instanceof \Illuminate\Http\Client\Response) && $resp->successful();
+                \Illuminate\Support\Facades\Cache::put($probe['cacheKey'], $online, now()->addSeconds(120));
+                $list[$idx]['online'] = $online;
             }
-        });
+        } catch (\Throwable) {
+            foreach ($toProbe as $idx => $probe) {
+                \Illuminate\Support\Facades\Cache::put($probe['cacheKey'], false, now()->addSeconds(60));
+                $list[$idx]['online'] = false;
+            }
+        }
+
+        return $list;
     }
 
     private function isValidHttpUrl(string $url): bool

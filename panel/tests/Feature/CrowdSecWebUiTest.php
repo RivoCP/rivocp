@@ -131,6 +131,9 @@ class CrowdSecWebUiTest extends TestCase
         ]);
 
         $this->actingAs($admin);
+        \Illuminate\Support\Facades\Http::fake([
+            'http://198.51.100.99:8095/*' => \Illuminate\Support\Facades\Http::response(['status' => 'ok'], 200),
+        ]);
 
         // 1. Add manual permanent ban (3650d) & verify IP Inspector finds it
         Livewire::test(CrowdSecWebUiPage::class)
@@ -193,6 +196,9 @@ class CrowdSecWebUiTest extends TestCase
         ]);
 
         $this->actingAs($admin);
+        \Illuminate\Support\Facades\Http::fake([
+            'http://198.51.100.99:8095/*' => \Illuminate\Support\Facades\Http::response(['status' => 'ok'], 200),
+        ]);
 
         // 1. Admin generates a short-lived enrollment token & 1-line installer with ALLOWED_IP
         $lw = Livewire::test(CrowdSecWebUiPage::class)
