@@ -58,6 +58,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('RivoCP')
             ->brandLogo(fn () => view('filament.components.brand-logo'))
             ->brandLogoHeight('2rem')
+            ->favicon(asset('images/rivocp-logo.svg'))
             ->maxContentWidth(Width::Full)
             ->unsavedChangesAlerts()
             ->sidebarCollapsibleOnDesktop()

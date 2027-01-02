@@ -269,20 +269,37 @@ class CrowdSecController extends Controller
             ], 409);
         }
 
-        // Reject duplicate if already enrolled in external_servers (same hostname or agentUrl)
+        // If already enrolled in external_servers (same hostname or agentUrl), refresh credentials/URL in-place instead of failing with 409
         $normUrl = rtrim(strtolower($validated['agentUrl']), '/');
+        $cleanUrl = rtrim($validated['agentUrl'], '/');
         $externals = is_array($cfg['external_servers'] ?? null) ? $cfg['external_servers'] : [];
-        foreach ($externals as $ext) {
+        foreach ($externals as $idx => $ext) {
             if (! is_array($ext)) {
                 continue;
             }
             $extName = strtolower(trim((string) ($ext['name'] ?? '')));
             $extUrl = rtrim(strtolower((string) ($ext['agent_url'] ?? ($ext['lapi_url'] ?? ''))), '/');
             if ($extName === $normHost || ($extUrl !== '' && $extUrl === $normUrl)) {
+                $externals[$idx]['lapi_url'] = $cleanUrl;
+                $externals[$idx]['agent_url'] = $cleanUrl;
+                $externals[$idx]['agent_token_enc'] = encrypt($validated['agentToken']);
+                $externals[$idx]['mode'] = 'node_agent';
+                $externals[$idx]['os'] = (string) ($validated['os'] ?? ($ext['os'] ?? 'linux'));
+                $externals[$idx]['arch'] = (string) ($validated['arch'] ?? ($ext['arch'] ?? 'amd64'));
+                $externals[$idx]['crowdsec_version'] = (string) ($validated['crowdsecVersion'] ?? ($ext['crowdsec_version'] ?? ''));
+                $cfg['enrollment_tokens'] = $validTokens;
+                $cfg['external_servers'] = $externals;
+                $svc->config_json = $cfg;
+                $svc->save();
+
+                \Illuminate\Support\Facades\Cache::forget('rivocp:crowdsec:agent_online:' . hash('sha256', $cleanUrl));
+
                 return response()->json([
-                    'status' => 'already_enrolled',
-                    'message' => "Host {$validated['hostname']} is already enrolled.",
-                ], 409);
+                    'status' => 'updated',
+                    'id' => (string) ($ext['id'] ?? ''),
+                    'hostname' => $validated['hostname'],
+                    'message' => "Host {$validated['hostname']} re-enrolled and refreshed.",
+                ], 200);
             }
         }
 
