@@ -421,63 +421,125 @@ class MailDomainForm
                                         )
                                         ->columnSpanFull(),
                                 ]),
-                            Section::make(RivoLang::label('Erweiterte Mail-Sicherheit (ARC · DANE · MTA-STS)', 'Advanced Mail Security (ARC · DANE · MTA-STS)'))
+                            Section::make(RivoLang::label('Erweiterte Mail-Sicherheit (ARC · DANE · MTA-STS · DMARC)', 'Advanced Mail Security (ARC · DANE · MTA-STS · DMARC)'))
+                                ->description(RivoLang::label('Moderne Transport- und Authentifizierungs-Standards für maximale Zustellbarkeit.', 'Modern transport and authentication standards for maximum deliverability.'))
                                 ->compact()
                                 ->columns(2)
                                 ->schema([
-                                    Toggle::make('sec_arc_enabled')
-                                        ->label('ARC Signing (RFC 8617)')
-                                        ->default(true),
-                                    Toggle::make('sec_dane_enabled')
-                                        ->label('DANE TLSA')
-                                        ->disabled(fn (?MailDomain $record): bool => ! ($record instanceof MailDomain) || ! \RivoCP\Mail\Services\MailDeliverabilityAuditService::isDnssecEnabled((string) $record->domain))
-                                        ->helperText(function (?MailDomain $record): string {
-                                            if (! $record instanceof MailDomain) {
-                                                return RivoLang::label('Erfordert aktives DNSSEC (erst nach dem Anlegen prüfbar).', 'Requires active DNSSEC (checked after creation).');
-                                            }
-                                            if (\RivoCP\Mail\Services\MailDeliverabilityAuditService::isDnssecEnabled((string) $record->domain)) {
-                                                return RivoLang::label('DNSSEC aktiv — DANE TLSA (RFC 7672) kann sicher aktiviert werden.', 'DNSSEC active — DANE TLSA (RFC 7672) can be safely enabled.');
+                                    Placeholder::make('sec_status_cockpit')
+                                        ->hiddenLabel()
+                                        ->columnSpanFull()
+                                        ->content(function (Get $get, ?MailDomain $record): HtmlString {
+                                            $arcOn = (bool) $get('sec_arc_enabled');
+                                            $daneOn = (bool) $get('sec_dane_enabled');
+                                            $dnssecOk = $record instanceof MailDomain
+                                                ? \RivoCP\Mail\Services\MailDeliverabilityAuditService::isDnssecEnabled((string) $record->domain)
+                                                : false;
+                                            $mtaSts = (string) ($get('sec_mta_sts_mode') ?: 'none');
+                                            $dmarc = (string) ($get('sec_dmarc_policy') ?: 'none');
+
+                                            $score = ($arcOn ? 1 : 0)
+                                                + ($daneOn ? 1 : 0)
+                                                + ($mtaSts !== 'none' ? 1 : 0)
+                                                + ($dmarc !== 'none' ? 1 : 0);
+
+                                            $arcBadge = $arcOn
+                                                ? '<span class="rivo-fa-badge rivo-tone-teal"><i class="fa-solid fa-link"></i> ARC ' . e(RivoLang::label('aktiv', 'active')) . '</span>'
+                                                : '<span class="rivo-fa-badge rivo-tone-gray"><i class="fa-solid fa-link-slash"></i> ARC ' . e(RivoLang::label('aus', 'off')) . '</span>';
+
+                                            if ($daneOn) {
+                                                $daneBadge = '<span class="rivo-fa-badge rivo-tone-violet"><i class="fa-solid fa-shield-halved"></i> DANE TLSA ' . e(RivoLang::label('aktiv', 'active')) . '</span>';
+                                            } elseif ($dnssecOk) {
+                                                $daneBadge = '<span class="rivo-fa-badge rivo-tone-emerald"><i class="fa-solid fa-lock"></i> DANE ' . e(RivoLang::label('bereit (DNSSEC ✓)', 'ready (DNSSEC ✓)')) . '</span>';
+                                            } else {
+                                                $daneBadge = '<span class="rivo-fa-badge rivo-tone-red"><i class="fa-solid fa-triangle-exclamation"></i> DANE ' . e(RivoLang::label('gesperrt (kein DNSSEC)', 'locked (no DNSSEC)')) . '</span>';
                                             }
 
-                                            return RivoLang::label(
-                                                'Gesperrt: DNSSEC ist für diese Domain noch nicht aktiv. Aktiviere zuerst DNSSEC (DS-Record beim Registrar), bevor DANE TLSA eingeschaltet wird.',
-                                                'Locked: DNSSEC is not active for this domain yet. Enable DNSSEC (DS record at registrar) before enabling DANE TLSA.'
+                                            $mtaBadge = match ($mtaSts) {
+                                                'enforce' => '<span class="rivo-fa-badge rivo-tone-emerald"><i class="fa-solid fa-shield-check"></i> MTA-STS Enforce</span>',
+                                                'testing' => '<span class="rivo-fa-badge rivo-tone-amber"><i class="fa-solid fa-flask"></i> MTA-STS Testing</span>',
+                                                default => '<span class="rivo-fa-badge rivo-tone-gray"><i class="fa-solid fa-shield"></i> MTA-STS ' . e(RivoLang::label('aus', 'off')) . '</span>',
+                                            };
+
+                                            $dmarcBadge = match ($dmarc) {
+                                                'reject' => '<span class="rivo-fa-badge rivo-tone-emerald"><i class="fa-solid fa-user-shield"></i> DMARC Reject</span>',
+                                                'quarantine' => '<span class="rivo-fa-badge rivo-tone-sky"><i class="fa-solid fa-user-shield"></i> DMARC Quarantine</span>',
+                                                default => '<span class="rivo-fa-badge rivo-tone-amber"><i class="fa-solid fa-eye"></i> DMARC None</span>',
+                                            };
+
+                                            $scoreTone = $score >= 4 ? 'rivo-tone-emerald' : ($score >= 3 ? 'rivo-tone-sky' : 'rivo-tone-amber');
+                                            $scoreText = $score >= 4
+                                                ? RivoLang::label('4 / 4 · Maximaler Schutz', '4 / 4 · Maximum Protection')
+                                                : "{$score} / 4 " . RivoLang::label('aktiv', 'active');
+
+                                            return new HtmlString(
+                                                '<div class="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50/70 dark:bg-white/[0.025] px-3.5 py-2.5" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;">'
+                                                . '  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.4rem;">'
+                                                .      $arcBadge . $daneBadge . $mtaBadge . $dmarcBadge
+                                                . '  </div>'
+                                                . '  <span class="rivo-fa-badge ' . $scoreTone . '"><i class="fa-solid fa-award"></i> ' . e($scoreText) . '</span>'
+                                                . '</div>'
                                             );
+                                        }),
+                                    Toggle::make('sec_arc_enabled')
+                                        ->label(RivoLang::label('ARC-Signierung (RFC 8617)', 'ARC Signing (RFC 8617)'))
+                                        ->helperText(RivoLang::label('Erhält DKIM/SPF-Vertrauensketten bei Weiterleitungen und Mailinglisten.', 'Preserves DKIM/SPF trust chains across mail forwards and mailing lists.'))
+                                        ->onColor('success')
+                                        ->onIcon(Heroicon::OutlinedCheck)
+                                        ->live()
+                                        ->default(true),
+                                    Toggle::make('sec_dane_enabled')
+                                        ->label('DANE TLSA (RFC 7672)')
+                                        ->onColor('info')
+                                        ->onIcon(Heroicon::OutlinedShieldCheck)
+                                        ->live()
+                                        ->disabled(fn (?MailDomain $record): bool => ! ($record instanceof MailDomain) || ! \RivoCP\Mail\Services\MailDeliverabilityAuditService::isDnssecEnabled((string) $record->domain))
+                                        ->helperText(function (?MailDomain $record): HtmlString {
+                                            if (! $record instanceof MailDomain) {
+                                                return new HtmlString('<span class="text-gray-500">' . e(RivoLang::label('Erfordert aktives DNSSEC (erst nach dem Anlegen prüfbar).', 'Requires active DNSSEC (checked after creation).')) . '</span>');
+                                            }
+                                            if (\RivoCP\Mail\Services\MailDeliverabilityAuditService::isDnssecEnabled((string) $record->domain)) {
+                                                return new HtmlString('<span class="text-emerald-600 dark:text-emerald-400 font-medium">✓ ' . e(RivoLang::label('DNSSEC aktiv — DANE TLSA kann sicher aktiviert werden.', 'DNSSEC active — DANE TLSA can be safely enabled.')) . '</span>');
+                                            }
+
+                                            return new HtmlString('<span class="text-rose-600 dark:text-rose-400 font-medium">✗ ' . e(RivoLang::label('Gesperrt: DNSSEC ist noch nicht aktiv (DS-Record beim Registrar einrichten).', 'Locked: DNSSEC is not active yet (configure DS record at registrar).')) . '</span>');
                                         })
                                         ->default(false),
                                     Select::make('sec_mta_sts_mode')
-                                        ->label('MTA-STS Modus')
+                                        ->label(RivoLang::label('MTA-STS-Modus', 'MTA-STS Mode'))
                                         ->options([
                                             'none' => RivoLang::label('Deaktiviert', 'Disabled'),
-                                            'testing' => 'Testing (Report Only)',
-                                            'enforce' => 'Enforce (Strict TLS)',
+                                            'testing' => RivoLang::label('Testing (nur Berichte)', 'Testing (Report Only)'),
+                                            'enforce' => RivoLang::label('Enforce (Striktes TLS)', 'Enforce (Strict TLS)'),
                                         ])
+                                        ->helperText(RivoLang::label('Erzwingt verschlüsselte TLS-Zustellung zwischen Mailservern und schützt vor Downgrade-Angriffen.', 'Enforces encrypted TLS mail delivery and protects against downgrade attacks.'))
+                                        ->live()
                                         ->default('testing'),
                                     Select::make('sec_dmarc_policy')
-                                        ->label('DMARC Policy')
+                                        ->label(RivoLang::label('DMARC-Richtlinie', 'DMARC Policy'))
                                         ->options([
-                                            'none' => 'none (Monitoring)',
-                                            'quarantine' => 'quarantine (Empfohlen)',
-                                            'reject' => 'reject (Strikt)',
+                                            'none' => RivoLang::label('none (Beobachtung)', 'none (Monitoring)'),
+                                            'quarantine' => RivoLang::label('quarantine (Empfohlen)', 'quarantine (Recommended)'),
+                                            'reject' => RivoLang::label('reject (Strikt)', 'reject (Strict)'),
                                         ])
-                                        ->helperText(function (?MailDomain $record): string {
+                                        ->live()
+                                        ->helperText(function (?MailDomain $record): HtmlString {
                                             if (! $record instanceof MailDomain) {
-                                                return RivoLang::label('Wird beim DNS-Abgleich geprüft.', 'Checked during DNS sync.');
+                                                return new HtmlString('<span class="text-gray-500">' . e(RivoLang::label('Wird beim DNS-Abgleich geprüft.', 'Checked during DNS sync.')) . '</span>');
                                             }
                                             $info = app(AutoMailDnsProvisioner::class)->inspectMailDns($record);
                                             if (! empty($info['dmarc_live'])) {
                                                 $src = $info['is_cloudflare'] ? 'Cloudflare / DNS' : 'DNS';
 
-                                                return RivoLang::label(
-                                                    "✓ Bereits in {$src} aktiv: {$info['dmarc_live']} (wird nicht doppelt angelegt)",
-                                                    "✓ Already active in {$src}: {$info['dmarc_live']} (will not be duplicated)"
+                                                return new HtmlString(
+                                                    '<div class="mt-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] text-emerald-800 dark:text-emerald-200">'
+                                                    . '<div class="font-semibold">✓ ' . e(RivoLang::label("Bereits in {$src} aktiv (wird nicht doppelt angelegt)", "Already active in {$src} (will not be duplicated)")) . '</div>'
+                                                    . '<div class="mt-0.5 font-mono text-[10px] break-all opacity-85">' . e((string) $info['dmarc_live']) . '</div>'
+                                                    . '</div>'
                                                 );
                                             }
 
-                                            return RivoLang::label(
-                                                'Noch kein _dmarc TXT-Eintrag im DNS vorhanden — über „Mail-DNS prüfen & einrichten“ anlegbar.',
-                                                'No _dmarc TXT record in DNS yet — can be added via "Audit & Provision Mail DNS".'
-                                            );
+                                            return new HtmlString('<span class="text-amber-600 dark:text-amber-400">' . e(RivoLang::label('Noch kein _dmarc TXT-Eintrag im DNS — über „Jetzt beheben“ anlegbar.', 'No _dmarc TXT record in DNS yet — click "Fix Now" to create.')) . '</span>');
                                         })
                                         ->default('quarantine'),
                                 ]),

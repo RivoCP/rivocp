@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Inline 1-Click Fix Button & Hidden Label in Mail-DNS Overview (`MailDomainForm`):** Added a contextual **Jetzt beheben / Fix Now** header action directly inside the `Mail-DNS-Übersicht (Live-Status)` section whenever missing or duplicate mail DNS records exist, and replaced `->label('')` with `->hiddenLabel()` to remove the stray auto-generated `Mail dns overview` field label.
 - **Redesigned Mail-Client & Credentials Cards (`MailDomainForm`):** Replaced the cramped autoconfig button/code bar with a dedicated 3-card **Mail-Client & Zugangsdaten** section featuring Webmail & Apple `.mobileconfig` quick actions, IMAP/SMTP server credentials (`993 SSL/TLS`, `465/587`) with a 1-click **Copy Setup Guide** button, and clean Thunderbird/Outlook autoconfig URL copy cards.
+- **Color-Coded Extended Mail Security Cockpit (`MailDomainForm`):** Upgraded `Erweiterte Mail-Sicherheit (ARC · DANE · MTA-STS · DMARC)` with a reactive live color-coded status bar (`ARC`, `DANE TLSA`, `MTA-STS`, `DMARC`, and `X / 4` protection score), colored switches (`onColor`), localized German/English labels, and a green-tinted live DNS status box for active `_dmarc` records.
 
 ## [1.0.2] - 2027-01-02
 
