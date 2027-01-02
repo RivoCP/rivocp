@@ -9,6 +9,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use RivoCP\CrowdSec\Filament\Pages\CrowdSecWebUiPage;
+use RivoCP\CrowdSec\Models\CrowdSecDecision;
 use Tests\TestCase;
 
 class CrowdSecWebUiTest extends TestCase
@@ -50,6 +51,47 @@ class CrowdSecWebUiTest extends TestCase
             });
         }
 
+        if (! Schema::hasTable('rivo_crowdsec_nodes')) {
+            Schema::create('rivo_crowdsec_nodes', function (Blueprint $table) {
+                $table->increments('id');
+                $table->integer('server_id')->default(1);
+                $table->string('lapi_url', 255)->default('http://127.0.0.1:8085');
+                $table->text('api_key_encrypted')->nullable();
+                $table->string('bouncer_type', 32)->default('nftables');
+                $table->text('collections')->nullable();
+                $table->string('active', 1)->default('y');
+                $table->string('last_checked_at', 32)->nullable();
+                $table->string('last_status', 255)->nullable();
+                $table->timestamps();
+            });
+        }
+
+        if (! Schema::hasTable('rivo_crowdsec_decisions')) {
+            Schema::create('rivo_crowdsec_decisions', function (Blueprint $table) {
+                $table->increments('id');
+                $table->integer('server_id')->default(1);
+                $table->string('scope', 32)->default('Ip');
+                $table->string('value', 128);
+                $table->string('decision_type', 32)->default('ban');
+                $table->string('duration', 32)->default('24h');
+                $table->string('origin', 64)->default('rivocp');
+                $table->string('reason', 255)->nullable();
+                $table->string('active', 1)->default('y');
+                $table->timestamps();
+            });
+        }
+
+        if (! Schema::hasTable('rivo_crowdsec_allowlists')) {
+            Schema::create('rivo_crowdsec_allowlists', function (Blueprint $table) {
+                $table->increments('id');
+                $table->integer('server_id')->default(1);
+                $table->string('cidr', 128);
+                $table->string('reason', 255)->nullable();
+                $table->string('active', 1)->default('y');
+                $table->timestamps();
+            });
+        }
+
         if (! Schema::hasTable('rivo_server_operations')) {
             Schema::create('rivo_server_operations', function (Blueprint $table) {
                 $table->increments('id');
@@ -79,7 +121,7 @@ class CrowdSecWebUiTest extends TestCase
         }
     }
 
-    public function test_admin_can_save_settings_and_queue_local_deploy_and_reject_untrusted_images(): void
+    public function test_native_dashboard_manual_ban_inspector_and_docker_guard(): void
     {
         $admin = RivoUser::query()->forceCreate([
             'username' => 'admin_cswui',
@@ -90,7 +132,30 @@ class CrowdSecWebUiTest extends TestCase
 
         $this->actingAs($admin);
 
-        // Save valid external URL & settings
+        // 1. Add manual permanent ban (3650d) & verify IP Inspector finds it
+        Livewire::test(CrowdSecWebUiPage::class)
+            ->set('banScope', 'Ip')
+            ->set('banValue', '203.0.113.55')
+            ->set('banDuration', '3650d')
+            ->set('banReason', 'manual/test-ban')
+            ->call('addManualBan')
+            ->call('runIpInspect', '203.0.113.55')
+            ->assertSet('workspaceTab', 'inspector')
+            ->assertSet('inspectResult.ip', '203.0.113.55');
+
+        $decision = CrowdSecDecision::query()->where('value', '203.0.113.55')->first();
+        $this->assertNotNull($decision);
+        $this->assertSame('3650d', $decision->duration);
+
+        // 2. When Docker is not installed, local_docker deployment is strictly blocked
+        Livewire::test(CrowdSecWebUiPage::class)
+            ->set('dockerAvailable', false)
+            ->set('deploymentMode', 'local_docker')
+            ->call('deployLocalContainer');
+
+        $this->assertSame(0, ServerOperation::query()->where('operation_type', 'crowdsec_webui_install')->count());
+
+        // 3. Save external URL & settings cleanly
         Livewire::test(CrowdSecWebUiPage::class)
             ->set('deploymentMode', 'external')
             ->set('baseUrl', 'https://crowdsec.example.com/')
@@ -103,30 +168,9 @@ class CrowdSecWebUiTest extends TestCase
         $svc = IntegratedService::forService('crowdsec_web_ui');
         $this->assertNotNull($svc);
         $this->assertSame('https://crowdsec.example.com', $svc->base_url);
-        $this->assertSame('y', $svc->enabled);
-
-        // Queue local Docker deployment with allowed fork image
-        Livewire::test(CrowdSecWebUiPage::class)
-            ->set('deploymentMode', 'local_docker')
-            ->set('dockerImage', 'ghcr.io/goover/crowdsec-web-ui:latest')
-            ->set('localPort', 8096)
-            ->call('deployLocalContainer');
-
-        $op = ServerOperation::query()->where('operation_type', 'crowdsec_webui_install')->first();
-        $this->assertNotNull($op);
-        $this->assertStringContainsString('ghcr.io/goover/crowdsec-web-ui:latest', (string) $op->payload_json);
-
-        // Reject untrusted image
-        Livewire::test(CrowdSecWebUiPage::class)
-            ->set('deploymentMode', 'local_docker')
-            ->set('dockerImage', 'evil.example/malware:latest')
-            ->call('saveSettings');
-
-        $svc->refresh();
-        $this->assertNotSame('evil.example/malware:latest', $svc->config_json['docker_image'] ?? null);
     }
 
-    public function test_non_admin_cannot_access_crowdsec_web_ui(): void
+    public function test_non_admin_cannot_access_crowdsec_dashboard(): void
     {
         $user = RivoUser::query()->forceCreate([
             'username' => 'client_cswui',

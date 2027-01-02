@@ -3,22 +3,189 @@
 namespace RivoCP\CrowdSec\Services;
 
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RivoCP\CrowdSec\Models\CrowdSecAllowlist;
 use RivoCP\CrowdSec\Models\CrowdSecNode;
 
 /**
- * CrowdSec LAPI v1 Client & Multi-Server Bouncer / Allowlist Config Generator.
- * Supports NFTables, UFW, NGINX, and Cloudflare Bouncers across multi-server clusters.
+ * CrowdSec LAPI v1 Client & Multi-Server Bouncer / Watcher / CTI Integration.
+ * Supports Bouncer API keys (`/v1/decisions`), Watcher JWT (`/v1/watchers/login`, `/v1/alerts`),
+ * optional CrowdSec CTI v2 IP reputation, and host runtime detection.
  */
 class CrowdSecLapiClient
 {
+    public static function isDockerInstalled(): bool
+    {
+        return is_executable('/usr/bin/docker')
+            || is_executable('/usr/local/bin/docker')
+            || is_executable('/usr/bin/podman');
+    }
+
+    /**
+     * Reads local CrowdSec LAPI watcher credentials if a panel-readable YAML file exists.
+     *
+     * @return array{url: string, login: string, password: string}|null
+     */
+    public function detectLocalWatcherCredentials(): ?array
+    {
+        foreach (['/etc/rivocpd/crowdsec-panel.yaml', '/etc/crowdsec/local_api_credentials.yaml'] as $path) {
+            if (! is_readable($path)) {
+                continue;
+            }
+            $raw = (string) @file_get_contents($path);
+            if ($raw === '') {
+                continue;
+            }
+            $url = preg_match('/^\s*url:\s*["\']?([^\s"\']+)/m', $raw, $m) ? trim($m[1]) : 'http://127.0.0.1:8085';
+            $login = preg_match('/^\s*login:\s*["\']?([^\s"\']+)/m', $raw, $m) ? trim($m[1]) : '';
+            $password = preg_match('/^\s*password:\s*["\']?([^\s"\']+)/m', $raw, $m) ? trim($m[1]) : '';
+
+            if ($login !== '' && $password !== '') {
+                return ['url' => rtrim($url, '/'), 'login' => $login, 'password' => $password];
+            }
+        }
+
+        return null;
+    }
+
     private function client(CrowdSecNode $node): PendingRequest
     {
         return Http::baseUrl(rtrim((string) $node->lapi_url, '/'))
             ->withHeaders(['X-Api-Key' => $node->decryptedApiKey()])
             ->acceptJson()
-            ->timeout(10);
+            ->timeout(8);
+    }
+
+    /**
+     * Authenticate as a CrowdSec LAPI Watcher and return a cached JWT.
+     */
+    public function getWatcherToken(string $lapiUrl, string $login, string $password): ?string
+    {
+        $lapiUrl = rtrim(trim($lapiUrl), '/');
+        if ($lapiUrl === '' || $login === '' || $password === '') {
+            return null;
+        }
+
+        $cacheKey = 'rivocp:crowdsec:jwt:' . hash('sha256', $lapiUrl . '|' . $login);
+
+        return Cache::remember($cacheKey, now()->addMinutes(5), function () use ($lapiUrl, $login, $password): ?string {
+            try {
+                $resp = Http::baseUrl($lapiUrl)
+                    ->acceptJson()
+                    ->timeout(6)
+                    ->post('/v1/watchers/login', [
+                        'machine_id' => $login,
+                        'password' => $password,
+                    ]);
+
+                if (! $resp->successful()) {
+                    return null;
+                }
+
+                $token = (string) ($resp->json('token') ?? '');
+
+                return $token !== '' ? $token : null;
+            } catch (\Throwable) {
+                return null;
+            }
+        });
+    }
+
+    /**
+     * Fetch live alerts from CrowdSec LAPI `/v1/alerts` using Watcher JWT.
+     *
+     * @param  array<string, string|int>  $query
+     * @return array<int, array<string, mixed>>
+     */
+    public function fetchLiveAlerts(string $lapiUrl, string $login, string $password, array $query = []): array
+    {
+        $token = $this->getWatcherToken($lapiUrl, $login, $password);
+        if ($token === null) {
+            return [];
+        }
+
+        try {
+            $resp = Http::baseUrl(rtrim($lapiUrl, '/'))
+                ->withToken($token)
+                ->acceptJson()
+                ->timeout(8)
+                ->get('/v1/alerts', array_merge(['limit' => 100], $query));
+
+            if (! $resp->successful()) {
+                return [];
+            }
+
+            $json = $resp->json();
+
+            return is_array($json) ? $json : [];
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /**
+     * Fetch active decisions via Watcher `/v1/alerts?has_active_decision=true` or Bouncer `/v1/decisions`.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function fetchActiveDecisionsFromWatcher(string $lapiUrl, string $login, string $password, ?string $ip = null): array
+    {
+        $query = ['has_active_decision' => 'true', 'limit' => 200];
+        if ($ip !== null && $ip !== '') {
+            $query['ip'] = $ip;
+        }
+
+        $alerts = $this->fetchLiveAlerts($lapiUrl, $login, $password, $query);
+        $decisions = [];
+        foreach ($alerts as $alert) {
+            if (! is_array($alert) || empty($alert['decisions']) || ! is_array($alert['decisions'])) {
+                continue;
+            }
+            $source = is_array($alert['source'] ?? null) ? $alert['source'] : [];
+            foreach ($alert['decisions'] as $dec) {
+                if (! is_array($dec)) {
+                    continue;
+                }
+                $dec['country'] = (string) ($source['cn'] ?? '');
+                $dec['as_name'] = (string) ($source['as_name'] ?? '');
+                $dec['alert_id'] = $alert['id'] ?? null;
+                $dec['created_at'] = (string) ($alert['created_at'] ?? '');
+                $decisions[] = $dec;
+            }
+        }
+
+        return $decisions;
+    }
+
+    /**
+     * Optional CrowdSec CTI v2 Smoke lookup for IP Inspector.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function lookupCti(string $ip, string $ctiApiKey): ?array
+    {
+        $ctiApiKey = trim($ctiApiKey);
+        if ($ctiApiKey === '' || filter_var($ip, FILTER_VALIDATE_IP) === false) {
+            return null;
+        }
+
+        try {
+            $resp = Http::withHeaders(['x-api-key' => $ctiApiKey])
+                ->acceptJson()
+                ->timeout(6)
+                ->get('https://cti.api.crowdsec.net/v2/smoke/' . rawurlencode($ip));
+
+            if (! $resp->successful()) {
+                return null;
+            }
+
+            $json = $resp->json();
+
+            return is_array($json) ? $json : null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -52,14 +219,18 @@ class CrowdSecLapiClient
      */
     public function fetchLiveDecisions(CrowdSecNode $node): array
     {
-        $resp = $this->client($node)->get('/v1/decisions');
-        if (! $resp->successful()) {
+        try {
+            $resp = $this->client($node)->get('/v1/decisions');
+            if (! $resp->successful()) {
+                return [];
+            }
+
+            $json = $resp->json();
+
+            return is_array($json) ? $json : [];
+        } catch (\Throwable) {
             return [];
         }
-
-        $json = $resp->json();
-
-        return is_array($json) ? $json : [];
     }
 
     /**
