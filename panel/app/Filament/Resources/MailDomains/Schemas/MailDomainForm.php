@@ -74,27 +74,102 @@ class MailDomainForm
                                         ->default(500)
                                         ->suffix('Mails/Std.')
                                         ->helperText(RivoLang::label('Über Rspamd-Ratelimit durchgesetzt (0 = unbegrenzt). Schützt die Server-IP vor Spam-Wellen bei kompromittierten Konten.', 'Enforced via Rspamd ratelimit (0 = unlimited). Protects server IP reputation against compromised accounts.')),
-                                    Placeholder::make('mail_autoconfig_links')
-                                        ->label(RivoLang::label('Mail-Client Autokonfiguration (Thunderbird / Outlook / Apple)', 'Mail Client Auto-Configuration'))
-                                        ->visibleOn('edit')
-                                        ->columnSpanFull()
+                                ]),
+                            Section::make(RivoLang::label('Mail-Client & Zugangsdaten', 'Mail Client & Credentials'))
+                                ->description(RivoLang::label('Schnellzugriff auf Webmail, Apple-Profil, IMAP/SMTP-Einstellungen und Autokonfiguration für Thunderbird & Outlook.', 'Quick access to Webmail, Apple profile, IMAP/SMTP settings, and Thunderbird / Outlook auto-configuration.'))
+                                ->compact()
+                                ->visibleOn('edit')
+                                ->schema([
+                                    Placeholder::make('mail_client_cards')
+                                        ->hiddenLabel()
                                         ->content(function (?MailDomain $record): HtmlString {
                                             if (! $record instanceof MailDomain) {
                                                 return new HtmlString('');
                                             }
-                                            $dom = e((string) $record->domain);
-                                            $appleUrl = route('rivocp.mail.apple-profile', ['domain' => $record->domain]);
+                                            $dom = (string) $record->domain;
+                                            $domEsc = e($dom);
+                                            $mailHost = 'mail.' . $dom;
+                                            $mailHostEsc = e($mailHost);
+                                            $baseOrigin = rtrim((string) config('app.url', url('/')), '/');
+                                            $appleUrl = route('rivocp.mail.apple-profile', ['domain' => $dom]);
+                                            $tbUrl = $baseOrigin . '/mail/config-v1.1.xml?emailaddress=user@' . rawurlencode($dom);
+                                            $olUrl = $baseOrigin . '/autodiscover/autodiscover.xml';
+                                            $webmailUrl = $baseOrigin . '/webmail';
                                             $hasWebmail = is_dir('/var/lib/snappymail') || is_dir('/usr/share/roundcube') || is_dir('/var/lib/roundcube') || is_executable('/usr/sbin/sogod');
-                                            $webmailBtn = $hasWebmail
-                                                ? '<a href="/webmail" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-500">Webmail öffnen (/webmail)</a>'
+
+                                            $copyBlock = implode("\n", [
+                                                "E-Mail-Einstellungen ({$dom})",
+                                                "Posteingang (IMAP): {$mailHost} | Port 993 (SSL/TLS)",
+                                                "Postausgang (SMTP): {$mailHost} | Port 465 (SSL/TLS) oder 587 (STARTTLS)",
+                                                "Benutzername: vollständige E-Mail-Adresse (z. B. name@{$dom})",
+                                                "Webmail: {$webmailUrl}",
+                                                "Apple iOS/macOS Profil: {$appleUrl}",
+                                            ]);
+                                            $copyBlockJs = e((string) json_encode($copyBlock, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+                                            $tbUrlJs = e((string) json_encode($tbUrl, JSON_UNESCAPED_SLASHES));
+                                            $olUrlJs = e((string) json_encode($olUrl, JSON_UNESCAPED_SLASHES));
+                                            $mailHostJs = e((string) json_encode($mailHost, JSON_UNESCAPED_SLASHES));
+
+                                            $lblQuick = e(RivoLang::label('Webmail & Apple-Profil', 'Webmail & Apple Profile'));
+                                            $lblWebmail = e(RivoLang::label('Webmail öffnen', 'Open Webmail'));
+                                            $lblApple = e(RivoLang::label('Apple iOS / macOS Profil (.mobileconfig)', 'Apple iOS / macOS Profile (.mobileconfig)'));
+                                            $lblCreds = e(RivoLang::label('IMAP / SMTP Zugangsdaten', 'IMAP / SMTP Credentials'));
+                                            $lblCopyAll = e(RivoLang::label('Anleitung kopieren', 'Copy Setup Guide'));
+                                            $lblCopied = e(RivoLang::label('Kopiert!', 'Copied!'));
+                                            $lblAuto = e(RivoLang::label('Autokonfiguration', 'Auto-Configuration'));
+                                            $lblUserHint = e(RivoLang::label('Benutzername: vollständige E-Mail-Adresse', 'Username: full email address'));
+
+                                            $webmailLink = $hasWebmail
+                                                ? '<a href="/webmail" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:600;background:#059669;color:#fff;text-decoration:none;"><i class="fa-solid fa-envelope-open-text"></i> ' . $lblWebmail . ' ↗</a>'
                                                 : '';
 
                                             return new HtmlString(
-                                                '<div class="flex flex-wrap items-center gap-2 text-xs">'
-                                                . $webmailBtn
-                                                . '<a href="' . e($appleUrl) . '" class="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-1.5 font-semibold text-white hover:bg-primary-500">Apple iOS / macOS Profil (.mobileconfig) laden</a>'
-                                                . '<span class="rounded bg-gray-100 dark:bg-white/10 px-2 py-1 font-mono text-[11px]">Thunderbird: /mail/config-v1.1.xml?emailaddress=user@' . $dom . '</span>'
-                                                . '<span class="rounded bg-gray-100 dark:bg-white/10 px-2 py-1 font-mono text-[11px]">Outlook: /autodiscover/autodiscover.xml</span>'
+                                                '<div x-data="{ copied: \'\' }" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0.85rem;">'
+                                                // Card 1: Webmail & Apple
+                                                . '<div class="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50/60 dark:bg-white/[0.02] p-3.5" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.65rem;">'
+                                                . '  <div class="text-xs font-semibold text-gray-800 dark:text-gray-100" style="display:flex;align-items:center;gap:6px;"><i class="fa-solid fa-bolt text-emerald-500"></i> ' . $lblQuick . '</div>'
+                                                . '  <div style="display:flex;flex-direction:column;gap:0.45rem;">'
+                                                .      $webmailLink
+                                                . '    <a href="' . e($appleUrl) . '" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:600;background:#18181b;color:#fff;text-decoration:none;"><i class="fa-brands fa-apple"></i> ' . $lblApple . '</a>'
+                                                . '  </div>'
+                                                . '</div>'
+
+                                                // Card 2: IMAP / SMTP Credentials + Copy Guide
+                                                . '<div class="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50/60 dark:bg-white/[0.02] p-3.5" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.5rem;">'
+                                                . '  <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">'
+                                                . '    <span class="text-xs font-semibold text-gray-800 dark:text-gray-100" style="display:inline-flex;align-items:center;gap:6px;"><i class="fa-solid fa-server text-sky-500"></i> ' . $lblCreds . '</span>'
+                                                . '    <button type="button" x-on:click="navigator.clipboard.writeText(' . $copyBlockJs . '); copied=\'all\'; setTimeout(()=>copied=\'\',1800)" class="rounded-md border border-gray-300 dark:border-white/15 bg-white dark:bg-gray-900 px-2 py-0.5 text-[11px] font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 cursor-pointer">'
+                                                . '      <span x-show="copied !== \'all\'"><i class="fa-regular fa-copy"></i> ' . $lblCopyAll . '</span>'
+                                                . '      <span x-show="copied === \'all\'" x-cloak class="text-emerald-600 dark:text-emerald-400"><i class="fa-solid fa-check"></i> ' . $lblCopied . '</span>'
+                                                . '    </button>'
+                                                . '  </div>'
+                                                . '  <div class="text-xs space-y-1 text-gray-700 dark:text-gray-300">'
+                                                . '    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><span><strong>IMAP:</strong> <code class="font-mono text-[11px]">' . $mailHostEsc . '</code></span><span class="rivo-fa-chip rivo-tone-sky">993 · SSL/TLS</span></div>'
+                                                . '    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><span><strong>SMTP:</strong> <code class="font-mono text-[11px]">' . $mailHostEsc . '</code></span><span class="rivo-fa-chip rivo-tone-emerald">465 / 587</span></div>'
+                                                . '    <div class="text-[11px] text-gray-500 dark:text-gray-400 pt-0.5" style="display:flex;align-items:center;justify-content:space-between;"><span>' . $lblUserHint . '</span>'
+                                                . '      <button type="button" x-on:click="navigator.clipboard.writeText(' . $mailHostJs . '); copied=\'host\'; setTimeout(()=>copied=\'\',1500)" class="underline text-[11px] cursor-pointer"><span x-show="copied !== \'host\'">Host copy</span><span x-show="copied === \'host\'" x-cloak>✓</span></button>'
+                                                . '    </div>'
+                                                . '  </div>'
+                                                . '</div>'
+
+                                                // Card 3: Auto-Configuration (Thunderbird & Outlook)
+                                                . '<div class="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50/60 dark:bg-white/[0.02] p-3.5" style="display:flex;flex-direction:column;justify-content:space-between;gap:0.55rem;">'
+                                                . '  <div class="text-xs font-semibold text-gray-800 dark:text-gray-100" style="display:flex;align-items:center;gap:6px;"><i class="fa-solid fa-wand-magic-sparkles text-violet-500"></i> ' . $lblAuto . '</div>'
+                                                . '  <div style="display:flex;flex-direction:column;gap:0.45rem;" class="text-xs">'
+                                                . '    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;" class="rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 px-2.5 py-1.5">'
+                                                . '      <span class="font-medium text-gray-800 dark:text-gray-200"><i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i> Thunderbird Autoconfig</span>'
+                                                . '      <button type="button" x-on:click="navigator.clipboard.writeText(' . $tbUrlJs . '); copied=\'tb\'; setTimeout(()=>copied=\'\',1500)" class="text-[11px] font-medium text-primary-600 dark:text-primary-400 hover:underline cursor-pointer">'
+                                                . '        <span x-show="copied !== \'tb\'">URL kopieren</span><span x-show="copied === \'tb\'" x-cloak class="text-emerald-600">✓ ' . $lblCopied . '</span>'
+                                                . '      </button>'
+                                                . '    </div>'
+                                                . '    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;" class="rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 px-2.5 py-1.5">'
+                                                . '      <span class="font-medium text-gray-800 dark:text-gray-200"><i class="fa-solid fa-circle-check text-emerald-500 mr-1"></i> Outlook Autodiscover</span>'
+                                                . '      <button type="button" x-on:click="navigator.clipboard.writeText(' . $olUrlJs . '); copied=\'ol\'; setTimeout(()=>copied=\'\',1500)" class="text-[11px] font-medium text-primary-600 dark:text-primary-400 hover:underline cursor-pointer">'
+                                                . '        <span x-show="copied !== \'ol\'">URL kopieren</span><span x-show="copied === \'ol\'" x-cloak class="text-emerald-600">✓ ' . $lblCopied . '</span>'
+                                                . '      </button>'
+                                                . '    </div>'
+                                                . '  </div>'
+                                                . '</div>'
                                                 . '</div>'
                                             );
                                         }),
