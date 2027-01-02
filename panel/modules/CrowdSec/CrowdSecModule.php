@@ -4,6 +4,7 @@ namespace RivoCP\CrowdSec;
 
 use App\Contracts\RivoModule;
 use Filament\Panel;
+use RivoCP\CrowdSec\Filament\Pages\CrowdSecWebUiPage;
 use RivoCP\CrowdSec\Filament\Resources\CrowdSecAllowlistResource;
 use RivoCP\CrowdSec\Filament\Resources\CrowdSecDecisionResource;
 use RivoCP\CrowdSec\Filament\Resources\CrowdSecNodeResource;
@@ -57,11 +58,15 @@ class CrowdSecModule implements RivoModule
 
     public function register(Panel $panel): void
     {
-        $panel->resources([
-            CrowdSecNodeResource::class,
-            CrowdSecDecisionResource::class,
-            CrowdSecAllowlistResource::class,
-        ]);
+        $panel
+            ->pages([
+                CrowdSecWebUiPage::class,
+            ])
+            ->resources([
+                CrowdSecNodeResource::class,
+                CrowdSecDecisionResource::class,
+                CrowdSecAllowlistResource::class,
+            ]);
     }
 
     public function boot(Panel $panel): void
