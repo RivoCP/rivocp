@@ -634,7 +634,42 @@ class MailDeliverabilityAuditService
         $tlsaHost = "_25._tcp.{$heloHost}";
         $tlsaLines = [];
 
-        if (PHP_OS_FAMILY !== 'Windows' && is_executable('/usr/bin/dig')) {
+        // 1. Primary: pure-PHP DNS-over-HTTPS (works even when shell_exec/dig is disabled in PHP-FPM)
+        try {
+            $doh = Http::connectTimeout(2)->timeout(3)
+                ->withHeaders(['Accept' => 'application/dns-json'])
+                ->get('https://1.1.1.1/dns-query', [
+                    'name' => $tlsaHost,
+                    'type' => 'TLSA',
+                ]);
+            if ($doh->successful()) {
+                foreach ((array) $doh->json('Answer', []) as $ans) {
+                    if (! is_array($ans) || (int) ($ans['type'] ?? 0) !== 52) {
+                        continue;
+                    }
+                    $data = trim((string) ($ans['data'] ?? ''));
+                    if ($data === '') {
+                        continue;
+                    }
+                    // Decode RFC 3597 generic wire format ("\# 35 030101<64hex>") into "3 1 1 <64hex>"
+                    if (preg_match('/^\\\\#\s+\d+\s+([0-9a-fA-F]+)$/', $data, $m) && strlen($m[1]) >= 8) {
+                        $hex = strtolower($m[1]);
+                        $usage = hexdec(substr($hex, 0, 2));
+                        $selector = hexdec(substr($hex, 2, 2));
+                        $matching = hexdec(substr($hex, 4, 2));
+                        $certHex = substr($hex, 6);
+                        $tlsaLines[] = "{$usage} {$selector} {$matching} {$certHex}";
+                    } else {
+                        $tlsaLines[] = $data;
+                    }
+                }
+            }
+        } catch (\Throwable) {
+            // Fall through to dig / dns_get_record
+        }
+
+        // 2. Fallback: local dig (when shell_exec is enabled)
+        if ($tlsaLines === [] && PHP_OS_FAMILY !== 'Windows' && is_executable('/usr/bin/dig')) {
             $raw = trim((string) \rivo_shell_exec('/usr/bin/dig +short +time=2 +tries=1 TLSA ' . escapeshellarg($tlsaHost) . ' 2>/dev/null'));
             if ($raw !== '') {
                 foreach (explode("\n", $raw) as $line) {
