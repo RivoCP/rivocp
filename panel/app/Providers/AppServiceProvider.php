@@ -3,11 +3,18 @@
 namespace App\Providers;
 
 use App\Auth\RivoUserProvider;
+use App\Health\Checks\RivoAgentQueueCheck;
+use App\Health\Checks\RivoCrowdSecCheck;
+use App\Health\Checks\RivoDockerEngineCheck;
+use App\Health\Checks\RivoMailDkimCheck;
+use App\Health\Checks\RivoPatchStatusCheck;
+use App\Health\Checks\RivoPhpRuntimeCheck;
 use App\Models\Client;
 use App\Models\RivoUser;
 use App\Models\Reseller;
 use App\Observers\ClientObserver;
 use App\Services\ModuleRegistry;
+use App\Support\RivoLang;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
@@ -49,15 +56,24 @@ class AppServiceProvider extends ServiceProvider
 
         // System Health Checks (Spatie Laravel Health + Filament Health Plugin)
         $healthChecks = [
-            DatabaseCheck::new(),
-            CacheCheck::new(),
-            EnvironmentCheck::new()->expectEnvironment(app()->environment()),
-            DebugModeCheck::new()->expectedToBe((bool) config('app.debug')),
+            DatabaseCheck::new()->label(RivoLang::label('Datenbank (MariaDB)', 'Database (MariaDB)')),
+            CacheCheck::new()->label(RivoLang::label('Cache-System', 'Cache Store')),
+            RivoPhpRuntimeCheck::new()->label(RivoLang::label('PHP-FPM & Speicherrechte', 'PHP-FPM & Permissions')),
+            RivoAgentQueueCheck::new()->label(RivoLang::label('RivoCP Go-Agent (rivocpd)', 'RivoCP Go Agent (rivocpd)')),
+            RivoPatchStatusCheck::new()->label(RivoLang::label('RivoCP Micro-Patches', 'RivoCP Micro-Patches')),
+            RivoCrowdSecCheck::new()->label(RivoLang::label('CrowdSec IPS (LAPI)', 'CrowdSec IPS (LAPI)')),
+            RivoMailDkimCheck::new()->label(RivoLang::label('E-Mail & DKIM', 'Mail & DKIM')),
+            EnvironmentCheck::new()->expectEnvironment(app()->environment())->label(RivoLang::label('Umgebung', 'Environment')),
+            DebugModeCheck::new()->expectedToBe((bool) config('app.debug'))->label(RivoLang::label('Debug-Modus', 'Debug Mode')),
         ];
         if (PHP_OS_FAMILY !== 'Windows') {
             $healthChecks[] = UsedDiskSpaceCheck::new()
                 ->warnWhenUsedSpaceIsAbovePercentage(75)
-                ->failWhenUsedSpaceIsAbovePercentage(90);
+                ->failWhenUsedSpaceIsAbovePercentage(90)
+                ->label(RivoLang::label('Festplattenspeicher', 'Used Disk Space'));
+            if (is_executable('/usr/bin/docker') || is_executable('/usr/local/bin/docker') || file_exists('/var/run/docker.sock')) {
+                $healthChecks[] = RivoDockerEngineCheck::new()->label('Docker Engine');
+            }
         }
         Health::checks($healthChecks);
 
