@@ -8,9 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- **Safe SOGo Version Detection Without `shell_exec` (`ManageWebmailPage`):** Read SOGo's installed version directly from `/var/lib/dpkg/status` (with `function_exists('shell_exec')` guard), preventing HTTP 500 crashes on `/admin/mail-webmail` when `shell_exec` is disabled in PHP-FPM `disable_functions`.
 - **Panel Composer & npm Dependency Security Updates (`panel/composer.lock`, `panel/package-lock.json`, `panel/public/build/`):** Updated Laravel (`v13.50.0`), Livewire (`v4.4.14`, fixing critical RCE `GHSA-cj62-77f8-5j8p`), `egulias/email-validator`, `nette/php-generator` (`v4.2.7`), `nette/utils` (`v4.1.7`), `league/commonmark` (`v2.13.3`), `openspout/openspout` (`v4.33.3`), and frontend packages (`ws`, `vite@8.4.6`, Tailwind/Laravel Vite tooling) to resolve all 9 Composer advisories and 1 high npm vulnerability (`0` remaining across `composer audit` & `npm audit`, 121/121 PHPUnit tests passing).
 
 ### Added
+- **Modern Animated Error Pages (`panel/resources/views/errors/{layout,401,402,403,404,419,429,500,503}.blade.php`, `ErrorPagesTest`):** Replaced Laravel's bare plain-text error screens with self-contained, Light/Dark-aware, bilingual (DE/EN) glassmorphic RivoCP error pages featuring animated aurora glows, pulsing SVG status rings, request path/timestamp badges, and Dashboard/Reload/Back quick actions (zero external assets, `prefers-reduced-motion` compliant).
 - **CrowdSec Web UI Plugin/Addon Integration (`RivoCP\CrowdSec\Filament\Pages\CrowdSecWebUiPage`, `crowdsec-web-ui.blade.php`, `CrowdSecModule`, `CrowdSecWebUiTest`):**
   - Added a dedicated, strictly admin-only **CrowdSec Web UI** page inside the modular `CrowdSec` plugin (`panel/modules/CrowdSec/`) supporting both connecting an external/central `gOOvER/crowdsec-web-ui` instance (with live connection testing, optional iframe embedding & fleet enrollment via `rivocpd`) and 1-click local Docker deployment (`ghcr.io/goover/crowdsec-web-ui:latest` on `127.0.0.1:8096`) with strict image/URL/base-path allowlist validation.
 - **Modern Customer Numbering Presets, Live Preview & Auto-Generator (`CustomerNumberGenerator`, `PanelSettingsPage`, `CreateClient`):**

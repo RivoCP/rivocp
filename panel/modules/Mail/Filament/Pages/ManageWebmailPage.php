@@ -109,13 +109,21 @@ class ManageWebmailPage extends Page
             $rcVer ??= '1.6.0';
         }
 
-        // SOGo version
+        // SOGo version (safe even when shell_exec is disabled in PHP-FPM disable_functions)
         $sogoInstalled = is_executable('/usr/sbin/sogod');
         $sogoVer = null;
         if ($sogoInstalled) {
-            $out = @shell_exec("dpkg-query -W -f='\${Version}' sogo 2>/dev/null");
-            if (is_string($out) && preg_match('/(\d+\.\d+\.\d+)/', $out, $m)) {
-                $sogoVer = $m[1];
+            if (is_readable('/var/lib/dpkg/status')) {
+                $status = (string) @file_get_contents('/var/lib/dpkg/status');
+                if (preg_match('/^Package:\s*sogo\b.*?^Version:\s*([^\r\n]+)/ms', $status, $m) && preg_match('/(\d+\.\d+\.\d+)/', $m[1], $vm)) {
+                    $sogoVer = $vm[1];
+                }
+            }
+            if ($sogoVer === null && function_exists('shell_exec')) {
+                $out = @shell_exec("dpkg-query -W -f='\${Version}' sogo 2>/dev/null");
+                if (is_string($out) && preg_match('/(\d+\.\d+\.\d+)/', $out, $m)) {
+                    $sogoVer = $m[1];
+                }
             }
             $sogoVer ??= '5.11.0';
         }
