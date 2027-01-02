@@ -85,66 +85,69 @@
             </x-filament::section>
         </div>
 
-        {{-- World Attack Map + Slim Activity Timeline Bar Chart --}}
+        {{-- Real Natural Earth World Attack Map (178 Countries Choropleth + Attack Dots) + Slim Timeline --}}
         <style>
             @keyframes csMapPulse {
-                0% { r: 4; opacity: 0.9; }
-                100% { r: 16; opacity: 0; }
+                0% { r: 3.5; opacity: 0.9; }
+                100% { r: 14; opacity: 0; }
             }
-            .cs-map-pulse { animation: csMapPulse 2.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite; }
+            .cs-map-pulse { animation: csMapPulse 2.2s cubic-bezier(0.2, 0.7, 0.3, 1) infinite; }
+            .cs-country { transition: fill 150ms ease, opacity 150ms ease; }
+            .cs-country:hover { opacity: 0.85; stroke: #ffffff; stroke-width: 0.9; }
         </style>
+        @php
+            static $worldCountries = null;
+            if ($worldCountries === null) {
+                $mapPath = resource_path('data/world-map-countries.json');
+                $worldCountries = is_readable($mapPath) ? (json_decode((string) file_get_contents($mapPath), true) ?: []) : [];
+            }
+            $heatScale = ['#ffa59c', '#ff8a81', '#ff6b63', '#f94a4b', '#e32934', '#bd1026'];
+            $maxCountryHits = max(1, !empty($topCountries) ? max($topCountries) : 1);
+            $maxGeo = max(1, (int) collect($attackPoints)->max('count'));
+        @endphp
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
             <x-filament::section>
                 <x-slot name="heading">{{ \App\Support\RivoLang::label('Weltkarte — Live-Angriffspunkte', 'World Map — Live Attack Origins') }} ({{ count($attackPoints) }})</x-slot>
-                <div style="position: relative; width: 100%; aspect-ratio: 2 / 1; border-radius: 0.625rem; overflow: hidden; background: linear-gradient(180deg, rgba(15,23,42,0.92) 0%, rgba(9,13,24,0.96) 100%); border: 1px solid rgba(148,163,184,0.18);">
-                    <svg viewBox="0 0 1000 500" style="width: 100%; height: 100%; display: block;" role="img" aria-label="CrowdSec World Attack Map">
-                        {{-- Subtle lat/lon grid --}}
-                        <g stroke="rgba(148,163,184,0.10)" stroke-width="1">
+                <div style="position: relative; width: 100%; aspect-ratio: 1000 / 415; border-radius: 0.625rem; overflow: hidden; background: linear-gradient(180deg, #0b1220 0%, #070b14 100%); border: 1px solid rgba(148,163,184,0.18);">
+                    <svg viewBox="0 25 1000 415" style="width: 100%; height: 100%; display: block;" role="img" aria-label="CrowdSec World Attack Map">
+                        {{-- Subtle graticule --}}
+                        <g stroke="rgba(148,163,184,0.08)" stroke-width="0.7">
                             <line x1="0" y1="125" x2="1000" y2="125"/><line x1="0" y1="250" x2="1000" y2="250"/><line x1="0" y1="375" x2="1000" y2="375"/>
                             <line x1="200" y1="0" x2="200" y2="500"/><line x1="400" y1="0" x2="400" y2="500"/><line x1="600" y1="0" x2="600" y2="500"/><line x1="800" y1="0" x2="800" y2="500"/>
                         </g>
-                        {{-- Clean stylized continent silhouettes (Equirectangular 1000x500) --}}
-                        <g fill="rgba(148,163,184,0.22)" stroke="rgba(148,163,184,0.34)" stroke-width="1.2" stroke-linejoin="round">
-                            {{-- North America --}}
-                            <path d="M95,75 L155,62 L230,68 L285,82 L315,115 L290,145 L265,165 L255,195 L230,218 L212,240 L195,235 L182,212 L162,190 L145,155 L112,132 L85,105 Z"/>
-                            {{-- Greenland --}}
-                            <path d="M338,38 L398,32 L418,62 L388,92 L352,85 Z"/>
-                            {{-- South America --}}
-                            <path d="M250,255 L292,262 L338,295 L352,338 L328,390 L298,442 L276,448 L266,400 L256,348 L242,298 Z"/>
-                            {{-- Europe --}}
-                            <path d="M465,78 L518,68 L565,74 L592,98 L585,132 L548,148 L512,152 L482,146 L465,124 L475,102 Z"/>
-                            {{-- UK & Ireland --}}
-                            <path d="M472,102 L486,98 L488,118 L474,120 Z"/>
-                            {{-- Africa --}}
-                            <path d="M468,175 L528,168 L582,188 L608,238 L595,305 L562,368 L528,378 L502,332 L492,272 L458,235 L454,198 Z"/>
-                            {{-- Asia --}}
-                            <path d="M588,72 L688,60 L795,68 L885,86 L908,118 L868,158 L835,198 L792,226 L755,232 L725,252 L695,222 L658,215 L612,192 L585,152 Z"/>
-                            {{-- Japan --}}
-                            <path d="M876,142 L892,135 L898,162 L882,172 Z"/>
-                            {{-- Southeast Asia / Indonesia --}}
-                            <path d="M778,262 L838,266 L855,282 L790,282 Z"/>
-                            {{-- Australia --}}
-                            <path d="M812,315 L888,308 L924,342 L912,392 L855,398 L808,372 Z"/>
-                            {{-- New Zealand --}}
-                            <path d="M952,398 L966,392 L970,418 L956,422 Z"/>
+                        {{-- Real Natural Earth 50m countries with choropleth heat coloring --}}
+                        <g stroke="rgba(148,163,184,0.28)" stroke-width="0.55" stroke-linejoin="round">
+                            @foreach ($worldCountries as $c)
+                                @php
+                                    $iso = $c['iso'] ?? '';
+                                    $hits = (int) ($topCountries[$iso] ?? 0);
+                                    $fill = 'rgba(148,163,184,0.20)';
+                                    if ($hits > 0) {
+                                        $idx = min(5, (int) floor(($hits / $maxCountryHits) * 5.99));
+                                        $fill = $heatScale[$idx];
+                                    }
+                                @endphp
+                                <path class="cs-country" d="{{ $c['d'] }}" fill="{{ $fill }}">
+                                    <title>{{ $c['name'] }} ({{ $iso }}){{ $hits > 0 ? ': ' . number_format($hits) . ' hits' : '' }}</title>
+                                </path>
+                            @endforeach
                         </g>
-                        {{-- Pulsing Attack Origin Dots --}}
-                        @php $maxGeo = max(1, (int) collect($attackPoints)->max('count')); @endphp
+                        {{-- Pulsing Attack Origin Markers --}}
                         @foreach ($attackPoints as $pt)
                             @php
-                                $radius = min(10, max(3.5, 3.5 + (($pt['count'] / $maxGeo) * 6.5)));
-                                $color = $pt['count'] >= 5 ? '#ef4444' : ($pt['count'] >= 2 ? '#f59e0b' : '#10b981');
+                                $radius = min(7.5, max(3.0, 3.0 + (($pt['count'] / $maxGeo) * 4.5)));
+                                $color = $pt['count'] >= 5 ? '#e00018' : ($pt['count'] >= 2 ? '#f59e0b' : '#10b981');
                             @endphp
                             <g>
-                                <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="{{ $radius }}" fill="none" stroke="{{ $color }}" stroke-width="1.6" class="cs-map-pulse"/>
-                                <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="{{ $radius }}" fill="{{ $color }}" fill-opacity="0.88" stroke="#ffffff" stroke-width="0.9">
+                                <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="{{ $radius }}" fill="none" stroke="{{ $color }}" stroke-width="1.4" class="cs-map-pulse"/>
+                                <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="{{ $radius }}" fill="{{ $color }}" fill-opacity="0.92" stroke="#ffffff" stroke-width="0.8">
                                     <title>{{ $pt['cn'] }} · {{ $pt['ip'] }} · {{ $pt['count'] }}× ({{ $pt['scenario'] }})</title>
                                 </circle>
                             </g>
                         @endforeach
                     </svg>
                     @if (empty($attackPoints))
-                        <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 0.8125rem;">
+                        <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 0.8125rem; pointer-events: none;">
                             {{ \App\Support\RivoLang::label('Noch keine Geo-Koordinaten im gewählten Zeitraum.', 'No geo coordinates in selected period yet.') }}
                         </div>
                     @endif
