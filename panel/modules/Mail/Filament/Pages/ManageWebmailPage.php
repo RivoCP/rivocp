@@ -179,10 +179,10 @@ class ManageWebmailPage extends Page
                 ['slug' => 'contextmenu', 'package' => 'johndoh/contextmenu', 'name' => 'Kontextmenü (Rechtsklick)', 'desc' => 'Desktop-ähnliches Rechtsklick-Menü für E-Mails und Ordner.', 'min' => '1.4.0', 'max' => '1.7.99', 'type' => 'Composer'],
             ],
             'snappymail' => [
-                ['slug' => 'change-password-poppassd', 'package' => 'snappymail:change-password-poppassd', 'name' => 'Passwort ändern (Dovecot/SQL)', 'desc' => 'Ermöglicht Postfach-Nutzern den Passwortwechsel direkt in SnappyMail.', 'min' => '2.25.0', 'max' => '2.99.99', 'type' => 'Plugin'],
-                ['slug' => 'two-factor-auth', 'package' => 'snappymail:two-factor-auth', 'name' => '2FA / TOTP Login-Schutz', 'desc' => 'Aktiviert TOTP-Zwei-Faktor-Authentifizierung pro Webmail-Konto.', 'min' => '2.28.0', 'max' => '2.99.99', 'type' => 'Plugin'],
-                ['slug' => 'override-smtp-credentials', 'package' => 'snappymail:override-smtp-credentials', 'name' => 'SMTP-Relay Override', 'desc' => 'Optionale SMTP-Credentials pro Domain für ausgehende Mails.', 'min' => '2.25.0', 'max' => '2.99.99', 'type' => 'Plugin'],
-                ['slug' => 'add-x-originating-ip', 'package' => 'snappymail:add-x-originating-ip', 'name' => 'X-Originating-IP Header', 'desc' => 'Optionaler Audit-Header für interne Unternehmens-Mailserver.', 'min' => '2.20.0', 'max' => '2.99.99', 'type' => 'Plugin'],
+                ['slug' => 'change-password-poppassd', 'package' => 'snappymail:change-password-poppassd', 'name' => 'Passwort ändern (Dovecot/SQL)', 'desc' => 'Ermöglicht Postfach-Nutzern den Passwortwechsel direkt in SnappyMail.', 'min' => '2.25.0', 'max' => '3.99.99', 'type' => 'Plugin'],
+                ['slug' => 'two-factor-auth', 'package' => 'snappymail:two-factor-auth', 'name' => '2FA / TOTP Login-Schutz', 'desc' => 'Aktiviert TOTP-Zwei-Faktor-Authentifizierung pro Webmail-Konto.', 'min' => '2.28.0', 'max' => '3.99.99', 'type' => 'Plugin'],
+                ['slug' => 'override-smtp-credentials', 'package' => 'snappymail:override-smtp-credentials', 'name' => 'SMTP-Relay Override', 'desc' => 'Optionale SMTP-Credentials pro Domain für ausgehende Mails.', 'min' => '2.25.0', 'max' => '3.99.99', 'type' => 'Plugin'],
+                ['slug' => 'add-x-originating-ip', 'package' => 'snappymail:add-x-originating-ip', 'name' => 'X-Originating-IP Header', 'desc' => 'Optionaler Audit-Header für interne Unternehmens-Mailserver.', 'min' => '2.20.0', 'max' => '3.99.99', 'type' => 'Plugin'],
             ],
             'sogo' => [
                 ['slug' => 'sogo-activesync', 'package' => 'apt:sogo-activesync', 'name' => 'Exchange ActiveSync (EAS)', 'desc' => 'Push-Mail, Kalender & Kontakte nativ für iOS, Android & Outlook.', 'min' => '5.0.0', 'max' => '5.99.99', 'type' => 'APT-Modul'],
@@ -229,9 +229,10 @@ class ManageWebmailPage extends Page
             return [];
         }
         if ($client === 'snappymail') {
-            $dir = '/var/lib/snappymail/_data_/_default_/plugins';
-            if (is_dir($dir)) {
-                return array_values(array_filter(scandir($dir) ?: [], fn ($d) => $d !== '.' && $d !== '..' && is_dir($dir . '/' . $d)));
+            foreach (['/var/lib/snappymail/data/_data_/_default_/plugins', '/var/lib/snappymail/_data_/_default_/plugins'] as $dir) {
+                if (is_dir($dir)) {
+                    return array_values(array_filter(scandir($dir) ?: [], fn ($d) => $d !== '.' && $d !== '..' && is_dir($dir . '/' . $d)));
+                }
             }
 
             return [];
