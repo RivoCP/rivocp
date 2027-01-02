@@ -1,8 +1,13 @@
 @php
     $user = auth()->user();
-    $banner = ($user && method_exists($user, 'isAdmin') && $user->isAdmin())
-        ? app(\App\Services\UpdateCatalogService::class)->pendingBannerSummary()
-        : null;
+    $banner = null;
+    if ($user && method_exists($user, 'isAdmin') && $user->isAdmin()) {
+        try {
+            $banner = app(\App\Services\UpdateCatalogService::class)->pendingBannerSummary();
+        } catch (\Throwable) {
+            $banner = null;
+        }
+    }
 @endphp
 
 @if ($banner !== null)

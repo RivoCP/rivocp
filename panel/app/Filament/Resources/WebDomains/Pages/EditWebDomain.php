@@ -121,7 +121,7 @@ class EditWebDomain extends EditRecord
 
     protected function mutateFormDataBeforeFill(array $data): array
     {
-        // Convert ISPConfig enum('n','y') columns into native booleans so Filament 5 / Alpine.js Toggles never treat 'n' as truthy
+        // Convert RivoCP enum('n','y') columns into native booleans so Filament 5 / Alpine.js Toggles never treat 'n' as truthy
         foreach (['ssl', 'ssl_letsencrypt', 'rewrite_to_https', 'enable_spdy', 'block_bad_bots', 'basic_auth_enabled', 'fastcgi_cache', 'active'] as $ynCol) {
             if (array_key_exists($ynCol, $data)) {
                 $data[$ynCol] = ($data[$ynCol] === 'y' || $data[$ynCol] === true || $data[$ynCol] === 1);

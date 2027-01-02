@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Crash-Proof Patch Alert Banner (`patch-alert-banner.blade.php`):** Wrapped `UpdateCatalogService::pendingBannerSummary()` in a `try/catch` guard so transient file-cache permission errors can never trigger HTTP 500 responses on admin pages.
+- **Removed Remaining Legacy `ispconfig` Strings (`panel/lang/*/rivocp.php`, `EditWebDomain.php`):** Replaced legacy `ispconfig_*` translation keys, `ISPConfi3`/`ISPconfig` typos in Finnish/Italian locales, and external `faqforge.com` update links with `rivocp_*` keys, `rivocp-update`, and `https://docs.rivocp.com/` across all 28 language files.
+
 ## [1.0.0] - 2027-01-02
 
 > **RivoCP `v1.0.0` General Availability** — Production release with Laravel 13 + Filament 5 modular Panel v2, native CrowdSec Security (IPS) & Multi-Server Fleet Manager, `RivoCP/rivocp` CrowdSec Collection, AbuseIPDB v2, global severity-colored Micro-Patch Banner, Reverse Proxy & Redirect website types, Cloudflare DNS auto-fix, animated error pages, and zero security advisories.
