@@ -38,6 +38,38 @@
                             'accent' => 'Akzent',
                             'surface' => 'Oberfläche',
                         ];
+                        $nameMap = [
+                            'File Manager (FileGator v8)' => 'Dateimanager (FileGator v8)',
+                            'CrowdSec Security' => 'CrowdSec-Sicherheit',
+                            'Web Hosting' => 'Webhosting',
+                            'Databases' => 'Datenbanken',
+                            'Mail Server' => 'E-Mail-Server',
+                            'DNS Server' => 'DNS-Server',
+                            'TLS Certificates (ACME)' => 'TLS-Zertifikate (ACME)',
+                            'FTP / File Transfer' => 'FTP / Dateiübertragung',
+                            'BorgBackup Offsite Engine' => 'BorgBackup Offsite-Engine',
+                            'Docker Engine & Compose V2' => 'Docker Engine & Compose V2',
+                            'CrowdSec Web UI' => 'CrowdSec Web-Oberfläche',
+                            'RivoCP Midnight Cyan Theme' => 'RivoCP Midnight Cyan Design',
+                            'RivoCP Emerald Ops Theme' => 'RivoCP Emerald Ops Design',
+                            'RivoCP Clean Slate Theme' => 'RivoCP Clean Slate Design',
+                        ];
+                        $summaryMap = [
+                            'File Manager (FileGator v8)' => 'Integrierter WebFTP-Dateimanager mit chroot-Isolation und 1-Klick-HMAC-SSO.',
+                            'CrowdSec Security' => 'All-in-One CrowdSec-IPS: Live-Alarme, aktive Sperren, IP-Inspektor, Hub-Marktplatz, Allowlists & Multi-Server-Flotte.',
+                            'Web Hosting' => 'NGINX-, Apache2- & Caddy-VHosts, PHP-FPM, HTTP/3, Reverse-Proxy, 1-Klick-Apps & Staging.',
+                            'Databases' => 'MariaDB-, PostgreSQL-, Valkey/Redis- & MongoDB-Instanzen inkl. phpMyAdmin/Adminer-SSO.',
+                            'Mail Server' => 'Postfix, Dovecot, Rspamd, DKIM/DMARC/ARC/DANE/MTA-STS, SnappyMail & Quarantäne.',
+                            'DNS Server' => 'Lokales BIND9/PowerDNS sowie bidirektionale Cloudflare-Zonensynchronisation & DNSSEC.',
+                            'TLS Certificates (ACME)' => 'Automatische EC-384 Let’s Encrypt / ACME-Zertifikate mit Multi-Service-Bindung.',
+                            'FTP / File Transfer' => 'Sichere FTPS- & SFTP-Zugänge mit Chroot-Isolation pro Website.',
+                            'BorgBackup Offsite Engine' => 'Verschlüsselte, deduplizierte Offsite-Backups via BorgBackup, Restic, Rclone & S3.',
+                            'Docker Engine & Compose V2' => 'Container-Stacks, Docker Compose v2, Reverse-Proxy-Routing, Backups & Git Auto-Deploy.',
+                            'CrowdSec Web UI' => 'Erweiterte CrowdSec-Oberfläche für LAPI-Flottenverwaltung & Hub-Audit.',
+                            'RivoCP Midnight Cyan Theme' => 'Dunkles High-Contrast-Design mit Cyan-Akzenten für den Nachtbetrieb.',
+                            'RivoCP Emerald Ops Theme' => 'Modernes Operations-Design mit Smaragdgrün-Akzenten.',
+                            'RivoCP Clean Slate Theme' => 'Klares, reduziertes Schiefergrau-Design für maximale Übersicht.',
+                        ];
                     @endphp
                     <select
                         wire:model.live="selectedCategory"
@@ -99,7 +131,7 @@
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="min-w-0">
                                         <div class="flex flex-wrap items-center gap-1.5">
-                                            <h4 class="text-sm font-semibold text-gray-900 dark:text-white">{{ $ext['name'] }}</h4>
+                                            <h4 class="text-sm font-semibold text-gray-900 dark:text-white">{{ $isDe ? ($nameMap[$ext['name']] ?? $ext['name']) : $ext['name'] }}</h4>
                                             <span class="rounded bg-gray-100 dark:bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-gray-600 dark:text-gray-300">
                                                 v{{ $ext['version'] }}
                                             </span>
@@ -123,7 +155,7 @@
                                 </div>
 
                                 <p class="text-xs leading-relaxed text-gray-600 dark:text-gray-300 line-clamp-2">
-                                    {{ $ext['summary'] }}
+                                    {{ $isDe ? ($summaryMap[$ext['name']] ?? $ext['summary']) : $ext['summary'] }}
                                 </p>
 
                                 @if(!empty($ext['theme_colors']))

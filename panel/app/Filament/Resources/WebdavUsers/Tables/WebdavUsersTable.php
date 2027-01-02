@@ -15,7 +15,7 @@ class WebdavUsersTable
             ->columns([
                 TextColumn::make('username')->label(\App\Support\RivoLang::label('WebDAV-Benutzername', 'WebDAV Username'))->searchable()->sortable(),
                 TextColumn::make('dir')->label(\App\Support\RivoLang::label('Verzeichnis', 'Directory'))->searchable(),
-                IconColumn::make('active')->boolean()->getStateUsing(fn ($record): bool => $record->active === 'y'),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record): bool => $record->active === 'y'),
             ])
             ->recordActions([EditAction::make()]);
     }

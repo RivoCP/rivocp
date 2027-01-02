@@ -20,7 +20,7 @@ class SpamfilterWblistsTable
                     ->formatStateUsing(fn (string $state): string => $state === 'W' ? 'Whitelist' : 'Blacklist'),
                 TextColumn::make('email')->label('Sender Pattern')->searchable()->sortable(),
                 TextColumn::make('priority')->sortable(),
-                IconColumn::make('active')->boolean()->getStateUsing(fn ($record): bool => $record->active === 'y'),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record): bool => $record->active === 'y'),
             ])
             ->recordActions([EditAction::make()]);
     }

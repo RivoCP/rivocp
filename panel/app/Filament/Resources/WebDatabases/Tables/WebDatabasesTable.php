@@ -24,7 +24,7 @@ class WebDatabasesTable
                 TextColumn::make('type')->label(\App\Support\RivoLang::label('Typ', 'Type'))->badge()->sortable(),
                 TextColumn::make('database_quota')->label(\App\Support\RivoLang::label('Speicherlimit (MB)', 'Quota (MB)'))->sortable(),
                 IconColumn::make('remote_access')->label('Remote')->boolean()->getStateUsing(fn ($record): bool => $record->remote_access === 'y'),
-                IconColumn::make('active')->boolean()->getStateUsing(fn ($record): bool => $record->active === 'y'),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record): bool => $record->active === 'y'),
             ])
             ->recordActions([
                 Action::make('open_phpmyadmin')

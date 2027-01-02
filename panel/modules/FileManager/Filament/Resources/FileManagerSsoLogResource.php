@@ -53,15 +53,16 @@ class FileManagerSsoLogResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->emptyStateHeading(\App\Support\RivoLang::label('Keine Dateimanager-SSO-Einträge', 'No File Manager SSO entries'))
             ->defaultSort('token_id', 'desc')
             ->columns([
                 TextColumn::make('domain')->label('Website')->searchable(),
-                TextColumn::make('chroot_path')->label('Chroot Path'),
-                TextColumn::make('system_user')->label('System User'),
-                TextColumn::make('rivo_user_id')->label('RivoCP User #'),
-                TextColumn::make('ip_address')->label('Client IP'),
+                TextColumn::make('chroot_path')->label(\App\Support\RivoLang::label('Chroot-Pfad', 'Chroot Path')),
+                TextColumn::make('system_user')->label(\App\Support\RivoLang::label('Systembenutzer', 'System User')),
+                TextColumn::make('rivo_user_id')->label(\App\Support\RivoLang::label('RivoCP-Benutzer #', 'RivoCP User #')),
+                TextColumn::make('ip_address')->label(\App\Support\RivoLang::label('Client-IP', 'Client IP')),
                 TextColumn::make('expires_at')->label(\App\Support\RivoLang::label('Läuft ab', 'Expires'))->dateTime()->sortable(),
-                TextColumn::make('created_at')->label('Issued')->dateTime()->sortable(),
+                TextColumn::make('created_at')->label(\App\Support\RivoLang::label('Ausgestellt', 'Issued'))->dateTime()->sortable(),
             ]);
     }
 

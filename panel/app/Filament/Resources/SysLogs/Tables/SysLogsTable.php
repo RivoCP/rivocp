@@ -13,10 +13,10 @@ class SysLogsTable
         return $table
             ->defaultSort('syslog_id', 'desc')
             ->columns([
-                TextColumn::make('tstamp')->label('Time')->dateTime('Y-m-d H:i:s')->sortable(),
+                TextColumn::make('tstamp')->label(\App\Support\RivoLang::label('Zeitpunkt', 'Time'))->dateTime('Y-m-d H:i:s')->sortable(),
                 TextColumn::make('server_id')->label('Server')->sortable(),
                 TextColumn::make('loglevel')
-                    ->label('Level')
+                    ->label(\App\Support\RivoLang::label('Stufe', 'Level'))
                     ->badge()
                     ->color(fn (int $state): string => match ($state) {
                         2 => 'danger',

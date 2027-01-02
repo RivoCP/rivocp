@@ -17,7 +17,7 @@ class MailForwardingsTable
                 TextColumn::make('source')->label(\App\Support\RivoLang::label('Quelle', 'Source'))->searchable()->sortable(),
                 TextColumn::make('destination')->label(\App\Support\RivoLang::label('Ziel', 'Destination'))->searchable()->limit(50),
                 TextColumn::make('type')->badge()->sortable(),
-                IconColumn::make('active')->boolean()->getStateUsing(fn ($record): bool => $record->active === 'y'),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record): bool => $record->active === 'y'),
             ])
             ->filters([
                 SelectFilter::make('type')->options([

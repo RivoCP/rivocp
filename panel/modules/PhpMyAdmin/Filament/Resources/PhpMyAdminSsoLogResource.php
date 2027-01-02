@@ -53,14 +53,15 @@ class PhpMyAdminSsoLogResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->emptyStateHeading(\App\Support\RivoLang::label('Keine phpMyAdmin-SSO-Einträge', 'No phpMyAdmin SSO entries'))
             ->defaultSort('token_id', 'desc')
             ->columns([
                 TextColumn::make('database_name')->label(\App\Support\RivoLang::label('Datenbank', 'Database'))->searchable(),
-                TextColumn::make('db_username')->label('DB User')->searchable(),
-                TextColumn::make('rivo_user_id')->label('RivoCP User #'),
-                TextColumn::make('ip_address')->label('Client IP'),
+                TextColumn::make('db_username')->label(\App\Support\RivoLang::label('DB-Benutzer', 'DB User'))->searchable(),
+                TextColumn::make('rivo_user_id')->label(\App\Support\RivoLang::label('RivoCP-Benutzer #', 'RivoCP User #')),
+                TextColumn::make('ip_address')->label(\App\Support\RivoLang::label('Client-IP', 'Client IP')),
                 TextColumn::make('expires_at')->label(\App\Support\RivoLang::label('Läuft ab', 'Expires'))->dateTime()->sortable(),
-                TextColumn::make('created_at')->label('Issued')->dateTime()->sortable(),
+                TextColumn::make('created_at')->label(\App\Support\RivoLang::label('Ausgestellt', 'Issued'))->dateTime()->sortable(),
             ]);
     }
 

@@ -28,7 +28,12 @@ class ResyncTool extends Page
 
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Resync', 'Resync Services');
+        return RivoLang::label('Neu synchronisieren', 'Resync Services');
+    }
+
+    public function getTitle(): string
+    {
+        return RivoLang::label('Dienste neu synchronisieren', 'Resync Services');
     }
 
     public bool $resyncWeb = false;

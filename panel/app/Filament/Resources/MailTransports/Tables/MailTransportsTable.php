@@ -15,8 +15,8 @@ class MailTransportsTable
             ->columns([
                 TextColumn::make('domain')->label('Domain')->searchable()->sortable(),
                 TextColumn::make('transport')->label('Transport')->searchable(),
-                TextColumn::make('sort_order')->label('Order')->sortable(),
-                IconColumn::make('active')->boolean()->getStateUsing(fn ($record): bool => $record->active === 'y'),
+                TextColumn::make('sort_order')->label(\App\Support\RivoLang::label('Reihenfolge', 'Order'))->sortable(),
+                IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record): bool => $record->active === 'y'),
             ])
             ->recordActions([EditAction::make()]);
     }

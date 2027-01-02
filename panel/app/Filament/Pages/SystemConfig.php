@@ -28,7 +28,12 @@ class SystemConfig extends Page
 
     public static function getNavigationLabel(): string
     {
-        return RivoLang::t('Main Config', 'Interface / System Config');
+        return RivoLang::label('Systemkonfiguration', 'System Config');
+    }
+
+    public function getTitle(): string
+    {
+        return RivoLang::label('Systemkonfiguration', 'System Configuration');
     }
 
     public string $config = '';

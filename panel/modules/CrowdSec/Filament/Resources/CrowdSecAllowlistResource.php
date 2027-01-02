@@ -81,6 +81,7 @@ class CrowdSecAllowlistResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->emptyStateHeading(\App\Support\RivoLang::label('Keine vertrauenswürdigen Allowlists', 'No trusted allowlists'))
             ->columns([
                 TextColumn::make('cidr')->label('IP / CIDR')->searchable()->sortable(),
                 TextColumn::make('label')->label(\App\Support\RivoLang::label('Beschreibung', 'Description'))->searchable(),

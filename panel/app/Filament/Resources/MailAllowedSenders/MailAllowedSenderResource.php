@@ -89,9 +89,10 @@ class MailAllowedSenderResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->emptyStateHeading(\App\Support\RivoLang::label('Keine erlaubten Absender', 'No allowed senders'))
             ->columns([
                 TextColumn::make('list_address')->label(\App\Support\RivoLang::label('Liste / Weiterleitung', 'List / Forwarding'))->searchable()->sortable(),
-                TextColumn::make('sender_address')->label('Allowed Sender')->searchable()->sortable(),
+                TextColumn::make('sender_address')->label(\App\Support\RivoLang::label('Erlaubter Absender', 'Allowed Sender'))->searchable()->sortable(),
                 TextColumn::make('notes')->label(\App\Support\RivoLang::label('Notizen', 'Notes'))->limit(40),
                 IconColumn::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record) => $record?->active === 'y'),
             ])
