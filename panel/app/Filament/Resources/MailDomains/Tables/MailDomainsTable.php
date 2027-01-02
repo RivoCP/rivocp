@@ -102,9 +102,8 @@ class MailDomainsTable
                             $chips[] = self::chip('DMARC', 'fa-envelope-circle-check', $dTone, "DMARC Policy: p={$dmarc}");
                         }
 
-                        if (($sec?->dane_enabled ?? 'n') === 'y') {
-                            $chips[] = self::chip('DANE', 'fa-certificate', 'indigo', 'DANE / TLSA aktiviert');
-                        }
+                        $dane = self::cachedDaneStatus($record);
+                        $chips[] = self::chip('DANE', 'fa-certificate', $dane['ok'] ? 'emerald' : 'red', $dane['tooltip']);
 
                         if (($sec?->arc_enabled ?? 'n') === 'y') {
                             $chips[] = self::chip('ARC', 'fa-link', 'teal', 'ARC Signing aktiv');
@@ -210,14 +209,14 @@ class MailDomainsTable
                     ->sortable(),
             ])
             ->recordActions([
-                Action::make('create_mailbox')
-                    ->label(RivoLang::label('Neues Postfach', 'New Mailbox'))
-                    ->icon(Heroicon::OutlinedPlusCircle)
-                    ->color('info')
-                    ->url(fn (MailDomain $record): string => MailUserResource::getUrl('create', ['domain' => strtolower(trim((string) $record->domain))])),
                 EditAction::make()
                     ->label(RivoLang::label('Bearbeiten', 'Edit')),
                 ActionGroup::make([
+                    Action::make('create_mailbox')
+                        ->label(RivoLang::label('Neues Postfach anlegen', 'Create New Mailbox'))
+                        ->icon(Heroicon::OutlinedPlusCircle)
+                        ->color('info')
+                        ->url(fn (MailDomain $record): string => MailUserResource::getUrl('create', ['domain' => strtolower(trim((string) $record->domain))])),
                     Action::make('deliverability_score')
                         ->label(RivoLang::label('Deliverability-Score', 'Deliverability Score'))
                         ->icon(Heroicon::OutlinedCheckBadge)
@@ -312,6 +311,66 @@ class MailDomainsTable
     {
         return '<span class="rivo-fa-chip rivo-tone-' . e($tone) . '" title="' . e($tooltip) . '">'
             . '<i class="fa-solid ' . e($faIcon) . '"></i><span>' . e($label) . '</span></span>';
+    }
+
+    /**
+     * Live-checked DANE / TLSA status (cached 5 min) — green when enabled & DNSSEC active,
+     * red with actionable error tooltip otherwise.
+     *
+     * @return array{ok: bool, tooltip: string}
+     */
+    private static function cachedDaneStatus(MailDomain $record): array
+    {
+        $enabled = ($record->security?->dane_enabled ?? 'n') === 'y';
+        $dom = strtolower(trim((string) $record->domain));
+        $key = 'rivocp:mail_dane_status:' . $record->domain_id . ':' . ($enabled ? 'y' : 'n');
+
+        return Cache::remember($key, now()->addMinutes(5), function () use ($enabled, $dom): array {
+            $dnssec = false;
+            try {
+                $dnssec = app(MailDeliverabilityAuditService::class)->isDnssecEnabled($dom);
+            } catch (\Throwable) {
+                $dnssec = false;
+            }
+
+            if ($enabled && $dnssec) {
+                return [
+                    'ok' => true,
+                    'tooltip' => RivoLang::label(
+                        "DANE / TLSA aktiv & DNSSEC für {$dom} verifiziert",
+                        "DANE / TLSA active & DNSSEC verified for {$dom}"
+                    ),
+                ];
+            }
+
+            if ($enabled && ! $dnssec) {
+                return [
+                    'ok' => false,
+                    'tooltip' => RivoLang::label(
+                        "Fehler: DANE ist aktiviert, aber DNSSEC ist für {$dom} nicht aktiv — TLSA-Records werden von Mailservern ignoriert.",
+                        "Error: DANE is enabled, but DNSSEC is not active for {$dom} — TLSA records are ignored by mail servers."
+                    ),
+                ];
+            }
+
+            if ($dnssec) {
+                return [
+                    'ok' => false,
+                    'tooltip' => RivoLang::label(
+                        "DANE / TLSA nicht aktiviert (DNSSEC ist für {$dom} aktiv — unter Bearbeiten → DKIM & Sicherheit aktivieren).",
+                        "DANE / TLSA not enabled (DNSSEC is active for {$dom} — enable under Edit → DKIM & Security)."
+                    ),
+                ];
+            }
+
+            return [
+                'ok' => false,
+                'tooltip' => RivoLang::label(
+                    "DANE / TLSA nicht aktiv: DNSSEC ist für {$dom} nicht aktiviert (zuerst beim DNS-Provider/Registrar aktivieren).",
+                    "DANE / TLSA inactive: DNSSEC is not enabled for {$dom} (enable DNSSEC at your DNS provider/registrar first)."
+                ),
+            ];
+        });
     }
 
     /**
