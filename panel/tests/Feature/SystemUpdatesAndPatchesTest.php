@@ -190,4 +190,54 @@ class SystemUpdatesAndPatchesTest extends TestCase
         ]);
         $this->assertNull($svc->pendingBannerSummary('1.0.0'));
     }
+
+    public function test_artisan_rivocp_patches_apply_verifies_sha256_applies_and_records_job(): void
+    {
+        $tmpRel = 'storage/logs/test-autopatch-' . uniqid('', true) . '.txt';
+        $tmpAbs = base_path($tmpRel);
+        $payload = "patched-content-v1\n";
+        $sha = hash('sha256', $payload);
+        $fileUrl = 'https://raw.githubusercontent.com/RivoCP/rivocp/deadbeef/panel/' . $tmpRel;
+
+        Http::fake([
+            UpdateCatalogService::PATCHES_URL => Http::response([
+                'schema_version' => 1,
+                'patches' => [
+                    [
+                        'id' => 'HF-2027-01-02-99',
+                        'title' => 'AutoInstaller Test Patch',
+                        'severity' => 'high',
+                        'applies_to' => '>=1.0.0',
+                        'released_at' => '2027-01-02',
+                        'files' => [
+                            [
+                                'target_path' => $tmpRel,
+                                'url' => $fileUrl,
+                                'sha256' => $sha,
+                            ],
+                        ],
+                        'post_actions' => [],
+                    ],
+                ],
+            ], 200),
+            $fileUrl => Http::response($payload, 200),
+        ]);
+
+        try {
+            $this->artisan('rivocp:patches:apply', ['--server-id' => 1])
+                ->assertExitCode(0);
+
+            $this->assertFileExists($tmpAbs);
+            $this->assertSame($payload, file_get_contents($tmpAbs));
+            $this->assertTrue(
+                DB::table('rivo_update_jobs')
+                    ->where('patch_id', 'HF-2027-01-02-99')
+                    ->where('job_type', 'hotfix_apply')
+                    ->where('status', 'completed')
+                    ->exists()
+            );
+        } finally {
+            @unlink($tmpAbs);
+        }
+    }
 }
