@@ -42,6 +42,10 @@ class CrowdSecWebUiPage extends Page
     /** @var array<int, array<string, mixed>> */
     public array $liveDecisions = [];
 
+    public int $activeDecisionCount = 0;
+
+    public int $alertCount = 0;
+
     /** @var array<string, int> */
     public array $topScenarios = [];
 
@@ -197,15 +201,13 @@ class CrowdSecWebUiPage extends Page
         $client = app(CrowdSecLapiClient::class);
         $creds = $this->resolveLapiWatcherCredentials($client);
 
-        $this->liveAlerts = [];
-        $this->liveDecisions = [];
+        $rawAlerts = [];
+        $rawDecisions = [];
         $this->lapiConnected = false;
 
         if ($creds !== null) {
-            $alerts = $client->fetchLiveAlerts($creds['url'], $creds['login'], $creds['password'], ['limit' => 100]);
-            $decisions = $client->fetchActiveDecisionsFromWatcher($creds['url'], $creds['login'], $creds['password']);
-            $this->liveAlerts = $alerts;
-            $this->liveDecisions = $decisions;
+            $rawAlerts = $client->fetchLiveAlerts($creds['url'], $creds['login'], $creds['password'], ['limit' => 100]);
+            $rawDecisions = $client->fetchActiveDecisionsFromWatcher($creds['url'], $creds['login'], $creds['password']);
             $this->lapiConnected = $client->getWatcherToken($creds['url'], $creds['login'], $creds['password']) !== null;
             $this->lapiStatusText = $this->lapiConnected
                 ? RivoLang::label('LAPI verbunden (' . $creds['url'] . ')', 'LAPI connected (' . $creds['url'] . ')')
@@ -214,8 +216,8 @@ class CrowdSecWebUiPage extends Page
             // Fallback to bouncer API key from configured CrowdSecNode(s)
             $node = CrowdSecNode::query()->where('active', 'y')->first();
             if ($node) {
-                $this->liveDecisions = $client->fetchLiveDecisions($node);
-                $this->lapiConnected = ! empty($this->liveDecisions);
+                $rawDecisions = $client->fetchLiveDecisions($node);
+                $this->lapiConnected = ! empty($rawDecisions);
                 $this->lapiStatusText = RivoLang::label(
                     'Bouncer-Modus (' . $node->lapi_url . ')',
                     'Bouncer mode (' . $node->lapi_url . ')'
@@ -228,49 +230,63 @@ class CrowdSecWebUiPage extends Page
             }
         }
 
-        // Merge local DB decisions so manual RivoCP bans always appear immediately
+        // Merge local DB decisions so manual RivoCP bans always appear immediately at top
         $dbDecisions = CrowdSecDecision::query()
             ->orderByDesc('id')
             ->limit(100)
             ->get();
 
+        $mergedDecisions = [];
         $seen = [];
-        foreach ($this->liveDecisions as $d) {
-            $seen[(string) ($d['value'] ?? '') . '|' . (string) ($d['type'] ?? 'ban')] = true;
-        }
         foreach ($dbDecisions as $row) {
             $key = $row->value . '|' . $row->decision_type;
-            if (! isset($seen[$key])) {
-                $this->liveDecisions[] = [
-                    'id' => 'db-' . $row->id,
-                    'db_id' => $row->id,
-                    'scope' => $row->scope,
-                    'value' => $row->value,
-                    'type' => $row->decision_type,
-                    'duration' => $row->duration,
-                    'origin' => $row->origin ?: 'rivocp',
-                    'scenario' => $row->reason ?: 'manual/rivocp',
-                    'country' => '',
-                    'as_name' => '',
-                    'created_at' => (string) ($row->created_at ?? ''),
-                ];
+            $seen[$key] = true;
+            $mergedDecisions[] = [
+                'db_id' => $row->id,
+                'value' => $row->value,
+                'type' => $row->decision_type,
+                'duration' => $row->duration,
+                'origin' => $row->origin ?: 'rivocp',
+                'scenario' => $row->reason ?: 'manual/rivocp',
+                'country' => '',
+            ];
+        }
+        foreach ($rawDecisions as $d) {
+            $val = (string) ($d['value'] ?? '');
+            $typ = (string) ($d['type'] ?? 'ban');
+            $key = $val . '|' . $typ;
+            if (isset($seen[$key])) {
+                continue;
             }
+            $seen[$key] = true;
+            $mergedDecisions[] = [
+                'db_id' => null,
+                'value' => $val,
+                'type' => $typ,
+                'duration' => (string) ($d['duration'] ?? ''),
+                'origin' => (string) ($d['origin'] ?? 'crowdsec'),
+                'scenario' => (string) ($d['scenario'] ?? 'unknown'),
+                'country' => strtoupper(trim((string) ($d['country'] ?? ''))),
+            ];
         }
 
-        // Aggregate top scenarios & countries
+        // Aggregate full totals & top scenarios/countries before capping Livewire payload
+        $this->activeDecisionCount = count($mergedDecisions);
+        $this->alertCount = count($rawAlerts);
+
         $scenarios = [];
         $countries = [];
-        foreach ($this->liveDecisions as $d) {
+        foreach ($mergedDecisions as $d) {
             $sc = (string) ($d['scenario'] ?? 'unknown');
             $scenarios[$sc] = ($scenarios[$sc] ?? 0) + 1;
-            $cn = strtoupper(trim((string) ($d['country'] ?? '')));
+            $cn = (string) ($d['country'] ?? '');
             if ($cn !== '') {
                 $countries[$cn] = ($countries[$cn] ?? 0) + 1;
             }
         }
-        foreach ($this->liveAlerts as $a) {
+        foreach ($rawAlerts as $a) {
             $sc = (string) ($a['scenario'] ?? '');
-            if ($sc !== '' && empty($this->liveDecisions)) {
+            if ($sc !== '' && empty($mergedDecisions)) {
                 $scenarios[$sc] = ($scenarios[$sc] ?? 0) + 1;
             }
             $cn = strtoupper(trim((string) ($a['source']['cn'] ?? '')));
@@ -282,6 +298,22 @@ class CrowdSecWebUiPage extends Page
         arsort($countries);
         $this->topScenarios = array_slice($scenarios, 0, 6, true);
         $this->topCountries = array_slice($countries, 0, 6, true);
+
+        // Keep Livewire snapshot compact (< 30 KB) even when LAPI has 15,000+ community decisions
+        $this->liveDecisions = array_slice($mergedDecisions, 0, 150);
+        $this->liveAlerts = array_map(
+            fn (array $a): array => [
+                'scenario' => (string) ($a['scenario'] ?? ''),
+                'events_count' => (int) ($a['events_count'] ?? 1),
+                'created_at' => (string) ($a['created_at'] ?? ''),
+                'source' => [
+                    'ip' => (string) ($a['source']['ip'] ?? ''),
+                    'cn' => (string) ($a['source']['cn'] ?? ''),
+                    'as_name' => (string) ($a['source']['as_name'] ?? ''),
+                ],
+            ],
+            array_slice($rawAlerts, 0, 100)
+        );
     }
 
     public function addManualBan(?string $prefillIp = null): void
@@ -437,15 +469,29 @@ class CrowdSecWebUiPage extends Page
             return;
         }
 
+        $client = app(CrowdSecLapiClient::class);
+        $creds = $this->resolveLapiWatcherCredentials($client);
+
         $matchingDecisions = array_values(array_filter(
             $this->liveDecisions,
             fn (array $d): bool => (string) ($d['value'] ?? '') === $target
         ));
-
         $matchingAlerts = array_values(array_filter(
             $this->liveAlerts,
             fn (array $a): bool => (string) ($a['source']['ip'] ?? '') === $target
         ));
+
+        // Query LAPI directly for this IP so all 15,000+ decisions are searched accurately
+        if ($creds !== null) {
+            $lapiDecisions = $client->fetchActiveDecisionsFromWatcher($creds['url'], $creds['login'], $creds['password'], $target);
+            if (! empty($lapiDecisions)) {
+                $matchingDecisions = array_slice($lapiDecisions, 0, 50);
+            }
+            $lapiAlerts = $client->fetchLiveAlerts($creds['url'], $creds['login'], $creds['password'], ['ip' => $target, 'limit' => 50]);
+            if (! empty($lapiAlerts)) {
+                $matchingAlerts = $lapiAlerts;
+            }
+        }
 
         $allowlists = CrowdSecAllowlist::query()
             ->where('active', 'y')

@@ -25,10 +25,10 @@
                 {{ \App\Support\RivoLang::label('Übersicht', 'Overview') }}
             </x-filament::tabs.item>
             <x-filament::tabs.item :active="$workspaceTab === 'alerts'" wire:click="setTab('alerts')" icon="heroicon-o-bell-alert">
-                {{ \App\Support\RivoLang::label('Live-Alerts', 'Live Alerts') }} ({{ count($liveAlerts) }})
+                {{ \App\Support\RivoLang::label('Live-Alerts', 'Live Alerts') }} ({{ $alertCount }})
             </x-filament::tabs.item>
             <x-filament::tabs.item :active="$workspaceTab === 'decisions'" wire:click="setTab('decisions')" icon="heroicon-o-no-symbol">
-                {{ \App\Support\RivoLang::label('Aktive Sperren', 'Active Bans') }} ({{ count($liveDecisions) }})
+                {{ \App\Support\RivoLang::label('Aktive Sperren', 'Active Bans') }} ({{ $activeDecisionCount }})
             </x-filament::tabs.item>
             <x-filament::tabs.item :active="$workspaceTab === 'inspector'" wire:click="setTab('inspector')" icon="heroicon-o-magnifying-glass-circle">
                 {{ \App\Support\RivoLang::label('IP-Inspector', 'IP Inspector') }}
@@ -50,11 +50,11 @@
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
             <x-filament::section>
                 <div style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; opacity: 0.65;">{{ \App\Support\RivoLang::label('Aktive Sperren', 'Active Decisions') }}</div>
-                <div style="font-size: 2rem; font-weight: 700; margin-top: 0.25rem;">{{ count($liveDecisions) }}</div>
+                <div style="font-size: 2rem; font-weight: 700; margin-top: 0.25rem;">{{ $activeDecisionCount }}</div>
             </x-filament::section>
             <x-filament::section>
                 <div style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; opacity: 0.65;">{{ \App\Support\RivoLang::label('Erfasste Alerts', 'Recent Alerts') }}</div>
-                <div style="font-size: 2rem; font-weight: 700; margin-top: 0.25rem;">{{ count($liveAlerts) }}</div>
+                <div style="font-size: 2rem; font-weight: 700; margin-top: 0.25rem;">{{ $alertCount }}</div>
             </x-filament::section>
             <x-filament::section>
                 <div style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; opacity: 0.65;">{{ \App\Support\RivoLang::label('Allowlist-Einträge', 'Allowlist Entries') }}</div>
