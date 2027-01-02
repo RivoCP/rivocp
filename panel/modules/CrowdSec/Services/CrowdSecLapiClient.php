@@ -125,6 +125,119 @@ class CrowdSecLapiClient
     }
 
     /**
+     * Fetch a single full alert (including events & meta context) from CrowdSec LAPI `/v1/alerts/{id}`.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function fetchAlertDetail(string $lapiUrl, string $login, string $password, int $alertId): ?array
+    {
+        $token = $this->getWatcherToken($lapiUrl, $login, $password);
+        if ($token === null || $alertId <= 0) {
+            return null;
+        }
+
+        try {
+            $resp = Http::baseUrl(rtrim($lapiUrl, '/'))
+                ->withToken($token)
+                ->acceptJson()
+                ->timeout(8)
+                ->get('/v1/alerts/' . $alertId);
+
+            if (! $resp->successful()) {
+                return null;
+            }
+
+            $json = $resp->json();
+
+            return is_array($json) ? $json : null;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Push a manual decision directly to CrowdSec LAPI (`POST /v1/alerts`) via Watcher JWT.
+     */
+    public function pushManualDecision(
+        string $lapiUrl,
+        string $login,
+        string $password,
+        string $scope,
+        string $value,
+        string $type,
+        string $duration,
+        string $reason
+    ): bool {
+        $token = $this->getWatcherToken($lapiUrl, $login, $password);
+        if ($token === null) {
+            return false;
+        }
+
+        $nowIso = gmdate('Y-m-d\TH:i:s\Z');
+        $payload = [[
+            'scenario' => $reason !== '' ? $reason : 'manual/rivocp',
+            'scenario_hash' => '',
+            'scenario_version' => '',
+            'message' => "Manual {$type} via RivoCP for {$value} ({$duration})",
+            'events_count' => 1,
+            'start_at' => $nowIso,
+            'stop_at' => $nowIso,
+            'capacity' => 0,
+            'leakspeed' => '0s',
+            'simulated' => false,
+            'source' => [
+                'scope' => $scope,
+                'value' => $value,
+                'ip' => filter_var($value, FILTER_VALIDATE_IP) ? $value : '',
+            ],
+            'decisions' => [[
+                'origin' => 'rivocp',
+                'type' => $type,
+                'scope' => $scope,
+                'value' => $value,
+                'duration' => $duration,
+                'scenario' => $reason !== '' ? $reason : 'manual/rivocp',
+                'simulated' => false,
+            ]],
+        ]];
+
+        try {
+            $resp = Http::baseUrl(rtrim($lapiUrl, '/'))
+                ->withToken($token)
+                ->acceptJson()
+                ->timeout(8)
+                ->post('/v1/alerts', $payload);
+
+            return $resp->successful();
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Delete active LAPI decisions for an IP/value (`DELETE /v1/decisions?value=...`) via Watcher JWT.
+     */
+    public function deleteDecisionOnLapi(string $lapiUrl, string $login, string $password, string $value): bool
+    {
+        $token = $this->getWatcherToken($lapiUrl, $login, $password);
+        if ($token === null || trim($value) === '') {
+            return false;
+        }
+
+        try {
+            $resp = Http::baseUrl(rtrim($lapiUrl, '/'))
+                ->withToken($token)
+                ->acceptJson()
+                ->timeout(8)
+                ->delete('/v1/decisions', ['value' => trim($value)]);
+
+            return $resp->successful();
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
      * Fetch active decisions via Watcher `/v1/alerts?has_active_decision=true` or Bouncer `/v1/decisions`.
      *
      * @return array<int, array<string, mixed>>

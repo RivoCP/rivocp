@@ -16,6 +16,9 @@ use RivoCP\CrowdSec\Models\CrowdSecAllowlist;
 use RivoCP\CrowdSec\Models\CrowdSecDecision;
 use RivoCP\CrowdSec\Models\CrowdSecNode;
 use RivoCP\CrowdSec\Services\CrowdSecLapiClient;
+use RivoCP\CrowdSec\Services\CrowdSecMetricsService;
+use RivoCP\CrowdSec\Services\CrowdSecStatisticsService;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CrowdSecWebUiPage extends Page
 {
@@ -29,13 +32,23 @@ class CrowdSecWebUiPage extends Page
 
     public string $workspaceTab = 'overview';
 
+    public string $selectedInstance = 'all';
+
+    public string $period = '24h';
+
     public bool $dockerAvailable = false;
+
+    public bool $nodeAgentInstalled = false;
 
     public bool $lapiConnected = false;
 
     public string $lapiStatusText = '';
 
-    // Native dashboard data
+    // Multi-server & external instances registry (auto-includes all active RivoCP servers)
+    /** @var array<int, array<string, mixed>> */
+    public array $instances = [];
+
+    // Compact Livewire state (kept < 35 KB even with 15,000+ LAPI decisions)
     /** @var array<int, array<string, mixed>> */
     public array $liveAlerts = [];
 
@@ -46,16 +59,57 @@ class CrowdSecWebUiPage extends Page
 
     public int $alertCount = 0;
 
+    public int $uniqueIpCount = 0;
+
+    public int $repeatOffenderCount = 0;
+
+    public int $allowlistCount = 0;
+
+    public int $nodeCount = 0;
+
     /** @var array<string, int> */
     public array $topScenarios = [];
 
     /** @var array<string, int> */
     public array $topCountries = [];
 
-    public int $allowlistCount = 0;
+    /** @var array<string, int> */
+    public array $topAsns = [];
 
-    public int $nodeCount = 0;
+    /** @var array<string, int> */
+    public array $origins = [];
 
+    /** @var array<int, array{label: string, count: int}> */
+    public array $timeline = [];
+
+    /** @var array<int, array<string, mixed>> */
+    public array $repeatOffenders = [];
+
+    /** @var array<int, array{severity: string, title: string, detail: string}> */
+    public array $findings = [];
+
+    // Filters & pagination
+    public string $alertSearch = '';
+
+    public bool $alertOnlyLocal = false;
+
+    public bool $alertOnlyActive = false;
+
+    public int $alertPage = 1;
+
+    public string $decisionSearch = '';
+
+    public string $decisionOriginFilter = '';
+
+    public string $decisionTypeFilter = '';
+
+    public int $decisionPage = 1;
+
+    // Alert Detail drawer
+    /** @var array<string, mixed>|null */
+    public ?array $selectedAlertDetail = null;
+
+    // Allowlists
     /** @var array<int, array{id: int, cidr: string, reason: string, server_id: int}> */
     public array $allowlistEntries = [];
 
@@ -63,9 +117,11 @@ class CrowdSecWebUiPage extends Page
 
     public string $allowlistReason = '';
 
-    public string $alertSearch = '';
+    // Prometheus Metrics
+    public string $metricsEndpoint = 'http://127.0.0.1:6060/metrics';
 
-    public string $decisionSearch = '';
+    /** @var array<string, mixed> */
+    public array $metricsData = [];
 
     // Quick Manual Ban form
     public string $banScope = 'Ip';
@@ -78,13 +134,26 @@ class CrowdSecWebUiPage extends Page
 
     public string $banReason = 'manual/rivocp';
 
+    public bool $banAllInstances = false;
+
     // IP Inspector
     public string $inspectIp = '';
 
     /** @var array<string, mixed>|null */
     public ?array $inspectResult = null;
 
-    // LAPI & Optional External / Docker Web UI settings
+    // Add External (Non-RivoCP) CrowdSec Server form
+    public string $extName = '';
+
+    public string $extLapiUrl = '';
+
+    public string $extWatcherLogin = '';
+
+    public string $extWatcherPassword = '';
+
+    public string $extMetricsUrl = '';
+
+    // LAPI & Optional External / Docker Web UI / Fleet Agent settings
     public bool $isConfigured = false;
 
     public bool $enabled = true;
@@ -116,8 +185,6 @@ class CrowdSecWebUiPage extends Page
     public int $agentPort = 8097;
 
     public string $agentAllowedIp = '';
-
-    public bool $nodeAgentInstalled = false;
 
     /** @var array<int, string> */
     public array $serverOptions = [];
@@ -172,6 +239,7 @@ class CrowdSecWebUiPage extends Page
             $this->dockerImage = (string) ($cfg['docker_image'] ?? 'ghcr.io/goover/crowdsec-web-ui:latest');
             $this->lapiUrl = (string) ($cfg['lapi_url'] ?? 'http://127.0.0.1:8085');
             $this->lapiLogin = (string) ($cfg['lapi_login'] ?? '');
+            $this->metricsEndpoint = (string) ($cfg['metrics_url'] ?? 'http://127.0.0.1:6060/metrics');
             $this->serverId = (int) ($svc->server_id ?: $this->serverId);
             $this->isConfigured = $this->enabled && $this->baseUrl !== '';
         }
@@ -182,9 +250,35 @@ class CrowdSecWebUiPage extends Page
     public function setTab(string $tab): void
     {
         abort_unless(static::canAccess(), 403);
-        if (in_array($tab, ['overview', 'alerts', 'decisions', 'inspector', 'allowlists', 'collections', 'external_ui'], true)) {
+        if (in_array($tab, ['overview', 'alerts', 'decisions', 'statistics', 'inspector', 'allowlists', 'metrics', 'nodes'], true)) {
             $this->workspaceTab = $tab;
+            if ($tab === 'metrics' && empty($this->metricsData)) {
+                $this->refreshMetrics();
+            }
         }
+    }
+
+    public function setPeriod(string $period): void
+    {
+        abort_unless(static::canAccess(), 403);
+        if (in_array($period, ['24h', '7d', '30d'], true)) {
+            $this->period = $period;
+            $this->refreshLiveData();
+        }
+    }
+
+    public function updatedSelectedInstance(): void
+    {
+        $this->alertPage = 1;
+        $this->decisionPage = 1;
+        $this->selectedAlertDetail = null;
+        $this->refreshLiveData();
+    }
+
+    public function refreshMetrics(): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $this->metricsData = app(CrowdSecMetricsService::class)->scrape($this->metricsEndpoint);
     }
 
     public function refreshLiveData(): void
@@ -203,41 +297,69 @@ class CrowdSecWebUiPage extends Page
             ])
             ->all();
         $this->allowlistCount = count($this->allowlistEntries);
-        $this->nodeCount = CrowdSecNode::query()->where('active', 'y')->count();
 
         $client = app(CrowdSecLapiClient::class);
-        $creds = $this->resolveLapiWatcherCredentials($client);
+        $this->instances = $this->buildInstanceCatalog($client);
+        $this->nodeCount = count($this->instances);
+
+        $targetInstances = $this->selectedInstance === 'all'
+            ? $this->instances
+            : array_values(array_filter($this->instances, fn (array $inst): bool => $inst['id'] === $this->selectedInstance));
 
         $rawAlerts = [];
         $rawDecisions = [];
-        $this->lapiConnected = false;
+        $connectedCount = 0;
 
-        if ($creds !== null) {
-            $rawAlerts = $client->fetchLiveAlerts($creds['url'], $creds['login'], $creds['password'], ['limit' => 100]);
-            $rawDecisions = $client->fetchActiveDecisionsFromWatcher($creds['url'], $creds['login'], $creds['password']);
-            $this->lapiConnected = $client->getWatcherToken($creds['url'], $creds['login'], $creds['password']) !== null;
-            $this->lapiStatusText = $this->lapiConnected
-                ? RivoLang::label('LAPI verbunden (' . $creds['url'] . ')', 'LAPI connected (' . $creds['url'] . ')')
-                : RivoLang::label('LAPI nicht erreichbar', 'LAPI unreachable');
-        } else {
-            // Fallback to bouncer API key from configured CrowdSecNode(s)
-            $node = CrowdSecNode::query()->where('active', 'y')->first();
-            if ($node) {
-                $rawDecisions = $client->fetchLiveDecisions($node);
-                $this->lapiConnected = ! empty($rawDecisions);
-                $this->lapiStatusText = RivoLang::label(
-                    'Bouncer-Modus (' . $node->lapi_url . ')',
-                    'Bouncer mode (' . $node->lapi_url . ')'
-                );
-            } else {
-                $this->lapiStatusText = RivoLang::label(
-                    'Lokale Datenbank (LAPI-Zugang unter Einstellungen konfigurierbar)',
-                    'Local database (configure LAPI credentials in Settings)'
-                );
+        foreach ($targetInstances as $inst) {
+            $creds = $this->credentialsForInstance($inst, $client);
+            if ($creds !== null) {
+                $token = $client->getWatcherToken($creds['url'], $creds['login'], $creds['password']);
+                if ($token !== null) {
+                    $connectedCount++;
+                    $alerts = $client->fetchLiveAlerts($creds['url'], $creds['login'], $creds['password'], [
+                        'limit' => 100,
+                        'since' => $this->period,
+                    ]);
+                    foreach ($alerts as $a) {
+                        $a['_instance_id'] = $inst['id'];
+                        $a['_instance_name'] = $inst['name'];
+                        $rawAlerts[] = $a;
+                    }
+                    $decisions = $client->fetchActiveDecisionsFromWatcher($creds['url'], $creds['login'], $creds['password']);
+                    foreach ($decisions as $d) {
+                        $d['_instance_id'] = $inst['id'];
+                        $d['_instance_name'] = $inst['name'];
+                        $rawDecisions[] = $d;
+                    }
+                }
+            } elseif (! empty($inst['node_id'])) {
+                $node = CrowdSecNode::query()->find((int) $inst['node_id']);
+                if ($node) {
+                    $decisions = $client->fetchLiveDecisions($node);
+                    if (! empty($decisions)) {
+                        $connectedCount++;
+                        foreach ($decisions as $d) {
+                            $d['_instance_id'] = $inst['id'];
+                            $d['_instance_name'] = $inst['name'];
+                            $rawDecisions[] = $d;
+                        }
+                    }
+                }
             }
         }
 
-        // Merge local DB decisions so manual RivoCP bans always appear immediately at top
+        $this->lapiConnected = $connectedCount > 0;
+        $this->lapiStatusText = $this->lapiConnected
+            ? RivoLang::label(
+                "{$connectedCount}/" . count($targetInstances) . ' Instanz(en) live verbunden',
+                "{$connectedCount}/" . count($targetInstances) . ' instance(s) connected live'
+            )
+            : RivoLang::label(
+                'Lokale Datenbank (LAPI unter Nodes & Fleet konfigurierbar)',
+                'Local database (configure LAPI in Nodes & Fleet)'
+            );
+
+        // Merge local DB decisions at the top
         $dbDecisions = CrowdSecDecision::query()
             ->orderByDesc('id')
             ->limit(100)
@@ -256,6 +378,8 @@ class CrowdSecWebUiPage extends Page
                 'origin' => $row->origin ?: 'rivocp',
                 'scenario' => $row->reason ?: 'manual/rivocp',
                 'country' => '',
+                'as_name' => '',
+                'instance' => $this->serverOptions[$row->server_id] ?? 'RivoCP',
             ];
         }
         foreach ($rawDecisions as $d) {
@@ -274,56 +398,131 @@ class CrowdSecWebUiPage extends Page
                 'origin' => (string) ($d['origin'] ?? 'crowdsec'),
                 'scenario' => (string) ($d['scenario'] ?? 'unknown'),
                 'country' => strtoupper(trim((string) ($d['country'] ?? ''))),
+                'as_name' => (string) ($d['as_name'] ?? ''),
+                'instance' => (string) ($d['_instance_name'] ?? 'local'),
             ];
         }
 
-        // Aggregate full totals & top scenarios/countries before capping Livewire payload
+        // Compute full Dashboard & Statistics analytics across ALL fetched records
+        $stats = app(CrowdSecStatisticsService::class)->compute($rawAlerts, $mergedDecisions, $this->period);
         $this->activeDecisionCount = count($mergedDecisions);
         $this->alertCount = count($rawAlerts);
+        $this->uniqueIpCount = (int) $stats['unique_ips'];
+        $this->repeatOffenderCount = (int) $stats['repeat_offender_count'];
+        $this->topScenarios = $stats['top_scenarios'];
+        $this->topCountries = $stats['top_countries'];
+        $this->topAsns = $stats['top_asns'];
+        $this->origins = $stats['origins'];
+        $this->timeline = $stats['timeline'];
+        $this->repeatOffenders = $stats['repeat_offenders'];
+        $this->findings = $stats['findings'];
 
-        $scenarios = [];
-        $countries = [];
-        foreach ($mergedDecisions as $d) {
-            $sc = (string) ($d['scenario'] ?? 'unknown');
-            $scenarios[$sc] = ($scenarios[$sc] ?? 0) + 1;
-            $cn = (string) ($d['country'] ?? '');
-            if ($cn !== '') {
-                $countries[$cn] = ($countries[$cn] ?? 0) + 1;
-            }
-        }
-        foreach ($rawAlerts as $a) {
-            $sc = (string) ($a['scenario'] ?? '');
-            if ($sc !== '' && empty($mergedDecisions)) {
-                $scenarios[$sc] = ($scenarios[$sc] ?? 0) + 1;
-            }
-            $cn = strtoupper(trim((string) ($a['source']['cn'] ?? '')));
-            if ($cn !== '' && ! isset($countries[$cn])) {
-                $countries[$cn] = ($countries[$cn] ?? 0) + 1;
-            }
-        }
-        arsort($scenarios);
-        arsort($countries);
-        $this->topScenarios = array_slice($scenarios, 0, 6, true);
-        $this->topCountries = array_slice($countries, 0, 6, true);
-
-        // Keep Livewire snapshot compact (< 30 KB) even when LAPI has 15,000+ community decisions
-        $this->liveDecisions = array_slice($mergedDecisions, 0, 150);
+        // Keep Livewire snapshot compact (< 35 KB) even with 15,000+ community decisions
+        $this->liveDecisions = array_slice($mergedDecisions, 0, 200);
         $this->liveAlerts = array_map(
             fn (array $a): array => [
+                'id' => (int) ($a['id'] ?? 0),
                 'scenario' => (string) ($a['scenario'] ?? ''),
                 'events_count' => (int) ($a['events_count'] ?? 1),
                 'created_at' => (string) ($a['created_at'] ?? ''),
+                'has_decision' => ! empty($a['decisions']),
+                'origin' => (string) ($a['decisions'][0]['origin'] ?? 'crowdsec'),
+                'instance_id' => (string) ($a['_instance_id'] ?? ''),
+                'instance' => (string) ($a['_instance_name'] ?? 'local'),
                 'source' => [
                     'ip' => (string) ($a['source']['ip'] ?? ''),
                     'cn' => (string) ($a['source']['cn'] ?? ''),
                     'as_name' => (string) ($a['source']['as_name'] ?? ''),
                 ],
             ],
-            array_slice($rawAlerts, 0, 100)
+            array_slice($rawAlerts, 0, 120)
         );
     }
 
-    public function addManualBan(?string $prefillIp = null): void
+    public function openAlertDetail(int $alertId, string $instanceId = ''): void
+    {
+        abort_unless(static::canAccess(), 403);
+        if ($alertId <= 0) {
+            return;
+        }
+
+        $client = app(CrowdSecLapiClient::class);
+        $inst = collect($this->instances)->firstWhere('id', $instanceId) ?? ($this->instances[0] ?? null);
+        $creds = $inst ? $this->credentialsForInstance($inst, $client) : null;
+        if ($creds === null) {
+            Notification::make()
+                ->title(RivoLang::label('LAPI-Watcher nicht verfügbar', 'LAPI watcher unavailable'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $detail = $client->fetchAlertDetail($creds['url'], $creds['login'], $creds['password'], $alertId);
+        if ($detail === null) {
+            Notification::make()
+                ->title(RivoLang::label('Alert-Details konnten nicht geladen werden', 'Could not load alert details'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $this->selectedAlertDetail = [
+            'id' => (int) ($detail['id'] ?? $alertId),
+            'scenario' => (string) ($detail['scenario'] ?? ''),
+            'message' => (string) ($detail['message'] ?? ''),
+            'machine_id' => (string) ($detail['machine_id'] ?? ''),
+            'events_count' => (int) ($detail['events_count'] ?? 1),
+            'created_at' => (string) ($detail['created_at'] ?? ''),
+            'source' => is_array($detail['source'] ?? null) ? $detail['source'] : [],
+            'decisions' => array_slice(is_array($detail['decisions'] ?? null) ? $detail['decisions'] : [], 0, 10),
+            'events' => array_slice(is_array($detail['events'] ?? null) ? $detail['events'] : [], 0, 10),
+        ];
+    }
+
+    public function closeAlertDetail(): void
+    {
+        $this->selectedAlertDetail = null;
+    }
+
+    public function exportDecisionsCsv(): StreamedResponse
+    {
+        abort_unless(static::canAccess(), 403);
+        $rows = $this->liveDecisions;
+
+        return response()->streamDownload(function () use ($rows): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fputcsv($out, ['Target', 'Type', 'Duration', 'Scenario', 'Origin', 'Country', 'Instance']);
+            foreach ($rows as $r) {
+                fputcsv($out, [
+                    $r['value'] ?? '',
+                    $r['type'] ?? 'ban',
+                    $r['duration'] ?? '',
+                    $r['scenario'] ?? '',
+                    $r['origin'] ?? '',
+                    $r['country'] ?? '',
+                    $r['instance'] ?? '',
+                ]);
+            }
+            fclose($out);
+        }, 'crowdsec-decisions-' . gmdate('Ymd-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function exportAlertsJson(): StreamedResponse
+    {
+        abort_unless(static::canAccess(), 403);
+        $payload = json_encode($this->liveAlerts, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '[]';
+
+        return response()->streamDownload(function () use ($payload): void {
+            echo $payload;
+        }, 'crowdsec-alerts-' . gmdate('Ymd-His') . '.json', ['Content-Type' => 'application/json']);
+    }
+
+    public function addManualBan(?string $prefillIp = null, ?string $presetDuration = null): void
     {
         abort_unless(static::canAccess(), 403);
 
@@ -331,93 +530,119 @@ class CrowdSecWebUiPage extends Page
             $this->banScope = 'Ip';
             $this->banValue = trim($prefillIp);
         }
+        if ($presetDuration !== null && trim($presetDuration) !== '') {
+            $this->banDuration = trim($presetDuration);
+        }
 
         $value = trim($this->banValue);
         if ($value === '') {
-            Notification::make()
-                ->title(RivoLang::label('Zielwert fehlt', 'Target value required'))
-                ->warning()
-                ->send();
+            Notification::make()->title(RivoLang::label('Zielwert fehlt', 'Target value required'))->warning()->send();
 
             return;
         }
 
         if ($this->banScope === 'Ip' && filter_var($value, FILTER_VALIDATE_IP) === false) {
-            Notification::make()
-                ->title(RivoLang::label('Ungültige IP-Adresse', 'Invalid IP address'))
-                ->danger()
-                ->send();
+            Notification::make()->title(RivoLang::label('Ungültige IP-Adresse', 'Invalid IP address'))->danger()->send();
 
             return;
         }
 
         $duration = trim($this->banDuration) ?: '24h';
         if (! preg_match('/^\d+[smhd]$/', $duration)) {
-            Notification::make()
-                ->title(RivoLang::label('Ungültige Dauer (z. B. 4h, 24h, 7d, 3650d)', 'Invalid duration (e.g. 4h, 24h, 7d, 3650d)'))
-                ->danger()
-                ->send();
+            Notification::make()->title(RivoLang::label('Ungültige Dauer (z. B. 4h, 24h, 7d, 3650d)', 'Invalid duration'))->danger()->send();
 
             return;
         }
+
+        $type = in_array($this->banType, ['ban', 'captcha', 'throttle'], true) ? $this->banType : 'ban';
+        $reason = trim($this->banReason) ?: 'manual/rivocp';
 
         CrowdSecDecision::query()->create([
             'server_id' => $this->serverId ?: 1,
             'scope' => $this->banScope,
             'value' => $value,
-            'decision_type' => in_array($this->banType, ['ban', 'captcha', 'throttle'], true) ? $this->banType : 'ban',
+            'decision_type' => $type,
             'duration' => $duration,
             'origin' => 'rivocp',
-            'reason' => trim($this->banReason) ?: 'manual/rivocp',
+            'reason' => $reason,
             'active' => 'y',
         ]);
+
+        // Also push live to LAPI on selected instance (or all instances)
+        $client = app(CrowdSecLapiClient::class);
+        $targets = ($this->banAllInstances || $this->selectedInstance === 'all')
+            ? $this->instances
+            : array_values(array_filter($this->instances, fn (array $i): bool => $i['id'] === $this->selectedInstance));
+
+        $pushed = 0;
+        foreach ($targets as $inst) {
+            $creds = $this->credentialsForInstance($inst, $client);
+            if ($creds !== null && $client->pushManualDecision($creds['url'], $creds['login'], $creds['password'], $this->banScope, $value, $type, $duration, $reason)) {
+                $pushed++;
+            }
+        }
 
         $this->banValue = '';
         $this->refreshLiveData();
 
         Notification::make()
             ->title(RivoLang::label("Sperre für {$value} ({$duration}) angelegt", "Ban for {$value} ({$duration}) created"))
+            ->body($pushed > 0 ? RivoLang::label("Direkt auf {$pushed} LAPI-Instanz(en) aktiv.", "Pushed live to {$pushed} LAPI instance(s).") : null)
+            ->success()
+            ->send();
+    }
+
+    public function unbanValue(string $value, ?int $dbId = null): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $value = trim($value);
+        if ($dbId !== null && $dbId > 0) {
+            CrowdSecDecision::query()->whereKey($dbId)->delete();
+        } elseif ($value !== '') {
+            CrowdSecDecision::query()->where('value', $value)->delete();
+        }
+
+        $client = app(CrowdSecLapiClient::class);
+        foreach ($this->instances as $inst) {
+            $creds = $this->credentialsForInstance($inst, $client);
+            if ($creds !== null) {
+                $client->deleteDecisionOnLapi($creds['url'], $creds['login'], $creds['password'], $value);
+            }
+        }
+
+        $this->refreshLiveData();
+
+        Notification::make()
+            ->title(RivoLang::label("Sperre für {$value} entfernt", "Ban for {$value} removed"))
             ->success()
             ->send();
     }
 
     public function removeDbDecision(int $dbId): void
     {
-        abort_unless(static::canAccess(), 403);
-
         $row = CrowdSecDecision::query()->find($dbId);
-        if ($row) {
-            $val = $row->value;
-            $row->delete();
-            $this->refreshLiveData();
-
-            Notification::make()
-                ->title(RivoLang::label("Sperre für {$val} entfernt", "Ban for {$val} removed"))
-                ->success()
-                ->send();
-        }
+        $this->unbanValue($row ? (string) $row->value : '', $dbId);
     }
 
-    public function addAllowlist(): void
+    public function addAllowlist(?string $prefillCidr = null): void
     {
         abort_unless(static::canAccess(), 403);
 
+        if ($prefillCidr !== null && trim($prefillCidr) !== '') {
+            $this->allowlistCidr = trim($prefillCidr);
+        }
+
         $cidr = trim($this->allowlistCidr);
         if ($cidr === '' || ! preg_match('/^[0-9a-fA-F.:\/]{3,49}$/', $cidr)) {
-            Notification::make()
-                ->title(RivoLang::label('Ungültige IP oder CIDR-Angabe', 'Invalid IP or CIDR entry'))
-                ->danger()
-                ->send();
+            Notification::make()->title(RivoLang::label('Ungültige IP oder CIDR-Angabe', 'Invalid IP or CIDR entry'))->danger()->send();
 
             return;
         }
 
         $ipPart = explode('/', $cidr, 2)[0];
         if (filter_var($ipPart, FILTER_VALIDATE_IP) === false) {
-            Notification::make()
-                ->title(RivoLang::label('Ungültige IP-Adresse im CIDR', 'Invalid IP address in CIDR'))
-                ->danger()
-                ->send();
+            Notification::make()->title(RivoLang::label('Ungültige IP-Adresse im CIDR', 'Invalid IP address in CIDR'))->danger()->send();
 
             return;
         }
@@ -448,12 +673,85 @@ class CrowdSecWebUiPage extends Page
             $cidr = $al->cidr;
             $al->delete();
             $this->refreshLiveData();
-
-            Notification::make()
-                ->title(RivoLang::label("Allowlist-Eintrag {$cidr} entfernt", "Allowlist entry {$cidr} removed"))
-                ->success()
-                ->send();
+            Notification::make()->title(RivoLang::label("Allowlist-Eintrag {$cidr} entfernt", "Allowlist entry {$cidr} removed"))->success()->send();
         }
+    }
+
+    public function addExternalServer(): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $name = trim($this->extName);
+        $url = rtrim(trim($this->extLapiUrl), '/');
+        $login = trim($this->extWatcherLogin);
+        $pass = trim($this->extWatcherPassword);
+
+        if ($name === '' || ! $this->isValidHttpUrl($url) || $login === '' || $pass === '') {
+            Notification::make()
+                ->title(RivoLang::label('Alle Pflichtfelder ausfüllen', 'Please fill all required fields'))
+                ->body(RivoLang::label('Name, LAPI-URL, Watcher-Login und Passwort werden benötigt.', 'Name, LAPI URL, Watcher login and password are required.'))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
+        $svc = IntegratedService::forService('crowdsec_web_ui') ?? new IntegratedService();
+        $cfg = is_array($svc->config_json) ? $svc->config_json : [];
+        $externals = is_array($cfg['external_servers'] ?? null) ? $cfg['external_servers'] : [];
+
+        $externals[] = [
+            'id' => 'ext-' . bin2hex(random_bytes(4)),
+            'name' => $name,
+            'lapi_url' => $url,
+            'lapi_login' => $login,
+            'lapi_password_enc' => encrypt($pass),
+            'metrics_url' => trim($this->extMetricsUrl),
+        ];
+
+        $cfg['external_servers'] = $externals;
+        $svc->server_id = $svc->server_id ?: ($this->serverId ?: 1);
+        $svc->service_key = 'crowdsec_web_ui';
+        $svc->base_url = (string) ($svc->base_url ?? '');
+        $svc->enabled = $svc->enabled ?: 'y';
+        $svc->embed_in_panel = $svc->embed_in_panel ?: 'y';
+        $svc->config_json = $cfg;
+        $svc->save();
+
+        $this->extName = '';
+        $this->extLapiUrl = '';
+        $this->extWatcherLogin = '';
+        $this->extWatcherPassword = '';
+        $this->extMetricsUrl = '';
+        $this->refreshLiveData();
+
+        Notification::make()
+            ->title(RivoLang::label("Externer CrowdSec-Server „{$name}“ hinzugefügt", "External CrowdSec server \"{$name}\" added"))
+            ->success()
+            ->send();
+    }
+
+    public function removeExternalServer(string $extId): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $svc = IntegratedService::forService('crowdsec_web_ui');
+        if (! $svc || ! is_array($svc->config_json)) {
+            return;
+        }
+
+        $cfg = $svc->config_json;
+        $externals = is_array($cfg['external_servers'] ?? null) ? $cfg['external_servers'] : [];
+        $cfg['external_servers'] = array_values(array_filter($externals, fn (array $e): bool => (string) ($e['id'] ?? '') !== $extId));
+        $svc->config_json = $cfg;
+        $svc->save();
+
+        if ($this->selectedInstance === $extId) {
+            $this->selectedInstance = 'all';
+        }
+        $this->refreshLiveData();
+
+        Notification::make()->title(RivoLang::label('Externer Server entfernt', 'External server removed'))->success()->send();
     }
 
     public function runIpInspect(?string $ip = null): void
@@ -477,19 +775,14 @@ class CrowdSecWebUiPage extends Page
         }
 
         $client = app(CrowdSecLapiClient::class);
-        $creds = $this->resolveLapiWatcherCredentials($client);
+        $matchingDecisions = array_values(array_filter($this->liveDecisions, fn (array $d): bool => (string) ($d['value'] ?? '') === $target));
+        $matchingAlerts = array_values(array_filter($this->liveAlerts, fn (array $a): bool => (string) ($a['source']['ip'] ?? '') === $target));
 
-        $matchingDecisions = array_values(array_filter(
-            $this->liveDecisions,
-            fn (array $d): bool => (string) ($d['value'] ?? '') === $target
-        ));
-        $matchingAlerts = array_values(array_filter(
-            $this->liveAlerts,
-            fn (array $a): bool => (string) ($a['source']['ip'] ?? '') === $target
-        ));
-
-        // Query LAPI directly for this IP so all 15,000+ decisions are searched accurately
-        if ($creds !== null) {
+        foreach ($this->instances as $inst) {
+            $creds = $this->credentialsForInstance($inst, $client);
+            if ($creds === null) {
+                continue;
+            }
             $lapiDecisions = $client->fetchActiveDecisionsFromWatcher($creds['url'], $creds['login'], $creds['password'], $target);
             if (! empty($lapiDecisions)) {
                 $matchingDecisions = array_slice($lapiDecisions, 0, 50);
@@ -513,7 +806,7 @@ class CrowdSecWebUiPage extends Page
         $cfg = ($svc && is_array($svc->config_json)) ? $svc->config_json : [];
         $ctiKey = trim((string) ($cfg['cti_api_key'] ?? ''));
         if ($ctiKey !== '') {
-            $cti = app(CrowdSecLapiClient::class)->lookupCti($target, $ctiKey);
+            $cti = $client->lookupCti($target, $ctiKey);
         }
 
         $this->inspectResult = [
@@ -532,29 +825,20 @@ class CrowdSecWebUiPage extends Page
 
         $url = rtrim(trim($this->baseUrl), '/');
         if ($url !== '' && ! $this->isValidHttpUrl($url)) {
-            Notification::make()
-                ->title(RivoLang::label('Ungültige URL', 'Invalid URL'))
-                ->danger()
-                ->send();
+            Notification::make()->title(RivoLang::label('Ungültige URL', 'Invalid URL'))->danger()->send();
 
             return;
         }
 
         if ($this->deploymentMode === 'local_docker' && ! $this->dockerAvailable) {
             $this->deploymentMode = 'external';
-            Notification::make()
-                ->title(RivoLang::label('Docker ist auf diesem Server nicht installiert', 'Docker is not installed on this server'))
-                ->warning()
-                ->send();
+            Notification::make()->title(RivoLang::label('Docker ist auf diesem Server nicht installiert', 'Docker is not installed'))->warning()->send();
 
             return;
         }
 
         if (! $this->isAllowedDockerImage($this->dockerImage)) {
-            Notification::make()
-                ->title(RivoLang::label('Nicht erlaubtes Docker-Image', 'Disallowed Docker image'))
-                ->danger()
-                ->send();
+            Notification::make()->title(RivoLang::label('Nicht erlaubtes Docker-Image', 'Disallowed Docker image'))->danger()->send();
 
             return;
         }
@@ -562,10 +846,7 @@ class CrowdSecWebUiPage extends Page
         $port = max(1024, min(65535, (int) $this->localPort));
         $basePath = trim($this->basePath);
         if ($basePath !== '' && ! preg_match('#^/[a-zA-Z0-9_-]{1,32}$#', $basePath)) {
-            Notification::make()
-                ->title(RivoLang::label('Ungültiger Base-Path', 'Invalid base path'))
-                ->danger()
-                ->send();
+            Notification::make()->title(RivoLang::label('Ungültiger Base-Path', 'Invalid base path'))->danger()->send();
 
             return;
         }
@@ -578,7 +859,7 @@ class CrowdSecWebUiPage extends Page
         $svc->base_url = $url;
         $svc->enabled = $this->enabled ? 'y' : 'n';
         $svc->embed_in_panel = $this->embedInPanel ? 'y' : 'n';
-        $svc->config_json = [
+        $svc->config_json = array_merge($existingCfg, [
             'deployment_mode' => $this->dockerAvailable ? $this->deploymentMode : 'external',
             'local_port' => $port,
             'base_path' => $basePath,
@@ -591,7 +872,8 @@ class CrowdSecWebUiPage extends Page
             'cti_api_key' => trim($this->ctiApiKey) !== ''
                 ? trim($this->ctiApiKey)
                 : ($existingCfg['cti_api_key'] ?? ''),
-        ];
+            'metrics_url' => trim($this->metricsEndpoint) ?: 'http://127.0.0.1:6060/metrics',
+        ]);
         if (trim($this->enrollmentToken) !== '') {
             $svc->setPlainSecret(trim($this->enrollmentToken));
             $this->enrollmentToken = '';
@@ -606,10 +888,7 @@ class CrowdSecWebUiPage extends Page
         $this->isConfigured = $this->enabled && $url !== '';
         $this->refreshLiveData();
 
-        Notification::make()
-            ->title(RivoLang::label('CrowdSec-Einstellungen gespeichert', 'CrowdSec settings saved'))
-            ->success()
-            ->send();
+        Notification::make()->title(RivoLang::label('CrowdSec-Einstellungen gespeichert', 'CrowdSec settings saved'))->success()->send();
     }
 
     public function testConnection(): void
@@ -619,10 +898,7 @@ class CrowdSecWebUiPage extends Page
         $url = rtrim(trim($this->baseUrl), '/');
         if (! $this->isValidHttpUrl($url)) {
             $this->connectionStatus = 'error';
-            Notification::make()
-                ->title(RivoLang::label('Ungültige URL', 'Invalid URL'))
-                ->danger()
-                ->send();
+            Notification::make()->title(RivoLang::label('Ungültige URL', 'Invalid URL'))->danger()->send();
 
             return;
         }
@@ -632,88 +908,51 @@ class CrowdSecWebUiPage extends Page
             if (! $resp->successful()) {
                 $resp = Http::timeout(5)->withoutVerifying()->get($url);
             }
-
             if ($resp->successful() || $resp->status() === 401 || $resp->status() === 302) {
                 $this->connectionStatus = 'ok';
-                Notification::make()
-                    ->title(RivoLang::label('Verbindung erfolgreich', 'Connection successful'))
-                    ->body('HTTP ' . $resp->status() . ' — ' . $url)
-                    ->success()
-                    ->send();
+                Notification::make()->title(RivoLang::label('Verbindung erfolgreich', 'Connection successful'))->body('HTTP ' . $resp->status())->success()->send();
             } else {
                 $this->connectionStatus = 'error';
-                Notification::make()
-                    ->title(RivoLang::label('Verbindung fehlgeschlagen', 'Connection failed'))
-                    ->body('HTTP ' . $resp->status())
-                    ->warning()
-                    ->send();
+                Notification::make()->title(RivoLang::label('Verbindung fehlgeschlagen', 'Connection failed'))->body('HTTP ' . $resp->status())->warning()->send();
             }
         } catch (\Throwable $e) {
             $this->connectionStatus = 'error';
-            Notification::make()
-                ->title(RivoLang::label('Instanz nicht erreichbar', 'Instance unreachable'))
-                ->body($e->getMessage())
-                ->danger()
-                ->send();
+            Notification::make()->title(RivoLang::label('Instanz nicht erreichbar', 'Instance unreachable'))->body($e->getMessage())->danger()->send();
         }
     }
 
     public function deployLocalContainer(): void
     {
         abort_unless(static::canAccess(), 403);
-
-        if (! $this->dockerAvailable) {
-            Notification::make()
-                ->title(RivoLang::label('Docker nicht installiert', 'Docker not installed'))
-                ->body(RivoLang::label(
-                    'Auf diesem Server ist keine Docker-Runtime installiert. Nutze stattdessen das native CrowdSec-Dashboard oder verbinde eine externe Instanz.',
-                    'Docker runtime is not installed on this server. Use the native CrowdSec dashboard or connect an external instance instead.'
-                ))
-                ->danger()
-                ->send();
-
-            return;
-        }
-
-        if (! $this->isAllowedDockerImage($this->dockerImage)) {
-            Notification::make()
-                ->title(RivoLang::label('Nicht erlaubtes Docker-Image', 'Disallowed Docker image'))
-                ->danger()
-                ->send();
+        if (! $this->dockerAvailable || ! $this->isAllowedDockerImage($this->dockerImage)) {
+            Notification::make()->title(RivoLang::label('Docker nicht verfügbar oder Image ungültig', 'Docker unavailable or invalid image'))->danger()->send();
 
             return;
         }
 
         $port = max(1024, min(65535, (int) $this->localPort));
-        $payload = [
-            'image' => trim($this->dockerImage),
-            'port' => $port,
-            'base_path' => trim($this->basePath),
-            'lapi_url' => trim($this->lapiUrl) ?: 'http://host.docker.internal:8085',
-        ];
-
         ServerOperation::query()->create([
             'server_id' => $this->serverId ?: 1,
             'operation_type' => 'crowdsec_webui_install',
-            'payload_json' => json_encode($payload, JSON_UNESCAPED_SLASHES),
+            'payload_json' => json_encode([
+                'image' => trim($this->dockerImage),
+                'port' => $port,
+                'base_path' => trim($this->basePath),
+                'lapi_url' => trim($this->lapiUrl) ?: 'http://host.docker.internal:8085',
+            ], JSON_UNESCAPED_SLASHES),
             'status' => 'pending',
             'created_by' => Auth::id(),
         ]);
 
-        Notification::make()
-            ->title(RivoLang::label('Lokales Deployment gestartet', 'Local deployment queued'))
-            ->success()
-            ->send();
+        Notification::make()->title(RivoLang::label('Lokales Deployment gestartet', 'Local deployment queued'))->success()->send();
     }
 
     public function uninstallLocalContainer(): void
     {
         abort_unless(static::canAccess(), 403);
-
         if (! $this->dockerAvailable) {
             return;
         }
-
         ServerOperation::query()->create([
             'server_id' => $this->serverId ?: 1,
             'operation_type' => 'crowdsec_webui_uninstall',
@@ -721,11 +960,7 @@ class CrowdSecWebUiPage extends Page
             'status' => 'pending',
             'created_by' => Auth::id(),
         ]);
-
-        Notification::make()
-            ->title(RivoLang::label('Deinstallation eingereiht', 'Uninstall queued'))
-            ->info()
-            ->send();
+        Notification::make()->title(RivoLang::label('Deinstallation eingereiht', 'Uninstall queued'))->info()->send();
     }
 
     public function enrollNode(): void
@@ -734,15 +969,10 @@ class CrowdSecWebUiPage extends Page
 
         $url = rtrim(trim($this->baseUrl), '/');
         $svc = IntegratedService::forService('crowdsec_web_ui');
-        $token = trim($this->enrollmentToken) !== ''
-            ? trim($this->enrollmentToken)
-            : ($svc ? $svc->getDecryptedSecret() : '');
+        $token = trim($this->enrollmentToken) !== '' ? trim($this->enrollmentToken) : ($svc ? $svc->getDecryptedSecret() : '');
 
         if (! $this->isValidHttpUrl($url) || $token === '') {
-            Notification::make()
-                ->title(RivoLang::label('Hub-URL & Enrollment-Token erforderlich', 'Hub URL & enrollment token required'))
-                ->warning()
-                ->send();
+            Notification::make()->title(RivoLang::label('Hub-URL & Enrollment-Token erforderlich', 'Hub URL & enrollment token required'))->warning()->send();
 
             return;
         }
@@ -761,33 +991,116 @@ class CrowdSecWebUiPage extends Page
         ]);
 
         $this->enrollmentToken = '';
-
-        Notification::make()
-            ->title(RivoLang::label('Fleet-Enrollment gestartet', 'Fleet enrollment queued'))
-            ->success()
-            ->send();
+        Notification::make()->title(RivoLang::label('Fleet-Enrollment gestartet', 'Fleet enrollment queued'))->success()->send();
     }
 
     /**
-     * @return array{url: string, login: string, password: string}|null
+     * Automatically includes all active RivoCP multi-server nodes + any externally added CrowdSec servers.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    private function resolveLapiWatcherCredentials(CrowdSecLapiClient $client): ?array
+    private function buildInstanceCatalog(CrowdSecLapiClient $client): array
     {
-        $svc = IntegratedService::forService('crowdsec_web_ui');
-        if ($svc && is_array($svc->config_json)) {
-            $login = trim((string) ($svc->config_json['lapi_login'] ?? ''));
-            $enc = (string) ($svc->config_json['lapi_password_enc'] ?? '');
-            $url = trim((string) ($svc->config_json['lapi_url'] ?? 'http://127.0.0.1:8085'));
-            if ($login !== '' && $enc !== '') {
-                try {
-                    return ['url' => $url, 'login' => $login, 'password' => (string) decrypt($enc)];
-                } catch (\Throwable) {
-                    // fall through to local file auto-detection
-                }
-            }
+        $list = [];
+        $servers = Server::query()->where('active', 1)->orderBy('server_id')->get();
+        $nodesByServer = CrowdSecNode::query()->where('active', 'y')->get()->keyBy('server_id');
+
+        foreach ($servers as $srv) {
+            $node = $nodesByServer->get($srv->server_id);
+            $list[] = [
+                'id' => 'rivo-' . $srv->server_id,
+                'type' => 'rivocp',
+                'server_id' => (int) $srv->server_id,
+                'node_id' => $node ? (int) $node->id : null,
+                'name' => (string) $srv->server_name,
+                'lapi_url' => $node ? (string) $node->lapi_url : 'http://127.0.0.1:8085',
+                'bouncer_type' => $node ? (string) $node->bouncer_type : 'nftables',
+                'is_local' => ((int) $srv->server_id === 1),
+            ];
         }
 
-        return $client->detectLocalWatcherCredentials();
+        // External non-RivoCP CrowdSec servers stored in config_json.external_servers
+        $svc = IntegratedService::forService('crowdsec_web_ui');
+        $externals = ($svc && is_array($svc->config_json) && is_array($svc->config_json['external_servers'] ?? null))
+            ? $svc->config_json['external_servers']
+            : [];
+
+        foreach ($externals as $ext) {
+            if (! is_array($ext) || empty($ext['id']) || empty($ext['lapi_url'])) {
+                continue;
+            }
+            $list[] = [
+                'id' => (string) $ext['id'],
+                'type' => 'external',
+                'server_id' => 0,
+                'node_id' => null,
+                'name' => (string) ($ext['name'] ?? $ext['lapi_url']),
+                'lapi_url' => (string) $ext['lapi_url'],
+                'lapi_login' => (string) ($ext['lapi_login'] ?? ''),
+                'lapi_password_enc' => (string) ($ext['lapi_password_enc'] ?? ''),
+                'metrics_url' => (string) ($ext['metrics_url'] ?? ''),
+                'bouncer_type' => 'external',
+                'is_local' => false,
+            ];
+        }
+
+        if (empty($list)) {
+            $local = $client->detectLocalWatcherCredentials();
+            $list[] = [
+                'id' => 'rivo-1',
+                'type' => 'rivocp',
+                'server_id' => 1,
+                'node_id' => null,
+                'name' => gethostname() ?: 'localhost',
+                'lapi_url' => $local['url'] ?? 'http://127.0.0.1:8085',
+                'bouncer_type' => 'nftables',
+                'is_local' => true,
+            ];
+        }
+
+        return $list;
+    }
+
+    /**
+     * @param  array<string, mixed>  $inst
+     * @return array{url: string, login: string, password: string}|null
+     */
+    private function credentialsForInstance(array $inst, CrowdSecLapiClient $client): ?array
+    {
+        if (($inst['type'] ?? '') === 'external') {
+            $login = (string) ($inst['lapi_login'] ?? '');
+            $enc = (string) ($inst['lapi_password_enc'] ?? '');
+            if ($login !== '' && $enc !== '') {
+                try {
+                    return ['url' => (string) $inst['lapi_url'], 'login' => $login, 'password' => (string) decrypt($enc)];
+                } catch (\Throwable) {
+                    return null;
+                }
+            }
+
+            return null;
+        }
+
+        // For RivoCP local/primary server, check configured watcher credentials or /etc/rivocpd/crowdsec-panel.yaml
+        if (! empty($inst['is_local'])) {
+            $svc = IntegratedService::forService('crowdsec_web_ui');
+            if ($svc && is_array($svc->config_json)) {
+                $login = trim((string) ($svc->config_json['lapi_login'] ?? ''));
+                $enc = (string) ($svc->config_json['lapi_password_enc'] ?? '');
+                $url = trim((string) ($svc->config_json['lapi_url'] ?? $inst['lapi_url']));
+                if ($login !== '' && $enc !== '') {
+                    try {
+                        return ['url' => $url, 'login' => $login, 'password' => (string) decrypt($enc)];
+                    } catch (\Throwable) {
+                        // fall through
+                    }
+                }
+            }
+
+            return $client->detectLocalWatcherCredentials();
+        }
+
+        return null;
     }
 
     private function isValidHttpUrl(string $url): bool
@@ -795,7 +1108,6 @@ class CrowdSecWebUiPage extends Page
         if ($url === '' || ! filter_var($url, FILTER_VALIDATE_URL)) {
             return false;
         }
-
         $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
 
         return in_array($scheme, ['http', 'https'], true);
@@ -803,11 +1115,9 @@ class CrowdSecWebUiPage extends Page
 
     private function isAllowedDockerImage(string $image): bool
     {
-        $image = trim($image);
-
         return (bool) preg_match(
             '#^ghcr\.io/(goover|theduffman85)/crowdsec-web-ui:[a-zA-Z0-9._-]{1,64}$#i',
-            $image
+            trim($image)
         );
     }
 }

@@ -8,14 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+
 - **Global Safe `rivo_shell_exec()` Wrapper Across Panel (`php86_compat.php`, `DockerHostInspector`, `PhpManagerService`, `SystemInspectorService`, `SystemDiagnosticsService`, `MailDomainLogsQueueManager`, `WebDomainStatusInspector`, `WebServerDetector`):** Replaced 31 unguarded `@shell_exec()` calls with `\rivo_shell_exec()` (`function_exists('shell_exec')` guard), preventing HTTP 500 crashes on `/admin/docker-stacks` and other system pages when `shell_exec` is disabled in PHP-FPM `disable_functions`.
 - **Safe SOGo Version Detection & SnappyMail 3.x Plugin Compatibility (`ManageWebmailPage`):** Read SOGo's installed version directly from `/var/lib/dpkg/status` (with `function_exists('shell_exec')` guard), preventing HTTP 500 crashes on `/admin/mail-webmail` when `shell_exec` is disabled in PHP-FPM `disable_functions`; raised SnappyMail plugin compatibility range to `3.99.99` (for SnappyMail `v3.3.3+`) and checked both `data/_data_/_default_/plugins` and `_data_/_default_/plugins`.
 - **Panel Composer & npm Dependency Security Updates (`panel/composer.lock`, `panel/package-lock.json`, `panel/public/build/`):** Updated Laravel (`v13.50.0`), Livewire (`v4.4.14`, fixing critical RCE `GHSA-cj62-77f8-5j8p`), `egulias/email-validator`, `nette/php-generator` (`v4.2.7`), `nette/utils` (`v4.1.7`), `league/commonmark` (`v2.13.3`), `openspout/openspout` (`v4.33.3`), and frontend packages (`ws`, `vite@8.4.6`, Tailwind/Laravel Vite tooling) to resolve all 9 Composer advisories and 1 high npm vulnerability (`0` remaining across `composer audit` & `npm audit`, 121/121 PHPUnit tests passing).
 
 ### Added
+
 - **Modern Animated Error Pages (`panel/resources/views/errors/{layout,401,402,403,404,419,429,500,503}.blade.php`, `ErrorPagesTest`):** Replaced Laravel's bare plain-text error screens with self-contained, Light/Dark-aware, bilingual (DE/EN) glassmorphic RivoCP error pages featuring animated aurora glows, pulsing SVG status rings, request path/timestamp badges, and Dashboard/Reload/Back quick actions (zero external assets, `prefers-reduced-motion` compliant).
-- **Unified Native CrowdSec (IPS) Dashboard, IP Inspector, Allowlists, Hub Collections & Docker Guard (`CrowdSecWebUiPage`, `CrowdSecLapiClient`, `CrowdSecDecisionResource`, `CrowdSecModule`, `crowdsec-web-ui.blade.php`, `CrowdSecWebUiTest`):**
-  - Consolidated CrowdSec into a **single** all-in-one sidebar entry (`Sicherheit → CrowdSec (IPS)`, slug `/admin/crowdsec`, hiding redundant `CrowdSecDecisionResource` from sidebar navigation) with 7 native Filament 5 tabs: **Overview** (live KPIs, Top Scenarios, Quick Manual Ban with `3650d` Permanent preset), **Live Alerts** (`/v1/alerts`), **Active Bans**, **IP Inspector** (decisions, alerts, allowlist & optional CrowdSec CTI v2), **Allowlists** (inline add/remove), **Hub Collections** (embedded `CrowdSecCollectionsManager`), and **Settings & External UI**.
+- **Full 1:1 Native CrowdSec Web UI & Multi-Server Fleet Manager (`CrowdSecWebUiPage`, `CrowdSecLapiClient`, `CrowdSecMetricsService`, `CrowdSecStatisticsService`, `CrowdSecDecisionResource`, `CrowdSecModule`, `crowdsec-web-ui.blade.php`, `CrowdSecWebUiTest`):**
+  - Consolidated CrowdSec into a **single** all-in-one sidebar entry (`Sicherheit → CrowdSec (IPS)`, slug `/admin/crowdsec`, hiding redundant `CrowdSecDecisionResource` from sidebar navigation) with **Multi-Instance Switcher** (automatically includes all active RivoCP multi-server nodes plus external non-RivoCP CrowdSec servers) and **8 native Filament 5 tabs**: **Dashboard** (24h/7d/30d period switcher, 4 KPI cards, SVG Activity Timeline chart, Top Scenarios/Countries/Origins, Quick Manual Ban with `3650d` Permanent preset pushing directly to LAPI + DB), **Alerts** (filters, pagination, JSON export, live Alert Detail panel with event meta context & threat intel links), **Decisions** (origin/type filters, pagination, CSV export, live LAPI+DB unban), **Statistics** (Repeat Offenders leaderboard, Top ASNs, automated Security Findings), **IP Inspector** (live LAPI search across 15,000+ decisions, alerts, allowlists, CrowdSec CTI v2 & external lookup links), **Allowlists**, **Metrics** (live CrowdSec Prometheus `:6060/metrics` scraper for parsers, buckets & LAPI routes), and **Nodes & Fleet** (RivoCP cluster nodes + external servers CRUD + Hub Collections + `crowdsec-node-agent` enrollment + strict `isDockerInstalled()` guard).
   - Added strict host Docker runtime detection (`CrowdSecLapiClient::isDockerInstalled()`) so local Docker deployment options are automatically hidden and blocked on servers without Docker.
 - **Modern Customer Numbering Presets, Live Preview & Auto-Generator (`CustomerNumberGenerator`, `PanelSettingsPage`, `CreateClient`):**
   - Added modern 1-click customer number format presets (`KD-[YEAR]-[CUSTOMER_NO:4]`, `KD-[CUSTOMER_NO:5]`, `CUS-[YEAR]-[CUSTOMER_NO:4]`, `C[CUSTOMER_NO]`, Custom), zero-padded & date placeholders (`[YEAR]`, `[YY]`, `[MONTH]`, `[CUSTOMER_NO:N]`), and a real-time **Live Preview** bar in **Panel & Prefix Settings**.
@@ -47,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Defaulted `profile_http3_quic` to `WebServerDetector::isHttp3Supported()` when no `rivo_web_site_profiles` row exists yet so HTTP/3 is no longer shown as disabled on HTTP/3-capable NGINX/Caddy servers.
 
 ### Security
+
 - **Strict Livewire RBAC & Tenant Ownership Guards (`DockerStack*Manager`, `WebTerminalPanel`, `Website*Manager`, `MailDomainForwardingsManager`):**
   - Enforced `abort_unless(auth()->user()?->isAdmin(), 403)` across `mount()` and all mutating actions (including `runContainerCommand`, `restartService`, `triggerBackup`, `addJob`) in `DockerStackContainersManager`, `DockerStackBackupsManager`, `DockerStackCronsManager`, and server-scope `WebTerminalPanel`.
   - Enforced strict tenant `sys_groupid` ownership checks (`accessibleGroupIds()`) in `WebsiteLogsManager`, `WebsiteAppsManager`, `WebsiteDnsManager`, and `MailDomainForwardingsManager`.
@@ -55,11 +58,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Enforced strict `sys_userid` ownership filtering across `GitConnectionsManager` and `GitDeployTargetManager` (`reload`, `connectAccount`, `syncConnection`, `deleteConnection`, `saveBinding`, `registerWebhook`, `provisionDeployKey`) so users can never view or deploy repositories belonging to another tenant.
 
 ### Fixed
+
 - **Missing `rivo_python_apps` Migration & `PythonAppResource` Table Guard:** Added `2026_05_01_000001_create_rivo_python_apps_table` migration and `Schema::hasTable('rivo_python_apps')` + admin guard in `PythonAppResource::canViewAny()`, fixing HTTP 500 on `/admin/python-apps`.
 - **Filament 5 `y`/`n` Toggle Hydration Bug on Website, Mail Domain & DNS Record Edit (`EditWebDomain`, `EditMailDomain`, `EditDnsRecord`):**
   - Converted `web_domain`, `mail_domain`, and `dns_rr` `enum('n','y')` toggle columns (`ssl`, `ssl_letsencrypt`, `rewrite_to_https`, `enable_spdy`, `block_bad_bots`, `basic_auth_enabled`, `fastcgi_cache`, `active`, `dkim`) to native PHP booleans in `mutateFormDataBeforeFill()` and back to `'y'`/`'n'` (or `'Y'`/`'N'`) in `mutateFormDataBeforeSave()` so Alpine.js never renders `'n'` as truthy (ON).
 - **Full-Width Layout & Sidebar Width on Vertical-Tab Custom Pages (`panel-polish.blade.php`):**
-  - Extended the `max-width: 100%` override for `.rivo-website-tabs` to all `.fi-page:has(.rivo-website-tabs)` pages (fixing centered narrow `64rem` forms on **Panel & Prefix Settings**, **User Profile**, and **Web-FTP**) and widened the vertical tab sidebar from `235px` to `265px` so longer labels like *Benachrichtigungen & Alerts* never clip.
+  - Extended the `max-width: 100%` override for `.rivo-website-tabs` to all `.fi-page:has(.rivo-website-tabs)` pages (fixing centered narrow `64rem` forms on **Panel & Prefix Settings**, **User Profile**, and **Web-FTP**) and widened the vertical tab sidebar from `235px` to `265px` so longer labels like _Benachrichtigungen & Alerts_ never clip.
 - **Horizontal Scrollbar in Sub-Tab Navigation Bars & Truncated Diagnostics Badges (`server-diagnostics-panel.blade.php`, `server-process-port-monitor.blade.php`, `mail-domain-enterprise-tools-manager.blade.php`, `list-docker-stacks.blade.php`, `onboarding-wizard.blade.php`):**
   - Replaced all remaining `<x-filament::tabs>` containers inside Livewire/page views with clean, left-aligned, wrapping `<x-filament::button>` tab bars so sub-navigation never collapses into a tiny horizontally scrolling box.
   - Prevented status badges on System Diagnostics cards from truncating (`O..`, `Wa...`) by enforcing `flex-shrink: 0; white-space: nowrap;`.
@@ -67,6 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Updated `SystemInspectorService::firewallStatus()` to query `sudo -n /usr/sbin/ufw status numbered` (with non-root fallback to `systemctl is-active ufw` and `/etc/ufw/ufw.conf`) so active UFW firewalls and numbered rules are accurately reported in both **System-Diagnose** and **Firewall & SSH** when PHP-FPM runs as the unprivileged `rivocp` user.
 
 ### Changed
+
 - **Dynamic Live PHP.ini Reader & Multi-Select Extensions Modal (`PhpManagerService`, `ServerPhpManager`, `server-php-manager.blade.php`):**
   - Replaced the fixed 15-extension list with live version-aware `apt-cache` discovery (`availableExtensions()`) inside a dedicated 4xl checkbox multi-select modal (`Extensions verwalten`) supporting batch install/remove, live search, `All / Installed / Available` filters, and a wrapping PHP version button bar without horizontal scrollbars.
   - Upgraded `readIniSettings()` to query the target PHP binary + FPM `php.ini` + `conf.d/*.ini` for 12 live directives (`memory_limit`, `upload_max_filesize`, `post_max_size`, `max_file_uploads`, `max_execution_time`, `max_input_time`, `max_input_vars`, `date.timezone`, `display_errors`, `opcache.enable`, `opcache.memory_consumption`, `disable_functions`).
@@ -95,6 +100,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Redesigned the **Onboarding Wizard** (`onboarding-wizard.blade.php`, `OnboardingWizardPage.php`) using 100% native Filament 5 components (`<x-filament::tabs>`, `<x-filament::input.wrapper>`, `<x-filament::input>`, `<x-filament::input.select>`, `<x-filament::input.checkbox>`, `<x-filament::badge>`, `<x-filament::button>`), added a saved Cloudflare token confirmation & live capability/zone inspection card, and set `autocomplete="new-password"` on the Cloudflare API token field.
 
 ### Fixed
+
 - **Live Mail-Log Blade Interpolation & `journald` Fallback (`MailDomainLogsQueueManager`, `mail-domain-logs-queue-manager.blade.php`):** Removed accidental `@` escaping in `Live Mail-Log ({{ $record->domain }})`, added 15-second live polling, and added a `journalctl` fallback (`postfix`/`dovecot`/`rspamd`) when `/var/log/mail.log` is absent or unreadable.
 - **Cryptographic DANE / TLSA Verification & MCP PHP 8.6 Service Check (`MailDeliverabilityAuditService`, `McpToolRegistry`):** Upgraded `checkDane()` to query live `TLSA` records via `dig` and cryptographically verify the `3 1 1` SPKI SHA-256 hash against the active mail TLS certificate (flagging stale hashes as `FAIL` instead of missing them); added `php8.6-fpm` to `rivocp_service_status`.
 - **Installer ACME EC-384 Upgrade (`install/lib/installer_base.lib.php`):** Upgraded `acme.sh --issue` in the core installer from deprecated `--keylength ec-256` to `--server letsencrypt --keylength ec-384`.
@@ -108,6 +114,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Missing Compiled Theme Assets on Fresh Installs (`panel/.gitignore`, `panel/public/build/`):** Tracked compiled Vite/Tailwind v4 theme assets (`panel/public/build/`) in Git so freshly installed RivoCP servers immediately load full theme and Tailwind CSS without requiring Node.js/npm on the server.
 
 ### Added
+
 - **1-Click Cloudflare Website Import & NGINX Status Modal (`ListWebDomains`):** Added an **Import from Cloudflare** action on **Websites** to batch-create websites (with PHP-FPM & Let's Encrypt) directly from active Cloudflare zones, and replaced the misleading `NGINX` → `/admin/server-phps` redirect with a dedicated live NGINX/Apache2 Webserver Status modal.
 - **1-Click Live UFW Firewall Sync (`ListFirewalls`):** Added an Admin-only **Sync Live UFW** header action on **Security → Firewall (UFW)** to import active TCP/UDP rules from `/etc/ufw/user.rules` directly into RivoCP's `firewall` table.
 - **Built-in Streamable HTTP MCP Server Module (`panel/modules/Mcp/`, `0026_mcp_server.sql`, `/api/mcp`, `McpServerPage`, `McpServerTest`):**
@@ -129,6 +136,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.0.3] - 2026-12-11
 
 ### Added
+
 - **Live Agent Job Status Drawer (`PendingJobsIndicator`, `pending-jobs-indicator.blade.php`):** Upgraded the topbar queue badge into a clickable live drawer polling every 5 seconds and displaying the latest 12 `sys_datalog` and `rivo_server_operations` jobs with status badges (`Wartend`, `Läuft`, `Fertig`, `Fehler`) and error details.
 - **Server Operations Suite (7 All-in-One Hosting Features, `0022_server_operations_suite.sql`):**
   - **PHP Extensions & `php.ini` 1-Click Manager (`PhpManagerService`, `ServerPhpManager`, `ServerForm`):** Per-version PHP 8.1–8.5 extension installer/remover (`imagick`, `redis`, `apcu`, `intl`, `gd`, `bcmath`, `zip`, `soap`, `pgsql`, `sqlite3`, `mongodb`, `curl`, `mbstring`, `xml`, `opcache`) plus visual `php.ini` limit tuner (`99-rivocp-custom.ini`).
@@ -140,6 +148,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Audited Web-SSH Console (`WebTerminalPanel`):** Integrated browser console for Admins (**Server → Web-Terminal**) AND strictly sandboxed for regular hosting users inside their own website (**Websites → Web-Terminal**, locked to `document_root/web`, non-admin privilege-escalation blocklist, 15s timeout, full `rivo_audit_log`).
 
 ### Changed
+
 - **Modern 4-Tab Docker Workspace (`ListDockerStacks`, `list-docker-stacks.blade.php`, `DockerHostInspector`, `CreateDockerStack`):** Upgraded Docker & Compose into a full 4-tab workspace (**Übersicht & Engine**, **Stacks**, **Container**, **Images, Volumes & Netzwerke**) with live engine telemetry (Engine/API/Compose versions, Storage driver, Cgroup version, `docker system df` disk usage), smart detection of stopped daemon vs. missing `/var/run/docker.sock` permissions with 1-click fix buttons, live container logs & controls, image removal, and Quick-Start curated templates with `?template=` prefill.
 - **Strict Modular Separation (`ManageDatabaseEngines`, `DatabaseModule`, `ListDatabaseInstances`, `ModulesOverview`):** Moved **Database Engines & Versions** and **Database Management Apps** out of the global Module Store directly into `panel/modules/Database/` (`/admin/database-engines`, reachable via **Datenbanken → Engines & Tools** for Admins, and automatically unavailable when the Database module is disabled). Simplified **Module & Erweiterungen** (`ModulesOverview`) to exclusively manage RivoCP modules, server add-ons, and themes without redundant tabs or duplicate cards.
 - **App Store & Module Store Redesign (`ModulesOverview`, `modules-overview.blade.php`):** Redesigned the **Module & Erweiterungen** tab into a clean 3-column card grid with live search, category dropdown, status filter (`Alle` / `Aktiv` / `Verfügbar`), full German/English localization, collapsible technical details (`Rollen`, `API`, `Nodes`, `Install-Befehl`), and streamlined tab labels.
@@ -150,6 +159,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Licensing (`LICENSE`, `THIRD_PARTY_NOTICES.md`, `panel/composer.json`, `README.md`):** Switched RivoCP and all new components to **GNU Affero General Public License v3.0 or later (`AGPL-3.0-or-later`)** while preserving the original ISPConfig 3 BSD-3-Clause copyright notice in `THIRD_PARTY_NOTICES.md`.
 
 ### Added
+
 - **Registry-Powered 1-Click PHP App Catalog (14 Apps) & Docker Compose URL Importer (`AppCatalog`, `WebDomainAppInstaller`, `DockerTemplateCatalog`, `DockerStackResource`):**
   - Connected `AppCatalog` to `RivoCP/registry/apps.json` (6-hour cache + manual refresh button + built-in fallback of 14 curated apps: WordPress, Nextcloud, Laravel, Matomo, BookStack, Joomla, Drupal, MediaWiki, TYPO3, Contao, Flarum, PrestaShop, Grav, FreshRSS) with category filtering and source-type badges (`Archiv`, `Composer`, `GitHub Release`).
   - Connected `DockerTemplateCatalog` to `RivoCP/registry/docker-templates.json` and added an SSRF-protected **„Offizielle Compose-URL importieren (GitHub / HTTPS)“** action directly inside the Docker Stack editor.
@@ -168,6 +178,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Official `nginx.org` Package Source Switcher (`ServerForm`):** Added a **NGINX Paketquelle (nginx.org)** selector (`Offizielles NGINX Mainline`, `Offizielles NGINX Stable`, `Distro-Standard`) with live installed NGINX version/source detection and a 1-click **„Quelle anwenden & NGINX aktualisieren“** action directly inside **Server konfigurieren → Web & SSL**.
 
 ### Security & Fixed
+
 - **Service Templates Audit & TLS Hardening (`install/tpl/*`, `server/conf/*`):**
   - Fixed critical TLS protocol bug in `install/tpl/debian6_dovecot2.conf.master` (removed broken `ssl_protocols = !SSLv2 !SSLv3 !TLSv1 !TLSv1.2` which disabled TLS 1.2 while leaving TLS 1.1 enabled, enabled `disable_plaintext_auth = yes`, and added `!include_try conf.d/99-rivocp-custom-config.conf` across all Dovecot 2 / 2.4 templates).
   - Hardened `install/tpl/nginx_rivocp.vhost.master`, `install/tpl/nginx_apps.vhost.master`, `server/conf/nginx_apps.vhost.master`, and `server/conf/nginx_vhost.conf.master`: upgraded to `http2 on;`, `ssl_protocols TLSv1.2 TLSv1.3;`, `ssl_prefer_server_ciphers off;`, removed weak 3DES/CBC/SHA1 ciphers (SWEET32), and added `X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` headers.
@@ -183,6 +194,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.0.2] - 2026-12-08
 
 ### Security
+
 - **Remediated All 8 Actionable GitHub Code Scanning Alerts (`#24`, `#58`, `#66`–`#72`):**
   - Fixed CodeQL `js/xss-through-dom` (`#24`) in `interface/web/themes/default/assets/javascripts/ispconfig.js` (`submitUploadForm`) by reading `#OKMsg`, `#errorMsg`, and CSRF inputs directly from `loadedFrame.contentDocument` without `.innerHTML` / `.html()` reinterpretation.
   - Hardened `tests/docker/Dockerfile.panel-test` and `tests/docker/Dockerfile.autoinstaller-test` (`#66`–`#72`): SHA-256 pinned default `debian:12-slim` base image, removed `curl | php` Composer download-then-run in favor of OS `composer` package, added non-root `USER tester`, and added `HEALTHCHECK` instructions.
@@ -193,6 +205,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 > **First Public Beta (`0.x.x` development series)** — Modular Multi-Server Linux Hosting Control Panel (Laravel 13 + Filament 5 + Go `rivocpd` + OpenAPI 3.1).
 
 ### Security
+
 - **API Brute-Force Rate Limiting, Atomic Single-Use Login Tokens & Defense-in-Depth HTTP Security Headers (`routes/api.php`, `OneTimeLoginController`, `SecurityHeaders`, `bootstrap/app.php`):**
   - Added `throttle:10,1` rate limiting to `POST /api/v1/auth/token` and `throttle:30,1` to `POST /api/v1/webhooks/github/docker/{stackName}`.
   - Hardened `OneTimeLoginController::consume()` with an atomic conditional `UPDATE ... WHERE used_at IS NULL` claim to eliminate TOCTOU replay race conditions under concurrent requests.
@@ -216,15 +229,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Replaced the generic shield icon with a custom **RivoCP** brand identity ([`.github/assets/logo.png`](.github/assets/logo.png), [`.github/assets/logo.svg`](.github/assets/logo.svg), and `1280×640` [`.github/assets/social-banner.png`](.github/assets/social-banner.png)) featuring a flowing geometric **R** monogram with interconnected multi-server cluster nodes, and added Security Scanning & OpenSSF Scorecard badges to [`README.md`](README.md).
 
 ### Removed
+
 - **Legacy PHP Provisioning Daemon (`server/server.php`, `server/cron.php`, `server/plugins-*`, `server/mods-*`, `server/lib/`, `server/cli/`):** Completely removed the legacy PHP daemon and all 35 legacy PHP plugins now that the native Go daemon **`rivocpd`** (`RivoCP/agent`) provides 100 % feature parity across Web, Mail, DNS, Databases, Docker, Node.js, Firewall, Backups, Security Audits, Updates, Cron, and Auto-Heal. Retained only `server/conf/` (templates & modernized default pages), `server/conf-custom/`, and `server/scripts/` used by `rivocpd`.
 
 ### Added
+
 - **Modular `RivoCP\Notifications`, `RivoCP\Backups`, `RivoCP\NodeJs` & Client Quota Dashboard (`panel/modules/Notifications/`, `panel/modules/Backups/`, `panel/modules/NodeJs/`, `ClientQuotaOverviewWidget`, `0018_notifications_and_backup_targets.sql`):**
   - Added **`RivoCP\Notifications`** (`AlertDispatcher` with SSRF-guarded HTTPS webhooks, Discord, Telegram, Gotify & Email + 1-click test alert) embedded as the **Benachrichtigungen & Alerts** tab in **System → Panel- & Präfix-Einstellungen**.
   - Added **`RivoCP\Backups`** (`BackupTargetsManager` for encrypted Local, S3, Cloudflare R2 & SFTP Storage Box destinations with 1-click connectivity tests) embedded as the **Backup-Speicherziele** tab in **System → Panel- & Präfix-Einstellungen**.
   - Modularized **Node.js Apps** into **`RivoCP\NodeJs`** (`panel/modules/NodeJs/`) with a 3-tab vertical workspace including embedded **Git-Deploy** integration (`GitDeployTargetManager`).
   - Added **`ClientQuotaOverviewWidget`** for non-admin clients & resellers showing live resource usage bars (Websites, Mailboxes, Databases) against their assigned client limits.
-- **Contextual GitHub Module Integration (`GitConnectionsManager`, `GitDeployTargetManager`, `PanelSettingsPage`, `WebDomainForm`, `DockerStackResource`):** Removed the standalone `GitHub Integration` sidebar item from *Docker & Apps*, moved global GitHub accounts/PAT sync cleanly into **System → Panel- & Präfix-Einstellungen → Git & Repositories**, and embedded context-aware **Git-Deploy** tabs directly inside **Websites** and **Docker & Compose** (automatically hidden whenever the `github` module is disabled).
+- **Contextual GitHub Module Integration (`GitConnectionsManager`, `GitDeployTargetManager`, `PanelSettingsPage`, `WebDomainForm`, `DockerStackResource`):** Removed the standalone `GitHub Integration` sidebar item from _Docker & Apps_, moved global GitHub accounts/PAT sync cleanly into **System → Panel- & Präfix-Einstellungen → Git & Repositories**, and embedded context-aware **Git-Deploy** tabs directly inside **Websites** and **Docker & Compose** (automatically hidden whenever the `github` module is disabled).
 - **Complete Modular GitHub Integration (`panel/modules/GitHub/`, `GitHubModule`, `GitHubApiClient`, `GitHubWebhookProcessor`, `GitHubIntegrationPage`, `0017_github_module_tables.sql`, `GitHubModuleTest`):**
   - Added self-contained `RivoCP\GitHub\GitHubModule` (module #11 in `config/rivocp.php`) with encrypted PAT connections (`rivo_github_connections`), repository auto-sync, Docker & Website auto-deploy bindings (`rivo_github_deployments`), 1-click automatic GitHub webhook registration (`POST /repos/{owner}/{repo}/hooks`), native PHP RSA-4096 SSH deploy key generation & GitHub upload (`POST /repos/{owner}/{repo}/keys`), HMAC-SHA256 webhook verification (`POST /api/v1/github/webhooks/{deploymentId}`), and live webhook delivery audit logging (`rivo_github_webhook_deliveries`).
 - **Modular `RivoCP\Docker` PaaS & Compose Orchestration Module (`panel/modules/Docker/`, `DockerModule`, `DockerTemplateCatalog`, `DockerComposeSecurityChecker`, `DockerHostInspector`, `0016_docker_module_enterprise_tables.sql`, `DockerModuleEnterpriseTest`):**
@@ -238,7 +253,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Upgraded **Mailboxes** with live `maildirsize` visual quota progress bars (warning at 80% / 95%), 1-click **Webmail SSO**, **Autoresponder** modal (start/end date, subject, body), visual **Sieve Filter Rules** builder (injection-safe roundtrip compilation to `custom_mailfilter`), **App Password revocation** alongside generation, **IMAP Migration** modal (encrypted source credentials queued as `imap_sync` for `rivocpd`), and per-mailbox incoming/outgoing archive BCC (`cc`/`sender_cc`).
   - Added 1-click **Catch-All Wizard** with spam notice in **Forwards & Aliases**.
   - Added **Archiving (GoBD)** tab (`rivo_mail_archive_policies`) supporting domain-wide Postfix `sender_bcc_maps`/`recipient_bcc_maps` archiving into a Read-Only Dovecot ACL (`lrs`) archive mailbox or external journal address, selectable 1/3/6/10-year retention, WORM protection, and SHA-256 integrity sealing.
-  - Added **Logs & Queue** tab with domain-filtered `/var/log/mail.log` status badges (*Sent / Deferred / Rejected / Spam*) and Admin-only Postfix queue inspection (`postqueue -j`) with 1-click flush & delete.
+  - Added **Logs & Queue** tab with domain-filtered `/var/log/mail.log` status badges (_Sent / Deferred / Rejected / Spam_) and Admin-only Postfix queue inspection (`postqueue -j`) with 1-click flush & delete.
   - Added **DMARC Report Analytics (RUA)** inside **DKIM & Security** (`rivo_dmarc_reports`) with KPI metrics (total messages, SPF/DKIM pass %, failed sources) and XXE-hardened (`LIBXML_NONET`) DMARC-RUA XML import.
 - **AutoInstaller Verification & Multi-OS Stress Test Suite (`AutoInstallerStressTest`, `Dockerfile.autoinstaller-test`, `stress-autoinstaller.sh`, `docker-compose.test.yml`, `run-matrix.ps1`, `run-matrix.sh`):**
   - Added `AutoInstallerStressTest` (**6 tests, 12,231 assertions PASS**) verifying PHP syntax across all installer files, shell hardening & live-parity invariants, OS class hierarchy & package lists across Debian 11/12/13 & Ubuntu 22.04/24.04/26.04, 500+ combinatorial CLI flag fuzzing permutations, 2,000 adversarial `RivoCPLog`/`PXBashColor` stress payloads, and MySQL root password escaping safety.
@@ -253,6 +268,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Global Panel & Prefix Settings (`PanelSettingsPage`, `panel-settings.blade.php`, `ServerConfigIni`):** Added **System → Panel- & Präfix-Einstellungen** backed losslessly by `sys_ini.config` with 3 streamlined tabs free of legacy clutter: **Präfixe & Nummern** (Database name/user, FTP, Shell/SSH prefixes + customer numbering), **Hosting-Richtlinien** (client protection, backup quota, reseller options, custom mail logins, welcome mail), and **Sicherheit & Branding** (password length/strength, session timeout, branding, maintenance mode).
 
 ### Changed
+
 - **Direct Access to phpMyAdmin & All Installed DB Web UIs for All Users (`ListDatabaseInstances`, `PhpMyAdminModule`):** Removed the empty `PhpMyAdminInstanceResource` table from the panel, exposed `/phpmyadmin/` directly, and made phpMyAdmin as well as all installed DB web tools (Adminer, Redis Commander, Mongo Express, pgAdmin 4) available in the **Datenbanken** toolbar for every authenticated user (not admin-only).
 - **Direct Access to phpMyAdmin & All Installed DB Web UIs for All Users (`ListDatabaseInstances`, `PhpMyAdminModule`):** Removed the empty `PhpMyAdminInstanceResource` table from the panel, exposed `/phpmyadmin/` directly, and made phpMyAdmin as well as all installed DB web tools (Adminer, Redis Commander, Mongo Express, pgAdmin 4) available in the **Datenbanken** toolbar for every authenticated user (not admin-only).
 - **Final Sidebar Consolidation (`DatabaseInstanceResource`, `SystemConfig`, `DnsProviderResource`, `AdminPanelProvider`):** Moved **Datenbanken** directly into **Hosting & Domains** (removing the 1-item `Datenbanken` group) and hid the now-redundant `Interface / System Config` and `DNS-Anbieter` sidebar duplicates (both integrated into **Panel- & Präfix-Einstellungen** and **Server & Konfiguration → DNS & Cloudflare**), bringing the entire panel down to **6 crisp sidebar groups**.
@@ -261,7 +277,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Updated `MonitorDataService::servicesStatus()` to match Go `rivocpd` snake_case keys (`smtp_server`, `imap_server`, `pop3_server`, `mysql_server`, `ftp_server`) and automatically hide `DNS (BIND9)` when Cloudflare DNS mode is active.
   - Made `FileGatorV8ConfigGenerator` compatible with both Monolog 2 (`Logger::WARNING`) and Monolog 3 (`Level::Warning`) so `https://webftp.<domain>/` boots cleanly with HTTP 200.
   - Added migration `0014_web_domain_http2_column.sql` (`web_domain.enable_spdy`) so the Website HTTP/2 toggle persists properly on save.
-- **Best-Practice Dashboard Cleanup (`RivoStatsOverview`, `RecentDatalogTable`, `DatalogActivityChart`, `ServerServicesWidget`):** Removed the noisy `Recent Provisioning & Server Jobs` table and `DatalogActivityChart` from the main dashboard (jobs live in the topbar counter & *Überwachung → Auftrags-Warteschlange*) and replaced the top KPI strip with 4 clickable, localized tiles (**Websites & Datenbanken**, **E-Mail & Postfächer**, **Sicherheit & Audit** with live score/CrowdSec bans, and **Server & DNS** with Cloudflare/BIND9 indicator) above Beszel live telemetry, RAM/Disk charts, and full-width service status.
+- **Best-Practice Dashboard Cleanup (`RivoStatsOverview`, `RecentDatalogTable`, `DatalogActivityChart`, `ServerServicesWidget`):** Removed the noisy `Recent Provisioning & Server Jobs` table and `DatalogActivityChart` from the main dashboard (jobs live in the topbar counter & _Überwachung → Auftrags-Warteschlange_) and replaced the top KPI strip with 4 clickable, localized tiles (**Websites & Datenbanken**, **E-Mail & Postfächer**, **Sicherheit & Audit** with live score/CrowdSec bans, and **Server & DNS** with Cloudflare/BIND9 indicator) above Beszel live telemetry, RAM/Disk charts, and full-width service status.
 - **Seamless Zero-Login Beszel SSO (`BeszelUserSyncService::issueSessionPayload`, `BeszelMonitoringPage`, `beszel.vhost`):** Automatically syncs the logged-in RivoCP admin into Beszel, obtains a server-side PocketBase JWT (`{token, record}`), and hands it off via URL fragment (`#pb=...`) to a same-origin `rivocp-sso.html` bridge on `:8090` that hydrates `localStorage.pocketbase_auth` and redirects straight into the authenticated Beszel dashboard without showing a login prompt.
 - **Security Audit Mail-Audit JSON Fix & Colored Status Badges (`SecurityAuditPage`, `security-audit.blade.php`):** Fixed `Array to string conversion` when saving `findings_json` during 1-click Mail-Security-Audits, prevented horizontal overflow on the Findings card (`min-w-0 break-words`), and added color-coded status badges (`completed` green, `failed` red, `pending` amber).
 - **Filter Already-Applied Hotfixes in System Updates (`SystemUpdatesPage`, `system-updates.blade.php`):** Tracks the latest completed `hotfix_apply`/`hotfix_rollback` job per server so already-installed hotfixes are no longer repeatedly offered under open patches (moved to a collapsible „Bereits installierte Hotfixes“ rollback list, prevented duplicate apply clicks, and added color-coded status badges to the update history table).
@@ -306,6 +322,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Full RivoCP Rebranding (`panel/`, `autoinstaller/`, `server/conf/`, `install/tpl/`, `docker/`, `docs/`):** Renamed all `Ispconfig*` classes, traits, resources, auth driver (`rivocp`), and tenant scope (`rivo_tenant`) to `Rivo*` (`RivoUser`, `RivoUserProvider`, `BelongsToRivoTenant`, `RivoStatsOverview`, `RivoUserResource`, `ImportRivoTranslations`), rebranded all 28 `panel/lang/*/rivocp.php` translation files, `README.md`, `CONTRIBUTING.md`, `RELEASE.md`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `.github/assets/logo.svg`, and 178 installer/template/server config files to **RivoCP** while preserving internal runtime database/filesystem compatibility (`/usr/local/ispconfig`, `dbispconfig`).
 
 ### Fixed
+
 - **Go `rivocpd` JSON Object Serialization for Empty `old`/`new` Datalog Payloads (`AgentController::jobs`):** Cast empty `$old`/`$new` PHP arrays to `(object) []` so `json_encode` outputs `{}` instead of `[]`, resolving Go `json: cannot unmarshal array into map[string]interface {}` errors on `INSERT`/`DELETE` datalog polling.
 - **Zero Horizontal Scrollbar & Crisp Vertical Tab Rail in Website Manager (`WebsiteDnsManager`, `WebDomainForm`, `panel-polish.blade.php`):** Expanded vertical-tab Website Manager width to `100%`, removed Brisk's curved `.fi-tabs` right border-radius for a clean straight vertical divider, widened the rail to `235px` with right-aligned count badges and concise `"Proxy & Optionen"` label (zero text clipping), compacted embedded table cell padding (`0.65rem`), shortened relative DNS hostnames (`@`, `www`, `autoconfig`), and switched row actions to icon buttons.
 - **NGINX Let's Encrypt Auto-Issuance on Freshly Inserted Websites (`server/plugins-available/nginx_plugin.inc.php`):** Added `!is_file($crt_file)` and PHP 8.5 null-coalescing guards (`$data['old']['ssl'] ?? 'n'`, `$data['old']['ssl_letsencrypt'] ?? 'n'`) to `nginx_plugin.inc.php` so Let's Encrypt certificates are reliably requested even when `sys_datalog` records an empty `old` array on `INSERT` or when an existing site is missing its certificate file on disk.
@@ -330,6 +347,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Filament 5 Table Closure Parameter Injection (`PhpMyAdminInstanceResource` & `FileManagerInstanceResource`):** Fixed `IconColumn::getStateUsing` / `TextColumn::url` closures to use Filament's required `$record` parameter name (with null-safe `$record?->...`), verified via live UI smoke tests across all 10 Panel/Module/OpenAPI routes (`200 OK`).
 
 ### Added
+
 - **Phase 3 & 4 — Cloudflare Zone-ID Auto-Detect, 1-Click Docker App Templates & 3-Tab App Store (`DnsZoneBindingResource`, `DockerAppTemplateCatalog`, `DockerStackResource`, `ModulesOverview`):**
   - Added 1-click **Auto-Detect Zone ID** directly on `DnsZoneBindingResource` (`external_zone_id`), looking up the selected local DNS zone automatically via the Cloudflare API.
   - Added 6 curated, loopback-hardened 1-click Docker Compose templates (**Keycloak**, **Uptime Kuma**, **Vaultwarden**, **n8n**, **WordPress + MariaDB 11.8**, **Nextcloud**) directly in **Docker & Apps → Erstellen**.
@@ -424,14 +442,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project branding assets (`.github/assets/logo.svg`, `.github/assets/logo.png`, `.github/assets/social-banner.png`), `CONTRIBUTORS.md`, and `CHANGELOG.md`.
 
 ### Removed
+
 - **Legacy PHP Provisioning Daemon (`server/server.php`, `server/cron.php`, `server/plugins-*`, `server/mods-*`, `server/lib/`, `server/cli/`):** Completely removed the legacy PHP daemon and all 35 legacy PHP plugins now that the native Go daemon **`rivocpd`** (`RivoCP/agent`) provides 100 % feature parity across Web, Mail, DNS, Databases, Docker, Node.js, Firewall, Backups, Security Audits, Updates, Cron, and Auto-Heal. Retained only `server/conf/` (templates & modernized default pages), `server/conf-custom/`, and `server/scripts/` used by `rivocpd`.
 
 ### Added
+
 - **Cloudflare Turnstile Auto-Provisioning (`CloudflareTurnstileProvisioner`, `ServerForm`, `EditServer`):** Automatically provisions a Cloudflare Turnstile login widget via the Cloudflare API (`POST /accounts/{id}/challenges/widgets`) when Cloudflare is active, saves the sitekey and encrypted secret to `rivo_turnstile_settings`, and exposes a 1-click **„Turnstile automatisch einrichten“** action plus manual configuration directly inside **Server konfigurieren → DNS & Cloudflare**.
 - **Delete & Clear Failed Entries in Job Queue & Security Audits (`ListSysDatalogs`, `SysDatalogsTable`, `SecurityAuditPage`, `security-audit.blade.php`):** Added per-row delete, bulk delete, and 1-click **„Fehlerhafte Einträge löschen“** / **„Fehler löschen“** cleanup buttons for admins.
 - **Global Panel & Prefix Settings (`PanelSettingsPage`, `panel-settings.blade.php`, `ServerConfigIni`):** Added **System → Panel- & Präfix-Einstellungen** backed losslessly by `sys_ini.config` with 3 streamlined tabs free of legacy clutter: **Präfixe & Nummern** (Database name/user, FTP, Shell/SSH prefixes + customer numbering), **Hosting-Richtlinien** (client protection, backup quota, reseller options, custom mail logins, welcome mail), and **Sicherheit & Branding** (password length/strength, session timeout, branding, maintenance mode).
 
 ### Changed
+
 - **Performance (Phase 2):** Removed redundant `SELECT 1` health-check query before every SQL statement in `db_mysql.inc.php` (reconnecting lazily on error `2006`/`2013`/`4031`), switched `insert_id()` to native `mysqli_insert_id()`, switched `interface/lib/classes/session.inc.php` to probabilistic GC (1%) and throttled unchanged `last_updated` writes (60s), added idempotent fork index migration `install/sql/fork/0001_add_performance_indexes.sql`, and switched `server/server.php` to atomic `flock()` locking with change-only rescue config writes.
 - Moved Docker test & container environment from `tests/docker/` to the best-practice `docker/` directory with a root `compose.yaml` (Compose V2) and `.dockerignore`, and switched `docker/ispc3-docker.sh` image builds to use the local monorepo `autoinstaller/` (`--channel=local`) instead of upstream `get.ispconfig.org`.
 - Replaced vendored EOL `SimplePie 1.2.1-dev` (13,817 lines) in `interface/web/dashboard/lib/custom_menu.inc.php` with a lightweight, hardened native PHP `SimpleXMLElement` Atom/RSS parser (`LIBXML_NONET`, HTTP(S)-only URL validation, HTML escaping).
@@ -441,6 +462,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated `README.md`, `CONTRIBUTING.md`, and `TODO.txt` for the GitHub workflow.
 
 ### Security
+
 - Enforced 2FA fail-closed guard in RivoCP `Login` (`panel/app/Filament/Pages/Auth/Login.php`) so accounts with `sys_user.otp_type` enabled cannot bypass 2FA.
 - **Fork Analysis Core Hardening Batch:** Stopped leaking raw SQL queries in Remote API `SoapFault` responses (`interface/lib/classes/remoting.inc.php`), replaced non-CSPRNG `str_shuffle()`/`mt_rand()` in `interface/lib/classes/auth.inc.php` with `random_int()`/`random_bytes()`, escaped `$backup_path` & hostname in `install/update.php`, replaced shell `kill -9 ... grep` in `server/mods-available/rescue_core_module.inc.php` with `exec_safe('pkill -9 -x ?')`, and enforced `get_min_password_length()` without `stripslashes()` in `interface/web/login/force_password_change.php`.
 - Restricted SMTP STARTTLS in `interface/lib/classes/ispcmail.inc.php` and `server/lib/classes/ispcmail.inc.php` to TLS 1.2 / TLS 1.3 (disabling legacy TLS 1.0/1.1 downgrade).
@@ -453,6 +475,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Hardened integrated `autoinstaller/`: removed unverified GitLab `auto_update_phpmyadmin.sh` root cron download, upgraded Rspamd & Jailkit downloads from plaintext HTTP to HTTPS, replaced deprecated `apt-key` for GoAccess with `/etc/apt/keyrings/goaccess.gpg`, and secured temporary `autoinstall.ini` with `0600` permissions and randomized filename.
 
 ### Fixed
+
 - **Upstream Bugfix Batch (`#7111`, `#6465`, `#6166`, `#6256`, `#6801`, `#6530`, `#5613`, `#6469`, `#7118`, `#6535`, `#6087`, `#6351`, `#7112`, `#6586`):**
   - Switched `system::create_jailkit_user()` to `system::usermod()` and repaired empty jail `/etc/passwd` home entries so chrooted cron jobs work with active PHP-FPM workers (`#7111`).
   - Defaulted and cast `$maxid_remote_action` to `int` and filtered `action_state = 'pending'` in `modules.inc.php` and `remoteaction_core_module.inc.php` so remote backup actions do not stall (`#6465`).
@@ -467,6 +490,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed upstream bugs: missing `<tmpl_var name='custom_mailfilter'>` in `after` block of `server/conf/sieve_filter.master` (`#7032`), erroneous `IDNTOUTF8` filter on `database_name` in `database_quota_stats.list.php` (`#6767`), Borg backup scan failing on `_failed_` repos (`#6882`) and missing `backup/` dir creation in `downloadBackup()` (`#6407`), Postfix `mysql-virtual_sender-relayauth.cf.master` empty/NULL relay check (`#6517`), and NGINX `rewrite_subdir` / `proxy_directives` newline separation (`#6780`).
 
 ### Removed
+
 - **Legacy Cleanup Round 5 (Legacy SOAP/JSON Remote API — 849 files / −32,990 lines):** Completely removed `interface/web/remote/`, `interface/lib/classes/remoting.inc.php`, `interface/lib/classes/remoting_lib.inc.php`, `interface/lib/classes/remote.d/`, `interface/lib/classes/importer.inc.php`, `remoting_client/`, and `tests/functional/40-remote-examples.test.php` — fully replaced by RivoCP's modular **OpenAPI 3.1 + Sanctum** REST API (`/api/v1/*`, `/docs/api`).
 - **Legacy Cleanup Round 4 (EOL Distros & MyDNS):** Removed 41 EOL distribution configs/libs/templates (**Debian 4–11**, **Ubuntu 16.04–20.04**, **CentOS 5/7**, **Fedora 9/32/33**, **OpenSUSE 11**, **Gentoo**) and obsolete **MyDNS** templates/installer hooks & legacy helper scripts — retaining only active distributions (**Debian 12–13**, **Ubuntu 22.04–26.04**, **AlmaLinux / Rocky Linux 8–10**) and **BIND9 / PowerDNS**.
 - **Legacy Cleanup Round 3 (Amavis removal):** Removed obsolete **Amavis / Amavisd-new** templates (`amavisd_*`, `master_cf_amavis*`, `postfix-tag_as_*.re`), helper scripts, UI tab (`spamfilter_amavis_edit.htm`), and Amavis branches in `mail_plugin_dkim`, `postfix_server_plugin`, `mail_module`, installer/updater, and autoinstaller — standardized completely on **Rspamd**.
