@@ -171,7 +171,7 @@ class SystemDiagnosticsService
             return true;
         }
 
-        return trim((string) @shell_exec('systemctl is-active ' . escapeshellarg($unit) . ' 2>/dev/null')) === 'active';
+        return trim((string) \rivo_shell_exec('systemctl is-active ' . escapeshellarg($unit) . ' 2>/dev/null')) === 'active';
     }
 
     /**

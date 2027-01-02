@@ -18,7 +18,7 @@ class SystemInspectorService
             return [];
         }
         $limit = max(5, min(100, $limit));
-        $raw = trim((string) @shell_exec('ps -eo pid=,user=,pcpu=,pmem=,stat=,comm=,args= --sort=-pcpu 2>/dev/null | head -n ' . $limit));
+        $raw = trim((string) \rivo_shell_exec('ps -eo pid=,user=,pcpu=,pmem=,stat=,comm=,args= --sort=-pcpu 2>/dev/null | head -n ' . $limit));
         if ($raw === '') {
             return [];
         }
@@ -53,7 +53,7 @@ class SystemInspectorService
         if (PHP_OS_FAMILY === 'Windows') {
             return [];
         }
-        $raw = trim((string) @shell_exec('ss -tulnpH 2>/dev/null'));
+        $raw = trim((string) \rivo_shell_exec('ss -tulnpH 2>/dev/null'));
         if ($raw === '') {
             return [];
         }
@@ -121,7 +121,7 @@ class SystemInspectorService
             'sudo -n ufw status numbered 2>/dev/null',
             'ufw status numbered 2>/dev/null',
         ] as $cmd) {
-            $out = (string) @shell_exec($cmd);
+            $out = (string) \rivo_shell_exec($cmd);
             if ($out !== '' && str_contains(strtolower($out), 'status:')) {
                 $raw = $out;
                 break;
@@ -143,7 +143,7 @@ class SystemInspectorService
 
         // Non-root fallback when `ufw status` cannot run without sudoers permission
         if (! $active && $raw === '') {
-            $svc = trim((string) @shell_exec('systemctl is-active ufw 2>/dev/null'));
+            $svc = trim((string) \rivo_shell_exec('systemctl is-active ufw 2>/dev/null'));
             if ($svc === 'active') {
                 $active = true;
             } elseif (is_readable('/etc/ufw/ufw.conf')) {
@@ -197,7 +197,7 @@ class SystemInspectorService
             }
         }
 
-        $failed = trim((string) @shell_exec('journalctl -u ssh -u sshd --since "24 hours ago" --no-pager 2>/dev/null | grep -ci "Failed password"'));
+        $failed = trim((string) \rivo_shell_exec('journalctl -u ssh -u sshd --since "24 hours ago" --no-pager 2>/dev/null | grep -ci "Failed password"'));
         if (is_numeric($failed)) {
             $status['failed_24h'] = (int) $failed;
         }

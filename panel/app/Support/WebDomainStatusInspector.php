@@ -921,7 +921,7 @@ final class WebDomainStatusInspector
 
             // 1. Port 80 HTTP -> HTTPS redirect probe (no follow)
             $escHost = escapeshellarg('http://' . $clean . '/');
-            $httpOut = (string) @shell_exec("curl -sSI --max-time 3 {$escHost} 2>/dev/null");
+            $httpOut = (string) \rivo_shell_exec("curl -sSI --max-time 3 {$escHost} 2>/dev/null");
             if ($httpOut !== '') {
                 $code = 0;
                 if (preg_match('/^HTTP\/[\d.]+\s+(\d{3})/im', $httpOut, $m)) {
@@ -943,7 +943,7 @@ final class WebDomainStatusInspector
 
             // 2. Port 443 HTTPS headers + HTTP/2 + HTTP/3 (Alt-Svc) + HSTS + Security Headers
             $escHttps = escapeshellarg('https://' . $clean . '/');
-            $httpsOut = (string) @shell_exec("curl -sSI --http2 --max-time 4 {$escHttps} 2>/dev/null");
+            $httpsOut = (string) \rivo_shell_exec("curl -sSI --http2 --max-time 4 {$escHttps} 2>/dev/null");
             if ($httpsOut !== '') {
                 if (preg_match('/^HTTP\/2(\.0)?\s+\d{3}/im', $httpsOut)) {
                     $res['http2_ok'] = true;

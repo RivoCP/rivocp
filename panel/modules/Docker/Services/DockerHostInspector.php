@@ -65,19 +65,19 @@ final class DockerHostInspector
             return $summary;
         }
 
-        $bin = trim((string) @shell_exec('command -v docker 2>/dev/null'));
+        $bin = trim((string) \rivo_shell_exec('command -v docker 2>/dev/null'));
         if ($bin === '') {
             return $summary;
         }
         $summary['installed'] = true;
 
-        $systemdState = trim((string) @shell_exec('systemctl is-active docker 2>/dev/null'));
+        $systemdState = trim((string) \rivo_shell_exec('systemctl is-active docker 2>/dev/null'));
         $summary['systemd_active'] = ($systemdState === 'active');
 
-        $composeVer = trim((string) @shell_exec('docker compose version --short 2>/dev/null'));
+        $composeVer = trim((string) \rivo_shell_exec('docker compose version --short 2>/dev/null'));
         $summary['compose_version'] = $composeVer;
 
-        $ver = trim((string) @shell_exec('docker version --format "{{.Server.Version}}|{{.Server.APIVersion}}" 2>/dev/null'));
+        $ver = trim((string) \rivo_shell_exec('docker version --format "{{.Server.Version}}|{{.Server.APIVersion}}" 2>/dev/null'));
         if ($ver !== '' && str_contains($ver, '|')) {
             [$srvVer, $apiVer] = explode('|', $ver, 2);
             if (trim($srvVer) !== '') {
@@ -92,7 +92,7 @@ final class DockerHostInspector
             return $summary;
         }
 
-        $infoJson = @shell_exec('docker info --format "{{json .}}" 2>/dev/null');
+        $infoJson = \rivo_shell_exec('docker info --format "{{json .}}" 2>/dev/null');
         if (is_string($infoJson) && $infoJson !== '') {
             $info = json_decode($infoJson, true);
             if (is_array($info)) {
@@ -112,13 +112,13 @@ final class DockerHostInspector
             }
         }
 
-        $volOut = trim((string) @shell_exec('docker volume ls -q 2>/dev/null'));
+        $volOut = trim((string) \rivo_shell_exec('docker volume ls -q 2>/dev/null'));
         $summary['volumes'] = $volOut === '' ? 0 : count(explode("\n", $volOut));
 
-        $netOut = trim((string) @shell_exec('docker network ls -q 2>/dev/null'));
+        $netOut = trim((string) \rivo_shell_exec('docker network ls -q 2>/dev/null'));
         $summary['networks'] = $netOut === '' ? 0 : count(explode("\n", $netOut));
 
-        $dfRaw = trim((string) @shell_exec('docker system df --format "{{json .}}" 2>/dev/null'));
+        $dfRaw = trim((string) \rivo_shell_exec('docker system df --format "{{json .}}" 2>/dev/null'));
         if ($dfRaw !== '') {
             foreach (explode("\n", $dfRaw) as $line) {
                 $row = json_decode($line, true);
@@ -146,7 +146,7 @@ final class DockerHostInspector
         if (PHP_OS_FAMILY === 'Windows') {
             return [];
         }
-        $raw = trim((string) @shell_exec('docker ps -a --format "{{json .}}" 2>/dev/null'));
+        $raw = trim((string) \rivo_shell_exec('docker ps -a --format "{{json .}}" 2>/dev/null'));
         if ($raw === '') {
             return [];
         }
@@ -178,7 +178,7 @@ final class DockerHostInspector
         if (PHP_OS_FAMILY === 'Windows') {
             return [];
         }
-        $raw = trim((string) @shell_exec('docker images --format "{{json .}}" 2>/dev/null'));
+        $raw = trim((string) \rivo_shell_exec('docker images --format "{{json .}}" 2>/dev/null'));
         if ($raw === '') {
             return [];
         }
@@ -208,7 +208,7 @@ final class DockerHostInspector
         if (PHP_OS_FAMILY === 'Windows') {
             return [];
         }
-        $raw = trim((string) @shell_exec('docker volume ls --format "{{json .}}" 2>/dev/null'));
+        $raw = trim((string) \rivo_shell_exec('docker volume ls --format "{{json .}}" 2>/dev/null'));
         if ($raw === '') {
             return [];
         }
@@ -236,7 +236,7 @@ final class DockerHostInspector
         if (PHP_OS_FAMILY === 'Windows') {
             return [];
         }
-        $raw = trim((string) @shell_exec('docker network ls --format "{{json .}}" 2>/dev/null'));
+        $raw = trim((string) \rivo_shell_exec('docker network ls --format "{{json .}}" 2>/dev/null'));
         if ($raw === '') {
             return [];
         }
@@ -264,7 +264,7 @@ final class DockerHostInspector
         }
         $tail = max(10, min(400, $tail));
 
-        return (string) @shell_exec('docker logs --tail=' . $tail . ' ' . escapeshellarg($containerId) . ' 2>&1');
+        return (string) \rivo_shell_exec('docker logs --tail=' . $tail . ' ' . escapeshellarg($containerId) . ' 2>&1');
     }
 
     /**
@@ -282,7 +282,7 @@ final class DockerHostInspector
         }
 
         $cmd = 'docker compose --project-directory ' . escapeshellarg($projectDir) . ' ps --all --format json 2>/dev/null';
-        $raw = @shell_exec($cmd);
+        $raw = \rivo_shell_exec($cmd);
         if (! is_string($raw) || trim($raw) === '') {
             return [];
         }
@@ -323,6 +323,6 @@ final class DockerHostInspector
         }
         $cmd .= ' 2>&1';
 
-        return (string) @shell_exec($cmd);
+        return (string) \rivo_shell_exec($cmd);
     }
 }

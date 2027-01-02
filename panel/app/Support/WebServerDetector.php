@@ -86,7 +86,7 @@ final class WebServerDetector
             return true;
         }
         if (self::isNginxAvailable()) {
-            $out = (string) @shell_exec('nginx -V 2>&1');
+            $out = (string) \rivo_shell_exec('nginx -V 2>&1');
 
             return str_contains($out, 'http_v3_module');
         }

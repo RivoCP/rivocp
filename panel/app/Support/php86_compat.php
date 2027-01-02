@@ -51,3 +51,21 @@ if (! function_exists('rivo_elapsed_ms')) {
         return round($elapsedNs / 1_000_000, 2);
     }
 }
+
+if (! function_exists('rivo_shell_exec')) {
+    /**
+     * Safe wrapper around shell_exec() that returns null instead of throwing
+     * Error("Call to undefined function shell_exec()") when shell_exec is disabled
+     * in PHP-FPM disable_functions.
+     */
+    function rivo_shell_exec(string $command): ?string
+    {
+        if (! function_exists('shell_exec')) {
+            return null;
+        }
+
+        $result = @shell_exec($command);
+
+        return is_string($result) ? $result : null;
+    }
+}

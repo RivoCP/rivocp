@@ -68,7 +68,7 @@ class MailDomainLogsQueueManager extends Component
 
         // Fallback for Ubuntu 24.04/26.04 & Debian 12/13 (systemd-journald without rsyslog mail.log)
         if (trim($raw) === '' && PHP_OS_FAMILY !== 'Windows' && is_executable('/usr/bin/journalctl')) {
-            $raw = (string) @shell_exec('/usr/bin/journalctl -u postfix -u postfix@- -u dovecot -u rspamd -n 600 --no-pager --output=short-iso 2>/dev/null');
+            $raw = (string) \rivo_shell_exec('/usr/bin/journalctl -u postfix -u postfix@- -u dovecot -u rspamd -n 600 --no-pager --output=short-iso 2>/dev/null');
         }
 
         if (trim($raw) === '') {
@@ -119,7 +119,7 @@ class MailDomainLogsQueueManager extends Component
             return;
         }
 
-        $raw = @shell_exec('postqueue -j 2>/dev/null');
+        $raw = \rivo_shell_exec('postqueue -j 2>/dev/null');
         if (! is_string($raw) || trim($raw) === '') {
             return;
         }

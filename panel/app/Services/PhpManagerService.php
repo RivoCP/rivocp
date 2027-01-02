@@ -57,7 +57,7 @@ class PhpManagerService
             $aptExts = \Illuminate\Support\Facades\Cache::remember($cacheKey, 600, static function () use ($version, $excluded): array {
                 $prefix = "php{$version}-";
                 $cmd = '/usr/bin/apt-cache search --names-only ' . escapeshellarg('^' . preg_quote($prefix, '/')) . ' 2>/dev/null';
-                $raw = trim((string) @shell_exec($cmd));
+                $raw = trim((string) \rivo_shell_exec($cmd));
                 if ($raw === '') {
                     return [];
                 }
@@ -89,7 +89,7 @@ class PhpManagerService
                 // Batch-fetch candidate versions via apt-cache policy (1 fast call for all packages)
                 if ($pkgs !== []) {
                     $argList = implode(' ', array_map('escapeshellarg', $pkgs));
-                    $polRaw = (string) @shell_exec("/usr/bin/apt-cache policy {$argList} 2>/dev/null");
+                    $polRaw = (string) \rivo_shell_exec("/usr/bin/apt-cache policy {$argList} 2>/dev/null");
                     $curExt = null;
                     foreach (explode("\n", $polRaw) as $pl) {
                         if (preg_match('/^' . preg_quote($prefix, '/') . '([a-z0-9-]+):$/', trim($pl), $m)) {
@@ -172,7 +172,7 @@ class PhpManagerService
             return [];
         }
         $probe = '$r=[];foreach(get_loaded_extensions() as $e){$v=phpversion($e);if(is_string($v)&&$v!==""){$r[strtolower($e)]=$v;}}echo json_encode($r);';
-        $raw = trim((string) @shell_exec(escapeshellarg($bin) . ' -r ' . escapeshellarg($probe) . ' 2>/dev/null'));
+        $raw = trim((string) \rivo_shell_exec(escapeshellarg($bin) . ' -r ' . escapeshellarg($probe) . ' 2>/dev/null'));
         $decoded = $raw !== '' ? json_decode($raw, true) : null;
 
         return is_array($decoded) ? $decoded : [];
@@ -212,7 +212,7 @@ class PhpManagerService
         if (! is_executable($bin)) {
             return [];
         }
-        $out = trim((string) @shell_exec(escapeshellarg($bin) . ' -m 2>/dev/null'));
+        $out = trim((string) \rivo_shell_exec(escapeshellarg($bin) . ' -m 2>/dev/null'));
         if ($out === '') {
             return [];
         }
@@ -288,7 +288,7 @@ class PhpManagerService
                 . ' ' . escapeshellarg($bin)
                 . ' -c ' . escapeshellarg($fpmIni)
                 . ' -r ' . escapeshellarg($probe) . ' 2>/dev/null';
-            $raw = trim((string) @shell_exec($cmd));
+            $raw = trim((string) \rivo_shell_exec($cmd));
             $decoded = $raw !== '' ? json_decode($raw, true) : null;
             if (is_array($decoded)) {
                 foreach (['memory_limit', 'upload_max_filesize', 'post_max_size', 'max_input_time', 'max_input_vars', 'max_file_uploads', 'opcache_memory', 'opcache_max_files', 'opcache_revalidate_freq'] as $k) {
