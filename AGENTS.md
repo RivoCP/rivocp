@@ -4,10 +4,11 @@ description: RivoCP architecture, versioning, webserver/Caddy parity, template i
 
 # RivoCP Workspace Rules
 
-## 1. Development Versioning (`0.x.x`) & Licensing (`AGPL-3.0-or-later`)
-- Keep all RivoCP repositories (`rivocp`, `agent`, `autoinstaller`, `docker`, `registry`, `website`) strictly on **`0.x.x`** during development (`0.0.1`, `0.0.2`, …).
-- **Never** bump to `1.0.0` without explicit user approval.
-- Collect new changes under `## [Unreleased]` in `CHANGELOG.md` after every tagged release.
+## 1. Semantic Versioning (`1.x.x`), Micro-Patches & Licensing (`AGPL-3.0-or-later`)
+- Starting with **`v1.0.0`**, follow [docs/RELEASE_POLICY.md](docs/RELEASE_POLICY.md):
+  - Deliver isolated PHP/Blade/config bugfixes (1–5 files, no DB migration / lockfile / Go binary change) as **signed Micro-Patches (`HF-YYYY-MM-DD-NN`)** in `RivoCP/registry/patches.json` pinned to immutable commit SHAs with SHA-256 checksums instead of cutting a full version tag for every fix.
+  - Bundle accumulated fixes, DB migrations, dependency updates, or new features into `1.Y.Z` / `1.Y.0` GitHub Releases.
+- Collect all new changes under `## [Unreleased]` in `CHANGELOG.md` after every tagged release.
 - License all RivoCP repositories under **`AGPL-3.0-or-later`** and preserve the verbatim upstream ISPConfig 3 BSD-3-Clause notices in `THIRD_PARTY_NOTICES.md` for forked repos (`rivocp`, `autoinstaller`).
 
 ## 2. Modular Panel Architecture & Installed Tools

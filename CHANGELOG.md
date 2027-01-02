@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Release & Micro-Patch Policy (`docs/RELEASE_POLICY.md`, `AGENTS.md`):** Documented the two-tier `v1.0.0+` release strategy combining Semantic Versioning releases with active SHA-256-verified Micro-Patches (`HF-YYYY-MM-DD-NN` via `RivoCP/registry/patches.json`) for zero-downtime hotfixes.
 - **Native `RivoCP/rivocp` CrowdSec Authentication Logging (`RivoAuthLogService`, `Login`, `CrowdSecController`, `CrowdSecAuthLogTest`):** Added tamper-safe JSON-lines security logging to `/var/log/rivocp/auth.log` for failed panel logins, failed 2FA/TOTP verifications, and failed API/fleet enrollment token attempts, feeding directly into the new `RivoCP/rivocp` CrowdSec parser and bruteforce/enumeration scenarios.
 - **Concurrent CrowdSec Fleet Health Probing (`CrowdSecWebUiPage::populateNodeAgentOnlineBatch`):** Replaced sequential 3-second agent status checks (which blocked page loads for 9–12s whenever multiple remote nodes timed out) with concurrent `Http::pool()` probes (`1.0s` connect / `1.5s` total timeout, cached `120s`), cutting `/admin/crowdsec` cold-load latency from ~10s to ~1.5s and warm Shift+F5 loads to ~0.5s.
 - **Standalone `RivoCP/crowdsec-agent` Integration (`CrowdSecWebUiPage`, `CrowdSecNodeAgentClient`):** Switched the 1-line fleet enrollment installer to `https://raw.githubusercontent.com/RivoCP/crowdsec-agent/main/install.sh` (backed by the new `RivoCP/crowdsec-agent` repository).
