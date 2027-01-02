@@ -212,31 +212,60 @@
     (() => {
         if (window.__rivoInfoModalUnloadGuard) return;
         window.__rivoInfoModalUnloadGuard = true;
-        let skipNextUnloadPrompt = false;
 
-        // Do not trigger Filament's unsaved-action-changes prompt when navigating out of read-only info modals (no form inputs).
+        // Track actual user-initiated edits so Filament's unsavedChangesAlerts() ONLY prompts
+        // when the user genuinely modified a form field (never on hydration, autofill, or read-only pages/modals).
+        let hasRealUserEdits = false;
+        let isSubmitting = false;
+
+        const isEditableTarget = (el) => {
+            if (!el || !(el instanceof Element)) return false;
+            if (el.closest('[data-no-unsaved-guard]')) return false;
+            if (el.matches('input:not([type="hidden"]):not([type="search"]), select, textarea, [contenteditable="true"]')) {
+                return !el.disabled && !el.readOnly;
+            }
+            if (el.closest('[role="switch"], .fi-fo-toggle, .fi-fo-checkbox-list, .fi-fo-radio, .fi-fo-rich-editor, .fi-fo-markdown-editor')) {
+                return true;
+            }
+            return false;
+        };
+
+        const markDirty = (e) => {
+            if (!e.isTrusted) return;
+            if (isEditableTarget(e.target)) {
+                hasRealUserEdits = true;
+            }
+        };
+
+        document.addEventListener('input', markDirty, true);
+        document.addEventListener('change', markDirty, true);
         document.addEventListener('click', (e) => {
-            const link = e.target?.closest?.('a[href]');
-            if (!link) return;
-            const modal = link.closest('.fi-modal-window, [role="dialog"]');
-            if (!modal) return;
-            if (!modal.querySelector('input:not([type="hidden"]), select, textarea')) {
-                skipNextUnloadPrompt = true;
-                setTimeout(() => { skipNextUnloadPrompt = false; }, 1500);
+            if (!e.isTrusted) return;
+            if (e.target?.closest?.('button[type="submit"], [wire\\:click*="save"], [wire\\:click*="create"]')) {
+                isSubmitting = true;
+                hasRealUserEdits = false;
+                setTimeout(() => { isSubmitting = false; }, 3000);
+                return;
+            }
+            if (e.target?.closest?.('[role="switch"], .fi-fo-toggle')) {
+                hasRealUserEdits = true;
             }
         }, true);
 
+        document.addEventListener('submit', () => {
+            isSubmitting = true;
+            hasRealUserEdits = false;
+            setTimeout(() => { isSubmitting = false; }, 3000);
+        }, true);
+
+        document.addEventListener('livewire:navigated', () => {
+            hasRealUserEdits = false;
+            isSubmitting = false;
+        });
+
         window.addEventListener('beforeunload', (e) => {
-            if (skipNextUnloadPrompt) {
+            if (isSubmitting || !hasRealUserEdits) {
                 e.stopImmediatePropagation();
-                return;
-            }
-            const openModals = document.querySelectorAll('.fi-modal-window[aria-modal="true"], .fi-modal.fi-modal-open .fi-modal-window');
-            if (openModals.length > 0) {
-                const anyHasForm = Array.from(openModals).some((m) => m.querySelector('input:not([type="hidden"]), select, textarea'));
-                if (!anyHasForm && !document.querySelector('.fi-resource-edit-record-page, .fi-resource-create-record-page')) {
-                    e.stopImmediatePropagation();
-                }
             }
         }, true);
     })();

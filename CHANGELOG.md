@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Strict Unsaved-Changes Prompt Guard (`panel-polish.blade.php`):** Track genuine trusted user edits (`input`/`change`/toggle clicks) and suppress Filament's `beforeunload` ("Leave site?") browser prompt whenever no form field was actually modified by the user (eliminating false prompts caused by Livewire hydration, browser autofill, or read-only views).
+
 ## [1.0.1] - 2027-01-02
 
 ### Added
