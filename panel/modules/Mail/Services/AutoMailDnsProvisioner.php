@@ -177,6 +177,20 @@ class AutoMailDnsProvisioner
             ];
         }
 
+        if ($security && ($security->dane_enabled === 'y' || $security->dane_enabled === true)) {
+            $spkiHash = MailDeliverabilityAuditService::localMailSpkiSha256();
+            if ($spkiHash !== null) {
+                $recommended[] = [
+                    'type' => 'TLSA',
+                    'name' => "_25._tcp.mail.{$domainName}.",
+                    'data' => "3 1 1 {$spkiHash}",
+                    'aux' => 0,
+                    'ttl' => 3600,
+                    'purpose' => 'DANE TLSA',
+                ];
+            }
+        }
+
         $items = [];
         $present = 0;
         $missing = 0;

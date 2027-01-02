@@ -145,6 +145,19 @@ class CloudflareDnsDriver implements DnsDriver
             $payload['priority'] = (int) ($record->aux ?? 10);
         }
 
+        if ($type === 'TLSA') {
+            $parts = preg_split('/\s+/', trim((string) $record->data)) ?: [];
+            if (count($parts) >= 4) {
+                unset($payload['content']);
+                $payload['data'] = [
+                    'usage' => (int) $parts[0],
+                    'selector' => (int) $parts[1],
+                    'matching_type' => (int) $parts[2],
+                    'certificate' => strtolower((string) $parts[3]),
+                ];
+            }
+        }
+
         if ($meta && ! empty($meta->external_record_id)) {
             $resp = $this->client($provider)->put("/zones/{$cfZoneId}/dns_records/{$meta->external_record_id}", $payload);
         } else {

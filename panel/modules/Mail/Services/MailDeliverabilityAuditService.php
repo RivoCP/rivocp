@@ -55,8 +55,11 @@ class MailDeliverabilityAuditService
         $serverIp = $this->detectServerIpv4($heloHost);
         $ptrHost = $serverIp ? $this->lookupPtr($serverIp) : null;
 
+        $mxCheck = $this->checkMx($dom);
+        $mxTarget = $this->primaryMxHost($dom) ?: $heloHost;
+
         $checks = [
-            $this->checkMx($dom),
+            $mxCheck,
             $this->checkSpf($dom, $serverIp),
             $this->checkDkim($domain, $dom),
             $this->checkDmarc($dom),
@@ -64,7 +67,7 @@ class MailDeliverabilityAuditService
             $this->checkTlsCert($dom, $heloHost),
             $this->checkMtaSts($dom),
             $this->checkTlsRpt($dom),
-            $this->checkDane($heloHost),
+            $this->checkDane($mxTarget),
             $this->checkBlacklists($serverIp),
         ];
 
@@ -654,21 +657,7 @@ class MailDeliverabilityAuditService
 
         if ($tlsaLines !== []) {
             // Cryptographically verify 3 1 1 SPKI SHA-256 hash against local Postfix/RivoCP TLS cert when available
-            $localHash = null;
-            if (PHP_OS_FAMILY !== 'Windows' && is_executable('/usr/bin/openssl')) {
-                foreach (['/etc/postfix/smtpd.cert', '/usr/local/rivocp/interface/ssl/rivoserver.crt'] as $certPath) {
-                    if (is_readable($certPath)) {
-                        $h = trim((string) \rivo_shell_exec(
-                            '/usr/bin/openssl x509 -in ' . escapeshellarg($certPath)
-                            . ' -pubkey -noout 2>/dev/null | /usr/bin/openssl pkey -pubin -outform der 2>/dev/null | /usr/bin/openssl dgst -sha256 -hex 2>/dev/null'
-                        ));
-                        if (preg_match('/([a-f0-9]{64})/i', $h, $m)) {
-                            $localHash = strtolower($m[1]);
-                            break;
-                        }
-                    }
-                }
-            }
+            $localHash = self::localMailSpkiSha256();
 
             if ($localHash !== null) {
                 $matched = false;
@@ -854,25 +843,33 @@ class MailDeliverabilityAuditService
             ? 'rivo-tone-emerald'
             : (((float) ($report['score'] ?? 0)) >= 6.5 ? 'rivo-tone-amber' : 'rivo-tone-red');
 
+        $gradeLabel = e(RivoLang::label('Note', 'Grade'));
+        $warnLabel = e(RivoLang::label('Hinweis', 'Warn'));
+        $failLabel = e(RivoLang::label('Fehler', 'Fail'));
+
         $header = '<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid rgba(148,163,184,0.24);border-radius:10px;margin-bottom:14px;">'
             . '<div>'
-            . '<div style="font-size:22px;font-weight:700;line-height:1.2;">' . $score . ' / 10 <span class="rivo-fa-badge ' . $tone . '" style="vertical-align:middle;margin-left:6px;">Grade ' . $grade . '</span></div>'
+            . '<div style="font-size:22px;font-weight:700;line-height:1.2;">' . $score . ' / 10 <span class="rivo-fa-badge ' . $tone . '" style="vertical-align:middle;margin-left:6px;">' . $gradeLabel . ' ' . $grade . '</span></div>'
             . '<div style="font-size:12px;color:#71717a;margin-top:4px;">IP: ' . e((string) ($report['server_ip'] ?? '—'))
             . ' · HELO: ' . e((string) ($report['helo_host'] ?? '—'))
             . ' · PTR: ' . e((string) ($report['ptr_host'] ?? '—')) . '</div>'
             . '</div>'
             . '<div style="display:flex;gap:6px;flex-wrap:wrap;">'
             . '<span class="rivo-fa-badge rivo-tone-emerald"><i class="fa-solid fa-check"></i> ' . (int) ($report['passed'] ?? 0) . ' OK</span>'
-            . ((int) ($report['warnings'] ?? 0) > 0 ? '<span class="rivo-fa-badge rivo-tone-amber"><i class="fa-solid fa-triangle-exclamation"></i> ' . (int) $report['warnings'] . ' Warn</span>' : '')
-            . ((int) ($report['failed'] ?? 0) > 0 ? '<span class="rivo-fa-badge rivo-tone-red"><i class="fa-solid fa-xmark"></i> ' . (int) $report['failed'] . ' Fail</span>' : '')
+            . ((int) ($report['warnings'] ?? 0) > 0 ? '<span class="rivo-fa-badge rivo-tone-amber"><i class="fa-solid fa-triangle-exclamation"></i> ' . (int) $report['warnings'] . ' ' . $warnLabel . '</span>' : '')
+            . ((int) ($report['failed'] ?? 0) > 0 ? '<span class="rivo-fa-badge rivo-tone-red"><i class="fa-solid fa-xmark"></i> ' . (int) $report['failed'] . ' ' . $failLabel . '</span>' : '')
             . '</div></div>';
+
+        $okChipText = e(RivoLang::label('OK', 'PASS'));
+        $warnChipText = e(RivoLang::label('HINWEIS', 'WARN'));
+        $failChipText = e(RivoLang::label('FEHLER', 'FAIL'));
 
         $rows = '';
         foreach ((array) ($report['checks'] ?? []) as $c) {
             $chip = match ($c['status'] ?? 'fail') {
-                'pass' => '<span class="rivo-fa-chip rivo-tone-emerald"><i class="fa-solid fa-check"></i> PASS</span>',
-                'warn' => '<span class="rivo-fa-chip rivo-tone-amber"><i class="fa-solid fa-triangle-exclamation"></i> WARN</span>',
-                default => '<span class="rivo-fa-chip rivo-tone-red"><i class="fa-solid fa-xmark"></i> FAIL</span>',
+                'pass' => '<span class="rivo-fa-chip rivo-tone-emerald"><i class="fa-solid fa-check"></i> ' . $okChipText . '</span>',
+                'warn' => '<span class="rivo-fa-chip rivo-tone-amber"><i class="fa-solid fa-triangle-exclamation"></i> ' . $warnChipText . '</span>',
+                default => '<span class="rivo-fa-chip rivo-tone-red"><i class="fa-solid fa-xmark"></i> ' . $failChipText . '</span>',
             };
             $hint = ! empty($c['hint'])
                 ? '<div style="font-size:11.5px;color:#0ea5e9;margin-top:2px;">→ ' . e((string) $c['hint']) . '</div>'
@@ -886,6 +883,52 @@ class MailDeliverabilityAuditService
         }
 
         return new HtmlString($header . '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;"><tbody>' . $rows . '</tbody></table></div>');
+    }
+
+    /**
+     * Resolve the highest-priority (lowest preference) MX target hostname for a domain.
+     */
+    private function primaryMxHost(string $domain): ?string
+    {
+        $mx = @dns_get_record($domain, DNS_MX) ?: [];
+        if ($mx === []) {
+            return null;
+        }
+        usort($mx, fn (array $a, array $b): int => ((int) ($a['pri'] ?? 999)) <=> ((int) ($b['pri'] ?? 999)));
+        $target = rtrim(strtolower((string) ($mx[0]['target'] ?? '')), '.');
+
+        return $target !== '' ? $target : null;
+    }
+
+    /**
+     * Compute the RFC 7672 DANE TLSA 3 1 1 (DANE-EE / SPKI / SHA-256) hex hash
+     * of the local Postfix/RivoCP mail TLS certificate using pure PHP OpenSSL.
+     */
+    public static function localMailSpkiSha256(): ?string
+    {
+        foreach (['/etc/postfix/smtpd.cert', '/usr/local/rivocp/interface/ssl/rivoserver.crt'] as $certPath) {
+            if (! is_readable($certPath)) {
+                continue;
+            }
+            $pem = @file_get_contents($certPath);
+            if (! is_string($pem) || $pem === '') {
+                continue;
+            }
+            $pub = @openssl_pkey_get_public($pem);
+            if ($pub !== false) {
+                $details = @openssl_pkey_get_details($pub);
+                $pubPem = (string) ($details['key'] ?? '');
+                if ($pubPem !== '') {
+                    $b64 = preg_replace('/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\s+/', '', $pubPem);
+                    $der = base64_decode((string) $b64, true);
+                    if (is_string($der) && $der !== '') {
+                        return hash('sha256', $der);
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
