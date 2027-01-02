@@ -124,14 +124,45 @@ class MailDomainForm
                                 ]),
                             Section::make(RivoLang::label('Mail-DNS-Übersicht (Live-Status)', 'Mail DNS Overview (Live Status)'))
                                 ->description(RivoLang::label(
-                                    'Automatischer Abgleich aller benötigten Mail-DNS-Einträge (MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT). Korrekturen oder fehlende Einträge lassen sich oben über „Mail-DNS prüfen & einrichten“ direkt anwenden.',
-                                    'Live verification of all required mail DNS records (MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT). Fix duplicates or add missing entries via "Audit & Provision Mail DNS" above.'
+                                    'Automatischer Abgleich aller benötigten Mail-DNS-Einträge (MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT). Fehlende oder doppelte Einträge lassen sich direkt hier mit einem Klick beheben.',
+                                    'Live verification of all required mail DNS records (MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT). Fix duplicates or add missing entries directly here with one click.'
                                 ))
                                 ->compact()
                                 ->visibleOn('edit')
+                                ->headerActions([
+                                    Action::make('fix_mail_dns_inline')
+                                        ->label(RivoLang::label('Jetzt beheben', 'Fix Now'))
+                                        ->icon(Heroicon::OutlinedWrenchScrewdriver)
+                                        ->color('warning')
+                                        ->size('sm')
+                                        ->visible(function (?MailDomain $record): bool {
+                                            if (! $record instanceof MailDomain) {
+                                                return false;
+                                            }
+                                            $rep = app(AutoMailDnsProvisioner::class)->inspectMailDns($record);
+
+                                            return ((int) ($rep['missing'] ?? 0) > 0) || ((int) ($rep['duplicates'] ?? 0) > 0);
+                                        })
+                                        ->action(function (?MailDomain $record): void {
+                                            if (! $record instanceof MailDomain) {
+                                                return;
+                                            }
+                                            $res = app(AutoMailDnsProvisioner::class)->provisionForMailDomain($record);
+                                            Notification::make()
+                                                ->title(RivoLang::label('Mail-DNS synchronisiert', 'Mail DNS Synchronized'))
+                                                ->body(implode(' · ', array_filter([
+                                                    ! empty($res['created']) ? count($res['created']) . ' ' . RivoLang::label('angelegt', 'created') : null,
+                                                    ! empty($res['updated']) ? count($res['updated']) . ' ' . RivoLang::label('aktualisiert', 'updated') : null,
+                                                    ! empty($res['deduplicated']) ? count($res['deduplicated']) . ' ' . RivoLang::label('Duplikate bereinigt', 'duplicates cleaned') : null,
+                                                    ! empty($res['errors']) ? count($res['errors']) . ' ' . RivoLang::label('Fehler', 'errors') : null,
+                                                ])) ?: RivoLang::label('Alle Mail-DNS-Einträge sind bereits aktuell.', 'All mail DNS records are up to date.'))
+                                                ->color(empty($res['errors']) ? 'success' : 'warning')
+                                                ->send();
+                                        }),
+                                ])
                                 ->schema([
                                     Placeholder::make('mail_dns_overview')
-                                        ->label('')
+                                        ->hiddenLabel()
                                         ->content(function (?MailDomain $record): HtmlString {
                                             if (! $record instanceof MailDomain) {
                                                 return new HtmlString('');

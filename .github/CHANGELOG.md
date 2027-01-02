@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Native RivoCP Server Monitoring UI (`BeszelApiClient`, `BeszelMonitoringPage`, `beszel-monitoring.blade.php`):** Replaced the embedded Beszel iframe with a 100% native Filament 5 Server Monitoring workspace powered directly by Beszel Hub's PocketBase REST API (`127.0.0.1:8091`) — featuring Fleet KPI cards, live server table (CPU, RAM, Disk, Load, Network, Systemd Services, Uptime), per-core CPU breakdown, interactive SVG time-series charts (`1h`/`12h`/`24h`/`7d`/`30d` for CPU, RAM, Network RX/TX, Disk I/O & Load), searchable/filterable Systemd service monitor, Alert rule management, external node registration, and a 1-click `beszel-agent` install command with copy button (plus an optional SSO link to the original Beszel Hub).
 
+### Fixed
+
+- **Inline 1-Click Fix Button & Hidden Label in Mail-DNS Overview (`MailDomainForm`):** Added a contextual **Jetzt beheben / Fix Now** header action directly inside the `Mail-DNS-Übersicht (Live-Status)` section whenever missing or duplicate mail DNS records exist, and replaced `->label('')` with `->hiddenLabel()` to remove the stray auto-generated `Mail dns overview` field label.
+
 ## [1.0.2] - 2027-01-02
 
 ### Changed
