@@ -13,9 +13,6 @@
             <x-filament::button type="button" color="gray" wire:click="refreshLiveData" icon="heroicon-o-arrow-path">
                 {{ \App\Support\RivoLang::label('Aktualisieren', 'Refresh') }}
             </x-filament::button>
-            <x-filament::button tag="a" :href="\RivoCP\CrowdSec\Filament\Resources\CrowdSecAllowlistResource::getUrl()" color="gray" icon="heroicon-o-check-badge">
-                {{ \App\Support\RivoLang::label('Allowlists', 'Allowlists') }} ({{ $allowlistCount }})
-            </x-filament::button>
             <x-filament::button tag="a" :href="\RivoCP\CrowdSec\Filament\Resources\CrowdSecNodeResource::getUrl()" color="gray" icon="heroicon-o-server-stack">
                 {{ \App\Support\RivoLang::label('Nodes & Bouncer', 'Nodes & Bouncers') }} ({{ $nodeCount }})
             </x-filament::button>
@@ -36,8 +33,14 @@
             <x-filament::tabs.item :active="$workspaceTab === 'inspector'" wire:click="setTab('inspector')" icon="heroicon-o-magnifying-glass-circle">
                 {{ \App\Support\RivoLang::label('IP-Inspector', 'IP Inspector') }}
             </x-filament::tabs.item>
+            <x-filament::tabs.item :active="$workspaceTab === 'allowlists'" wire:click="setTab('allowlists')" icon="heroicon-o-check-badge">
+                {{ \App\Support\RivoLang::label('Allowlists', 'Allowlists') }} ({{ $allowlistCount }})
+            </x-filament::tabs.item>
+            <x-filament::tabs.item :active="$workspaceTab === 'collections'" wire:click="setTab('collections')" icon="heroicon-o-squares-2x2">
+                {{ \App\Support\RivoLang::label('Hub-Collections', 'Hub Collections') }}
+            </x-filament::tabs.item>
             <x-filament::tabs.item :active="$workspaceTab === 'external_ui'" wire:click="setTab('external_ui')" icon="heroicon-o-cog-6-tooth">
-                {{ \App\Support\RivoLang::label('LAPI & Externe Web UI', 'LAPI & External Web UI') }}
+                {{ \App\Support\RivoLang::label('Einstellungen & Externe UI', 'Settings & External UI') }}
             </x-filament::tabs.item>
         </x-filament::tabs>
     </div>
@@ -302,7 +305,68 @@
         </x-filament::section>
     @endif
 
-    {{-- TAB 5: LAPI & OPTIONAL EXTERNAL WEB UI --}}
+    {{-- TAB 5: ALLOWLISTS --}}
+    @if ($workspaceTab === 'allowlists')
+        <x-filament::section>
+            <x-slot name="heading">{{ \App\Support\RivoLang::label('Vertrauenswürdige IPs & CIDR-Allowlists', 'Trusted IPs & CIDR Allowlists') }}</x-slot>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-bottom: 1rem;">
+                <div>
+                    <label style="display: block; font-size: 0.8125rem; font-weight: 500; margin-bottom: 0.25rem;">IP / CIDR</label>
+                    <x-filament::input.wrapper>
+                        <x-filament::input type="text" wire:model="allowlistCidr" placeholder="192.0.2.10/32" />
+                    </x-filament::input.wrapper>
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.8125rem; font-weight: 500; margin-bottom: 0.25rem;">{{ \App\Support\RivoLang::label('Grund / Beschreibung', 'Reason / Description') }}</label>
+                    <x-filament::input.wrapper>
+                        <x-filament::input type="text" wire:model="allowlistReason" placeholder="Office / Monitoring" />
+                    </x-filament::input.wrapper>
+                </div>
+                <div style="display: flex; align-items: flex-end;">
+                    <x-filament::button type="button" wire:click="addAllowlist" icon="heroicon-o-plus">
+                        {{ \App\Support\RivoLang::label('Hinzufügen', 'Add Entry') }}
+                    </x-filament::button>
+                </div>
+            </div>
+
+            @if (empty($allowlistEntries))
+                <p style="font-size: 0.875rem; opacity: 0.7;">{{ \App\Support\RivoLang::label('Noch keine Allowlist-Einträge angelegt.', 'No allowlist entries yet.') }}</p>
+            @else
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 0.8125rem;">
+                        <thead>
+                            <tr style="border-bottom: 1px solid rgba(148,163,184,0.25); text-align: left;">
+                                <th style="padding: 0.5rem;">IP / CIDR</th>
+                                <th style="padding: 0.5rem;">{{ \App\Support\RivoLang::label('Grund', 'Reason') }}</th>
+                                <th style="padding: 0.5rem; text-align: right;">{{ \App\Support\RivoLang::label('Aktion', 'Action') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($allowlistEntries as $al)
+                                <tr style="border-bottom: 1px solid rgba(148,163,184,0.14);">
+                                    <td style="padding: 0.5rem; font-family: monospace; font-weight: 600;">{{ $al['cidr'] }}</td>
+                                    <td style="padding: 0.5rem;">{{ $al['reason'] ?: '—' }}</td>
+                                    <td style="padding: 0.5rem; text-align: right;">
+                                        <x-filament::button type="button" size="xs" color="danger" wire:click="removeAllowlist({{ (int) $al['id'] }})">{{ \App\Support\RivoLang::label('Entfernen', 'Remove') }}</x-filament::button>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </x-filament::section>
+    @endif
+
+    {{-- TAB 6: HUB COLLECTIONS --}}
+    @if ($workspaceTab === 'collections')
+        <x-filament::section>
+            <x-slot name="heading">{{ \App\Support\RivoLang::label('CrowdSec Hub-Collections', 'CrowdSec Hub Collections') }}</x-slot>
+            @livewire('crowd-sec-collections-manager', ['serverId' => $serverId], key('cs-collections-' . $serverId))
+        </x-filament::section>
+    @endif
+
+    {{-- TAB 7: LAPI & OPTIONAL EXTERNAL WEB UI --}}
     @if ($workspaceTab === 'external_ui')
         <div style="margin-bottom: 1.25rem;">
             <x-filament::section>

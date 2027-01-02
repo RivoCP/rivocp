@@ -52,6 +52,13 @@ class CrowdSecWebUiPage extends Page
 
     public int $nodeCount = 0;
 
+    /** @var array<int, array{id: int, cidr: string, reason: string, server_id: int}> */
+    public array $allowlistEntries = [];
+
+    public string $allowlistCidr = '';
+
+    public string $allowlistReason = '';
+
     public string $alertSearch = '';
 
     public string $decisionSearch = '';
@@ -164,7 +171,7 @@ class CrowdSecWebUiPage extends Page
     public function setTab(string $tab): void
     {
         abort_unless(static::canAccess(), 403);
-        if (in_array($tab, ['overview', 'alerts', 'decisions', 'inspector', 'external_ui'], true)) {
+        if (in_array($tab, ['overview', 'alerts', 'decisions', 'inspector', 'allowlists', 'collections', 'external_ui'], true)) {
             $this->workspaceTab = $tab;
         }
     }
@@ -173,7 +180,18 @@ class CrowdSecWebUiPage extends Page
     {
         abort_unless(static::canAccess(), 403);
 
-        $this->allowlistCount = CrowdSecAllowlist::query()->where('active', 'y')->count();
+        $this->allowlistEntries = CrowdSecAllowlist::query()
+            ->where('active', 'y')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (CrowdSecAllowlist $al): array => [
+                'id' => (int) $al->id,
+                'cidr' => (string) $al->cidr,
+                'reason' => (string) ($al->reason ?? ''),
+                'server_id' => (int) $al->server_id,
+            ])
+            ->all();
+        $this->allowlistCount = count($this->allowlistEntries);
         $this->nodeCount = CrowdSecNode::query()->where('active', 'y')->count();
 
         $client = app(CrowdSecLapiClient::class);
@@ -336,6 +354,64 @@ class CrowdSecWebUiPage extends Page
 
             Notification::make()
                 ->title(RivoLang::label("Sperre für {$val} entfernt", "Ban for {$val} removed"))
+                ->success()
+                ->send();
+        }
+    }
+
+    public function addAllowlist(): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $cidr = trim($this->allowlistCidr);
+        if ($cidr === '' || ! preg_match('/^[0-9a-fA-F.:\/]{3,49}$/', $cidr)) {
+            Notification::make()
+                ->title(RivoLang::label('Ungültige IP oder CIDR-Angabe', 'Invalid IP or CIDR entry'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        $ipPart = explode('/', $cidr, 2)[0];
+        if (filter_var($ipPart, FILTER_VALIDATE_IP) === false) {
+            Notification::make()
+                ->title(RivoLang::label('Ungültige IP-Adresse im CIDR', 'Invalid IP address in CIDR'))
+                ->danger()
+                ->send();
+
+            return;
+        }
+
+        CrowdSecAllowlist::query()->create([
+            'server_id' => $this->serverId ?: 1,
+            'cidr' => $cidr,
+            'reason' => trim($this->allowlistReason) ?: 'Trusted IP',
+            'active' => 'y',
+        ]);
+
+        $this->allowlistCidr = '';
+        $this->allowlistReason = '';
+        $this->refreshLiveData();
+
+        Notification::make()
+            ->title(RivoLang::label("Allowlist-Eintrag {$cidr} gespeichert", "Allowlist entry {$cidr} saved"))
+            ->success()
+            ->send();
+    }
+
+    public function removeAllowlist(int $id): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        $al = CrowdSecAllowlist::query()->find($id);
+        if ($al) {
+            $cidr = $al->cidr;
+            $al->delete();
+            $this->refreshLiveData();
+
+            Notification::make()
+                ->title(RivoLang::label("Allowlist-Eintrag {$cidr} entfernt", "Allowlist entry {$cidr} removed"))
                 ->success()
                 ->send();
         }

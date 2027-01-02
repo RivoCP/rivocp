@@ -28,7 +28,7 @@ class CrowdSecModule implements RivoModule
 
     public function description(): string
     {
-        return 'Collaborative IPS/WAF & multi-server LAPI security with NFTables, UFW, NGINX & Cloudflare bouncers, live decisions and cluster allowlists.';
+        return 'All-in-one CrowdSec Security Web UI: live alerts, active bans, IP Inspector (CTI), Hub collections, cluster allowlists & multi-server bouncers.';
     }
 
     public function version(): string
