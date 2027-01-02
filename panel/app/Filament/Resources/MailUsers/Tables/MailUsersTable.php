@@ -18,10 +18,10 @@ class MailUsersTable
         return $table
             ->columns([
                 TextColumn::make('email')->label(\App\Support\RivoLang::label('E-Mail', 'Email'))->searchable()->sortable(),
-                TextColumn::make('name')->label('Real Name')->searchable()->toggleable(),
+                TextColumn::make('name')->label(\App\Support\RivoLang::label('Anzeigename', 'Real Name'))->searchable()->toggleable(),
                 TextColumn::make('quota')->label(\App\Support\RivoLang::label('Speicherlimit (Bytes)', 'Quota (Bytes)'))->sortable(),
                 IconColumn::make('autoresponder')->label('Autoresponder')->boolean()->getStateUsing(fn ($record): bool => $record->autoresponder === 'y'),
-                IconColumn::make('move_junk')->label('Move Junk')->boolean()->getStateUsing(fn ($record): bool => $record->move_junk === 'y'),
+                IconColumn::make('move_junk')->label(\App\Support\RivoLang::label('Spam → Junk', 'Move Junk'))->boolean()->getStateUsing(fn ($record): bool => $record->move_junk === 'y'),
                 IconColumn::make('postfix')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->boolean()->getStateUsing(fn ($record): bool => $record->postfix === 'y'),
             ])
             ->recordActions([

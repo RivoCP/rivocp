@@ -19,7 +19,7 @@ class RivoUserForm
             ->all();
 
         return $schema->components([
-            TextInput::make('username')->required()->maxLength(64),
+            TextInput::make('username')->label(\App\Support\RivoLang::label('Benutzername', 'Username'))->required()->maxLength(64),
             TextInput::make('passwort')
                 ->label(\App\Support\RivoLang::label('Passwort (leer lassen zum Beibehalten)', 'Password (leave blank to keep current)'))
                 ->password()
@@ -27,20 +27,20 @@ class RivoUserForm
                 ->dehydrateStateUsing(fn (string $state): string => Hash::make($state)),
             Select::make('typ')
                 ->label(\App\Support\RivoLang::label('Rolle', 'Role'))
-                ->options(['admin' => 'Administrator', 'user' => 'User / Client'])
+                ->options(['admin' => 'Administrator', 'user' => \App\Support\RivoLang::label('Benutzer / Kunde', 'User / Client')])
                 ->default('user')
                 ->required(),
             Select::make('language')
-                ->label('Interface Language')
+                ->label(\App\Support\RivoLang::label('Oberflächensprache', 'Interface Language'))
                 ->options($languages ?: ['en' => 'EN', 'de' => 'DE'])
                 ->default('en')
                 ->searchable(),
             Select::make('otp_type')
-                ->label('2FA Method')
+                ->label(\App\Support\RivoLang::label('2FA-Methode', '2FA Method'))
                 ->options([
-                    'none' => 'Disabled',
+                    'none' => \App\Support\RivoLang::label('Deaktiviert', 'Disabled'),
                     'totp' => 'Authenticator App (TOTP)',
-                    'email' => 'Email OTP',
+                    'email' => \App\Support\RivoLang::label('E-Mail-Code (OTP)', 'Email OTP'),
                 ])
                 ->default('none'),
             TextInput::make('otp_data')

@@ -62,17 +62,17 @@ class CertificateResource extends Resource
                         ->default(1)
                         ->required(),
                     TextInput::make('domain')
-                        ->label('Primary Domain / Hostname')
+                        ->label(\App\Support\RivoLang::label('Primäre Domain / Hostname', 'Primary Domain / Hostname'))
                         ->placeholder('mail.example.com')
                         ->required()
                         ->maxLength(255),
                     Textarea::make('san_domains')
-                        ->label('SAN Domains (comma or newline separated)')
+                        ->label(\App\Support\RivoLang::label('SAN-Domains (komma- oder zeilengetrennt)', 'SAN Domains (comma or newline separated)'))
                         ->placeholder("www.example.com\nftp.example.com\nmail.example.com")
                         ->rows(2)
                         ->columnSpanFull(),
                     Select::make('acme_provider')
-                        ->label('ACME CA Provider')
+                        ->label(\App\Support\RivoLang::label('ACME-CA-Anbieter', 'ACME CA Provider'))
                         ->options([
                             'letsencrypt' => "Let's Encrypt (acme.sh)",
                             'zerossl' => 'ZeroSSL',
@@ -83,7 +83,7 @@ class CertificateResource extends Resource
                         ->default('letsencrypt')
                         ->required(),
                     Select::make('key_type')
-                        ->label('Key Algorithm')
+                        ->label(\App\Support\RivoLang::label('Schlüssel-Algorithmus', 'Key Algorithm'))
                         ->options([
                             'ec-384' => 'ECDSA P-384 (Recommended)',
                             'rsa-4096' => 'RSA 4096-bit',
@@ -92,7 +92,7 @@ class CertificateResource extends Resource
                         ->selectablePlaceholder(false)
                         ->required(),
                     Select::make('challenge_type')
-                        ->label('ACME Challenge')
+                        ->label(\App\Support\RivoLang::label('ACME-Validierung', 'ACME Challenge'))
                         ->options([
                             'http-01' => 'HTTP-01 (Webroot)',
                             'dns-01' => 'DNS-01 (Wildcard & Multi-Server)',
@@ -104,8 +104,8 @@ class CertificateResource extends Resource
                         ->placeholder('dns_cf, dns_pdns, dns_nsupdate')
                         ->maxLength(64),
                 ]),
-            Section::make('Shared Multi-Service Bindings')
-                ->description('Use this single certificate across Web, Mail (SMTP/IMAP/DANE) and FTP (Pure-FTPd TLS).')
+            Section::make(\App\Support\RivoLang::label('Geteilte Multi-Service-Bindungen', 'Shared Multi-Service Bindings'))
+                ->description(\App\Support\RivoLang::label('Verwendet dieses Zertifikat gemeinsam für Web, Mail (SMTP/IMAP/DANE) und FTP (Pure-FTPd TLS).', 'Use this single certificate across Web, Mail (SMTP/IMAP/DANE) and FTP (Pure-FTPd TLS).'))
                 ->columns(4)
                 ->schema([
                     Toggle::make('bind_web')

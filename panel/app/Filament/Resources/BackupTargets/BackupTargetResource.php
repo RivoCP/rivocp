@@ -64,7 +64,7 @@ class BackupTargetResource extends Resource
                 ->columns(2)
                 ->schema([
                     Select::make('server_id')
-                        ->label('Server Node')
+                        ->label(\App\Support\RivoLang::label('Server-Node', 'Server Node'))
                         ->options(fn () => Server::query()->pluck('server_name', 'server_id'))
                         ->default(1)
                         ->required(),
@@ -76,16 +76,16 @@ class BackupTargetResource extends Resource
                         ->selectablePlaceholder(false)
                         ->required(),
                     TextInput::make('repository_url')
-                        ->label('Repository / Endpoint URL')
+                        ->label(\App\Support\RivoLang::label('Repository- / Endpunkt-URL', 'Repository / Endpoint URL'))
                         ->placeholder('ssh://user@repo.borgbase.com/./repo')
                         ->required()
                         ->maxLength(512),
                     TextInput::make('passphrase_encrypted')
-                        ->label('Encryption Passphrase / Access Secret (Stored Encrypted)')
+                        ->label(\App\Support\RivoLang::label('Verschlüsselungs-Passphrase / Secret (verschlüsselt)', 'Encryption Passphrase / Access Secret (Stored Encrypted)'))
                         ->password()
                         ->revealable(),
                     Textarea::make('ssh_key_encrypted')
-                        ->label('SSH Private Key (Stored Encrypted, optional)')
+                        ->label(\App\Support\RivoLang::label('Privater SSH-Schlüssel (verschlüsselt, optional)', 'SSH Private Key (Stored Encrypted, optional)'))
                         ->rows(3)
                         ->columnSpanFull(),
                 ]),
@@ -98,18 +98,18 @@ class BackupTargetResource extends Resource
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('async_execution')
-                        ->label('Run Backups Asynchronously (#6513)')
+                        ->label(\App\Support\RivoLang::label('Backups asynchron ausführen', 'Run Backups Asynchronously'))
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(true),
                     Toggle::make('mail_backup_enabled')
-                        ->label('Include Mailboxes in BorgBackup (#6402)')
+                        ->label(\App\Support\RivoLang::label('Postfächer in BorgBackup einschließen', 'Include Mailboxes in BorgBackup'))
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
                         ->dehydrateStateUsing(fn ($s) => $s ? 'y' : 'n')
                         ->default(false),
-                    TextInput::make('retention_daily')->label('Keep Daily')->numeric()->default(7),
-                    TextInput::make('retention_weekly')->label('Keep Weekly')->numeric()->default(4),
-                    TextInput::make('retention_monthly')->label('Keep Monthly')->numeric()->default(3),
+                    TextInput::make('retention_daily')->label(\App\Support\RivoLang::label('Täglich behalten', 'Keep Daily'))->numeric()->default(7),
+                    TextInput::make('retention_weekly')->label(\App\Support\RivoLang::label('Wöchentlich behalten', 'Keep Weekly'))->numeric()->default(4),
+                    TextInput::make('retention_monthly')->label(\App\Support\RivoLang::label('Monatlich behalten', 'Keep Monthly'))->numeric()->default(3),
                     Toggle::make('active')
                         ->label(\App\Support\RivoLang::label('Aktiv', 'Active'))
                         ->formatStateUsing(fn ($state) => $state === 'y' || $state === true)
@@ -125,7 +125,7 @@ class BackupTargetResource extends Resource
             ->columns([
                 TextColumn::make('name')->label(\App\Support\RivoLang::label('Ziel', 'Target'))->searchable()->sortable(),
                 TextColumn::make('server.server_name')->label('Server')->sortable(),
-                TextColumn::make('driver')->label('Driver')->badge(),
+                TextColumn::make('driver')->label(\App\Support\RivoLang::label('Treiber', 'Driver'))->badge(),
                 TextColumn::make('repository_url')->label('Repository')->limit(45),
                 IconColumn::make('innodb_single_transaction')->label('InnoDB TX')->boolean()->getStateUsing(fn ($record) => $record?->innodb_single_transaction === 'y'),
                 IconColumn::make('mail_backup_enabled')->label('Mail Borg')->boolean()->getStateUsing(fn ($record) => $record?->mail_backup_enabled === 'y'),

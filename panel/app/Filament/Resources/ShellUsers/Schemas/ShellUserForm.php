@@ -24,10 +24,10 @@ class ShellUserForm
                 ->password()
                 ->dehydrated(fn (?string $state): bool => filled($state))
                 ->dehydrateStateUsing(fn (string $state): string => crypt($state, '$6$rounds=5000$'.bin2hex(random_bytes(8)).'$')),
-            Select::make('chroot')->label('Chroot Shell')->options(['jailkit' => 'Jailkit', 'no' => 'None'])->default('jailkit'),
+            Select::make('chroot')->label(\App\Support\RivoLang::label('Chroot-Shell', 'Chroot Shell'))->options(['jailkit' => 'Jailkit', 'no' => \App\Support\RivoLang::label('Keine', 'None')])->default('jailkit'),
             TextInput::make('quota_size')->label(\App\Support\RivoLang::label('Speicherlimit (MB, -1 = unbegrenzt)', 'Quota (MB, -1 = unlimited)'))->numeric()->default(-1),
-            Textarea::make('ssh_rsa')->label('SSH-RSA / Ed25519 Public Key')->rows(4)->columnSpanFull(),
-            Select::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
+            Textarea::make('ssh_rsa')->label(\App\Support\RivoLang::label('Öffentlicher SSH-Schlüssel (RSA / Ed25519)', 'SSH-RSA / Ed25519 Public Key'))->rows(4)->columnSpanFull(),
+            Select::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->options(['y' => \App\Support\RivoLang::label('Ja', 'Yes'), 'n' => \App\Support\RivoLang::label('Nein', 'No')])->default('y'),
         ]);
     }
 }

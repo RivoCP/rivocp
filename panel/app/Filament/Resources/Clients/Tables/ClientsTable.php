@@ -46,7 +46,7 @@ class ClientsTable
             ])
             ->recordActions([
                 Action::make('impersonate')
-                    ->label('Login as')
+                    ->label(\App\Support\RivoLang::label('Anmelden als', 'Login as'))
                     ->icon(Heroicon::OutlinedArrowRightOnRectangle)
                     ->color('warning')
                     ->visible(function ($record): bool {

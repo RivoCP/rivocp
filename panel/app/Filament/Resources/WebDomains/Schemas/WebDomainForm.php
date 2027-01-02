@@ -636,7 +636,7 @@ class WebDomainForm
                             )->key('web-domain-dns-manager'),
                         ]),
 
-                    Tab::make(RivoLang::label('Deploy, Staging & Worker', 'Deploy, Staging & Workers'))
+                    Tab::make(RivoLang::label('Deploy & Staging', 'Deploy & Staging'))
                         ->icon(Heroicon::OutlinedCodeBracketSquare)
                         ->visibleOn('edit')
                         ->schema([

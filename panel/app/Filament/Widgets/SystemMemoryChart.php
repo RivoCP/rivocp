@@ -3,23 +3,30 @@
 namespace App\Filament\Widgets;
 
 use App\Services\MonitorDataService;
+use App\Support\RivoLang;
 use Filament\Widgets\ChartWidget;
 
 class SystemMemoryChart extends ChartWidget
 {
     protected static ?int $sort = 3;
 
-    protected ?string $heading = 'Memory Utilization (Live)';
-
     protected ?string $pollingInterval = '30s';
 
     protected ?string $maxHeight = '260px';
+
+    public function getHeading(): ?string
+    {
+        return RivoLang::label('Arbeitsspeicher-Auslastung (Live)', 'Memory Utilization (Live)');
+    }
 
     public function getDescription(): ?string
     {
         $mem = app(MonitorDataService::class)->memorySummary();
 
-        return "Total RAM: {$mem['total_gb']} GB · Active Used: {$mem['used_pct']}%";
+        return RivoLang::label(
+            "Gesamt-RAM: {$mem['total_gb']} GB · Aktiv belegt: {$mem['used_pct']}%",
+            "Total RAM: {$mem['total_gb']} GB · Active Used: {$mem['used_pct']}%"
+        );
     }
 
     protected function getType(): string

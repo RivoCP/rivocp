@@ -80,8 +80,8 @@
     }
 
     .rivo-website-tabs .fi-tabs {
-        min-width: 250px;
-        width: 265px;
+        min-width: 245px;
+        width: 270px;
         flex-shrink: 0;
         background: #f8fafc;
         border-radius: 0 !important;

@@ -16,7 +16,7 @@ class ResellerForm
             Tabs::make('Reseller')
                 ->columnSpanFull()
                 ->tabs([
-                    Tab::make('Profile')
+                    Tab::make(\App\Support\RivoLang::label('Profil', 'Profile'))
                         ->columns(2)
                         ->schema([
                             TextInput::make('company_name')->label(\App\Support\RivoLang::label('Firmenname', 'Company Name'))->maxLength(64),
@@ -26,7 +26,7 @@ class ResellerForm
                             TextInput::make('city')->label(\App\Support\RivoLang::label('Stadt', 'City'))->maxLength(64),
                             Select::make('canceled')->label('Canceled')->options(['n' => 'No (Active)', 'y' => 'Yes (Disabled)'])->default('n'),
                         ]),
-                    Tab::make('Reseller & Resource Limits')
+                    Tab::make(\App\Support\RivoLang::label('Reseller & Limits', 'Reseller & Limits'))
                         ->columns(3)
                         ->schema([
                             TextInput::make('limit_client')->label(\App\Support\RivoLang::label('Max. Kunden (-1 = unbegrenzt)', 'Max Clients (-1 = unlimited)'))->numeric()->default(-1)->required(),

@@ -3,19 +3,26 @@
 namespace App\Filament\Widgets;
 
 use App\Services\MonitorDataService;
+use App\Support\RivoLang;
 use Filament\Widgets\ChartWidget;
 
 class DiskUsageChart extends ChartWidget
 {
     protected static ?int $sort = 4;
 
-    protected ?string $heading = 'Storage & Mount Usage (%)';
-
-    protected ?string $description = 'Live filesystem utilization from server monitor';
-
     protected ?string $pollingInterval = '60s';
 
     protected ?string $maxHeight = '240px';
+
+    public function getHeading(): ?string
+    {
+        return RivoLang::label('Speicher & Dateisysteme (%)', 'Storage & Mount Usage (%)');
+    }
+
+    public function getDescription(): ?string
+    {
+        return RivoLang::label('Live-Auslastung der eingehängten Dateisysteme', 'Live filesystem utilization from server monitor');
+    }
 
     protected function getType(): string
     {

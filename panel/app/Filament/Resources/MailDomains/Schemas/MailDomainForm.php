@@ -375,7 +375,7 @@ class MailDomainForm
                             )->key('mail-domain-rspamd-mgr'),
                         ]),
 
-                    Tab::make(RivoLang::label('App-PW, Aliase, Sync & Quarantäne', 'App PW, Aliases, Sync & Quarantine'))
+                    Tab::make(RivoLang::label('App-PW & Quarantäne', 'App PW & Quarantine'))
                         ->icon(Heroicon::OutlinedKey)
                         ->visibleOn('edit')
                         ->schema([

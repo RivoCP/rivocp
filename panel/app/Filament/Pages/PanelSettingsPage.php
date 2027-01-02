@@ -267,7 +267,7 @@ class PanelSettingsPage extends Page implements HasForms
                                     ]),
                             ]),
 
-                        Tab::make(RivoLang::label('Benachrichtigungen & Alerts', 'Alerts & Notifications'))
+                        Tab::make(RivoLang::label('Benachrichtigungen', 'Notifications'))
                             ->icon(Heroicon::OutlinedBellAlert)
                             ->visible(fn (): bool => app(ModuleRegistry::class)->isEnabled('notifications'))
                             ->schema([
@@ -275,7 +275,7 @@ class PanelSettingsPage extends Page implements HasForms
                                     ->key('panel-settings-notifications'),
                             ]),
 
-                        Tab::make(RivoLang::label('Backup-Speicherziele', 'Backup Storage Targets'))
+                        Tab::make(RivoLang::label('Backup-Ziele', 'Backup Targets'))
                             ->icon(Heroicon::OutlinedCloudArrowUp)
                             ->visible(fn (): bool => app(ModuleRegistry::class)->isEnabled('backups'))
                             ->schema([

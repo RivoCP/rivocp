@@ -755,7 +755,7 @@ class ServerForm
                                 )->key('server-hosting-plans-manager'),
                             ]),
 
-                        Tab::make(RivoLang::label('Backup-Pläne & Restore', 'Backup Schedules & Restore'))
+                        Tab::make(RivoLang::label('Backups & Restore', 'Backups & Restore'))
                             ->icon(Heroicon::OutlinedClock)
                             ->visible(fn (): bool => auth()->user()?->typ === 'admin')
                             ->schema([
@@ -765,7 +765,7 @@ class ServerForm
                                 )->key('server-backup-schedules-manager'),
                             ]),
 
-                        Tab::make(RivoLang::label('PHP-Extensions & php.ini', 'PHP Extensions & php.ini'))
+                        Tab::make(RivoLang::label('PHP & php.ini', 'PHP & php.ini'))
                             ->icon(Heroicon::OutlinedCodeBracketSquare)
                             ->visible(fn (): bool => auth()->user()?->typ === 'admin')
                             ->schema([

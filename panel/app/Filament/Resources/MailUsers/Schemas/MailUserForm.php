@@ -40,7 +40,7 @@ class MailUserForm
                             Select::make('disableimap')->label('Disable IMAP')->options(['n' => 'No', 'y' => 'Yes'])->default('n'),
                             Select::make('disablepop3')->label('Disable POP3')->options(['n' => 'No', 'y' => 'Yes'])->default('n'),
                         ]),
-                    Tab::make('Autoresponder & Sieve')
+                    Tab::make(\App\Support\RivoLang::label('Autoresponder & Filter', 'Autoresponder & Sieve'))
                         ->schema([
                             Select::make('autoresponder')->label(\App\Support\RivoLang::label('Autoresponder aktiv', 'Autoresponder Active'))->options(['y' => 'Yes', 'n' => 'No'])->default('n'),
                             TextInput::make('autoresponder_subject')->label('Autoresponder Subject')->default('Out of office reply'),

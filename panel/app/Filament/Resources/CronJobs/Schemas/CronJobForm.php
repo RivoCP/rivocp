@@ -18,18 +18,22 @@ class CronJobForm
                 ->searchable()
                 ->required(),
             Select::make('type')
-                ->label('Cron Type')
-                ->options(['url' => 'URL', 'chrooted' => 'Chrooted', 'full' => 'Full'])
+                ->label(\App\Support\RivoLang::label('Cron-Typ', 'Cron Type'))
+                ->options([
+                    'url' => 'URL',
+                    'chrooted' => \App\Support\RivoLang::label('Chrooted (isoliert)', 'Chrooted'),
+                    'full' => \App\Support\RivoLang::label('Vollzugriff', 'Full'),
+                ])
                 ->default('chrooted')
                 ->required(),
             TextInput::make('command')->label(\App\Support\RivoLang::label('Befehl / URL', 'Command / URL'))->required()->maxLength(255)->columnSpanFull(),
-            TextInput::make('run_min')->label('Minutes')->default('*')->required(),
-            TextInput::make('run_hour')->label('Hours')->default('*')->required(),
-            TextInput::make('run_mday')->label('Days of Month')->default('*')->required(),
-            TextInput::make('run_month')->label('Months')->default('*')->required(),
-            TextInput::make('run_wday')->label('Days of Week')->default('*')->required(),
-            Select::make('log')->label('Log Output')->options(['y' => 'Yes', 'n' => 'No'])->default('n'),
-            Select::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->options(['y' => 'Yes', 'n' => 'No'])->default('y'),
+            TextInput::make('run_min')->label(\App\Support\RivoLang::label('Minuten', 'Minutes'))->default('*')->required(),
+            TextInput::make('run_hour')->label(\App\Support\RivoLang::label('Stunden', 'Hours'))->default('*')->required(),
+            TextInput::make('run_mday')->label(\App\Support\RivoLang::label('Tage (Monat)', 'Days of Month'))->default('*')->required(),
+            TextInput::make('run_month')->label(\App\Support\RivoLang::label('Monate', 'Months'))->default('*')->required(),
+            TextInput::make('run_wday')->label(\App\Support\RivoLang::label('Wochentage', 'Days of Week'))->default('*')->required(),
+            Select::make('log')->label(\App\Support\RivoLang::label('Ausgabe protokollieren', 'Log Output'))->options(['y' => \App\Support\RivoLang::label('Ja', 'Yes'), 'n' => \App\Support\RivoLang::label('Nein', 'No')])->default('n'),
+            Select::make('active')->label(\App\Support\RivoLang::label('Aktiv', 'Active'))->options(['y' => \App\Support\RivoLang::label('Ja', 'Yes'), 'n' => \App\Support\RivoLang::label('Nein', 'No')])->default('y'),
         ]);
     }
 }
