@@ -358,6 +358,10 @@ class CrowdSecWebUiPage extends Page
                         $rawDecisions[] = $d;
                     }
                 }
+            } elseif (($inst['mode'] ?? '') === 'node_agent' && ! empty($inst['agent_url'])) {
+                if ($this->checkNodeAgentOnline($inst)) {
+                    $connectedCount++;
+                }
             } elseif (! empty($inst['node_id'])) {
                 $node = CrowdSecNode::query()->find((int) $inst['node_id']);
                 if ($node) {
@@ -1337,19 +1341,29 @@ class CrowdSecWebUiPage extends Page
             if (! is_array($ext) || empty($ext['id']) || empty($ext['lapi_url'])) {
                 continue;
             }
-            $list[] = [
+            $mode = (string) ($ext['mode'] ?? (! empty($ext['agent_token_enc']) ? 'node_agent' : 'lapi'));
+            $inst = [
                 'id' => (string) $ext['id'],
                 'type' => 'external',
+                'mode' => $mode,
                 'server_id' => 0,
                 'node_id' => null,
                 'name' => (string) ($ext['name'] ?? $ext['lapi_url']),
                 'lapi_url' => (string) $ext['lapi_url'],
+                'agent_url' => (string) ($ext['agent_url'] ?? $ext['lapi_url']),
+                'agent_token_enc' => (string) ($ext['agent_token_enc'] ?? ''),
                 'lapi_login' => (string) ($ext['lapi_login'] ?? ''),
                 'lapi_password_enc' => (string) ($ext['lapi_password_enc'] ?? ''),
                 'metrics_url' => (string) ($ext['metrics_url'] ?? ''),
-                'bouncer_type' => 'external',
+                'bouncer_type' => $mode === 'node_agent' ? 'node-agent' : 'external',
+                'crowdsec_version' => (string) ($ext['crowdsec_version'] ?? ''),
                 'is_local' => false,
+                'online' => false,
             ];
+            if ($mode === 'node_agent') {
+                $inst['online'] = $this->checkNodeAgentOnline($inst);
+            }
+            $list[] = $inst;
         }
 
         if (empty($list)) {
@@ -1409,6 +1423,49 @@ class CrowdSecWebUiPage extends Page
         }
 
         return null;
+    }
+
+    /**
+     * Checks live health of an enrolled `crowdsec-node-agent` host (cached 45s for fast tab switching).
+     *
+     * @param  array<string, mixed>  $inst
+     */
+    private function checkNodeAgentOnline(array $inst): bool
+    {
+        $agentUrl = rtrim(trim((string) ($inst['agent_url'] ?? ($inst['lapi_url'] ?? ''))), '/');
+        if ($agentUrl === '' || ! $this->isValidHttpUrl($agentUrl)) {
+            return false;
+        }
+
+        $cacheKey = 'rivocp:crowdsec:agent_online:' . hash('sha256', $agentUrl);
+
+        return (bool) \Illuminate\Support\Facades\Cache::remember($cacheKey, now()->addSeconds(45), function () use ($agentUrl, $inst): bool {
+            try {
+                $token = '';
+                $enc = (string) ($inst['agent_token_enc'] ?? '');
+                if ($enc !== '') {
+                    try {
+                        $token = (string) decrypt($enc);
+                    } catch (\Throwable) {
+                        $token = '';
+                    }
+                }
+
+                $req = Http::timeout(3)->withoutVerifying()->acceptJson();
+                if ($token !== '') {
+                    $resp = $req->withToken($token)->get($agentUrl . '/api/v1/status');
+                    if ($resp->successful()) {
+                        return true;
+                    }
+                }
+
+                $health = Http::timeout(3)->withoutVerifying()->get($agentUrl . '/health');
+
+                return $health->successful();
+            } catch (\Throwable) {
+                return false;
+            }
+        });
     }
 
     private function isValidHttpUrl(string $url): bool

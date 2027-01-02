@@ -916,8 +916,8 @@
                                 <tr style="border-bottom: 1px solid rgba(148,163,184,0.14);">
                                     <td style="padding: 0.5rem; font-weight: 600;">{{ $inst['name'] }}</td>
                                     <td style="padding: 0.5rem;">
-                                        <x-filament::badge :color="$inst['type'] === 'rivocp' ? 'success' : 'info'">
-                                            {{ $inst['type'] === 'rivocp' ? 'RivoCP Cluster' : 'Extern' }}
+                                        <x-filament::badge :color="$inst['type'] === 'rivocp' ? 'success' : (!empty($inst['online']) ? 'success' : 'warning')">
+                                            {{ $inst['type'] === 'rivocp' ? 'RivoCP Cluster' : (!empty($inst['online']) ? 'Agent Online' : 'Extern') }}
                                         </x-filament::badge>
                                     </td>
                                     <td style="padding: 0.5rem; font-family: monospace;">{{ $inst['lapi_url'] }}</td>
