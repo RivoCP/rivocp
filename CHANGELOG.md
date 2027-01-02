@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2027-01-02
+
 ### Added
 
 - **Overhauled RivoCP System Health Suite (`App\Health\Checks\*`, `AppServiceProvider`, `routes/console.php`):** Expanded **System Health** from 5 generic checks to 11 fully localized, `shell_exec`-free RivoCP-native checks (**MariaDB**, **Cache**, **PHP-FPM & Permissions**, **RivoCP Go-Agent (`rivocpd`) & `sys_datalog` Queue**, **RivoCP Micro-Patches**, **CrowdSec IPS LAPI**, **Docker Engine via `/var/run/docker.sock`**, **Mail & DKIM**, **Disk Space**, **Environment**, **Debug Mode**) and scheduled `health:check` every 5 minutes in `routes/console.php`.
