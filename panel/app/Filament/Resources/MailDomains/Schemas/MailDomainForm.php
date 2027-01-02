@@ -147,16 +147,37 @@ class MailDomainForm
                                             if (! $record instanceof MailDomain) {
                                                 return;
                                             }
-                                            $res = app(AutoMailDnsProvisioner::class)->provisionForMailDomain($record);
+                                            $prov = app(AutoMailDnsProvisioner::class);
+                                            $rep = $prov->inspectMailDns($record);
+                                            $parts = [];
+                                            $errors = [];
+
+                                            if ((int) ($rep['duplicates'] ?? 0) > 0) {
+                                                $dedup = $prov->deduplicateMailDns($record);
+                                                $removed = (int) ($dedup['removed'] ?? 0);
+                                                if ($removed > 0) {
+                                                    $parts[] = $removed . ' ' . RivoLang::label('Duplikate bereinigt', 'duplicates cleaned');
+                                                }
+                                                $errors = array_merge($errors, (array) ($dedup['errors'] ?? []));
+                                            }
+
+                                            if ((int) ($rep['missing'] ?? 0) > 0) {
+                                                $added = $prov->provisionMissing($record);
+                                                $createdCount = count((array) ($added['created'] ?? []));
+                                                if ($createdCount > 0) {
+                                                    $parts[] = $createdCount . ' ' . RivoLang::label('Einträge angelegt', 'records created');
+                                                }
+                                                $errors = array_merge($errors, (array) ($added['errors'] ?? []));
+                                            }
+
+                                            if (! empty($errors)) {
+                                                $parts[] = implode('; ', $errors);
+                                            }
+
                                             Notification::make()
                                                 ->title(RivoLang::label('Mail-DNS synchronisiert', 'Mail DNS Synchronized'))
-                                                ->body(implode(' · ', array_filter([
-                                                    ! empty($res['created']) ? count($res['created']) . ' ' . RivoLang::label('angelegt', 'created') : null,
-                                                    ! empty($res['updated']) ? count($res['updated']) . ' ' . RivoLang::label('aktualisiert', 'updated') : null,
-                                                    ! empty($res['deduplicated']) ? count($res['deduplicated']) . ' ' . RivoLang::label('Duplikate bereinigt', 'duplicates cleaned') : null,
-                                                    ! empty($res['errors']) ? count($res['errors']) . ' ' . RivoLang::label('Fehler', 'errors') : null,
-                                                ])) ?: RivoLang::label('Alle Mail-DNS-Einträge sind bereits aktuell.', 'All mail DNS records are up to date.'))
-                                                ->color(empty($res['errors']) ? 'success' : 'warning')
+                                                ->body(implode(' · ', $parts) ?: RivoLang::label('Alle Mail-DNS-Einträge sind bereits aktuell.', 'All mail DNS records are up to date.'))
+                                                ->color(empty($errors) ? 'success' : 'warning')
                                                 ->send();
                                         }),
                                 ])
