@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2027-01-02
+
 ### Changed
 
 - **Vertical Tab Truncation Fix & DE/EN Localization Sync (`MailDomainForm`, `WebDomainForm`, `ServerForm`, `PanelSettingsPage`, `ResellerForm`, `MailUserForm`, `DiskUsageChart`, `SystemMemoryChart`, `server-services-widget.blade.php`, `CronJobs`, `Firewalls`, `ShellUsers`, `RivoUsers`, `SysDatalogs`, `Clients`, `MailUsers`, `BackupTargetResource`, `CertificateResource`):** Shortened overly wide vertical tab labels (e.g. `App-PW & Quarantäne`, `Benachrichtigungen`, `Backup-Ziele`, `Backups & Restore`, `PHP & php.ini`, `Deploy & Staging`), widened `.rivo-website-tabs` to `270px` so zero tab items clip, and synchronized bilingual `RivoLang::label()` German/English translations across Dashboard charts/widgets, core tables, and forms.
