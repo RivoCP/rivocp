@@ -83,6 +83,9 @@ class CrowdSecWebUiPage extends Page
     public array $timeline = [];
 
     /** @var array<int, array<string, mixed>> */
+    public array $attackPoints = [];
+
+    /** @var array<int, array<string, mixed>> */
     public array $repeatOffenders = [];
 
     /** @var array<int, array{severity: string, title: string, detail: string}> */
@@ -425,6 +428,7 @@ class CrowdSecWebUiPage extends Page
         $this->topAsns = $stats['top_asns'];
         $this->origins = $stats['origins'];
         $this->timeline = $stats['timeline'];
+        $this->attackPoints = $stats['attack_points'] ?? [];
         $this->repeatOffenders = $stats['repeat_offenders'];
         $this->findings = $stats['findings'];
 

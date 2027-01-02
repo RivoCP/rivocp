@@ -85,18 +85,82 @@
             </x-filament::section>
         </div>
 
-        {{-- Activity Timeline Bar Chart --}}
-        <div style="margin-bottom: 1.25rem;">
+        {{-- World Attack Map + Slim Activity Timeline Bar Chart --}}
+        <style>
+            @keyframes csMapPulse {
+                0% { r: 4; opacity: 0.9; }
+                100% { r: 16; opacity: 0; }
+            }
+            .cs-map-pulse { animation: csMapPulse 2.4s cubic-bezier(0.2, 0.7, 0.3, 1) infinite; }
+        </style>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+            <x-filament::section>
+                <x-slot name="heading">{{ \App\Support\RivoLang::label('Weltkarte — Live-Angriffspunkte', 'World Map — Live Attack Origins') }} ({{ count($attackPoints) }})</x-slot>
+                <div style="position: relative; width: 100%; aspect-ratio: 2 / 1; border-radius: 0.625rem; overflow: hidden; background: linear-gradient(180deg, rgba(15,23,42,0.92) 0%, rgba(9,13,24,0.96) 100%); border: 1px solid rgba(148,163,184,0.18);">
+                    <svg viewBox="0 0 1000 500" style="width: 100%; height: 100%; display: block;" role="img" aria-label="CrowdSec World Attack Map">
+                        {{-- Subtle lat/lon grid --}}
+                        <g stroke="rgba(148,163,184,0.10)" stroke-width="1">
+                            <line x1="0" y1="125" x2="1000" y2="125"/><line x1="0" y1="250" x2="1000" y2="250"/><line x1="0" y1="375" x2="1000" y2="375"/>
+                            <line x1="200" y1="0" x2="200" y2="500"/><line x1="400" y1="0" x2="400" y2="500"/><line x1="600" y1="0" x2="600" y2="500"/><line x1="800" y1="0" x2="800" y2="500"/>
+                        </g>
+                        {{-- Clean stylized continent silhouettes (Equirectangular 1000x500) --}}
+                        <g fill="rgba(148,163,184,0.22)" stroke="rgba(148,163,184,0.34)" stroke-width="1.2" stroke-linejoin="round">
+                            {{-- North America --}}
+                            <path d="M95,75 L155,62 L230,68 L285,82 L315,115 L290,145 L265,165 L255,195 L230,218 L212,240 L195,235 L182,212 L162,190 L145,155 L112,132 L85,105 Z"/>
+                            {{-- Greenland --}}
+                            <path d="M338,38 L398,32 L418,62 L388,92 L352,85 Z"/>
+                            {{-- South America --}}
+                            <path d="M250,255 L292,262 L338,295 L352,338 L328,390 L298,442 L276,448 L266,400 L256,348 L242,298 Z"/>
+                            {{-- Europe --}}
+                            <path d="M465,78 L518,68 L565,74 L592,98 L585,132 L548,148 L512,152 L482,146 L465,124 L475,102 Z"/>
+                            {{-- UK & Ireland --}}
+                            <path d="M472,102 L486,98 L488,118 L474,120 Z"/>
+                            {{-- Africa --}}
+                            <path d="M468,175 L528,168 L582,188 L608,238 L595,305 L562,368 L528,378 L502,332 L492,272 L458,235 L454,198 Z"/>
+                            {{-- Asia --}}
+                            <path d="M588,72 L688,60 L795,68 L885,86 L908,118 L868,158 L835,198 L792,226 L755,232 L725,252 L695,222 L658,215 L612,192 L585,152 Z"/>
+                            {{-- Japan --}}
+                            <path d="M876,142 L892,135 L898,162 L882,172 Z"/>
+                            {{-- Southeast Asia / Indonesia --}}
+                            <path d="M778,262 L838,266 L855,282 L790,282 Z"/>
+                            {{-- Australia --}}
+                            <path d="M812,315 L888,308 L924,342 L912,392 L855,398 L808,372 Z"/>
+                            {{-- New Zealand --}}
+                            <path d="M952,398 L966,392 L970,418 L956,422 Z"/>
+                        </g>
+                        {{-- Pulsing Attack Origin Dots --}}
+                        @php $maxGeo = max(1, (int) collect($attackPoints)->max('count')); @endphp
+                        @foreach ($attackPoints as $pt)
+                            @php
+                                $radius = min(10, max(3.5, 3.5 + (($pt['count'] / $maxGeo) * 6.5)));
+                                $color = $pt['count'] >= 5 ? '#ef4444' : ($pt['count'] >= 2 ? '#f59e0b' : '#10b981');
+                            @endphp
+                            <g>
+                                <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="{{ $radius }}" fill="none" stroke="{{ $color }}" stroke-width="1.6" class="cs-map-pulse"/>
+                                <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="{{ $radius }}" fill="{{ $color }}" fill-opacity="0.88" stroke="#ffffff" stroke-width="0.9">
+                                    <title>{{ $pt['cn'] }} · {{ $pt['ip'] }} · {{ $pt['count'] }}× ({{ $pt['scenario'] }})</title>
+                                </circle>
+                            </g>
+                        @endforeach
+                    </svg>
+                    @if (empty($attackPoints))
+                        <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #94a3b8; font-size: 0.8125rem;">
+                            {{ \App\Support\RivoLang::label('Noch keine Geo-Koordinaten im gewählten Zeitraum.', 'No geo coordinates in selected period yet.') }}
+                        </div>
+                    @endif
+                </div>
+            </x-filament::section>
+
             <x-filament::section>
                 <x-slot name="heading">{{ \App\Support\RivoLang::label("Alert-Aktivität ({$period})", "Alert Activity Timeline ({$period})") }}</x-slot>
                 @php $maxT = max(1, (int) collect($timeline)->max('count')); @endphp
-                <div style="display: flex; align-items: flex-end; gap: 0.45rem; height: 120px; padding-top: 0.5rem;">
+                <div style="position: relative; height: 180px; display: flex; align-items: flex-end; justify-content: space-between; gap: 0.35rem; padding: 1.25rem 0.5rem 0.25rem; background-image: repeating-linear-gradient(to top, rgba(148,163,184,0.14) 0px, rgba(148,163,184,0.14) 1px, transparent 1px, transparent 36px);">
                     @foreach ($timeline as $slot)
-                        @php $pct = $slot['count'] > 0 ? max(8, (int) round(($slot['count'] / $maxT) * 100)) : 3; @endphp
+                        @php $pct = $slot['count'] > 0 ? max(6, (int) round(($slot['count'] / $maxT) * 100)) : 2; @endphp
                         <div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; height: 100%; justify-content: flex-end;" title="{{ $slot['label'] }}: {{ $slot['count'] }} alerts">
-                            <span style="font-size: 0.68rem; opacity: 0.7; font-variant-numeric: tabular-nums;">{{ $slot['count'] > 0 ? $slot['count'] : '' }}</span>
-                            <div style="width: 100%; height: {{ $pct }}%; border-radius: 4px 4px 0 0; background: {{ $slot['count'] > 0 ? 'linear-gradient(180deg, #10b981, #059669)' : 'rgba(148,163,184,0.18)' }};"></div>
-                            <span style="font-size: 0.68rem; opacity: 0.65;">{{ $slot['label'] }}</span>
+                            <span style="font-size: 0.68rem; font-weight: 600; opacity: 0.75; font-variant-numeric: tabular-nums; min-height: 0.9rem;">{{ $slot['count'] > 0 ? $slot['count'] : '' }}</span>
+                            <div style="width: 14px; max-width: 18px; height: {{ $pct }}%; border-radius: 5px 5px 2px 2px; background: {{ $slot['count'] > 0 ? 'linear-gradient(180deg, #10b981, #059669)' : 'rgba(148,163,184,0.20)' }}; transition: height 200ms ease;"></div>
+                            <span style="font-size: 0.66rem; opacity: 0.65; white-space: nowrap;">{{ $slot['label'] }}</span>
                         </div>
                     @endforeach
                 </div>

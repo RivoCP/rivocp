@@ -22,6 +22,7 @@ class CrowdSecStatisticsService
         $origins = [];
         $ipCounts = [];
         $ipMeta = [];
+        $geoPoints = [];
 
         foreach ($decisions as $d) {
             $sc = trim((string) ($d['scenario'] ?? 'unknown')) ?: 'unknown';
@@ -98,6 +99,32 @@ class CrowdSecStatisticsService
                 }
                 unset($slot);
             }
+
+            // Collect geo point (prefer LAPI lat/lon, fallback to country centroid)
+            $lat = isset($a['source']['latitude']) && is_numeric($a['source']['latitude']) ? (float) $a['source']['latitude'] : null;
+            $lon = isset($a['source']['longitude']) && is_numeric($a['source']['longitude']) ? (float) $a['source']['longitude'] : null;
+            if (($lat === null || $lon === null || ($lat == 0.0 && $lon == 0.0)) && $cn !== '') {
+                $centroid = self::countryCentroid($cn);
+                if ($centroid !== null) {
+                    [$lat, $lon] = $centroid;
+                }
+            }
+            if ($lat !== null && $lon !== null && ! ($lat == 0.0 && $lon == 0.0)) {
+                $gKey = round($lat, 1) . ',' . round($lon, 1);
+                if (! isset($geoPoints[$gKey])) {
+                    $geoPoints[$gKey] = [
+                        'lat' => $lat,
+                        'lon' => $lon,
+                        'x' => round((($lon + 180.0) / 360.0) * 1000.0, 1),
+                        'y' => round(((90.0 - $lat) / 180.0) * 500.0, 1),
+                        'count' => 0,
+                        'cn' => $cn ?: '??',
+                        'ip' => $ip,
+                        'scenario' => $sc,
+                    ];
+                }
+                $geoPoints[$gKey]['count']++;
+            }
         }
 
         arsort($scenarios);
@@ -150,6 +177,8 @@ class CrowdSecStatisticsService
             ];
         }
 
+        usort($geoPoints, fn (array $a, array $b): int => $b['count'] <=> $a['count']);
+
         return [
             'unique_ips' => count($ipCounts),
             'repeat_offender_count' => count(array_filter($ipCounts, fn (int $c): bool => $c >= 2)),
@@ -159,7 +188,38 @@ class CrowdSecStatisticsService
             'origins' => $origins,
             'repeat_offenders' => $repeatOffenders,
             'timeline' => array_map(fn (array $s): array => ['label' => $s['label'], 'count' => $s['count']], $timeline),
+            'attack_points' => array_slice(array_values($geoPoints), 0, 45),
             'findings' => $findings,
         ];
+    }
+
+    /**
+     * Approximate [lat, lon] centroids for common ISO-3166 alpha-2 country codes.
+     *
+     * @return array{0: float, 1: float}|null
+     */
+    private static function countryCentroid(string $cn): ?array
+    {
+        static $map = [
+            'US' => [39.8, -98.5], 'CA' => [56.1, -106.3], 'MX' => [23.6, -102.5], 'BR' => [-14.2, -51.9],
+            'AR' => [-38.4, -63.6], 'CL' => [-35.6, -71.5], 'CO' => [4.5, -74.2], 'PE' => [-9.1, -75.0],
+            'GB' => [55.3, -3.4], 'IE' => [53.4, -8.2], 'FR' => [46.2, 2.2], 'DE' => [51.1, 10.4],
+            'NL' => [52.1, 5.2], 'BE' => [50.5, 4.4], 'LU' => [49.8, 6.1], 'CH' => [46.8, 8.2],
+            'AT' => [47.5, 14.5], 'IT' => [41.8, 12.5], 'ES' => [40.4, -3.7], 'PT' => [39.3, -8.2],
+            'PL' => [51.9, 19.1], 'CZ' => [49.8, 15.4], 'SK' => [48.6, 19.6], 'HU' => [47.1, 19.5],
+            'RO' => [45.9, 24.9], 'BG' => [42.7, 25.4], 'GR' => [39.0, 21.8], 'SE' => [60.1, 18.6],
+            'NO' => [60.4, 8.4], 'FI' => [61.9, 25.7], 'DK' => [56.2, 9.5], 'LT' => [55.1, 23.8],
+            'LV' => [56.8, 24.6], 'EE' => [58.5, 25.0], 'UA' => [48.3, 31.1], 'RU' => [61.5, 105.3],
+            'TR' => [38.9, 35.2], 'IL' => [31.0, 34.8], 'AE' => [23.4, 53.8], 'SA' => [23.8, 45.0],
+            'IR' => [32.4, 53.6], 'IN' => [20.5, 78.9], 'PK' => [30.3, 69.3], 'CN' => [35.8, 104.1],
+            'HK' => [22.3, 114.1], 'TW' => [23.6, 120.9], 'JP' => [36.2, 138.2], 'KR' => [35.9, 127.7],
+            'SG' => [1.3, 103.8], 'MY' => [4.2, 101.9], 'TH' => [15.8, 100.9], 'VN' => [14.0, 108.2],
+            'ID' => [-0.7, 113.9], 'PH' => [12.8, 121.7], 'AU' => [-25.2, 133.7], 'NZ' => [-40.9, 174.8],
+            'ZA' => [-30.5, 22.9], 'EG' => [26.8, 30.8], 'NG' => [9.0, 8.6], 'KE' => [-0.02, 37.9],
+            'MA' => [31.7, -7.0], 'KZ' => [48.0, 66.9], 'MD' => [47.4, 28.3], 'RS' => [44.0, 21.0],
+            'HR' => [45.1, 15.2], 'SI' => [46.1, 14.9], 'IS' => [64.9, -19.0],
+        ];
+
+        return $map[strtoupper($cn)] ?? null;
     }
 }
