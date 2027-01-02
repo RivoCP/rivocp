@@ -1,4 +1,39 @@
 <x-filament-panels::page>
+    <div
+        @if ($this->activeJobs->isNotEmpty() || ! empty($watchedJobIds))
+            wire:poll.2s="pollActiveJobs"
+        @endif
+        x-on:rivocp-patch-completed.window="setTimeout(() => window.location.reload(), 1200)"
+    >
+    @if ($this->activeJobs->isNotEmpty())
+        <div style="margin-bottom: 1.25rem; padding: 0.9rem 1.1rem; border-radius: 0.75rem; border: 1px solid rgba(14, 165, 233, 0.4); background: rgba(14, 165, 233, 0.08);">
+            @foreach ($this->activeJobs as $activeJob)
+                @php
+                    $isRunning = strtolower((string) $activeJob->status) === 'running';
+                    $pct = $isRunning ? 72 : 34;
+                @endphp
+                <div style="margin-bottom: {{ $loop->last ? '0' : '0.75rem' }};">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.4rem; font-size: 0.875rem;">
+                        <div style="font-weight: 600;">
+                            {{ \App\Support\RivoLang::label('Patch / Update wird installiert:', 'Installing patch / update:') }}
+                            <span style="font-family: monospace;">{{ $activeJob->patch_id ?: $activeJob->channel }}</span>
+                            <span style="opacity: 0.7; font-size: 0.75rem;">(Job #{{ $activeJob->id }})</span>
+                        </div>
+                        <x-filament::badge color="info">
+                            {{ $isRunning ? \App\Support\RivoLang::label('Läuft…', 'Running…') : \App\Support\RivoLang::label('In Warteschlange…', 'Queued…') }}
+                        </x-filament::badge>
+                    </div>
+                    <div style="height: 0.5rem; width: 100%; border-radius: 9999px; background: rgba(148, 163, 184, 0.25); overflow: hidden;">
+                        <div style="height: 100%; width: {{ $pct }}%; border-radius: 9999px; background: linear-gradient(90deg, #0284c7, #38bdf8, #0284c7); transition: width 0.6s ease;"></div>
+                    </div>
+                    @if (! empty($activeJob->output))
+                        <div style="font-size: 0.75rem; opacity: 0.75; margin-top: 0.3rem;">{{ $activeJob->output }}</div>
+                    @endif
+                </div>
+            @endforeach
+        </div>
+    @endif
+
     <x-filament::section class="mb-6">
         <x-slot name="heading">1-Klick Full-Update (Panel + SQL + Go Agent rivocpd)</x-slot>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -45,9 +80,12 @@
                         </div>
                         <p class="text-xs text-gray-500 mt-1">{{ $patch['description'] ?? '' }}</p>
                     </div>
+                    @php
+                        $isPatchRunning = $this->activeJobs->contains(fn ($j) => (string) $j->patch_id === (string) ($patch['id'] ?? ''));
+                    @endphp
                     <div class="flex gap-2 shrink-0">
-                        <x-filament::button size="sm" wire:click="applyHotfix('{{ $patch['id'] }}')" icon="heroicon-o-bolt">
-                            Patch anwenden
+                        <x-filament::button size="sm" :disabled="$isPatchRunning" wire:click="applyHotfix('{{ $patch['id'] }}')" icon="heroicon-o-bolt">
+                            {{ $isPatchRunning ? \App\Support\RivoLang::label('Wird installiert…', 'Installing…') : \App\Support\RivoLang::label('Patch anwenden', 'Apply Patch') }}
                         </x-filament::button>
                     </div>
                 </div>
@@ -132,4 +170,5 @@
             </table>
         </div>
     </x-filament::section>
+    </div>
 </x-filament-panels::page>

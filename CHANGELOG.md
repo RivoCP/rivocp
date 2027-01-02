@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Live Progress Bar, 2s Polling & Completion Toast on System Updates (`SystemUpdatesPage`, `system-updates.blade.php`):** Added automatic 2-second Livewire polling while patch/update jobs are `pending` or `running`, a live progress bar card, disabled in-progress patch buttons, automatic completion/failure notifications, automatic page reload to clear the top patch banner, and `applies_to` version filtering on the pending patch list.
+
 ### Fixed
 
 - **Crash-Proof Patch Alert Banner (`patch-alert-banner.blade.php`):** Wrapped `UpdateCatalogService::pendingBannerSummary()` in a `try/catch` guard so transient file-cache permission errors can never trigger HTTP 500 responses on admin pages.

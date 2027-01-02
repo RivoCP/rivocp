@@ -25,6 +25,9 @@ class SystemUpdatesPage extends Page
 
     public string $channel = 'stable';
 
+    /** @var array<int, int> */
+    public array $watchedJobIds = [];
+
     public static function getNavigationGroup(): ?string
     {
         return RivoLang::nav('system', 'System', 'System');
@@ -51,6 +54,55 @@ class SystemUpdatesPage extends Page
         $first = Server::query()->where('active', 1)->orderBy('server_id')->first();
         if ($first) {
             $this->serverId = (int) $first->server_id;
+        }
+        $this->watchedJobIds = UpdateJob::query()
+            ->whereIn('status', ['pending', 'running'])
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+    }
+
+    public function pollActiveJobs(): void
+    {
+        abort_unless(static::canAccess(), 403);
+
+        if (empty($this->watchedJobIds)) {
+            return;
+        }
+
+        $jobs = UpdateJob::query()->whereIn('id', $this->watchedJobIds)->get();
+        $stillActive = [];
+        $anyCompleted = false;
+
+        foreach ($jobs as $job) {
+            $st = strtolower((string) $job->status);
+            if (in_array($st, ['pending', 'running'], true)) {
+                $stillActive[] = (int) $job->id;
+
+                continue;
+            }
+
+            $label = $job->patch_id ?: strtoupper((string) $job->channel);
+            if (in_array($st, ['completed', 'ok'], true)) {
+                $anyCompleted = true;
+                Notification::make()
+                    ->title(RivoLang::label("Update / Patch {$label} abgeschlossen", "Update / Patch {$label} completed"))
+                    ->body((string) ($job->output ?: RivoLang::label('Erfolgreich ausgeführt.', 'Executed successfully.')))
+                    ->success()
+                    ->send();
+            } else {
+                Notification::make()
+                    ->title(RivoLang::label("Update / Patch {$label} fehlgeschlagen", "Update / Patch {$label} failed"))
+                    ->body((string) ($job->output ?: RivoLang::label('Siehe Job-Verlauf für Details.', 'See job history for details.')))
+                    ->danger()
+                    ->send();
+            }
+        }
+
+        $this->watchedJobIds = $stillActive;
+
+        if ($anyCompleted) {
+            $this->dispatch('rivocp-patch-completed');
         }
     }
 
@@ -85,11 +137,12 @@ class SystemUpdatesPage extends Page
             serverId: $this->serverId,
             requestedBy: (string) (Auth::user()?->username ?? 'admin'),
         );
+        $this->watchedJobIds[] = (int) $job->id;
 
         Notification::make()
-            ->title("Hotfix {$patchId} gestartet")
-            ->body("Job #{$job->id} an rivocpd (Server #{$this->serverId}) übergeben — inkl. automatischem Backup.")
-            ->success()
+            ->title("Hotfix {$patchId} wird installiert…")
+            ->body("Job #{$job->id} an rivocpd (Server #{$this->serverId}) übergeben — Fortschritt wird live aktualisiert.")
+            ->info()
             ->send();
     }
 
@@ -101,6 +154,7 @@ class SystemUpdatesPage extends Page
             serverId: $this->serverId,
             requestedBy: (string) (Auth::user()?->username ?? 'admin'),
         );
+        $this->watchedJobIds[] = (int) $job->id;
 
         Notification::make()
             ->title("Rollback für {$patchId} gestartet")
@@ -117,11 +171,12 @@ class SystemUpdatesPage extends Page
             serverId: $this->serverId,
             requestedBy: (string) (Auth::user()?->username ?? 'admin'),
         );
+        $this->watchedJobIds[] = (int) $job->id;
 
         Notification::make()
             ->title("Full-Update ({$this->channel}) gestartet")
             ->body("Job #{$job->id} aktualisiert Panel, SQL-Migrationen & rivocpd atomar.")
-            ->success()
+            ->info()
             ->send();
     }
 
@@ -160,7 +215,25 @@ class SystemUpdatesPage extends Page
      */
     public function getPatchesProperty(): array
     {
-        return app(UpdateCatalogService::class)->availablePatches();
+        $svc = app(UpdateCatalogService::class);
+        $ver = $svc->currentVersion();
+
+        return array_values(array_filter(
+            $svc->availablePatches(),
+            fn (array $p): bool => $svc->matchesVersionConstraint($ver, (string) ($p['applies_to'] ?? '*'))
+        ));
+    }
+
+    /**
+     * @return Collection<int, UpdateJob>
+     */
+    public function getActiveJobsProperty(): Collection
+    {
+        return UpdateJob::query()
+            ->whereIn('status', ['pending', 'running'])
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get();
     }
 
     /**
