@@ -66,23 +66,23 @@
 
     {{-- ======================== TAB 1: DASHBOARD ======================== --}}
     @if ($workspaceTab === 'overview')
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
-            <x-filament::section>
-                <div style="font-size: 0.72rem; font-weight: 600; text-transform: uppercase; opacity: 0.65;">{{ \App\Support\RivoLang::label('Aktive Sperren', 'Active Decisions') }}</div>
-                <div style="font-size: 1.9rem; font-weight: 800; margin-top: 0.2rem; font-variant-numeric: tabular-nums;">{{ number_format($activeDecisionCount) }}</div>
-            </x-filament::section>
-            <x-filament::section>
-                <div style="font-size: 0.72rem; font-weight: 600; text-transform: uppercase; opacity: 0.65;">{{ \App\Support\RivoLang::label("Alerts ({$period})", "Alerts ({$period})") }}</div>
-                <div style="font-size: 1.9rem; font-weight: 800; margin-top: 0.2rem; font-variant-numeric: tabular-nums;">{{ number_format($alertCount) }}</div>
-            </x-filament::section>
-            <x-filament::section>
-                <div style="font-size: 0.72rem; font-weight: 600; text-transform: uppercase; opacity: 0.65;">{{ \App\Support\RivoLang::label('Eindeutige Angreifer-IPs', 'Unique Attacking IPs') }}</div>
-                <div style="font-size: 1.9rem; font-weight: 800; margin-top: 0.2rem; font-variant-numeric: tabular-nums;">{{ number_format($uniqueIpCount) }}</div>
-            </x-filament::section>
-            <x-filament::section>
-                <div style="font-size: 0.72rem; font-weight: 600; text-transform: uppercase; opacity: 0.65;">{{ \App\Support\RivoLang::label('Wiederholungstäter', 'Repeat Offenders') }}</div>
-                <div style="font-size: 1.9rem; font-weight: 800; margin-top: 0.2rem; font-variant-numeric: tabular-nums; color: #f59e0b;">{{ number_format($repeatOffenderCount) }}</div>
-            </x-filament::section>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.85rem; margin-bottom: 1rem;">
+            <div style="padding: 0.85rem 1.1rem; border-radius: 0.625rem; background: var(--rivo-surface, #ffffff); border: 1px solid var(--rivo-border, #e4e4e7);">
+                <div style="font-size: 0.72rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.65;">{{ \App\Support\RivoLang::label('Aktive Sperren', 'Active Decisions') }}</div>
+                <div style="font-size: 1.5rem; font-weight: 600; line-height: 1.25; margin-top: 0.2rem; font-variant-numeric: tabular-nums;">{{ number_format($activeDecisionCount) }}</div>
+            </div>
+            <div style="padding: 0.85rem 1.1rem; border-radius: 0.625rem; background: var(--rivo-surface, #ffffff); border: 1px solid var(--rivo-border, #e4e4e7);">
+                <div style="font-size: 0.72rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.65;">{{ \App\Support\RivoLang::label("Alerts ({$period})", "Alerts ({$period})") }}</div>
+                <div style="font-size: 1.5rem; font-weight: 600; line-height: 1.25; margin-top: 0.2rem; font-variant-numeric: tabular-nums;">{{ number_format($alertCount) }}</div>
+            </div>
+            <div style="padding: 0.85rem 1.1rem; border-radius: 0.625rem; background: var(--rivo-surface, #ffffff); border: 1px solid var(--rivo-border, #e4e4e7);">
+                <div style="font-size: 0.72rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.65;">{{ \App\Support\RivoLang::label('Eindeutige Angreifer-IPs', 'Unique Attacking IPs') }}</div>
+                <div style="font-size: 1.5rem; font-weight: 600; line-height: 1.25; margin-top: 0.2rem; font-variant-numeric: tabular-nums;">{{ number_format($uniqueIpCount) }}</div>
+            </div>
+            <div style="padding: 0.85rem 1.1rem; border-radius: 0.625rem; background: var(--rivo-surface, #ffffff); border: 1px solid var(--rivo-border, #e4e4e7);">
+                <div style="font-size: 0.72rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.65;">{{ \App\Support\RivoLang::label('Wiederholungstäter', 'Repeat Offenders') }}</div>
+                <div style="font-size: 1.5rem; font-weight: 600; line-height: 1.25; margin-top: 0.2rem; font-variant-numeric: tabular-nums; color: #d97706;">{{ number_format($repeatOffenderCount) }}</div>
+            </div>
         </div>
 
         {{-- Real Natural Earth World Attack Map (178 Countries Choropleth + Attack Dots) + Slim Timeline --}}
