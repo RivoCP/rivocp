@@ -94,21 +94,24 @@
             }
         }"
         x-show="!dismissed"
-        style="
-            margin: 1.25rem 0 1.5rem 0;
-            padding: 1rem 1.35rem;
-            border-radius: 0.75rem;
-            background: {{ $theme['bg'] }};
-            border: 1px solid {{ $theme['border'] }};
-            border-left: 4px solid {{ $theme['accent'] }};
-            box-shadow: {{ $theme['shadow'] }};
-            color: {{ $theme['text'] }};
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1.5rem;
-        "
+        style="margin: 1.25rem 0 1.5rem 0;"
     >
+        <div
+            style="
+                padding: 1rem 1.35rem;
+                border-radius: 0.75rem;
+                background: {{ $theme['bg'] }};
+                border: 1px solid {{ $theme['border'] }};
+                border-left: 4px solid {{ $theme['accent'] }};
+                box-shadow: {{ $theme['shadow'] }};
+                color: {{ $theme['text'] }};
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+                gap: 1.5rem;
+            "
+        >
         <div style="display: flex; align-items: center; gap: 0.85rem; flex: 1; min-width: 0;">
             <div style="position: relative; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 0.6rem; background: {{ $theme['iconBg'] }}; color: {{ $theme['iconColor'] }}; display: flex; align-items: center; justify-content: center;">
                 @if ($isCritical)
@@ -197,6 +200,7 @@
                     ✕
                 </button>
             @endif
+        </div>
         </div>
     </div>
 @endif
