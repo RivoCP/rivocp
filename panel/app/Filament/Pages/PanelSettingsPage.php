@@ -57,7 +57,7 @@ class PanelSettingsPage extends Page implements HasForms
 
     public static function getNavigationLabel(): string
     {
-        return RivoLang::label('Panel- & Präfix-Einstellungen', 'Panel & Prefix Settings');
+        return RivoLang::label('Panel-Einstellungen', 'Panel Settings');
     }
 
     public function getTitle(): string

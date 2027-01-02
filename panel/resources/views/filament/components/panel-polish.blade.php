@@ -207,6 +207,107 @@
     .dark .rivo-tone-red     { background: rgba(239, 68, 68, 0.18);  color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
     .dark .rivo-tone-gray,
     .dark .rivo-tone-slate   { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.28); }
+
+    /* Modern RivoCP Sidebar: slim auto-hiding scrollbar, smooth hover-slide, left accent bar & active elevation */
+    .fi-sidebar-nav {
+        scrollbar-width: thin;
+        scrollbar-color: transparent transparent;
+        transition: scrollbar-color 200ms ease;
+    }
+
+    .fi-sidebar-nav:hover {
+        scrollbar-color: rgba(148, 163, 184, 0.42) transparent;
+    }
+
+    .fi-sidebar-nav::-webkit-scrollbar {
+        width: 5px;
+    }
+
+    .fi-sidebar-nav::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .fi-sidebar-nav::-webkit-scrollbar-thumb {
+        background: transparent;
+        border-radius: 9999px;
+        transition: background-color 200ms ease;
+    }
+
+    .fi-sidebar-nav:hover::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.42);
+    }
+
+    .dark .fi-sidebar-nav:hover::-webkit-scrollbar-thumb {
+        background: rgba(148, 163, 184, 0.28);
+    }
+
+    .fi-sidebar-item-btn {
+        position: relative;
+        overflow: hidden;
+        border-radius: 0.55rem !important;
+        transition:
+            transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+            background-color 170ms ease,
+            box-shadow 190ms ease,
+            color 170ms ease !important;
+    }
+
+    .fi-sidebar-item-btn::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 22%;
+        bottom: 22%;
+        width: 3px;
+        border-radius: 0 9999px 9999px 0;
+        background: currentColor;
+        opacity: 0;
+        transform: scaleY(0.35);
+        transition: transform 190ms cubic-bezier(0.22, 1, 0.36, 1), opacity 170ms ease;
+    }
+
+    .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:hover {
+        transform: translateX(3px);
+        background-color: rgba(15, 23, 42, 0.055) !important;
+    }
+
+    .dark .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:hover {
+        background-color: rgba(255, 255, 255, 0.065) !important;
+    }
+
+    .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:hover::before {
+        opacity: 0.45;
+        transform: scaleY(1);
+    }
+
+    .fi-sidebar-item-btn .fi-sidebar-item-icon {
+        transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), color 170ms ease;
+    }
+
+    .fi-sidebar-item:not(.fi-active) > .fi-sidebar-item-btn:hover .fi-sidebar-item-icon {
+        transform: scale(1.08);
+    }
+
+    .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+        box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.32), 0 2px 6px -2px rgba(15, 23, 42, 0.14);
+    }
+
+    .dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+        box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .fi-sidebar-item-label {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .fi-sidebar-group-btn {
+        transition: color 150ms ease, opacity 150ms ease;
+    }
+
+    .fi-sidebar-group-btn svg {
+        transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
 </style>
 <script>
     (() => {

@@ -42,7 +42,7 @@ class MailDomainResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('E-Mail-Domains', 'Mail Domains');
+        return \App\Support\RivoLang::label('Mail', 'Mail');
     }
 
 

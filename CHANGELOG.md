@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Streamlined Sidebar Navigation & Visual Polish (`WebFtpPage`, `MailDomainResource`, `SecurityAuditPage`, `PanelSettingsPage`, `BackupTargetResource`, `SystemUpdatesPage`, `AdminPanelProvider`, `panel-polish.blade.php`):** Removed redundant `Dateimanager (WebFTP)` from the main sidebar (already embedded inside Websites/Domains), renamed `E-Mail-Domains` to `Mail`, shortened long navigation labels (`Sicherheits-Audit`, `Panel-Einstellungen`, `Offsite-Backups`, `System-Updates`, localized `Systemzustand` / `System Health`) so no sidebar item truncates with `...`, and added smooth hover-slide, left accent bar, active pill glow, and a slim auto-hiding sidebar scrollbar.
 - **Overhauled Mail Domains Overview Table (`MailDomainsTable`, `ListMailDomains`):** Removed the cluttered `DKIM Selector` column and inline 5-button row actions; added clickable **Mailboxes & Aliases** counter chips linking directly to filtered `MailUsers` / `MailForwardings`, consolidated all active mail security features (`DKIM`, `MTA-STS`, `DMARC`, `DANE`, `ARC`, `TLS-RPT`, `BIMI`) into compact icon chips with tooltips, moved diagnostics (`Score`, `MTA-STS`, `Auto DKIM & DNS`, `Check DKIM DNS`) into a compact `⋮` ActionGroup menu, and added **Mailboxes** & **Forwardings** header shortcuts.
 
 ### Fixed

@@ -52,6 +52,11 @@ class WebFtpPage extends Page implements HasForms
     /** @var array<int, array{domain_id: int, domain: string, active: bool, document_root: string}> */
     public array $websites = [];
 
+    public static function shouldRegisterNavigation(): bool
+    {
+        return false;
+    }
+
     public static function canAccess(): bool
     {
         return auth()->check();

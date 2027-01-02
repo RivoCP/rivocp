@@ -131,7 +131,7 @@ class AdminPanelProvider extends PanelProvider
                         ->authorize(fn (): bool => (bool) auth()->user()?->isAdmin())
                         ->authorizeRunChecks(fn (): bool => (bool) auth()->user()?->isAdmin())
                         ->navigationGroup(fn () => RivoLang::group('monitor'))
-                        ->navigationLabel('System Health')
+                        ->navigationLabel(fn () => RivoLang::label('Systemzustand', 'System Health'))
                         ->navigationSort(2),
                 ]
             ))

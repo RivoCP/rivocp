@@ -49,7 +49,7 @@ class BackupTargetResource extends Resource
 
     public static function getNavigationLabel(): string
     {
-        return \App\Support\RivoLang::label('Offsite-Backups (Restic / Rclone / Borg / S3)', 'Offsite Backups (Restic / Rclone / Borg / S3)');
+        return \App\Support\RivoLang::label('Offsite-Backups', 'Offsite Backups');
     }
 
     public static function canAccess(): bool

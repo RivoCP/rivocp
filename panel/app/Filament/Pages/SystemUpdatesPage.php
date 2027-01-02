@@ -35,7 +35,7 @@ class SystemUpdatesPage extends Page
 
     public static function getNavigationLabel(): string
     {
-        return RivoLang::label('System-Updates & Hotfixes', 'System Updates & Hotfixes');
+        return RivoLang::label('System-Updates', 'System Updates');
     }
 
     public function getTitle(): string
