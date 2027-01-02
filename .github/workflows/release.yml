@@ -73,7 +73,7 @@ jobs:
         shell: bash
         run: |
           VER="${{ steps.version.outputs.version }}"
-          sed -i -r "s/3\.3dev/${VER}/g" install/tpl/config.inc.php.master install/sql/ispconfig3.sql
+          sed -i -r "s/3\.3dev/${VER}/g" install/tpl/config.inc.php.master install/sql/rivocp.sql
           ARCHIVE="ISPConfig-${VER}.tar.gz"
           RIVO_ARCHIVE="RivoCP-${VER}.tar.gz"
           tar -cpzf "${ARCHIVE}" \
