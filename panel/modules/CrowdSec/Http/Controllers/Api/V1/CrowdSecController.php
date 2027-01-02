@@ -256,11 +256,41 @@ class CrowdSecController extends Controller
             return response()->json(['error' => 'Invalid agentUrl scheme'], 422);
         }
 
+        // Reject duplicate enrollment if this host is already a RivoCP cluster server
+        $normHost = strtolower(trim($validated['hostname']));
+        $existsAsRivo = \App\Models\Server::query()
+            ->where('active', 1)
+            ->pluck('server_name')
+            ->contains(fn (string $s): bool => strtolower(trim($s)) === $normHost);
+        if ($existsAsRivo) {
+            return response()->json([
+                'status' => 'already_managed',
+                'message' => "Host {$validated['hostname']} is already managed natively as a RivoCP cluster node.",
+            ], 409);
+        }
+
+        // Reject duplicate if already enrolled in external_servers (same hostname or agentUrl)
+        $normUrl = rtrim(strtolower($validated['agentUrl']), '/');
+        $externals = is_array($cfg['external_servers'] ?? null) ? $cfg['external_servers'] : [];
+        foreach ($externals as $ext) {
+            if (! is_array($ext)) {
+                continue;
+            }
+            $extName = strtolower(trim((string) ($ext['name'] ?? '')));
+            $extUrl = rtrim(strtolower((string) ($ext['agent_url'] ?? ($ext['lapi_url'] ?? ''))), '/');
+            if ($extName === $normHost || ($extUrl !== '' && $extUrl === $normUrl)) {
+                return response()->json([
+                    'status' => 'already_enrolled',
+                    'message' => "Host {$validated['hostname']} is already enrolled.",
+                ], 409);
+            }
+        }
+
         $pending = is_array($cfg['pending_enrollments'] ?? null) ? $cfg['pending_enrollments'] : [];
         // Replace existing pending entry for the same hostname/agentUrl
         $pending = array_values(array_filter(
             $pending,
-            fn (array $p): bool => (string) ($p['hostname'] ?? '') !== $validated['hostname']
+            fn (array $p): bool => strtolower(trim((string) ($p['hostname'] ?? ''))) !== $normHost
         ));
 
         $reqId = 'enr-' . bin2hex(random_bytes(5));

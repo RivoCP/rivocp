@@ -715,6 +715,19 @@ class CrowdSecWebUiPage extends Page
         $cfg = is_array($svc->config_json) ? $svc->config_json : [];
         $externals = is_array($cfg['external_servers'] ?? null) ? $cfg['external_servers'] : [];
 
+        $normName = strtolower($name);
+        $normUrl = strtolower($url);
+        foreach ($this->instances as $inst) {
+            if (strtolower((string) ($inst['name'] ?? '')) === $normName || rtrim(strtolower((string) ($inst['lapi_url'] ?? '')), '/') === $normUrl) {
+                Notification::make()
+                    ->title(RivoLang::label("Server „{$name}“ existiert bereits", "Server \"{$name}\" already exists"))
+                    ->warning()
+                    ->send();
+
+                return;
+            }
+        }
+
         $externals[] = [
             'id' => 'ext-' . bin2hex(random_bytes(4)),
             'name' => $name,
@@ -877,7 +890,34 @@ class CrowdSecWebUiPage extends Page
             return;
         }
 
+        $normHost = strtolower(trim((string) ($approved['hostname'] ?? '')));
+        $existsAsRivo = Server::query()
+            ->where('active', 1)
+            ->pluck('server_name')
+            ->contains(fn (string $s): bool => strtolower(trim($s)) === $normHost);
+
+        if ($existsAsRivo) {
+            $cfg['pending_enrollments'] = $remaining;
+            $svc->config_json = $cfg;
+            $svc->save();
+            $this->pollPendingEnrollments();
+
+            Notification::make()
+                ->title(RivoLang::label("„{$approved['hostname']}“ ist bereits ein RivoCP-Cluster-Server", "\"{$approved['hostname']}\" is already a RivoCP cluster node"))
+                ->warning()
+                ->send();
+
+            return;
+        }
+
         $externals = is_array($cfg['external_servers'] ?? null) ? $cfg['external_servers'] : [];
+        // Replace existing external entry with same hostname/agentUrl to prevent duplicates
+        $normUrl = rtrim(strtolower((string) ($approved['agent_url'] ?? '')), '/');
+        $externals = array_values(array_filter(
+            $externals,
+            fn (array $e): bool => strtolower(trim((string) ($e['name'] ?? ''))) !== $normHost
+                && rtrim(strtolower((string) ($e['agent_url'] ?? ($e['lapi_url'] ?? ''))), '/') !== $normUrl
+        ));
         $externals[] = [
             'id' => 'agent-' . bin2hex(random_bytes(4)),
             'name' => (string) ($approved['hostname'] ?? 'External Node'),
