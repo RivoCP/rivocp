@@ -3,6 +3,7 @@
 namespace App\Filament\Pages\Auth;
 
 use App\Models\RivoUser;
+use App\Services\RivoAuthLogService;
 use App\Services\TotpService;
 use App\Services\TurnstileService;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
@@ -78,6 +79,11 @@ class Login extends BaseLogin
             $code = trim((string) ($state['totp_code'] ?? ''));
 
             if (! $user || $code === '' || ! app(TotpService::class)->verifyForUser($user, $code)) {
+                app(RivoAuthLogService::class)->logFailedTwoFactor(
+                    $user ? (string) $user->username : 'unknown',
+                    request(),
+                    'invalid_2fa_code'
+                );
                 throw ValidationException::withMessages([
                     'data.totp_code' => 'Invalid 6-digit 2FA or recovery code.',
                 ]);
@@ -116,6 +122,11 @@ class Login extends BaseLogin
         $user = $provider->retrieveByCredentials($credentials);
 
         if (! ($user instanceof RivoUser) || ! $provider->validateCredentials($user, $credentials)) {
+            app(RivoAuthLogService::class)->logFailedLogin(
+                (string) ($credentials['username'] ?? 'unknown'),
+                request(),
+                'invalid_credentials'
+            );
             $this->throwFailureValidationException();
         }
 

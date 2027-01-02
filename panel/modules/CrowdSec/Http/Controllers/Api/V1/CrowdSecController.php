@@ -212,6 +212,8 @@ class CrowdSecController extends Controller
     {
         $bearer = trim((string) $request->bearerToken());
         if ($bearer === '') {
+            app(\App\Services\RivoAuthLogService::class)->logFailedApiAuth('enrollment', $request, 'missing_enrollment_token');
+
             return response()->json(['error' => 'Missing enrollment Bearer token'], 401);
         }
 
@@ -237,6 +239,8 @@ class CrowdSecController extends Controller
         }
 
         if (! $matched || ! $svc) {
+            app(\App\Services\RivoAuthLogService::class)->logFailedApiAuth('enrollment', $request, 'invalid_enrollment_token');
+
             return response()->json(['error' => 'Invalid or expired enrollment token'], 401);
         }
 
