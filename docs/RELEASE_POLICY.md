@@ -43,15 +43,17 @@ Starting with **`v1.0.0`**, RivoCP uses a **two-tier delivery model** that combi
 
 ---
 
-## 3. Coordinated Ecosystem Releases (`v1.0.0+`)
+## 3. Independent Repository Versioning & Docker Image Tagging (`v1.0.0+`)
 
-| Repository | Release Artifacts | Independent Release? |
+All 6 repositories start at **`v1.0.0`** as the GA baseline, and **version independently afterwards** based on their own actual changes and applied patches (e.g. `RivoCP/rivocp` may advance to `v1.0.0` + `HF-2027-01-05-01` → `v1.0.1` while `RivoCP/agent` stays at `v1.0.0` until the Go daemon changes). Docker images (`ghcr.io/rivocp/rivocp-base`) are always tagged alongside releases (`:1.0.0`, `:1.0`, `:latest`).
+
+| Repository | Release Artifacts | Versioning Rule |
 | :--- | :--- | :--- |
-| **`RivoCP/rivocp`** | `RivoCP-<ver>.tar.gz`, `ISPConfig-<ver>.tar.gz`, SLSA Provenance | Core version anchor |
-| **`RivoCP/agent`** (`rivocpd`) | `rivocpd-linux-{amd64,arm64}`, versioned binaries + SHA-256 | Yes, whenever Go agent changes |
-| **`RivoCP/crowdsec-agent`** | `crowdsec-node-agent-linux-{amd64,arm64}`, `SHA256SUMS`, `hub/` | Yes (rolling `agent-latest` + semver tags) |
-| **`RivoCP/autoinstaller`** | Installer & `rivocp-update.sh` | Tagged on installer milestones |
-| **`RivoCP/docker`** | Multi-arch `ghcr.io/rivocp/rivocp-base` (Debian 13) + SLSA | Tagged on base image / Compose changes |
+| **`RivoCP/rivocp`** | `RivoCP-<ver>.tar.gz`, `ISPConfig-<ver>.tar.gz`, SLSA Provenance | Advances per applied patches / panel releases (`1.0.0` + `HF-*` → `1.0.1`) |
+| **`RivoCP/agent`** (`rivocpd`) | `rivocpd-linux-{amd64,arm64}`, versioned binaries + SHA-256 | Independent semver whenever `rivocpd` changes |
+| **`RivoCP/crowdsec-agent`** | `crowdsec-node-agent-linux-{amd64,arm64}`, `SHA256SUMS`, `hub/` | Independent semver + rolling `agent-latest` |
+| **`RivoCP/autoinstaller`** | Installer & `rivocp-update.sh` | Independent semver on installer changes |
+| **`RivoCP/docker`** | Multi-arch `ghcr.io/rivocp/rivocp-base:<ver>` & `:latest` + SLSA | Tagged on every base image / Compose / OS update |
 | **`RivoCP/registry`** | `registry.json`, `apps.json`, `patches.json`, `docker-templates.json` | Live rolling catalog on `main` + milestone tags |
 
 ---

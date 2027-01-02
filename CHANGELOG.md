@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2027-01-02
+
+> **RivoCP `v1.0.0` General Availability** — Production release with Laravel 13 + Filament 5 modular Panel v2, native CrowdSec Security (IPS) & Multi-Server Fleet Manager, `RivoCP/rivocp` CrowdSec Collection, AbuseIPDB v2, global severity-colored Micro-Patch Banner, Reverse Proxy & Redirect website types, Cloudflare DNS auto-fix, animated error pages, and zero security advisories.
+
 ### Security
 
 - **Global Safe `rivo_shell_exec()` Wrapper Across Panel (`php86_compat.php`, `DockerHostInspector`, `PhpManagerService`, `SystemInspectorService`, `SystemDiagnosticsService`, `MailDomainLogsQueueManager`, `WebDomainStatusInspector`, `WebServerDetector`):** Replaced 31 unguarded `@shell_exec()` calls with `\rivo_shell_exec()` (`function_exists('shell_exec')` guard), preventing HTTP 500 crashes on `/admin/docker-stacks` and other system pages when `shell_exec` is disabled in PHP-FPM `disable_functions`.
