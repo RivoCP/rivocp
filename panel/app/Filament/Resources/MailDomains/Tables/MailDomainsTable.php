@@ -59,15 +59,15 @@ class MailDomainsTable
                             : RivoLang::label("{$mbCount} Postfächer", "{$mbCount} Mailboxes");
                         $mbTone = $mbCount > 0 ? 'rivo-tone-sky' : 'rivo-tone-slate';
 
-                        $html = '<div style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:0.35rem;">';
-                        $html .= '<a href="' . $mbUrl . '" class="rivo-fa-chip ' . $mbTone . '" style="text-decoration:none;" title="' . e(RivoLang::label("Postfächer von {$dom} öffnen", "Open mailboxes for {$dom}")) . '">';
+                        $html = '<div style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:0.35rem;vertical-align:middle;line-height:1;">';
+                        $html .= '<a href="' . $mbUrl . '" class="rivo-fa-chip ' . $mbTone . '" style="text-decoration:none;display:inline-flex;align-items:center;" title="' . e(RivoLang::label("Postfächer von {$dom} öffnen", "Open mailboxes for {$dom}")) . '">';
                         $html .= '<i class="fa-solid fa-inbox"></i><span>' . e($mbLabel) . '</span></a>';
 
                         if ($alCount > 0) {
                             $alLabel = $alCount === 1
                                 ? RivoLang::label('1 Alias', '1 Alias')
                                 : RivoLang::label("{$alCount} Aliase", "{$alCount} Aliases");
-                            $html .= '<a href="' . $alUrl . '" class="rivo-fa-chip rivo-tone-indigo" style="text-decoration:none;" title="' . e(RivoLang::label("Weiterleitungen von {$dom} öffnen", "Open forwardings for {$dom}")) . '">';
+                            $html .= '<a href="' . $alUrl . '" class="rivo-fa-chip rivo-tone-indigo" style="text-decoration:none;display:inline-flex;align-items:center;" title="' . e(RivoLang::label("Weiterleitungen von {$dom} öffnen", "Open forwardings for {$dom}")) . '">';
                             $html .= '<i class="fa-solid fa-share"></i><span>' . e($alLabel) . '</span></a>';
                         }
 
@@ -173,7 +173,22 @@ class MailDomainsTable
 
                                 return $svc->renderHtmlReport($svc->audit($record));
                             })
-                            ->modalSubmitAction(false)
+                            ->modalSubmitActionLabel(RivoLang::label('Fehlende DNS-Einträge jetzt reparieren', 'Fix Missing DNS Records Now'))
+                            ->modalSubmitAction(fn ($action, MailDomain $record) => $action
+                                ->color('success')
+                                ->icon(Heroicon::OutlinedSparkles)
+                                ->visible(fn (): bool => (self::cachedMailDnsStatus($record)['missing'] ?? 0) > 0)
+                            )
+                            ->action(function (MailDomain $record): void {
+                                $res = app(AutoMailDnsProvisioner::class)->provision($record);
+                                Cache::forget('rivocp:mail_dns_status:' . $record->domain_id);
+
+                                Notification::make()
+                                    ->title(RivoLang::label("Mail-DNS für {$record->domain} repariert", "Mail DNS repaired for {$record->domain}"))
+                                    ->body("PTR: {$res['mail_server_ptr']} · Lokal: {$res['local_dns_upserted']} · Cloudflare: {$res['cloudflare_synced']}")
+                                    ->success()
+                                    ->send();
+                            })
                             ->modalCancelActionLabel(RivoLang::label('Schließen', 'Close'))
                     )
                     ->html(),
@@ -195,11 +210,11 @@ class MailDomainsTable
                     ->sortable(),
             ])
             ->recordActions([
-                Action::make('open_mailboxes')
-                    ->label(RivoLang::label('Postfächer', 'Mailboxes'))
-                    ->icon(Heroicon::OutlinedInboxStack)
+                Action::make('create_mailbox')
+                    ->label(RivoLang::label('Neues Postfach', 'New Mailbox'))
+                    ->icon(Heroicon::OutlinedPlusCircle)
                     ->color('info')
-                    ->url(fn (MailDomain $record): string => MailUserResource::getUrl('index', ['search' => '@' . strtolower(trim((string) $record->domain))])),
+                    ->url(fn (MailDomain $record): string => MailUserResource::getUrl('create', ['domain' => strtolower(trim((string) $record->domain))])),
                 EditAction::make()
                     ->label(RivoLang::label('Bearbeiten', 'Edit')),
                 ActionGroup::make([
