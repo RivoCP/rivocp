@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- **Panel Composer & npm Dependency Security Updates (`panel/composer.lock`, `panel/package-lock.json`, `panel/public/build/`):** Updated Laravel (`v13.50.0`), Livewire (`v4.4.14`, fixing critical RCE `GHSA-cj62-77f8-5j8p`), `egulias/email-validator`, `nette/php-generator` (`v4.2.7`), `nette/utils` (`v4.1.7`), `league/commonmark` (`v2.13.3`), `openspout/openspout` (`v4.33.3`), and frontend packages (`ws`, `vite@8.4.6`, Tailwind/Laravel Vite tooling) to resolve all 9 Composer advisories and 1 high npm vulnerability (`0` remaining across `composer audit` & `npm audit`, 121/121 PHPUnit tests passing).
+
 ### Added
 - **Modern Customer Numbering Presets, Live Preview & Auto-Generator (`CustomerNumberGenerator`, `PanelSettingsPage`, `CreateClient`):**
   - Added modern 1-click customer number format presets (`KD-[YEAR]-[CUSTOMER_NO:4]`, `KD-[CUSTOMER_NO:5]`, `CUS-[YEAR]-[CUSTOMER_NO:4]`, `C[CUSTOMER_NO]`, Custom), zero-padded & date placeholders (`[YEAR]`, `[YY]`, `[MONTH]`, `[CUSTOMER_NO:N]`), and a real-time **Live Preview** bar in **Panel & Prefix Settings**.
