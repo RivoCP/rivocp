@@ -408,7 +408,11 @@
                                         @endif
                                         @if ($ip !== '')
                                             <x-filament::button type="button" size="xs" color="gray" wire:click="runIpInspect('{{ $ip }}')">Inspect</x-filament::button>
-                                            <x-filament::button type="button" size="xs" color="danger" wire:click="addManualBan('{{ $ip }}')">Ban</x-filament::button>
+                                            @if (!empty($bannedIps[$ip]) || !empty($alert['has_decision']))
+                                                <x-filament::button type="button" size="xs" color="gray" disabled icon="heroicon-o-check-circle">{{ \App\Support\RivoLang::label('Gesperrt', 'Banned') }}</x-filament::button>
+                                            @else
+                                                <x-filament::button type="button" size="xs" color="danger" wire:click="addManualBan('{{ $ip }}')">Ban</x-filament::button>
+                                            @endif
                                         @endif
                                     </td>
                                 </tr>
@@ -571,7 +575,11 @@
                                         <td style="padding: 0.45rem; font-family: monospace;">{{ $ro['scenario'] }}</td>
                                         <td style="padding: 0.45rem; text-align: right; white-space: nowrap;">
                                             <x-filament::button type="button" size="xs" color="gray" wire:click="runIpInspect('{{ $ro['ip'] }}')">Inspect</x-filament::button>
-                                            <x-filament::button type="button" size="xs" color="danger" wire:click="addManualBan('{{ $ro['ip'] }}', '3650d')">3650d</x-filament::button>
+                                            @if (!empty($bannedIps[$ro['ip']]))
+                                                <x-filament::button type="button" size="xs" color="gray" disabled icon="heroicon-o-check-circle">{{ \App\Support\RivoLang::label('Gesperrt', 'Banned') }}</x-filament::button>
+                                            @else
+                                                <x-filament::button type="button" size="xs" color="danger" wire:click="addManualBan('{{ $ro['ip'] }}', '3650d')">3650d</x-filament::button>
+                                            @endif
                                         </td>
                                     </tr>
                                 @endforeach

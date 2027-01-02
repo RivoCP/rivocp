@@ -55,6 +55,9 @@ class CrowdSecWebUiPage extends Page
     /** @var array<int, array<string, mixed>> */
     public array $liveDecisions = [];
 
+    /** @var array<string, bool> */
+    public array $bannedIps = [];
+
     public int $activeDecisionCount = 0;
 
     public int $alertCount = 0;
@@ -452,6 +455,29 @@ class CrowdSecWebUiPage extends Page
             ],
             array_slice($rawAlerts, 0, 120)
         );
+
+        // Track which IPs shown in alerts/repeat-offenders are currently banned (tiny map for UI state)
+        $allBannedSet = [];
+        foreach ($mergedDecisions as $d) {
+            $v = trim((string) ($d['value'] ?? ''));
+            if ($v !== '') {
+                $allBannedSet[$v] = true;
+            }
+        }
+        $visibleBanned = [];
+        foreach ($this->liveAlerts as $a) {
+            $ip = (string) ($a['source']['ip'] ?? '');
+            if ($ip !== '' && (isset($allBannedSet[$ip]) || ! empty($a['has_decision']))) {
+                $visibleBanned[$ip] = true;
+            }
+        }
+        foreach ($this->repeatOffenders as $ro) {
+            $ip = (string) ($ro['ip'] ?? '');
+            if ($ip !== '' && isset($allBannedSet[$ip])) {
+                $visibleBanned[$ip] = true;
+            }
+        }
+        $this->bannedIps = $visibleBanned;
     }
 
     public function openAlertDetail(int $alertId, string $instanceId = ''): void
