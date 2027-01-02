@@ -1048,11 +1048,45 @@
                 </div>
 
                 @if ($generatedInstallCommand !== '')
-                    <div style="margin-bottom: 1rem;">
-                        <label style="display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; opacity: 0.7; margin-bottom: 0.35rem;">
-                            {{ \App\Support\RivoLang::label('1-Zeilen-Befehl auf dem externen Server ausführen:', 'Run this 1-line command on the external server:') }}
-                        </label>
-                        <pre style="padding: 0.75rem 1rem; border-radius: 0.5rem; background: rgba(15, 23, 42, 0.92); color: #6ee7b7; font-size: 0.78rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; user-select: all;">{{ $generatedInstallCommand }}</pre>
+                    <div
+                        style="margin-bottom: 1rem;"
+                        x-data="{
+                            copied: false,
+                            copyCmd() {
+                                const text = this.$refs.enrollCmd.innerText.trim();
+                                if (navigator.clipboard && navigator.clipboard.writeText) {
+                                    navigator.clipboard.writeText(text).then(() => {
+                                        this.copied = true;
+                                        setTimeout(() => this.copied = false, 2000);
+                                    }).catch(() => this.fallbackCopy(text));
+                                } else {
+                                    this.fallbackCopy(text);
+                                }
+                            },
+                            fallbackCopy(text) {
+                                const ta = document.createElement('textarea');
+                                ta.value = text;
+                                ta.style.position = 'fixed';
+                                ta.style.opacity = '0';
+                                document.body.appendChild(ta);
+                                ta.select();
+                                document.execCommand('copy');
+                                document.body.removeChild(ta);
+                                this.copied = true;
+                                setTimeout(() => this.copied = false, 2000);
+                            }
+                        }"
+                    >
+                        <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem;">
+                            <label style="font-size: 0.75rem; font-weight: 600; text-transform: uppercase; opacity: 0.7;">
+                                {{ \App\Support\RivoLang::label('1-Zeilen-Befehl auf dem externen Server ausführen:', 'Run this 1-line command on the external server:') }}
+                            </label>
+                            <x-filament::button type="button" size="xs" color="gray" x-on:click="copyCmd()" icon="heroicon-o-clipboard-document">
+                                <span x-show="!copied">{{ \App\Support\RivoLang::label('Befehl kopieren', 'Copy Command') }}</span>
+                                <span x-show="copied" x-cloak style="color: #059669; font-weight: 600;">{{ \App\Support\RivoLang::label('Kopiert ✓', 'Copied ✓') }}</span>
+                            </x-filament::button>
+                        </div>
+                        <pre x-ref="enrollCmd" style="padding: 0.75rem 1rem; border-radius: 0.5rem; background: rgba(15, 23, 42, 0.92); color: #6ee7b7; font-size: 0.78rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; user-select: all;">{{ $generatedInstallCommand }}</pre>
                     </div>
                 @endif
 
